@@ -67,6 +67,7 @@ import io.mango.file.core.storage.FileStorageRouter;
 import io.mango.file.core.storage.MultipartUpload;
 import io.mango.file.core.storage.UploadPartSign;
 import io.mango.infra.context.api.MangoContextHolder;
+import io.mango.infra.context.api.MangoContextSnapshot;
 import io.mango.infra.fileproc.convert.ConvertApi;
 import io.mango.infra.fileproc.convert.command.ConvertCommand;
 import io.mango.infra.fileproc.convert.enums.ConvertFormat;
@@ -98,6 +99,7 @@ import java.security.DigestInputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -135,12 +137,8 @@ public class FileService implements IFileService, IFileContentProvider {
     private static final String PART_STATUS_COMPLETED = "COMPLETED";
     private static final String NULL_CHARACTER = Character.toString(0);
     private static final Set<ConvertFormat> MERGE_PDF_SOURCE_FORMATS = Set.of(
-            ConvertFormat.PDF,
-            ConvertFormat.JPEG,
-            ConvertFormat.PNG,
-            ConvertFormat.TIFF,
-            ConvertFormat.DOC,
-            ConvertFormat.DOCX);
+            ConvertFormat.PDF, ConvertFormat.JPEG, ConvertFormat.PNG,
+            ConvertFormat.TIFF, ConvertFormat.DOC, ConvertFormat.DOCX);
     final FileStorageRouter fileStorageRouter;
     final IFileStorageConfigService storageConfigService;
     final IFileSettingsService settingsService;
@@ -153,6 +151,7 @@ public class FileService implements IFileService, IFileContentProvider {
     private final FileDirectoryMapper fileDirectoryMapper;
     private final ObjectMapper objectMapper;
     private final FileAccessUrlAssembler fileAccessUrlAssembler;
+    private final FilePublicUrlTokenCodec filePublicUrlTokenCodec;
     private final List<FileCompressApi> fileCompressApis;
     private final List<ConvertApi> convertApis;
     private final List<RenderApi> renderApis;
@@ -302,8 +301,7 @@ public class FileService implements IFileService, IFileContentProvider {
                 .orElseGet(() -> Require.fail(FileCode.FILE_READ_FAILED));
         try {
             PdfOperationResultVO result = renderApi.mergePdf(new MergePdfCommand(
-                    pdfFileName,
-                    sources,
+                    pdfFileName, sources,
                     Boolean.TRUE.equals(command.getRebuildBookmark()),
                     Boolean.TRUE.equals(command.getAddPageNumber())));
             return result.content();
@@ -401,19 +399,11 @@ public class FileService implements IFileService, IFileContentProvider {
             createHashMapping(tenantId, storageConfig, hash, input.fileSize, fileObject, settings);
         }
         FileRecordEntity entity = createFileRecord(tenantId,
-                userId,
-                fileObject,
-                originalFilename,
-                fileExt,
-                input.fileSize,
-                input.contentType,
-                hash,
-                command.getPurpose(),
-                command.getAccessLevel(),
-                command.getBizType(),
-                command.getBizId(),
-                normalizedBizMeta,
-                resolvedDirectoryId,
+                userId, fileObject, originalFilename, fileExt,
+                input.fileSize, input.contentType, hash,
+                command.getPurpose(), command.getAccessLevel(),
+                command.getBizType(), command.getBizId(),
+                normalizedBizMeta, resolvedDirectoryId,
                 settings);
         fileRecordMapper.insert(entity);
         incrementObjectRefCount(fileObject.getId());
@@ -540,8 +530,27 @@ public class FileService implements IFileService, IFileContentProvider {
 
     @Override
     public FileDownloadVO downloadForService(Long id) {
-        FileRecordEntity record = selectVisible(id);
-        Require.isTrue(FileRecordStatus.COMPLETED.value() == record.getStatus(), FileCode.FILE_STATUS_INVALID);
+        return toDownload(selectVisible(id), FileCode.FILE_STATUS_INVALID);
+    }
+
+    @Override
+    public FileDownloadVO downloadByPublicUrl(String token) {
+        FilePublicUrlTokenCodec.Claim claim = filePublicUrlTokenCodec.verify(token, Instant.now())
+                .orElseGet(() -> Require.fail(FileCode.FILE_NOT_FOUND));
+        MangoContextSnapshot previous = MangoContextHolder.get();
+        try {
+            MangoContextHolder.set(previous.withRequest(previous.requestId(), previous.traceId(),
+                    String.valueOf(claim.tenantId()), previous.appCode(), previous.clientIp()));
+            FileRecordEntity record = selectVisible(claim.fileId());
+            Require.isTrue(claim.tenantId().equals(record.getTenantIdAsLong()), FileCode.FILE_NOT_FOUND);
+            return toDownload(record, FileCode.FILE_NOT_FOUND);
+        } finally {
+            MangoContextHolder.set(previous);
+        }
+    }
+
+    private FileDownloadVO toDownload(FileRecordEntity record, FileCode statusCode) {
+        Require.isTrue(FileRecordStatus.COMPLETED.value() == record.getStatus(), statusCode);
         StoredObject storedObject = resolveStoredObject(record);
         FileObject object = fileStorageRouter.getObject(storedObject.storageConfig(), storedObject.objectName());
         String contentType = StringUtils.hasText(record.getContentType()) ? record.getContentType() : object.contentType();
@@ -1962,6 +1971,8 @@ public class FileService implements IFileService, IFileContentProvider {
         vo.setCreatedTime(entity.getCreatedTime());
         vo.setUpdatedTime(entity.getUpdatedTime());
         fillDirectAccess(vo, entity, settingsService.current());
+        vo.setPublicUrl(fileAccessUrlAssembler.publicUrl(filePublicUrlTokenCodec.issue(
+                entity.getId(), entity.getTenantIdAsLong(), Instant.now())));
         return vo;
     }
 
