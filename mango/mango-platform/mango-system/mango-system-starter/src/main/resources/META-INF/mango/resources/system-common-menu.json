@@ -9,7 +9,7 @@
         "AUTH_MENU": [
           {
             "id": "2951300000000008001",
-            "version": 5,
+            "version": 6,
             "bizKey": "system.menu.internal-admin",
             "name": "系统基础菜单",
             "targetModule": "authorization",
@@ -30,10 +30,6 @@
                 "type": "INT",
                 "value": 2
               },
-              "packageCodes": {
-                "type": "LIST",
-                "value": []
-              },
               "roleCodes": {
                 "type": "LIST",
                 "value": []
@@ -48,7 +44,7 @@
                     "path": "/system",
                     "icon": "Setting",
                     "sort": 1,
-                    "redirect": "/system/menu-package",
+                    "redirect": "/system/org",
                     "remark": "顶部系统入口",
                     "children": [
                       {
@@ -58,9 +54,8 @@
                         "path": "/system/permission",
                         "icon": "Lock",
                         "sort": 1,
-                        "redirect": "/system/menu-package",
-                        "remark": "机构、成员、角色、菜单与套餐权限管理",
-                        "packageCodes": []
+                        "redirect": "/system/org",
+                        "remark": "机构、成员、角色与菜单权限管理"
                       },
                       {
                         "menuType": 1,
@@ -71,8 +66,7 @@
                         "sort": 2,
                         "status": 0,
                         "visible": 0,
-                        "remark": "租户内组织架构与岗位管理",
-                        "packageCodes": []
+                        "remark": "租户内组织架构与岗位管理"
                       },
                       {
                         "menuType": 2,
@@ -83,9 +77,6 @@
                         "component": "system/dict/index",
                         "sort": 3,
                         "remark": "字典类型与字典数据管理",
-                        "packageCodes": [
-                          "platform_admin"
-                        ],
                         "apiCodes": [
                           "system:dict:list",
                           "system:dict:type:list",
@@ -109,8 +100,7 @@
                         "sort": 3,
                         "status": 0,
                         "visible": 0,
-                        "remark": "平台级机构、应用和系统元数据管理",
-                        "packageCodes": []
+                        "remark": "平台级机构、应用和系统元数据管理"
                       },
                       {
                         "menuType": 1,
@@ -121,8 +111,7 @@
                         "sort": 4,
                         "status": 0,
                         "visible": 0,
-                        "remark": "字典、参数、行政区划等基础数据",
-                        "packageCodes": []
+                        "remark": "字典、参数、行政区划等基础数据"
                       },
                       {
                         "menuType": 2,
@@ -133,9 +122,6 @@
                         "component": "system/config/index",
                         "sort": 4,
                         "remark": "系统参数配置",
-                        "packageCodes": [
-                          "platform_admin"
-                        ],
                         "apiCodes": [
                           "system:config:list",
                           "system:config:query",
@@ -153,9 +139,6 @@
                         "component": "system/admin-branding/index",
                         "sort": 5,
                         "remark": "网站登录页与后台框架展示配置",
-                        "packageCodes": [
-                          "platform_admin"
-                        ],
                         "apiCodes": [
                           "system:admin-branding:query",
                           "system:admin-branding:edit"
@@ -171,8 +154,7 @@
                         "status": 0,
                         "visible": 0,
                         "redirect": "/system/tenant",
-                        "remark": "已由平台运营目录承接，保留历史 ID 但不再展示",
-                        "packageCodes": []
+                        "remark": "已由平台运营目录承接，保留历史 ID 但不再展示"
                       },
                       {
                         "menuType": 1,
@@ -184,8 +166,7 @@
                         "status": 0,
                         "visible": 0,
                         "redirect": "/system/app",
-                        "remark": "已由平台运营目录承接，保留历史 ID 但不再展示",
-                        "packageCodes": []
+                        "remark": "已由平台运营目录承接，保留历史 ID 但不再展示"
                       },
                       {
                         "menuType": 2,
@@ -196,9 +177,6 @@
                         "component": "system/area/index",
                         "sort": 5,
                         "remark": "行政区划逐级管理",
-                        "packageCodes": [
-                          "platform_admin"
-                        ],
                         "apiCodes": [
                           "system:area:list",
                           "system:area:query",
@@ -226,10 +204,6 @@
                             "component": "system/login-log/index",
                             "sort": 1,
                             "remark": "登录日志页面入口",
-                            "packageCodes": [
-                              "platform_admin",
-                              "institution_collaboration"
-                            ],
                             "apiCodes": [
                               "system:log:login:list",
                               "system:log:login:query",
@@ -245,20 +219,12 @@
                             "component": "system/operation-log/index",
                             "sort": 2,
                             "remark": "操作日志页面入口",
-                            "packageCodes": [
-                              "platform_admin",
-                              "institution_collaboration"
-                            ],
                             "apiCodes": [
                               "system:log:operation:list",
                               "system:log:operation:query",
                               "system:log:operation:delete"
                             ]
                           }
-                        ],
-                        "packageCodes": [
-                          "platform_admin",
-                          "institution_collaboration"
                         ]
                       },
                       {
@@ -280,26 +246,14 @@
                             "component": "system/event/index",
                             "sort": 1,
                             "remark": "领域事件 Outbox 异常查询和重新投递入口",
-                            "packageCodes": [
-                              "platform_admin",
-                              "institution_collaboration"
-                            ],
                             "apiCodes": [
                               "system:event:list",
                               "system:event:detail",
                               "system:event:reconsume"
                             ]
                           }
-                        ],
-                        "packageCodes": [
-                          "platform_admin",
-                          "institution_collaboration"
                         ]
                       }
-                    ],
-                    "packageCodes": [
-                      "platform_admin",
-                      "institution_collaboration"
                     ]
                   },
                   {
@@ -310,11 +264,7 @@
                     "icon": "DataAnalysis",
                     "sort": 4,
                     "redirect": "/data/calendar",
-                    "remark": "平台公共能力入口",
-                    "packageCodes": [
-                      "platform_admin",
-                      "institution_collaboration"
-                    ]
+                    "remark": "平台公共能力入口"
                   }
                 ]
               }
@@ -322,7 +272,7 @@
           },
           {
             "id": "2951300000000008002",
-            "version": 3,
+            "version": 4,
             "bizKey": "system.menu.account.internal-admin",
             "name": "系统账号组织菜单",
             "targetModule": "authorization",
@@ -343,10 +293,6 @@
                 "type": "INT",
                 "value": 2
               },
-              "packageCodes": {
-                "type": "LIST",
-                "value": []
-              },
               "roleCodes": {
                 "type": "LIST",
                 "value": []
@@ -365,7 +311,6 @@
                     "sort": 2,
                     "status": 0,
                     "visible": 0,
-                    "packageCodes": [],
                     "remark": "单租户产品态不展示，保留多租户兼容入口",
                     "apiCodes": [
                       "system:tenant:list",
@@ -384,10 +329,6 @@
                     "icon": "OfficeBuilding",
                     "component": "system/org/index",
                     "sort": 3,
-                    "packageCodes": [
-                      "platform_admin",
-                      "institution_collaboration"
-                    ],
                     "remark": "组织架构树与详情查询",
                     "apiCodes": [
                       "system:org:list",
@@ -406,10 +347,6 @@
                     "icon": "Postcard",
                     "component": "system/post/index",
                     "sort": 4,
-                    "packageCodes": [
-                      "platform_admin",
-                      "institution_collaboration"
-                    ],
                     "remark": "岗位基础信息管理",
                     "apiCodes": [
                       "system:post:list",
@@ -428,10 +365,6 @@
                     "icon": "User",
                     "component": "system/user/index",
                     "sort": 5,
-                    "packageCodes": [
-                      "platform_admin",
-                      "institution_collaboration"
-                    ],
                     "remark": "机构成员账号管理",
                     "apiCodes": [
                       "system:user:list",

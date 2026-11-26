@@ -105,7 +105,7 @@ mango init {{projectKebab}} --preset {{preset}} --topology microservice
 不要让调用方通过依赖 `core` 共享提供方表结构。跨服务读取应通过 API、事件、同步表或专门的数据集成方案设计。
 
 ## 9. 管理入口
-| 菜单 / 页面 | component key | 权限码 | 入库来源 | 默认套餐 / 角色 | 后端校验入口 |
+| 菜单 / 页面 | component key | 权限码 | 入库来源 | 默认角色      | 后端校验入口 |
 |-------------|---------------|--------|----------|-----------------|--------------|
 | 提供方业务页面 | `<module>/<aggregate>/index` | `<module>:<aggregate>:create`、`view`、`update`、`delete` | 提供方 resource manifest | 提供方或授权中心配置 | 提供方 Controller / Service |
 | 调用方页面 | 调用方自己登记 | 调用方自己定义 | 调用方 resource manifest | 调用方或授权中心配置 | 调用方 Controller / Service |

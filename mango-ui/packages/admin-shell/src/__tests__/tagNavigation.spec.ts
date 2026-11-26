@@ -18,7 +18,7 @@ describe('tag navigation', () => {
     const fallback = resolveClosedTagFallback(
       [
         { path: '/home', name: 'home', meta: { isAffix: true } },
-        { path: '/system/menu-package', name: 'system:menu-package', meta: { title: '套餐管理' } },
+        { path: '/system/role', name: 'system:role', meta: { title: '角色管理' } },
         { path: '/system/tenant', name: 'system:tenant', meta: { title: '租户管理' } },
       ] as any,
       { path: '/system/tenant' } as any,
@@ -26,7 +26,7 @@ describe('tag navigation', () => {
     );
 
     expect(fallback).toEqual({
-      path: '/system/menu-package',
+      path: '/system/role',
       params: {},
       query: {},
       hash: undefined,

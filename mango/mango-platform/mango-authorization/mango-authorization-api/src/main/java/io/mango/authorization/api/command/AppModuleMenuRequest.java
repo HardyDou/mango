@@ -77,9 +77,6 @@ public class AppModuleMenuRequest implements Serializable {
     @Schema(description = "接口/动作权限码列表")
     private List<@Size(max = 100) String> apiCodes = new ArrayList<>();
     @Size(max = 100)
-    @Schema(description = "套餐编码列表")
-    private List<@Size(max = 64) String> packageCodes;
-    @Size(max = 100)
     @Schema(description = "默认角色编码列表")
     private List<@Size(max = 50) String> roleCodes;
     @Valid

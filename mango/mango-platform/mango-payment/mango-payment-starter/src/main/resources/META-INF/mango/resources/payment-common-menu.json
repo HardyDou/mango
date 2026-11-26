@@ -4,7 +4,9 @@
       "schemaVersion": 1,
       "moduleCode": "payment",
       "moduleName": "支付管理模块",
-      "moduleDependencies": ["system"],
+      "moduleDependencies": [
+        "system"
+      ],
       "declarations": {
         "AUTH_MENU": [
           {
@@ -29,10 +31,6 @@
               "sort": {
                 "type": "INT",
                 "value": 6
-              },
-              "packageCodes": {
-                "type": "LIST",
-                "value": []
               },
               "roleCodes": {
                 "type": "LIST",
@@ -71,9 +69,6 @@
                             "component": "payment/applications/index",
                             "sort": 1,
                             "remark": "支付接入应用管理",
-                            "packageCodes": [
-                              "platform_admin"
-                            ],
                             "apiCodes": [
                               "payment:application:list",
                               "payment:application:query",
@@ -91,9 +86,6 @@
                             "component": "payment/cashier-configs/index",
                             "sort": 2,
                             "remark": "收银台配置管理",
-                            "packageCodes": [
-                              "platform_admin"
-                            ],
                             "apiCodes": [
                               "payment:cashier-config:list",
                               "payment:cashier-config:query",
@@ -102,9 +94,6 @@
                               "payment:cashier-config:delete"
                             ]
                           }
-                        ],
-                        "packageCodes": [
-                          "platform_admin"
                         ]
                       },
                       {
@@ -126,9 +115,6 @@
                             "component": "payment/enterprise-subjects/index",
                             "sort": 1,
                             "remark": "收款主体管理",
-                            "packageCodes": [
-                              "platform_admin"
-                            ],
                             "apiCodes": [
                               "payment:enterprise-subject:list",
                               "payment:enterprise-subject:query",
@@ -146,9 +132,6 @@
                             "component": "payment/channel-contracts/index",
                             "sort": 2,
                             "remark": "企业主体在支付通道下的商户号、AppId、证书、密钥和签约能力",
-                            "packageCodes": [
-                              "platform_admin"
-                            ],
                             "apiCodes": [
                               "payment:channel-contract:list",
                               "payment:channel-contract:query",
@@ -168,9 +151,6 @@
                             "component": "payment/channels/index",
                             "sort": 3,
                             "remark": "支付通道配置管理",
-                            "packageCodes": [
-                              "platform_admin"
-                            ],
                             "apiCodes": [
                               "payment:channel:list",
                               "payment:channel:query",
@@ -188,9 +168,6 @@
                             "component": "payment/methods/index",
                             "sort": 4,
                             "remark": "支付方式管理",
-                            "packageCodes": [
-                              "platform_admin"
-                            ],
                             "apiCodes": [
                               "payment:method:list",
                               "payment:method-route:query",
@@ -205,9 +182,6 @@
                               "payment:method:delete"
                             ]
                           }
-                        ],
-                        "packageCodes": [
-                          "platform_admin"
                         ]
                       },
                       {
@@ -229,9 +203,6 @@
                             "component": "payment/business-orders/index",
                             "sort": 1,
                             "remark": "业务订单查询",
-                            "packageCodes": [
-                              "platform_admin"
-                            ],
                             "apiCodes": [
                               "payment:business-order:list",
                               "payment:business-order:query",
@@ -247,9 +218,6 @@
                             "component": "payment/payment-orders/index",
                             "sort": 2,
                             "remark": "支付订单查询",
-                            "packageCodes": [
-                              "platform_admin"
-                            ],
                             "apiCodes": [
                               "payment:payment-order:list",
                               "payment:payment-order:query",
@@ -265,9 +233,6 @@
                             "component": "payment/refund-orders/index",
                             "sort": 3,
                             "remark": "退款订单查询",
-                            "packageCodes": [
-                              "platform_admin"
-                            ],
                             "apiCodes": [
                               "payment:refund-order:list",
                               "payment:refund-order:query",
@@ -283,9 +248,6 @@
                             "component": "payment/refund-approvals/index",
                             "sort": 4,
                             "remark": "后台退款审批工作流申请查看入口",
-                            "packageCodes": [
-                              "platform_admin"
-                            ],
                             "apiCodes": [
                               "payment:refund-approval:list",
                               "payment:refund-approval:query",
@@ -304,9 +266,6 @@
                             "component": "payment/transaction-flows/index",
                             "sort": 5,
                             "remark": "支付和退款流水查询",
-                            "packageCodes": [
-                              "platform_admin"
-                            ],
                             "apiCodes": [
                               "payment:transaction-flow:list",
                               "payment:transaction-flow:query"
@@ -321,18 +280,12 @@
                             "component": "payment/exception-orders/index",
                             "sort": 6,
                             "remark": "异常订单处理",
-                            "packageCodes": [
-                              "platform_admin"
-                            ],
                             "apiCodes": [
                               "payment:exception-order:list",
                               "payment:exception-order:query",
                               "payment:exception-order:handle"
                             ]
                           }
-                        ],
-                        "packageCodes": [
-                          "platform_admin"
                         ]
                       },
                       {
@@ -354,9 +307,6 @@
                             "component": "payment/notification-records/index",
                             "sort": 1,
                             "remark": "支付通知记录",
-                            "packageCodes": [
-                              "platform_admin"
-                            ],
                             "apiCodes": [
                               "payment:notification-record:list",
                               "payment:notification-record:query",
@@ -375,9 +325,6 @@
                             "component": "payment/reconciliations/index",
                             "sort": 2,
                             "remark": "对账任务和批次管理",
-                            "packageCodes": [
-                              "platform_admin"
-                            ],
                             "apiCodes": [
                               "payment:reconciliation:list",
                               "payment:reconciliation:query",
@@ -393,9 +340,6 @@
                             "component": "payment/differences/index",
                             "sort": 3,
                             "remark": "对账差异处理",
-                            "packageCodes": [
-                              "platform_admin"
-                            ],
                             "apiCodes": [
                               "payment:difference:list",
                               "payment:difference:query",
@@ -411,9 +355,6 @@
                             "component": "payment/settlement-summaries/index",
                             "sort": 4,
                             "remark": "结算汇总查询",
-                            "packageCodes": [
-                              "platform_admin"
-                            ],
                             "apiCodes": [
                               "payment:settlement-summary:list",
                               "payment:settlement-summary:query",
@@ -431,16 +372,10 @@
                             "component": "payment/operation-audits/index",
                             "sort": 5,
                             "remark": "支付域操作审计",
-                            "packageCodes": [
-                              "platform_admin"
-                            ],
                             "apiCodes": [
                               "payment:operation-audit:list"
                             ]
                           }
-                        ],
-                        "packageCodes": [
-                          "platform_admin"
                         ]
                       },
                       {
@@ -462,9 +397,6 @@
                             "component": "payment/offline-collections/index",
                             "sort": 1,
                             "remark": "线下转账收款单、对账码、转账备注、凭证和到账确认入口",
-                            "packageCodes": [
-                              "platform_admin"
-                            ],
                             "apiCodes": [
                               "payment:offline-collection:list",
                               "payment:offline-collection:query",
@@ -485,25 +417,16 @@
                             "component": "payment/offline-refunds/index",
                             "sort": 2,
                             "remark": "线下收款通道独立退款订单、退款账户和退款凭证查询入口",
-                            "packageCodes": [
-                              "platform_admin"
-                            ],
                             "apiCodes": [
                               "payment:offline-refund:list",
                               "payment:offline-refund:query"
                             ]
                           }
                         ],
-                        "packageCodes": [
-                          "platform_admin"
-                        ],
                         "apiCodes": [
                           "payment:offline-payment"
                         ]
                       }
-                    ],
-                    "packageCodes": [
-                      "platform_admin"
                     ]
                   }
                 ]

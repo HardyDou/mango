@@ -62,7 +62,7 @@ public class AuthorizationTenantProvisioner implements TenantProvisioner, Tenant
                 "所有已登录用户自动获得的内置默认角色");
         RoleEntity anonymousRole = ensureBuiltInRole(context, ANONYMOUS_ROLE, "匿名用户", ANONYMOUS_ROLE_SORT,
                 "未登录访问主体自动获得的内置默认角色");
-        grantTenantAdminDefaultMenus(context.getTenantId(), adminRole.getRoleId());
+        grantTemplateRoleMenus(context.getTenantId(), adminRole);
         grantTemplateRoleMenus(context.getTenantId(), loginRole);
         grantTemplateRoleMenus(context.getTenantId(), anonymousRole);
     }
@@ -139,8 +139,12 @@ public class AuthorizationTenantProvisioner implements TenantProvisioner, Tenant
         if (PLATFORM_TENANT_ID.equals(tenantId)) {
             return;
         }
-        templateRoleMenuIds(role.getRoleCode())
-                .forEach(menuId -> ensureRoleMenu(tenantId, role.getRoleId(), menuId));
+        Set<Long> menuIds = templateRoleMenuIds(role.getRoleCode());
+        if (menuIds.isEmpty() && TENANT_ADMIN_ROLE.equals(role.getRoleCode())) {
+            grantTenantAdminDefaultMenus(tenantId, role.getRoleId());
+            return;
+        }
+        menuIds.forEach(menuId -> ensureRoleMenu(tenantId, role.getRoleId(), menuId));
     }
 
     private Set<Long> templateRoleMenuIds(String roleCode) {

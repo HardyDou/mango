@@ -29,12 +29,6 @@
                 "type": "INT",
                 "value": 15
               },
-              "packageCodes": {
-                "type": "LIST",
-                "value": [
-                  "platform_admin"
-                ]
-              },
               "roleCodes": {
                 "type": "LIST",
                 "value": []

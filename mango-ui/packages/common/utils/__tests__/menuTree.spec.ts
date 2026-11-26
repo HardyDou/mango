@@ -4,8 +4,8 @@ import { containsMenuPath, findTopMenuByPath, resolveFirstMenuPath, type MangoMe
 const menus: MangoMenuTreeNode[] = [
   {
     path: '/system',
-    redirect: '/system/menu-package',
-    children: [{ path: '/system/menu-package' }],
+    redirect: '/system/role',
+    children: [{ path: '/system/role' }],
   },
   {
     path: '/develop',

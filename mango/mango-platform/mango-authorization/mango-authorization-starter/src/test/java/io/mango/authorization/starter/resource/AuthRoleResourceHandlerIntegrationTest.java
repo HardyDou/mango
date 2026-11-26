@@ -11,8 +11,6 @@ import io.mango.resource.api.enums.ResourceSyncMode;
 import io.mango.resource.support.model.ResourceDeclaration;
 import io.mango.resource.support.model.ResourceField;
 import io.mango.resource.support.model.ResourceSyncResult;
-import io.mango.system.api.tenant.TenantPackageBindingHandler;
-import io.mango.system.api.tenant.TenantPackageBindingProvider;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mybatis.spring.annotation.MapperScan;
@@ -60,9 +58,6 @@ class AuthRoleResourceHandlerIntegrationTest {
     @Autowired
     private AuthRoleResourceHandler handler;
 
-    @Autowired
-    private RecordingTenantPackageBindingHandler packageBindingHandler;
-
     @BeforeEach
     void setUp() {
         jdbcTemplate.execute("drop table if exists authorization_role");
@@ -93,7 +88,6 @@ class AuthRoleResourceHandlerIntegrationTest {
                 on authorization_role(tenant_id, app_code, role_code)
                 """);
         AuthorizationStarterTestSchema.ensureCanonicalColumns(jdbcTemplate);
-        packageBindingHandler.calls.clear();
     }
 
     @Test
@@ -193,17 +187,6 @@ class AuthRoleResourceHandlerIntegrationTest {
                 Long.class)).isEqualTo(1L);
     }
 
-    @Test
-    void upsertAdminRoleRefreshesPackageBindingCreatedBeforeRole() {
-        ResourceDeclaration resource = resource();
-        put(resource, "tenantId", ResourceFieldType.LONG, 2L);
-        put(resource, "roleCode", ResourceFieldType.STRING, "ROLE_ADMIN");
-
-        handler.upsert(resource);
-
-        assertThat(packageBindingHandler.calls).containsExactly("2:22");
-    }
-
     private ResourceDeclaration resource() {
         ResourceDeclaration resource = new ResourceDeclaration();
         resource.setResourceType(ResourceTypes.AUTH_ROLE);
@@ -234,34 +217,5 @@ class AuthRoleResourceHandlerIntegrationTest {
     @Import(AuthRoleResourceHandler.class)
     static class TestConfig {
 
-        @Bean
-        TenantPackageBindingProvider tenantPackageBindingProvider() {
-            return new TenantPackageBindingProvider() {
-                @Override
-                public Long findPackageIdByTenantId(Long tenantId) {
-                    return Long.valueOf(2L).equals(tenantId) ? 22L : null;
-                }
-
-                @Override
-                public List<Long> listTenantIdsByPackage(Long packageId) {
-                    return List.of();
-                }
-            };
-        }
-
-        @Bean
-        RecordingTenantPackageBindingHandler recordingTenantPackageBindingHandler() {
-            return new RecordingTenantPackageBindingHandler();
-        }
-    }
-
-    static class RecordingTenantPackageBindingHandler implements TenantPackageBindingHandler {
-
-        private final List<String> calls = new java.util.ArrayList<>();
-
-        @Override
-        public void bindPackage(Long tenantId, Long packageId) {
-            calls.add(tenantId + ":" + packageId);
-        }
     }
 }

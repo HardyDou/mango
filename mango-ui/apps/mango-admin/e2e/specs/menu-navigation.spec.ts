@@ -228,7 +228,6 @@ test.describe('用户菜单导航 E2E', () => {
     await expectMenuIcon(page, '第三方登录');
 
     await expandMenuGroup(page, '权限管理');
-    await expectMenuIcon(page, '套餐管理');
     await expect(page.getByText('租户管理')).toHaveCount(0);
     await expectMenuIcon(page, '角色管理');
     await expectMenuIcon(page, '菜单管理');

@@ -152,7 +152,7 @@ registerMangoLinkAdminPages();
 
 | 问题                     | 优先检查                                                                                                                                                     |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 菜单看不到               | 后端 resource 是否同步，角色是否获得菜单套餐或权限。                                                                                                         |
+| 菜单看不到               | 后端 resource 是否同步，角色是否获得对应菜单或权限。                                                                                                         |
 | 页面打不开               | 是否调用 `registerMangoLinkAdminPages()`，菜单 component 是否匹配页面 key。                                                                                  |
 | 首页组件面板没有网址导航 | 检查宿主是否集成 `@mango/link`。CLI full/custom app 应确认生成入口包含 `registerMangoLinkAdminPages`；手写宿主需要把它传入 admin-shell `featureRegistrars`。 |
 | 页面请求 404             | 后端是否启用 `mango-link-starter`，网关是否代理 `/link/**`。                                                                                                 |

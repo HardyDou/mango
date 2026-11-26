@@ -8,7 +8,6 @@ import io.mango.infra.bootstrap.api.BootstrapStepContributor;
 import io.mango.infra.bootstrap.api.BootstrapStepResult;
 import io.mango.infra.context.api.MangoContextHolder;
 import io.mango.infra.context.api.MangoContextSnapshot;
-import io.mango.system.api.tenant.TenantPackageBindingHandler;
 import io.mango.system.api.tenant.TenantProvisionCommand;
 import io.mango.system.api.tenant.TenantProvisioner;
 import io.mango.system.core.entity.SysTenantEntity;
@@ -27,15 +26,12 @@ public final class TenantProvisioningBootstrapContributor implements BootstrapSt
 
     private final SysTenantMapper tenantMapper;
     private final ObjectProvider<TenantProvisioner> tenantProvisioners;
-    private final ObjectProvider<TenantPackageBindingHandler> tenantPackageBindingHandlers;
 
     public TenantProvisioningBootstrapContributor(
             SysTenantMapper tenantMapper,
-            ObjectProvider<TenantProvisioner> tenantProvisioners,
-            ObjectProvider<TenantPackageBindingHandler> tenantPackageBindingHandlers) {
+            ObjectProvider<TenantProvisioner> tenantProvisioners) {
         this.tenantMapper = tenantMapper;
         this.tenantProvisioners = tenantProvisioners;
-        this.tenantPackageBindingHandlers = tenantPackageBindingHandlers;
     }
 
     @Override
@@ -48,9 +44,7 @@ public final class TenantProvisioningBootstrapContributor implements BootstrapSt
     private String fingerprintMaterial(String code) {
         List<String> provisioners = tenantProvisioners.orderedStream()
                 .map(value -> value.getClass().getName()).sorted().toList();
-        List<String> bindings = tenantPackageBindingHandlers.orderedStream()
-                .map(value -> value.getClass().getName()).sorted().toList();
-        return "tenant-provisioning-v1|" + code + "|provisioners=" + provisioners + "|bindings=" + bindings;
+        return "tenant-provisioning-v1|" + code + "|provisioners=" + provisioners;
     }
 
     private int reconcileTenants() {
@@ -69,10 +63,6 @@ public final class TenantProvisioningBootstrapContributor implements BootstrapSt
             tenantProvisioners.orderedStream().forEach(provisioner -> provisioner.provision(command));
         } finally {
             MangoContextHolder.set(original);
-        }
-        if (tenant.getPackageId() != null) {
-            tenantPackageBindingHandlers.orderedStream()
-                    .forEach(handler -> handler.bindPackage(tenant.getId(), tenant.getPackageId()));
         }
     }
 

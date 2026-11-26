@@ -215,7 +215,7 @@ PMO required check 会检查本次新增或修改的 `views/**/*.vue` 页面基�
 ## 9. 管理入口
 full preset 会启用授权、身份、组织、系统等平台模块的 migration 和资源同步能力。菜单、权限和租户事实来自各平台模块及后续业务模块的 typed resource declarations 或 migration。
 
-| 菜单 / 页面 | component key | 权限码 | 入库来源 | 默认套餐 / 角色 | 后端校验入口 |
+| 菜单 / 页面 | component key | 权限码 | 入库来源 | 默认角色      | 后端校验入口 |
 |-------------|---------------|--------|----------|-----------------|--------------|
 | Mango 平台页面 | 各 `@mango/*` 包登记 | 各平台模块定义 | 平台模块 migration 或 typed resource declaration | 平台模块资源声明或业务授权流程定义 | 各平台模块 Controller / Service |
 | 业务模块页面 | `mango module add` 生成的 component key | 业务 typed resource declaration 定义 | 业务 `<module>-starter` typed resource declaration | 业务授权流程定义 | 业务 Controller / Service |

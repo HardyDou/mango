@@ -27,7 +27,6 @@ export function registerDefaultAdminPages(options: RegisterDefaultAdminPagesOpti
       pages: {
         'profile/index': () => import('@mango/auth').then((m) => m.ProfileView),
         'password/index': () => import('@mango/auth').then((m) => m.PasswordView),
-        'system/menu-package/index': () => import('@mango/rbac').then((m) => m.MenuPackageView),
         'system/menu/index': () => import('@mango/rbac').then((m) => m.MenuView),
         'system/role/index': () => import('@mango/rbac').then((m) => m.RoleView),
         'system/user/index': () => import('@mango/rbac').then((m) => m.UserView),

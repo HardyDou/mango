@@ -2,7 +2,7 @@
 
 ## 1. 概览
 
-`mango-authorization` 是 Mango 的授权事实中心。它负责应用入口、登录上下文、API 资源访问策略、角色、菜单、按钮权限、菜单套餐、租户应用绑定、前端运行描述和授权快照。
+`mango-authorization` 是 Mango 的授权事实中心。它负责应用入口、登录上下文、API 资源访问策略、角色、菜单、按钮权限、租户应用绑定、前端运行描述和授权快照。
 
 业务开发最常用它解决三件事：
 
@@ -19,7 +19,7 @@
 | API 资源 | 保存 method、path、access mode、permission code，供 `mango-access` 判断请求策略 |
 | API 资源同步 | 通过 `mango-resource` 的 `API_RESOURCE` 资源类型扫描 Controller 注解、配置资源和 Gateway route，并同步到 `authorization_api_resource` |
 | 菜单管理 | 保存目录、菜单、按钮权限、页面 key、路由、运行类型和可见状态 |
-| 菜单资源 | 消费 Resource Registry 的 `AUTH_MENU` 声明，批量注册模块菜单、按钮权限、页面 key、套餐绑定和默认角色授权 |
+| 菜单资源 | 消费 Resource Registry 的 `AUTH_MENU` 声明，批量注册模块菜单、按钮权限、页面 key 和默认角色授权 |
 | 角色授权 | 管理角色、成员角色绑定、角色菜单授权 |
 | 成员直接角色摘要 | 按当前租户、当前应用批量返回最多 200 个租户成员的启用直接角色，不计算继承角色 |
 | 租户范围批量角色绑定 | 按全部启用成员、指定成员、组织或组织及下级组织预览、幂等绑定和解除角色 |
@@ -142,7 +142,7 @@
 3. 部署应用启用 `mango-resource-sync-starter`，并按拓扑选择本地 `mango-resource-starter` 或远程 `mango-resource-starter-remote`。
 4. 在模块资源目录放 `META-INF/mango/resources/{module}-common-menu.{json,yml,yaml}`，用 `AUTH_MENU` 登记模块、菜单、页面 key 和 `apiCodes`。菜单量大时优先使用 JSON。
 5. 启动服务后确认 `authorization_api_resource` 有接口资源，`authorization_menu` 有菜单和 `api_codes`。
-6. 给租户绑定菜单套餐，由租户套餐同步管理员角色菜单；`roleCodes` 用于 `ROLE_LOGIN`、`ROLE_ANONYMOUS` 等已明确确认的默认角色场景。
+6. 租户不再绑定套餐：`AuthorizationTenantProvisioner` 会为机构管理员角色授予内置默认菜单集合（`grantTenantAdminDefaultMenus`），并复制平台租户（tenant 1）同名内置角色的菜单授权（`grantTemplateRoleMenus`）；`roleCodes` 用于 `ROLE_LOGIN`、`ROLE_ANONYMOUS` 等已明确确认的默认角色场景。
 7. 给成员绑定角色；需要批量操作时调用 `/authorization/roles/batch/preview`，确认成员清单后调用 `/authorization/roles/batch/assign`。
 8. 批量命令只使用当前租户上下文定位角色，角色通过 `roleCode + appCode + realm + actorType` 解析；成员目录只返回当前租户启用成员，停用成员、其它租户成员和服务主体会被排除。重复执行绑定保持幂等，`unassign` 可用于批量撤销或回滚。
 9. 登录后检查 `/auth/info` 的 `permissions` 和 `/authorization/menus/user?fmt=tree&appCode=internal-admin` 的菜单树。
@@ -308,7 +308,7 @@ Mango API 资源按访问模式分为三类：
 |------|----------|------------------------|----------|
 | 公开入口 | `PUBLIC` | 不需要登录，也不需要授权 | 登录配置、验证码、健康检查、短期 token 入口 |
 | 登录用户基础能力 | `LOGIN` | 不需要给每个角色或用户配置权限；所有已登录用户默认可进入 | 当前用户信息、用户菜单、字典选项、文件详情/预览/下载入口、Realtime 建连、日历计算、个人小组件布局、个人通知 |
-| 业务权限接口 | `PERMISSION` | 需要通过菜单、按钮、套餐、角色授权获得权限码 | 业务列表、新增、修改、删除、审批、配置维护 |
+| 业务权限接口 | `PERMISSION` | 需要通过菜单、按钮、角色授权获得权限码 | 业务列表、新增、修改、删除、审批、配置维护 |
 
 判断规则：
 
@@ -428,17 +428,16 @@ src/main/resources/META-INF/mango/resources/{module}-common-menu.yaml
 | 新增接口/按钮权限 | 写到所属菜单的 `apiCodes`。菜单授权给角色后，这些接口/动作权限自动授予。 |
 | 登录基础权限 | 声明 `visible: 0` 的隐藏菜单，写 `roleCodes: ["ROLE_LOGIN"]` 和对应 `apiCodes`。 |
 | 匿名基础权限 | 声明 `visible: 0` 的隐藏菜单，写 `roleCodes: ["ROLE_ANONYMOUS"]` 和对应 `apiCodes`。 |
-| 加入默认套餐 | 在声明或菜单上写已有 `packageCodes`。未配置时继承父级，空数组表示不加入套餐。 |
 | 默认授权角色 | 仅在已明确确认的默认角色场景写 `roleCodes`。角色可由同一资源批次的 `AUTH_ROLE` 声明创建，未配置时继承父级，空数组表示不授权角色。 |
 | 只新增接口权限 | 使用 `@ApiAccess` / `@PermissionAccess`，由 `API_RESOURCE` Provider 扫描，不需要写菜单资源。 |
 | 新增前端运行单元 | 声明 `FRONTEND_APP_REGISTRY`，由授权模块写入 `authorization_frontend_app_registry`。 |
 | 新增前端模块运行策略 | 声明 `FRONTEND_MODULE_RUNTIME_STRATEGY`，由授权模块写入 `authorization_frontend_module_runtime_strategy`。 |
 | 历史 manifest | 只用于迁移，不作为新增入口。 |
 
-Flyway 只维护授权模块的表、列、索引等 DDL，不再承载任何初始化 DML。应用入口、登录上下文、套餐主档等必需资源放在本模块 `META-INF/mango/resources/`；成员角色绑定等演示数据放在 `META-INF/mango/demo/`，仅在显式开启 demo 时同步；平台内建角色本身属于正式资源，不得放在 demo 下。
+Flyway 只维护授权模块的表、列、索引等 DDL，不再承载任何初始化 DML。应用入口、登录上下文等必需资源放在本模块 `META-INF/mango/resources/`；成员角色绑定等演示数据放在 `META-INF/mango/demo/`，仅在显式开启 demo 时同步；平台内建角色本身属于正式资源，不得放在 demo 下。
 业务模块不得直接写授权表或调用 `authorization-core` Service 来补菜单授权；角色、菜单和默认角色授权统一通过 Resource Registry 的 `AUTH_ROLE`、`AUTH_MENU` 声明同步。
 
-构建期 cold baseline 会在相互独立的空库中重复物化便携 Resource。授权模块对应用、登录上下文、菜单、套餐关系、角色关系、API Resource 和前端运行配置使用声明 `targetId`，或根据稳定业务身份生成确定性主键；相同声明在不同空库中必须得到相同主键。业务模块应继续使用稳定的 `appCode`、`moduleCode`、`menuCode`、`roleCode`、HTTP method/path 等身份，不得依赖数据库自增值或 Resource 扫描顺序。
+构建期 cold baseline 会在相互独立的空库中重复物化便携 Resource。授权模块对应用、登录上下文、菜单、角色关系、API Resource 和前端运行配置使用声明 `targetId`，或根据稳定业务身份生成确定性主键；相同声明在不同空库中必须得到相同主键。业务模块应继续使用稳定的 `appCode`、`moduleCode`、`menuCode`、`roleCode`、HTTP method/path 等身份，不得依赖数据库自增值或 Resource 扫描顺序。
 
 示例：
 
@@ -461,7 +460,6 @@ Flyway 只维护授权模块的表、列、索引等 DDL，不再承载任何初
               "appCode": { "type": "STRING", "value": "internal-admin" },
               "moduleCode": { "type": "STRING", "value": "contract" },
               "moduleName": { "type": "STRING", "value": "合同模块" },
-              "packageCodes": { "type": "LIST", "value": ["platform_admin"] },
               "roleCodes": { "type": "LIST", "value": [] },
               "menus": {
                 "type": "LIST",
@@ -506,7 +504,6 @@ Flyway 只维护授权模块的表、列、索引等 DDL，不再承载任何初
 | `fields.moduleName.value` | 能力模块名称 |
 | `fields.status.value` | 模块状态，空时保存为 1 |
 | `fields.sort.value` | 模块排序，空时保存为 0 |
-| `fields.packageCodes.value` | 清单级套餐编码；菜单未配置时继承，套餐必须已存在 |
 | `fields.roleCodes.value` | 清单级默认角色编码；菜单未配置时继承，可引用同一资源批次内的 `AUTH_ROLE` 声明 |
 | `fields.menus.value[].menuType` | 1 目录、2 菜单、3 按钮 |
 | `fields.menus.value[].menuName` | 菜单名称 |
@@ -518,7 +515,6 @@ Flyway 只维护授权模块的表、列、索引等 DDL，不再承载任何初
 | `fields.menus.value[].externalUrl` | iframe 或外链地址 |
 | `fields.menus.value[].apiCodes` | 当前菜单携带的接口/动作权限码；分配菜单后自动授予 |
 | `fields.menus.value[].visible` | 0 隐藏、1 显示；隐藏菜单可用于默认角色基础权限，不进入用户菜单树 |
-| `fields.menus.value[].packageCodes` | 当前菜单套餐编码；未配置时继承父菜单或清单级配置，空数组表示不加入套餐 |
 | `fields.menus.value[].roleCodes` | 当前菜单默认角色编码；未配置时继承父菜单或清单级配置，空数组表示不授权角色 |
 
 清单同步行为：
@@ -529,9 +525,8 @@ Flyway 只维护授权模块的表、列、索引等 DDL，不再承载任何初
 | 菜单入库 | 按 `appCode + moduleCode + menuCode` upsert 到 `authorization_menu` |
 | 权限入库 | `apiCodes` 保存到 `authorization_menu.api_codes`，不再生成按钮菜单 |
 | 前端运行配置 | 每个菜单写入 `frontend_menu_runtime_config` |
-| 套餐绑定 | `packageCodes` 命中已有菜单套餐时写入 `authorization_menu_package_item` |
 | 角色授权 | `roleCodes` 命中已有角色时写入 `authorization_role_menu` |
-| 资源禁用 | `AUTH_MENU` 被禁用或从 AUTO 声明中移除时，停用模块和该模块菜单，并清理菜单运行配置、套餐绑定和角色菜单授权 |
+| 资源禁用 | `AUTH_MENU` 被禁用或从 AUTO 声明中移除时，停用模块和该模块菜单，并清理菜单运行配置和角色菜单授权 |
 
 编码和继承约定：
 
@@ -540,8 +535,6 @@ Flyway 只维护授权模块的表、列、索引等 DDL，不再承载任何初
 | 幂等键 | `appCode + moduleCode + menuCode` |
 | `menuCode` | 同一模块内长期稳定，只表示菜单可见性 |
 | `apiCodes` | 后端接口和前端按钮判断使用的真实权限码 |
-| `packageCodes` 省略 | 继承父菜单或声明级套餐 |
-| `packageCodes: []` | 明确不加入任何套餐 |
 | `roleCodes` 省略 | 继承父菜单或声明级默认角色 |
 | `roleCodes: []` | 明确不授权任何默认角色 |
 | `DEPRECATED` | 目标菜单继续可读，只更新 registry 状态 |
@@ -627,7 +620,7 @@ Flyway 只维护授权模块的表、列、索引等 DDL，不再承载任何初
 2. 查询 `resource_registry`，确认 `AUTH_MENU` 声明存在且状态为 `ACTIVE`。
 3. 查询 `resource_sync_log`，确认当前批次同步成功。
 4. 查询 `authorization_menu`，确认菜单父级完整且不存在孤儿菜单。
-5. 查询 `authorization_menu_package_item` 和 `authorization_role_menu`，确认套餐和默认角色授权来自声明。
+5. 查询 `authorization_role_menu`，确认默认角色授权来自声明。
 6. 登录后访问 `/auth/info` 和 `/authorization/menus/user?fmt=tree&appCode=internal-admin`，确认权限码和菜单树可见。
 7. 用无授权租户或普通角色访问维护接口，确认返回 403。
 
@@ -649,7 +642,6 @@ Flyway 只维护授权模块的表、列、索引等 DDL，不再承载任何初
           "path": "/contract/basic-login",
           "visible": 0,
           "roleCodes": ["ROLE_LOGIN"],
-          "packageCodes": [],
           "apiCodes": [
             "contract:archive:list"
           ]
@@ -777,8 +769,6 @@ mango-authorization-core/src/main/resources/db/migration/authorization
 | `authorization_role_menu` | 角色菜单授权 |
 | `authorization_subject_role` | 成员或主体绑定角色 |
 | `authorization_role_data_scope` | 角色数据权限 |
-| `authorization_menu_package` | 菜单套餐 |
-| `authorization_menu_package_item` | 套餐包含菜单 |
 | `authorization_frontend_app_registry` | 前端运行单元注册 |
 | `frontend_menu_runtime_config` | 菜单页面运行类型和外链地址 |
 | `authorization_frontend_module_runtime_strategy` | 前端模块运行策略 |
@@ -792,10 +782,10 @@ mango-authorization-core/src/main/resources/db/migration/authorization
 
 | 目录 | 内容 | 加载条件 |
 |------|------|----------|
-| `META-INF/mango/resources/` | `internal-admin` 应用、登录上下文、菜单套餐主档、正式字典和菜单声明 | 默认加载 |
+| `META-INF/mango/resources/` | `internal-admin` 应用、登录上下文、正式字典和菜单声明 | 默认加载 |
 | `META-INF/mango/demo/` | 默认租户的 `ROLE_ADMIN` 和 admin 成员角色绑定 | `mango.resource.registry.demo-enabled=true` |
 
-功能模块菜单、按钮权限、菜单运行配置和套餐明细由各所属模块 starter 提供 `AUTH_MENU` 资源声明注入，授权模块的 Flyway 不跨模块写入这些数据。
+功能模块菜单、按钮权限和菜单运行配置由各所属模块 starter 提供 `AUTH_MENU` 资源声明注入，授权模块的 Flyway 不跨模块写入这些数据。
 
 Resource Registry 还支持授权基线声明：
 
@@ -826,7 +816,6 @@ Resource Registry 还支持授权基线声明：
 | PERMISSION 同步失败 | `@PermissionAccess` 或 `@ApiAccess(mode=PERMISSION)` 必须填写权限码；同时检查 `resource_registry` 和 `resource_sync_log` |
 | 菜单不显示 | 查 `authorization_app_module.status`、菜单 `status/visible`、角色菜单绑定、当前 `appCode` |
 | manifest 写了 `roleCodes` 但没授权 | 查 `AUTH_ROLE` 角色声明是否同步成功、`resource_sync_log` 是否有 `AUTH_MENU` 重放记录，以及 `authorization_role_menu` 是否已有绑定；不要手工直写授权表 |
-| manifest 写了 `packageCodes` 但套餐没变化 | 只有菜单套餐已存在时才会写套餐明细 |
 | 改了资源策略但 access 仍按旧策略 | 调 `/authorization/api-resources/cache/refresh` 或重新注册资源清空缓存 |
 | 前端页面打不开 | 查菜单 `component` 是否等于前端包注册的页面 key，`pageType` 和 `externalUrl` 是否匹配 |
 | 登录后 `/auth/info` 权限为空 | 查成员角色绑定的 `subjectId` 是否等于登录 `memberId`，`appCode`、`realm`、`actorType` 是否一致 |

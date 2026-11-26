@@ -24,9 +24,6 @@ public class SaveSysTenantCommand {
     @Size(max = 32, message = "机构类型最多32个字符")
     @Schema(description = "机构类型")
     private String institutionType;
-    @NotNull(message = "packageId不能为空")
-    @Schema(description = "菜单套餐 ID")
-    private Long packageId;
     @Size(max = 500, message = "机构能力编码最多500个字符")
     @Schema(description = "能力编码")
     private String capabilityCodes;

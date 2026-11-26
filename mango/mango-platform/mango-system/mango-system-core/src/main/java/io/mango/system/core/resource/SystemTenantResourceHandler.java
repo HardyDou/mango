@@ -42,7 +42,6 @@ public class SystemTenantResourceHandler implements ResourceHandler {
                 .fieldDescription("tenantCode", "租户编码，全局唯一。")
                 .fieldDescription("institutionType", "机构类型，默认 ENTERPRISE。")
                 .fieldDescription("capabilityCodes", "开通能力编码，逗号分隔。")
-                .fieldDescription("packageId", "菜单授权套餐 ID。")
                 .build();
     }
 
@@ -85,7 +84,6 @@ public class SystemTenantResourceHandler implements ResourceHandler {
         entity.setTenantCode(payload.tenantCode());
         entity.setInstitutionType(payload.institutionType());
         entity.setCapabilityCodes(payload.capabilityCodes());
-        entity.setPackageId(payload.packageId());
         entity.setStatus(payload.status());
         entity.setContact(payload.contact());
         entity.setMobile(payload.mobile());
@@ -122,7 +120,7 @@ public class SystemTenantResourceHandler implements ResourceHandler {
     }
 
     private record TenantPayload(Long targetId, String tenantName, String tenantCode, String institutionType,
-                                 String capabilityCodes, Long packageId, Integer status, String contact,
+                                 String capabilityCodes, Integer status, String contact,
                                  String mobile, String email, String remark) {
 
         private static TenantPayload from(ResourceDeclaration resource) {
@@ -132,7 +130,6 @@ public class SystemTenantResourceHandler implements ResourceHandler {
                     requiredText(resource, "tenantCode"),
                     defaultText(text(resource, "institutionType", false), "ENTERPRISE"),
                     text(resource, "capabilityCodes", false),
-                    number(resource, "packageId", false, null),
                     integer(resource, "status", ENABLED),
                     text(resource, "contact", false),
                     text(resource, "mobile", false),
