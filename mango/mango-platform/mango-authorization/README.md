@@ -1,19 +1,12 @@
 # Mango Authorization
-
 ## 1. 概览
-
 `mango-authorization` 是 Mango 的授权事实中心。它负责应用入口、登录上下文、API 资源访问策略、角色、菜单、按钮权限、菜单套餐、租户应用绑定、前端运行描述和授权快照。
-
 业务开发最常用它解决三件事：
-
 - 后端接口声明 PUBLIC、LOGIN、PERMISSION、INTERNAL 后，把 API 资源同步进库。
 - 模块通过资源清单把菜单、按钮权限、前端页面 `component` key 注册进库。
 - 给角色授权菜单、给成员绑定角色，让登录后 `/auth/info` 和管理端菜单返回正确权限。
-
 ## 2. 功能清单
-
 | 能力 | 说明 |
-|------|------|
 | 应用入口 | 管理 `internal-admin` 等应用编码、登录上下文和前端运行配置；面向人员使用的逻辑应用 |
 | 集成应用 | 在当前部署登记外部合作系统的服务端身份，可同时承载入站接入（外部系统调用 Mango）和出站连接（Mango 调用外部系统）；入站密钥由 Mango 签发，出站凭证由合作方提供，两者独立加密；tenantId 仅作为预留字段 |
 | API 资源 | 保存 method、path、access mode、permission code，供 `mango-access` 判断请求策略 |
@@ -28,12 +21,8 @@
 | 用户菜单 | 按当前成员授权快照返回可见菜单树 |
 | 授权快照 | 为 `mango-auth` 返回 roles 和 permissions，为 `mango-access` 做权限码匹配 |
 | 角色数据权限 | 为 `mango-infra-persistence` 提供 `DataScopeProvider`，业务查询可显式应用数据范围 |
-| 前端运行时 | 返回应用 runtime descriptor 和模块运行策略 |
 | 模块运行态诊断 | 批量核对当前 Resource 推导的菜单/API 需求与真实物化行，只输出计数和安全 page key |
-
 ## 3. 应用管理边界
-
-逻辑应用、登录上下文、微应用运行单元与菜单授权仍属于本模块；连接器定义、集成凭证与连接实例已拆分到独立模块 `mango-integration`，见 `mango/mango-platform/mango-integration/README.md`。
 
 ## 4. 后端接入
 
@@ -44,7 +33,6 @@
     <groupId>io.mango.platform.authorization</groupId>
     <artifactId>mango-authorization-api</artifactId>
 </dependency>
-```
 
 部署授权中心服务时依赖 starter：
 
@@ -53,7 +41,6 @@
     <groupId>io.mango.platform.authorization</groupId>
     <artifactId>mango-authorization-starter</artifactId>
 </dependency>
-```
 
 应用需要在启动时同步 Controller API 资源时，按拓扑启用 `mango-resource-sync-starter`，并选择本地或远程 Resource Registry starter：
 
@@ -246,8 +233,6 @@ API 资源允许由 Controller、固定声明、Gateway 和人工登记多个来
 
 人工接管**不新增记录、不修改模块归属**，而是在该路由已有的声明行上打覆盖标记：
 
-| 字段 | 含义 |
-|------|------|
 | `manual_override` | 1 表示当前由人工接管 |
 | `origin_source`、`origin_access_mode`、`origin_permission_code`、`origin_description` | 接管前的原值快照，释放时原样还原 |
 
@@ -261,13 +246,11 @@ API 资源允许由 Controller、固定声明、Gateway 和人工登记多个来
 
 ```http
 POST /authorization/api-resources/manual
-{
   "moduleName": "mango-guarantee",
   "httpMethod": "POST",
   "pathPattern": "/guarantee/open/apply",
   "accessMode": "PUBLIC",
   "description": "上游系统回调，人工确认匿名开放"
-}
 ```
 
 管理端「权限标识」页面：访问模式列展示「人工接管」标记，行内提供「编辑」和「解除接管」，保存即接管，解除即还原。
@@ -361,7 +344,6 @@ Mango API 资源按访问模式分为三类：
 | GET/POST/PUT/DELETE | `/authorization/apps` | 应用入口管理 |
 | GET/POST/DELETE | `/authorization/app-modules` | 应用模块绑定管理 |
 | POST | `/authorization/app-modules/resource-manifests/register` | 手动注册模块资源清单 |
-| GET/POST | `/authorization/app-modules/runtime-strategies` | 前端模块运行策略 |
 | GET/POST/DELETE | `/authorization/tenant-app-bindings` | 租户应用开通 |
 | GET | `/authorization/subjects/user` | 查询主体授权快照 |
 
@@ -370,7 +352,6 @@ Mango API 资源按访问模式分为三类：
 | API | 用途 |
 |-----|------|
 | `ApiResourceApi` | 注册 API 资源、查询访问决策、刷新缓存 |
-| `AppModuleApi` | 注册模块资源清单、模块绑定和运行策略 |
 | `DataScopeApi` | 管理角色数据权限、查询当前成员生效数据范围 |
 | `MenuApi` | 菜单树、用户菜单和菜单管理 |
 | `RoleApi` | 角色、主体角色和角色菜单授权 |
@@ -431,8 +412,6 @@ src/main/resources/META-INF/mango/resources/{module}-common-menu.yaml
 | 加入默认套餐 | 在声明或菜单上写已有 `packageCodes`。未配置时继承父级，空数组表示不加入套餐。 |
 | 默认授权角色 | 仅在已明确确认的默认角色场景写 `roleCodes`。角色可由同一资源批次的 `AUTH_ROLE` 声明创建，未配置时继承父级，空数组表示不授权角色。 |
 | 只新增接口权限 | 使用 `@ApiAccess` / `@PermissionAccess`，由 `API_RESOURCE` Provider 扫描，不需要写菜单资源。 |
-| 新增前端运行单元 | 声明 `FRONTEND_APP_REGISTRY`，由授权模块写入 `authorization_frontend_app_registry`。 |
-| 新增前端模块运行策略 | 声明 `FRONTEND_MODULE_RUNTIME_STRATEGY`，由授权模块写入 `authorization_frontend_module_runtime_strategy`。 |
 | 历史 manifest | 只用于迁移，不作为新增入口。 |
 
 Flyway 只维护授权模块的表、列、索引等 DDL，不再承载任何初始化 DML。应用入口、登录上下文、套餐主档等必需资源放在本模块 `META-INF/mango/resources/`；成员角色绑定等演示数据放在 `META-INF/mango/demo/`，仅在显式开启 demo 时同步；平台内建角色本身属于正式资源，不得放在 demo 下。
@@ -442,8 +421,6 @@ Flyway 只维护授权模块的表、列、索引等 DDL，不再承载任何初
 
 示例：
 
-```json
-{
   "mango": {
     "resource": {
       "schemaVersion": 1,
@@ -493,13 +470,10 @@ Flyway 只维护授权模块的表、列、索引等 DDL，不再承载任何初
         ]
       }
     }
-  }
-}
 ```
 
 `AUTH_MENU` 字段：
 
-| 字段 | 含义 |
 |------|------|
 | `fields.appCode.value` | 应用编码 |
 | `fields.moduleCode.value` | 能力模块编码，通常来自 `module.properties` 的 `module-name` |
@@ -548,78 +522,25 @@ Flyway 只维护授权模块的表、列、索引等 DDL，不再承载任何初
 | `DISABLED` | 禁用模块或菜单并清理运行配置/授权关系 |
 | `REMOVED` | 删除或按 handler 能力降级禁用 |
 
-前端运行单元资源示例：
+
+{
+}
+```
+
 
 ```json
 {
-  "id": "2900000000000000101",
-  "version": 1,
-  "bizKey": "business.frontend.app.business-local",
-  "name": "业务前端本地运行单元",
-  "targetModule": "authorization",
-  "fields": {
-    "appCode": { "type": "STRING", "value": "business-local" },
-    "appType": { "type": "STRING", "value": "MICRO_APP" },
-    "deployMode": { "type": "STRING", "value": "REMOTE" },
-    "entryUrl": { "type": "STRING", "value": "http://127.0.0.1:5188/src/micro.ts" },
-    "mountPath": { "type": "STRING", "value": "/micro/business" },
-    "activeRule": { "type": "STRING", "value": "/business/**" },
-    "framework": { "type": "STRING", "value": "vue3" },
-    "version": { "type": "STRING", "value": "dev" },
-    "sandboxEnabled": { "type": "BOOLEAN", "value": false },
-    "styleIsolation": { "type": "STRING", "value": "NONE" }
   }
 }
 ```
 
-前端模块运行策略资源示例：
-
-```json
-{
-  "id": "2900000000000000102",
-  "version": 1,
-  "bizKey": "business.frontend.strategy.internal-admin.hybrid",
-  "name": "业务模块前端运行策略",
-  "targetModule": "authorization",
-  "fields": {
-    "appCode": { "type": "STRING", "value": "internal-admin" },
-    "moduleCode": { "type": "STRING", "value": "business" },
-    "deployProfile": { "type": "STRING", "value": "hybrid" },
-    "pageType": { "type": "STRING", "value": "MICRO_ROUTE" },
-    "runtimeCode": { "type": "STRING", "value": "business-local" },
-    "status": { "type": "INT", "value": 1 },
-    "sort": { "type": "INT", "value": 30 }
-  }
-}
-```
-
-`FRONTEND_APP_REGISTRY` 字段：
 
 | 字段 | 含义 |
 |------|------|
-| `fields.appCode.value` | 前端运行单元编码 |
-| `fields.appType.value` | `LOCAL`、`MICRO_APP`、`IFRAME`、`EXTERNAL_LINK` |
-| `fields.deployMode.value` | `EMBEDDED`、`REMOTE`、`HYBRID` |
-| `fields.entryUrl.value` | 远程入口地址 |
-| `fields.mountPath.value` | 主框架挂载路径 |
-| `fields.activeRule.value` | 激活规则 |
-| `fields.framework.value` | 前端运行框架 |
-| `fields.version.value` | 运行单元版本 |
-| `fields.healthCheckUrl.value` | 健康检查地址 |
-| `fields.sandboxEnabled.value` | 是否启用沙箱 |
-| `fields.styleIsolation.value` | `NONE`、`SCOPED`、`SHADOW_DOM`、`IFRAME` |
 
-`FRONTEND_MODULE_RUNTIME_STRATEGY` 字段：
 
 | 字段 | 含义 |
 |------|------|
-| `fields.appCode.value` | 逻辑应用编码 |
-| `fields.moduleCode.value` | 能力模块编码，通常与声明 `moduleCode` 一致 |
-| `fields.deployProfile.value` | 部署配置档，例如 `monolith`、`hybrid`、`micro` |
-| `fields.pageType.value` | `LOCAL_ROUTE`、`MICRO_ROUTE`、`IFRAME`、`EXTERNAL_LINK` |
-| `fields.runtimeCode.value` | 前端运行单元编码，关联 `authorization_frontend_app_registry.app_code` |
-| `fields.status.value` | 状态，空时保存为 1 |
-| `fields.sort.value` | 排序，空时保存为 0 |
 
 升级验证建议：
 
@@ -779,9 +700,7 @@ mango-authorization-core/src/main/resources/db/migration/authorization
 | `authorization_role_data_scope` | 角色数据权限 |
 | `authorization_menu_package` | 菜单套餐 |
 | `authorization_menu_package_item` | 套餐包含菜单 |
-| `authorization_frontend_app_registry` | 前端运行单元注册 |
 | `frontend_menu_runtime_config` | 菜单页面运行类型和外链地址 |
-| `authorization_frontend_module_runtime_strategy` | 前端模块运行策略 |
 | `frontend_tenant_app_binding` | 租户应用绑定 |
 
 `authorization_subject_role` 中，内部管理用户的 `party_type=INTERNAL_ORG` 时，`party_id` 使用数值 `tenant_id`；组织或部门关系不进入该主体角色唯一键。

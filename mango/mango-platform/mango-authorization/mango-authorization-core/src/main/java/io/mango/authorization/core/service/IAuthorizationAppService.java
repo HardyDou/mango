@@ -4,7 +4,6 @@ import io.mango.authorization.api.AuthorizationQuery;
 import io.mango.authorization.api.command.AppCommand;
 import io.mango.authorization.api.vo.AppRuntimeDescriptorVO;
 import io.mango.authorization.api.vo.AppVO;
-import io.mango.authorization.core.entity.FrontendAppRegistryEntity;
 
 import java.util.List;
 
@@ -36,9 +35,6 @@ public interface IAuthorizationAppService {
 
     Boolean delete(Long appId);
 
-    Long saveFrontendAppRegistry(FrontendAppRegistryEntity registry);
 
-    Boolean deleteFrontendAppRegistry(Long registryId);
 
-    Boolean deleteFrontendAppRegistry(String appCode);
 }

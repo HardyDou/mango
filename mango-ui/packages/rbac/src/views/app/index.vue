@@ -1,4 +1,4 @@
-<!-- mango-page-baseline-exception list: 应用列表接口返回当前平台应用集合，不支持分页列表语义；模块运行策略仍在列表上下文抽屉中维护。 -->
+<!-- mango-page-baseline-exception list: 应用列表接口返回当前平台应用集合，不支持分页列表语义。 -->
 <template>
   <MangoListPage class="app-page" data-page="system.app">
     <template #search>
@@ -11,11 +11,6 @@
             placeholder="名称或应用编码"
             @keyup.enter="applySearch"
           />
-        </el-form-item>
-        <el-form-item label="入口类型">
-          <el-select v-model="query.appType" clearable placeholder="全部">
-            <el-option v-for="item in appTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
-          </el-select>
         </el-form-item>
         <el-form-item label="状态">
           <el-select v-model="query.status" clearable placeholder="全部">
@@ -38,17 +33,6 @@
       <el-table v-loading="loading" :data="filteredApps" stripe empty-text="暂无逻辑应用">
         <el-table-column prop="appName" label="应用名称" min-width="160" />
         <el-table-column prop="appCode" label="应用编码" min-width="160" />
-        <el-table-column prop="appType" label="入口类型" width="120">
-          <template #default="{ row }">
-            {{ appTypeLabel(row.appType) }}
-          </template>
-        </el-table-column>
-        <el-table-column prop="deployMode" label="部署模式" width="110">
-          <template #default="{ row }">
-            {{ deployModeLabel(row.deployMode) }}
-          </template>
-        </el-table-column>
-        <el-table-column prop="mountPath" label="挂载路径" min-width="160" show-overflow-tooltip />
         <el-table-column label="登录上下文" min-width="260">
           <template #default="{ row }">
             <div class="context-tags">
@@ -120,26 +104,6 @@
               <el-input v-model="form.appCode" :disabled="!!form.appId" placeholder="例如 internal-admin" />
               <div class="section-hint">唯一标识，创建后不可修改，菜单和权限按它关联。</div>
             </el-form-item>
-            <div class="form-grid">
-              <el-form-item label="入口类型" prop="appType">
-                <el-select v-model="form.appType">
-                  <el-option v-for="item in appTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
-                </el-select>
-              </el-form-item>
-              <el-form-item label="部署模式" prop="deployMode">
-                <el-select v-model="form.deployMode">
-                  <el-option
-                    v-for="item in deployModeOptions"
-                    :key="item.value"
-                    :label="item.label"
-                    :value="item.value"
-                  />
-                </el-select>
-              </el-form-item>
-            </div>
-            <el-form-item v-if="form.appType !== 'LOCAL'" label="入口地址" prop="entryUrl">
-              <el-input v-model="form.entryUrl" placeholder="远程入口、iframe 或外链地址" />
-            </el-form-item>
             <el-form-item label="图标" prop="icon">
               <div class="icon-picker-field">
                 <div class="icon-preview">
@@ -168,51 +132,6 @@
             <el-form-item label="备注" prop="remark">
               <el-input v-model="form.remark" type="textarea" :rows="2" placeholder="说明应用用途或负责人" />
             </el-form-item>
-          </el-tab-pane>
-
-          <el-tab-pane label="运行配置" name="runtime">
-            <el-form-item label="挂载路径" prop="mountPath">
-              <el-input v-model="form.mountPath" placeholder="/micro/workflow" />
-              <div class="section-hint">页面在什么路径下渲染，留空表示使用应用默认路径。</div>
-            </el-form-item>
-            <el-form-item label="激活规则" prop="activeRule">
-              <el-input v-model="form.activeRule" placeholder="/workflow/**" />
-              <div class="section-hint">微前端路由命中规则，仅微应用和远程入口需要。</div>
-            </el-form-item>
-            <div class="form-grid">
-              <el-form-item label="运行框架">
-                <el-select v-model="form.framework" clearable filterable>
-                  <el-option
-                    v-for="item in frameworkOptions"
-                    :key="item.value"
-                    :label="item.label"
-                    :value="item.value"
-                  />
-                </el-select>
-              </el-form-item>
-              <el-form-item label="版本">
-                <el-input v-model="form.version" placeholder="例如 1.0.0" />
-              </el-form-item>
-            </div>
-            <el-form-item label="健康检查">
-              <el-input v-model="form.healthCheckUrl" placeholder="健康检查地址" />
-              <div class="section-hint">独立部署或远程应用被探测时使用，内置应用可留空。</div>
-            </el-form-item>
-            <div class="form-grid">
-              <el-form-item label="样式隔离">
-                <el-select v-model="form.styleIsolation">
-                  <el-option
-                    v-for="item in styleIsolationOptions"
-                    :key="item.value"
-                    :label="item.label"
-                    :value="item.value"
-                  />
-                </el-select>
-              </el-form-item>
-              <el-form-item v-if="form.appType === 'MICRO_APP' || form.deployMode !== 'EMBEDDED'" label="沙箱">
-                <el-switch v-model="form.sandboxEnabled" />
-              </el-form-item>
-            </div>
           </el-tab-pane>
 
           <el-tab-pane label="登录上下文" name="contexts">
@@ -300,61 +219,6 @@
           </template>
         </el-table-column>
       </el-table>
-
-      <el-divider content-position="left"> 模块运行策略 </el-divider>
-      <div class="strategy-toolbar">
-        <el-radio-group v-model="strategyProfile" size="small" @change="loadRuntimeStrategies">
-          <el-radio-button value="monolith"> 单体 </el-radio-button>
-          <el-radio-button value="hybrid"> 混合 </el-radio-button>
-          <el-radio-button value="micro"> 微前端 </el-radio-button>
-        </el-radio-group>
-      </div>
-      <el-table v-loading="strategyLoading" :data="runtimeStrategies" stripe>
-        <el-table-column prop="moduleCode" label="模块" min-width="140">
-          <template #default="{ row }">
-            {{ moduleLabel(row.moduleCode) }}
-          </template>
-        </el-table-column>
-        <el-table-column prop="pageType" label="运行方式" width="140">
-          <template #default="{ row }">
-            <el-select v-model="row.pageType" size="small" @change="handleStrategyTypeChange(row)">
-              <el-option label="本地页面" value="LOCAL_ROUTE" />
-              <el-option label="微应用页面" value="MICRO_ROUTE" />
-            </el-select>
-          </template>
-        </el-table-column>
-        <el-table-column prop="runtimeCode" label="运行单元" min-width="190">
-          <template #default="{ row }">
-            <el-select
-              v-if="row.pageType === 'MICRO_ROUTE'"
-              v-model="row.runtimeCode"
-              size="small"
-              filterable
-              allow-create
-              default-first-option
-              placeholder="选择微应用"
-            >
-              <el-option
-                v-for="item in microAppOptions"
-                :key="item.appCode"
-                :label="`${item.appName}（${item.appCode}）`"
-                :value="item.appCode"
-              />
-            </el-select>
-            <span v-else class="muted">本地页面无需运行单元</span>
-          </template>
-        </el-table-column>
-        <el-table-column prop="status" label="状态" width="100">
-          <template #default="{ row }">
-            <el-switch v-model="row.status" :active-value="1" :inactive-value="0" />
-          </template>
-        </el-table-column>
-        <el-table-column label="操作" width="90" fixed="right">
-          <template #default="{ row }">
-            <el-button link type="primary" size="small" @click="saveRuntimeStrategy(row)"> 保存 </el-button>
-          </template>
-        </el-table-column>
-      </el-table>
     </el-drawer>
   </MangoListPage>
 </template>
@@ -377,40 +241,10 @@ import {
   appModuleApi,
   type AppLoginContext,
   type AppModuleBinding,
-  type AppModuleRuntimeStrategy,
   type AuthorizationApp,
 } from '../../api/app';
 
 const { options: statusOptions } = useDict('sys_normal_disable');
-
-const appTypeOptions = [
-  { label: '本地应用', value: 'LOCAL' },
-  { label: '微应用', value: 'MICRO_APP' },
-  { label: 'Iframe', value: 'IFRAME' },
-  { label: '外链', value: 'EXTERNAL_LINK' },
-];
-
-const deployModeOptions = [
-  { label: '内置', value: 'EMBEDDED' },
-  { label: '远程', value: 'REMOTE' },
-  { label: '混合', value: 'HYBRID' },
-];
-
-const frameworkOptions = [
-  { label: 'Vue 3', value: 'vue3' },
-  { label: 'Vue 2', value: 'vue2' },
-  { label: 'React', value: 'react' },
-  { label: 'Iframe', value: 'iframe' },
-  { label: 'Link', value: 'link' },
-  { label: 'Other', value: 'other' },
-];
-
-const styleIsolationOptions = [
-  { label: '无', value: 'NONE' },
-  { label: 'Scoped', value: 'SCOPED' },
-  { label: 'Shadow DOM', value: 'SHADOW_DOM' },
-  { label: 'Iframe', value: 'IFRAME' },
-];
 
 const moduleOptions = [
   { label: '授权权限模块', value: 'mango-authorization', sort: 1 },
@@ -429,21 +263,17 @@ const actorTypeByRealm: Record<string, string> = {
 
 const query = reactive({
   keyword: '',
-  appType: undefined as string | undefined,
   status: undefined as number | undefined,
 });
 const appliedQuery = reactive({ ...query });
 const loading = ref(false);
 const submitLoading = ref(false);
 const moduleLoading = ref(false);
-const strategyLoading = ref(false);
 const dialogVisible = ref(false);
 const formTab = ref('basic');
 const moduleDrawerVisible = ref(false);
 const tableData = ref<AuthorizationApp[]>([]);
 const moduleBindings = ref<AppModuleBinding[]>([]);
-const runtimeStrategies = ref<AppModuleRuntimeStrategy[]>([]);
-const strategyProfile = ref('hybrid');
 const currentApp = ref<AuthorizationApp>();
 const formRef = ref<FormInstance>();
 const iconSelectorRef = ref<{ open: () => void }>();
@@ -452,16 +282,6 @@ const form = reactive<AuthorizationApp>({
   appId: undefined,
   appCode: '',
   appName: '',
-  appType: 'LOCAL',
-  deployMode: 'EMBEDDED',
-  entryUrl: '',
-  mountPath: '',
-  activeRule: '',
-  framework: 'vue3',
-  version: '',
-  healthCheckUrl: '',
-  sandboxEnabled: false,
-  styleIsolation: 'NONE',
   loginContexts: [createContext('INTERNAL')],
   icon: 'Setting',
   sort: 0,
@@ -472,27 +292,19 @@ const form = reactive<AuthorizationApp>({
 const rules: FormRules = {
   appName: [{ required: true, message: '请输入应用名称', trigger: 'blur' }],
   appCode: [{ required: true, message: '请输入应用编码', trigger: 'blur' }],
-  appType: [{ required: true, message: '请选择入口类型', trigger: 'change' }],
-  deployMode: [{ required: true, message: '请选择部署模式', trigger: 'change' }],
   loginContexts: [{ required: true, validator: validateLoginContexts, trigger: 'change' }],
   status: [{ required: true, message: '请选择状态', trigger: 'change' }],
 };
 
-const microAppOptions = computed(() => tableData.value.filter((app) => app.appType === 'MICRO_APP'));
-
 const filteredApps = computed(() => {
   const keyword = appliedQuery.keyword.trim().toLowerCase();
   return tableData.value.filter((app) => {
-    if (app.appType === 'MICRO_APP') {
-      return false;
-    }
     const matchesKeyword =
       !keyword ||
       (app.appName || '').toLowerCase().includes(keyword) ||
       (app.appCode || '').toLowerCase().includes(keyword);
-    const matchesType = !appliedQuery.appType || app.appType === appliedQuery.appType;
     const matchesStatus = appliedQuery.status === undefined || app.status === appliedQuery.status;
-    return matchesKeyword && matchesType && matchesStatus;
+    return matchesKeyword && matchesStatus;
   });
 });
 
@@ -502,7 +314,6 @@ function applySearch() {
 
 function resetSearch() {
   query.keyword = '';
-  query.appType = undefined;
   query.status = undefined;
   applySearch();
 }
@@ -529,16 +340,6 @@ function resetForm() {
   form.appId = undefined;
   form.appCode = '';
   form.appName = '';
-  form.appType = 'LOCAL';
-  form.deployMode = 'EMBEDDED';
-  form.entryUrl = '';
-  form.mountPath = '';
-  form.activeRule = '';
-  form.framework = 'vue3';
-  form.version = '';
-  form.healthCheckUrl = '';
-  form.sandboxEnabled = false;
-  form.styleIsolation = 'NONE';
   form.loginContexts = [createContext('INTERNAL')];
   form.icon = 'Setting';
   form.sort = 0;
@@ -556,10 +357,6 @@ function handleEdit(row: AuthorizationApp) {
   formTab.value = 'basic';
   Object.assign(form, {
     ...row,
-    appType: row.appType || 'LOCAL',
-    deployMode: row.deployMode || 'EMBEDDED',
-    sandboxEnabled: row.sandboxEnabled ?? false,
-    styleIsolation: row.styleIsolation || 'NONE',
     loginContexts: row.loginContexts?.length
       ? row.loginContexts.map((item, index) => normalizeContext(item, index))
       : [createContext('INTERNAL')],
@@ -570,7 +367,7 @@ function handleEdit(row: AuthorizationApp) {
 async function handleModules(row: AuthorizationApp) {
   currentApp.value = row;
   moduleDrawerVisible.value = true;
-  await Promise.all([loadModules(row.appCode), loadRuntimeStrategies()]);
+  await loadModules(row.appCode);
 }
 
 async function loadModules(appCode: string) {
@@ -607,73 +404,6 @@ async function syncModuleMenus(moduleCode: string) {
   if (!currentApp.value) return;
   const count = await appModuleApi.syncMenus(currentApp.value.appCode, moduleCode);
   ElMessage.success(`已同步 ${count || 0} 个菜单资源`);
-}
-
-async function loadRuntimeStrategies() {
-  if (!currentApp.value) return;
-  strategyLoading.value = true;
-  try {
-    const rows = await appModuleApi.listRuntimeStrategies({
-      appCode: currentApp.value.appCode,
-      deployProfile: strategyProfile.value,
-    });
-    runtimeStrategies.value = normalizeRuntimeStrategies(rows || []);
-  } finally {
-    strategyLoading.value = false;
-  }
-}
-
-function normalizeRuntimeStrategies(rows: AppModuleRuntimeStrategy[]) {
-  const byModule = new Map(rows.map((item) => [item.moduleCode, item]));
-  return moduleOptions.map((module) => {
-    const existing = byModule.get(module.value);
-    if (existing) {
-      return existing;
-    }
-    const micro = strategyProfile.value !== 'monolith' && module.value === 'mango-authorization';
-    return {
-      appCode: currentApp.value?.appCode || 'internal-admin',
-      moduleCode: module.value,
-      deployProfile: strategyProfile.value,
-      pageType: micro ? 'MICRO_ROUTE' : 'LOCAL_ROUTE',
-      runtimeCode: micro ? 'mango-admin-rbac-app' : 'mango-admin-local',
-      status: 1,
-      sort: module.sort,
-    } as AppModuleRuntimeStrategy;
-  });
-}
-
-function handleStrategyTypeChange(row: AppModuleRuntimeStrategy) {
-  row.runtimeCode =
-    row.pageType === 'MICRO_ROUTE' && row.moduleCode ? defaultMicroRuntime(row.moduleCode) : 'mango-admin-local';
-}
-
-function defaultMicroRuntime(moduleCode: string) {
-  if (moduleCode === 'mango-authorization') {
-    return 'mango-admin-rbac-app';
-  }
-  if (moduleCode === 'mango-calendar') {
-    return 'mango-admin-platform-app';
-  }
-  return 'mango-admin-local';
-}
-
-async function saveRuntimeStrategy(row: AppModuleRuntimeStrategy) {
-  await appModuleApi.saveRuntimeStrategy({
-    ...row,
-    appCode: currentApp.value?.appCode || row.appCode,
-    deployProfile: strategyProfile.value,
-  });
-  ElMessage.success('运行策略已保存');
-  await loadRuntimeStrategies();
-}
-
-function appTypeLabel(value?: string) {
-  return appTypeOptions.find((item) => item.value === (value || 'LOCAL'))?.label || value || '-';
-}
-
-function deployModeLabel(value?: string) {
-  return deployModeOptions.find((item) => item.value === (value || 'EMBEDDED'))?.label || value || '-';
 }
 
 function moduleLabel(moduleCode?: string) {
@@ -828,11 +558,6 @@ onMounted(() => {
     gap: 0 12px;
   }
 
-  .muted {
-    color: var(--el-text-color-secondary);
-    font-size: 12px;
-  }
-
   .section-hint {
     width: 100%;
     margin-top: 4px;
@@ -887,12 +612,6 @@ onMounted(() => {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    margin-bottom: 12px;
-  }
-
-  .strategy-toolbar {
-    display: flex;
-    justify-content: flex-end;
     margin-bottom: 12px;
   }
 

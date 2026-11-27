@@ -9,7 +9,7 @@
         "AUTH_MENU": [
           {
             "id": "2951300000000008101",
-            "version": 10,
+            "version": 11,
             "bizKey": "authorization.menu.internal-admin",
             "name": "授权基础菜单",
             "targetModule": "authorization",
@@ -181,24 +181,6 @@
                       "authorization:app:add",
                       "authorization:app:edit",
                       "authorization:app:delete"
-                    ]
-                  },
-                  {
-                    "menuType": 2,
-                    "menuName": "微应用",
-                    "menuCode": "system:micro-application",
-                    "path": "/system/micro-application",
-                    "icon": "Grid",
-                    "component": "system/micro-application/index",
-                    "sort": 2,
-                    "remark": "前端运行单元总览：入口、版本、健康检查和被引用模块",
-                    "parentCode": "system:application",
-                    "packageCodes": [
-                      "platform_admin"
-                    ],
-                    "apiCodes": [
-                      "authorization:app:list",
-                      "authorization:app:query"
                     ]
                   }
                 ]

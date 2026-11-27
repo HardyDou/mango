@@ -22,8 +22,6 @@ public final class ResourceTypes {
     public static final String ORG_POST = "ORG_POST";
     public static final String ORG_MEMBER_BINDING = "ORG_MEMBER_BINDING";
     public static final String IDENTITY_USER = "IDENTITY_USER";
-    public static final String FRONTEND_APP_REGISTRY = "FRONTEND_APP_REGISTRY";
-    public static final String FRONTEND_MODULE_RUNTIME_STRATEGY = "FRONTEND_MODULE_RUNTIME_STRATEGY";
     public static final String INTEGRATION_CONNECTOR = "INTEGRATION_CONNECTOR";
     public static final String MESSAGE_EVENT = "MESSAGE_EVENT";
     public static final String MESSAGE_CHANNEL = "MESSAGE_CHANNEL";
