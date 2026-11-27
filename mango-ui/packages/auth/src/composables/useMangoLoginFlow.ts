@@ -176,8 +176,8 @@ export function useMangoLoginFlow(options: MangoLoginFlowOptions = {}) {
     try {
       const optionsList = await getAccountLoginTenantOptions({
         username: account,
-        realm: loginDefaults.value.realm || 'INTERNAL',
-        appCode: loginDefaults.value.appCode || 'internal-admin',
+        realm: loginDefaults.value.realm,
+        appCode: loginDefaults.value.appCode,
       });
       applyTenantOptions(optionsList, false);
       return tenantOptions.value;
@@ -266,10 +266,10 @@ export function useMangoLoginFlow(options: MangoLoginFlowOptions = {}) {
         password: form.password,
         tenantId: form.tenantId,
         tenantCode: selectedTenant.value?.tenantCode,
-        realm: loginDefaults.value.realm || 'INTERNAL',
-        actorType: loginDefaults.value.actorType || 'INTERNAL_USER',
-        partyType: loginDefaults.value.partyType || 'INTERNAL_ORG',
-        appCode: loginDefaults.value.appCode || 'internal-admin',
+        realm: loginDefaults.value.realm,
+        actorType: loginDefaults.value.actorType,
+        partyType: loginDefaults.value.partyType,
+        appCode: loginDefaults.value.appCode,
       };
       const res = await login(loginData);
       const fallback: MangoLoginContextFallback = {
@@ -341,7 +341,7 @@ export function useMangoLoginFlow(options: MangoLoginFlowOptions = {}) {
     try {
       const authorization = await startProviderAuthorization({
         tenantId: form.tenantId,
-        appCode: loginDefaults.value.appCode || 'internal-admin',
+        appCode: loginDefaults.value.appCode,
         provider: 'WECOM',
         intent: 'LOGIN',
         redirectUri: providerCallbackUri(),

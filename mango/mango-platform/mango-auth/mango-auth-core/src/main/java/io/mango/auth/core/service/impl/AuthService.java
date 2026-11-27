@@ -43,10 +43,12 @@ import io.mango.notice.api.command.NoticeSiteMessageTargetCommand;
 import io.mango.notice.api.enums.NoticePriority;
 import io.mango.notice.api.enums.NoticeSiteMessageActionInteractionType;
 import io.mango.notice.api.enums.NoticeSiteMessageTargetType;
+import io.mango.auth.core.service.LoginAdmissionService;
 import io.mango.auth.core.support.AuthApiResponseAdapter;
 import io.mango.captcha.api.CaptchaApi;
 import io.mango.captcha.api.constant.CaptchaType;
 import io.mango.captcha.api.dto.CaptchaSendRequest;
+import io.mango.authorization.api.vo.AppLoginContextVO;
 import io.mango.identity.api.vo.IdentityUserInfoVO;
 import io.mango.identity.api.vo.TenantMemberVO;
 import io.mango.identity.api.vo.TenantMemberOrgRelationVO;
@@ -83,7 +85,6 @@ import java.util.Map;
         justification = "Dependencies are shared Spring beans and Require.notNull throws before dereference")
 public class AuthService implements IAuthService, ExternalAccountLoginService {
 
-    private static final String DEFAULT_APP_CODE = "internal-admin";
     private static final String BEARER_PREFIX = "Bearer ";
     private static final int LOGIN_LOG_TEXT_LIMIT = 100;
 
@@ -106,6 +107,7 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
     private final ObjectProvider<LoginLogRecorder> loginLogRecorderProvider;
     private final ObjectProvider<IpLocationResolver> ipLocationResolverProvider;
     private final ApplicationEventPublisher eventPublisher;
+    private final LoginAdmissionService loginAdmissionService;
 
     @Value("${mango.security.jwt.access-token-validity:7200}")
     private long accessTokenValiditySeconds;
@@ -118,28 +120,38 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
         Require.notNull(command, AuthCode.AUTH_REQUEST_INVALID);
         try {
             LoginVO response = doLogin(command);
-            recordLoginLog(command, response, true, null);
+            recordLoginLog(command, response, true, null, null);
             return response;
         } catch (io.mango.common.exception.BizException exception) {
             if (exception.getCode() == AuthCode.LOGIN_ATTEMPT_LOCKED.getCode()) {
                 publishLoginLockedNotice(command);
             }
-            recordLoginLog(command, null, false, exception.getMessage());
+            recordLoginLog(command, null, false, exception.getMessage(), resolveRejectCode(exception.getCode()));
             return AuthApiResponseAdapter.rethrow(exception);
         }
     }
 
     private LoginVO doLogin(LoginCommand command) {
         String username = command.getUsername();
-        String loginAttemptKey = loginAttemptKey(command.getRealm(), username);
+        // 0. 准入：应用必须存在、启用且配置了允许的账户类型。
+        String appCode = requireAppCode(command.getAppCode());
+        List<AppLoginContextVO> admissionContexts = loginAdmissionService.resolveContexts(appCode);
+        String requestedRealm = normalize(command.getRealm());
+        Require.isTrue(requestedRealm == null || loginAdmissionService.permitsRealm(admissionContexts, requestedRealm),
+                AuthCode.AUTH_REQUEST_INVALID, "登录域不在应用允许范围内");
+        String loginAttemptKey = loginAttemptKey(requestedRealm, username);
         Require.isFalse(loginAttemptTracker.isLockedOut(loginAttemptKey), AuthCode.LOGIN_ATTEMPT_LOCKED);
 
-        // 1. 校验账号。
-        AuthUserVO user = authUserProvider.getByUsernameForAuth(username, command.getRealm());
+        // 1. 校验账号：只在应用允许的登录域内定位。
+        AuthUserVO user = locateUser(username, requestedRealm, admissionContexts);
         if (user == null) {
             loginAttemptTracker.recordFailedAttempt(loginAttemptKey);
             return Require.fail(AuthCode.LOGIN_ACCOUNT_OR_PASSWORD_INVALID);
         }
+        loginAdmissionService.assertAllowed(admissionContexts, user.getRealm(), user.getActorType());
+        command.setAppCode(appCode);
+        command.setRealm(user.getRealm());
+        command.setActorType(user.getActorType());
         authIdentitySecurityProvider.assertLoginAllowed(user);
 
         // 2. 校验密码。
@@ -201,9 +213,12 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
         Require.isTrue(user.getStatus() == 1, AuthCode.ACCOUNT_DISABLED);
         Require.isFalse(Boolean.TRUE.equals(user.getPasswordResetRequired()),
                 AuthCode.LOGIN_ACCOUNT_OR_PASSWORD_INVALID);
+        String appCode = requireAppCode(context.appCode());
+        List<AppLoginContextVO> admissionContexts = loginAdmissionService.resolveContexts(appCode);
+        loginAdmissionService.assertAllowed(admissionContexts, user.getRealm(), user.getActorType());
         LoginCommand loginCommand = new LoginCommand();
         loginCommand.setTenantId(context.tenantId());
-        loginCommand.setAppCode(firstText(context.appCode(), DEFAULT_APP_CODE));
+        loginCommand.setAppCode(appCode);
         loginCommand.setRealm(user.getRealm());
         loginCommand.setActorType(user.getActorType());
         loginCommand.setPartyType(user.getPartyType());
@@ -232,12 +247,16 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
             authIdentitySecurityProvider.changeRequiredPassword(identityCommand);
             passwordResetTicketStore.revoke(command.getPasswordResetTicket());
             AuthUserVO updatedUser = authUserProvider.getByIdForAuth(ticket.userId());
+            String ticketAppCode = requireAppCode(ticket.appCode());
+            loginAdmissionService.assertAllowed(
+                    loginAdmissionService.resolveContexts(ticketAppCode),
+                    updatedUser.getRealm(), updatedUser.getActorType());
             LoginCommand loginContext = new LoginCommand();
             loginContext.setTenantId(ticket.tenantId());
             loginContext.setTenantCode(ticket.tenantCode());
-            loginContext.setAppCode(ticket.appCode());
-            loginContext.setRealm(firstText(ticket.realm(), updatedUser.getRealm()));
-            loginContext.setActorType(firstText(ticket.actorType(), updatedUser.getActorType()));
+            loginContext.setAppCode(ticketAppCode);
+            loginContext.setRealm(updatedUser.getRealm());
+            loginContext.setActorType(updatedUser.getActorType());
             loginContext.setPartyType(firstText(ticket.partyType(), updatedUser.getPartyType()));
             loginContext.setPartyId(firstNonNull(ticket.partyId(), updatedUser.getPartyId()));
             IdentityContext identityContext = resolveIdentityContext(updatedUser, loginContext);
@@ -260,7 +279,7 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
         MangoContextSnapshot previous = MangoContextHolder.get();
         try {
             MangoContextHolder.update(current -> current.withTenantId(tenantId));
-            String appCode = firstText(command.getAppCode(), DEFAULT_APP_CODE);
+            String appCode = requireAppCode(command.getAppCode());
             IAuthProviderConfigService.ResolvedProviderConfig loginConfig =
                     resolveWecomLoginConfig(tenantId, appCode, command.getChannelConfigId());
             String wecomUserId = wecomLoginClient.getUserId(
@@ -279,6 +298,8 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
             authIdentitySecurityProvider.assertLoginAllowed(user);
             Require.isTrue(user.getStatus() == 1, AuthCode.ACCOUNT_DISABLED);
             Require.isFalse(Boolean.TRUE.equals(user.getPasswordResetRequired()), AuthCode.LOGIN_ACCOUNT_OR_PASSWORD_INVALID);
+            loginAdmissionService.assertAllowed(
+                    loginAdmissionService.resolveContexts(appCode), user.getRealm(), user.getActorType());
 
             LoginCommand loginContext = new LoginCommand();
             loginContext.setTenantId(tenantId);
@@ -303,14 +324,15 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
     }
 
     @Override
-    public WecomLoginConfigVO getWecomLoginConfig(String tenantId) {
+    public WecomLoginConfigVO getWecomLoginConfig(String tenantId, String appCode) {
+        String requiredAppCode = requireAppCode(appCode);
         String normalizedTenantId = normalize(tenantId);
         Require.notBlank(normalizedTenantId, AuthCode.INSTITUTION_REQUIRED, "请先选择机构");
         MangoContextSnapshot previous = MangoContextHolder.get();
         try {
             MangoContextHolder.update(current -> current.withTenantId(normalizedTenantId));
             IAuthProviderConfigService.ResolvedProviderConfig providerConfig =
-                    resolveWecomLoginConfig(normalizedTenantId, DEFAULT_APP_CODE, null);
+                    resolveWecomLoginConfig(normalizedTenantId, requiredAppCode, null);
             WecomLoginConfigVO config = new WecomLoginConfigVO();
             config.setChannelConfigId(providerConfig.id());
             config.setCorpId(providerConfig.providerTenantId());
@@ -355,6 +377,13 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
             return Require.fail(AuthCode.REFRESH_TOKEN_INVALID);
         }
 
+        // 0. 准入先于续期：续期会拉黑旧令牌，停用应用必须在这之前拦住。
+        String refreshAppCode = requireAppCode(tokenService.getClaim(oldRefreshToken, "appCode"));
+        List<AppLoginContextVO> admissionContexts = loginAdmissionService.resolveContexts(refreshAppCode);
+        loginAdmissionService.assertAllowed(admissionContexts,
+                tokenService.getClaim(oldRefreshToken, "realm"),
+                tokenService.getClaim(oldRefreshToken, "actorType"));
+
         // 1. 校验并刷新令牌。
         TokenPairVO tokenPair = tokenService.refresh(oldRefreshToken);
         Require.notNull(tokenPair, AuthCode.REFRESH_TOKEN_INVALID);
@@ -367,6 +396,7 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
         AuthUserVO user = authUserProvider.getByIdForAuth(userId);
         Require.notNull(user, AuthCode.REFRESH_TOKEN_INVALID);
         Require.isTrue(user.getStatus() == 1, AuthCode.ACCOUNT_DISABLED);
+        loginAdmissionService.assertAllowed(admissionContexts, user.getRealm(), user.getActorType());
 
         IdentityContext identityContext = resolveIdentityContext(user, oldRefreshToken);
         // 4. 构造响应。
@@ -560,7 +590,7 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
     }
 
     private void recordLoginLog(
-            LoginCommand command, LoginVO response, boolean success, String failureMessage) {
+            LoginCommand command, LoginVO response, boolean success, String failureMessage, String rejectCode) {
         LoginLogRecorder recorder = loginLogRecorderProvider.getIfAvailable();
         if (recorder == null) {
             return;
@@ -575,10 +605,13 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
                 userId = response.getUserId();
                 loginType = response.getRealm();
             }
-            loginLog.setTenantId(tenantId);
+            loginLog.setTenantId(firstText(tenantId, "default"));
             loginLog.setUserId(userId);
             loginLog.setUsername(command.getUsername());
             loginLog.setLoginType(firstText(command.getRealm(), loginType));
+            loginLog.setAppCode(response != null ? response.getAppCode() : command.getAppCode());
+            loginLog.setRejectCode(rejectCode);
+            loginLog.setDetailMsg(failureMessage == null ? null : truncate(failureMessage, 512));
             loginLog.setIp(command.getClientIp());
             loginLog.setLocation(resolveLocation(command.getClientIp()));
             loginLog.setBrowser(truncate(firstText(command.getUserAgent(), "未知"), LOGIN_LOG_TEXT_LIMIT));
@@ -589,6 +622,15 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
         } catch (RuntimeException exception) {
             log.warn("Failed to record login log for {}", command.getUsername(), exception);
         }
+    }
+
+    private String resolveRejectCode(int code) {
+        for (AuthCode authCode : AuthCode.values()) {
+            if (authCode.getCode() == code) {
+                return authCode.name();
+            }
+        }
+        return "AUTH_FAILED";
     }
 
     private void populateLoginResult(RecordLoginLogCommand loginLog, boolean success, String failureMessage) {
@@ -653,7 +695,7 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
         response.setActorType(firstText(command.getActorType(), user.getActorType()));
         response.setPartyType(firstText(command.getPartyType(), user.getPartyType()));
         response.setPartyId(firstNonNull(command.getPartyId(), user.getPartyId()));
-        response.setAppCode(firstText(command.getAppCode(), DEFAULT_APP_CODE));
+        response.setAppCode(requireAppCode(command.getAppCode()));
         response.setPasswordResetRequired(Boolean.TRUE);
         response.setLoginAction("CHANGE_PASSWORD");
         LoginTenantVO tenant = resolveTenant(user.getUserId(), command.getTenantId(), command.getTenantCode());
@@ -699,6 +741,24 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
         response.setDepartmentNames(departmentNames);
     }
 
+    private AuthUserVO locateUser(String username, String requestedRealm, List<AppLoginContextVO> contexts) {
+        if (requestedRealm != null) {
+            return authUserProvider.getByUsernameForAuth(username, requestedRealm);
+        }
+        for (String realm : loginAdmissionService.allowedRealms(contexts)) {
+            AuthUserVO candidate = authUserProvider.getByUsernameForAuth(username, realm);
+            if (candidate != null) {
+                return candidate;
+            }
+        }
+        return null;
+    }
+
+    private String requireAppCode(String appCode) {
+        Require.notBlank(appCode, AuthCode.AUTH_REQUEST_INVALID, "应用编码不能为空");
+        return appCode.trim();
+    }
+
     private IdentityContext resolveIdentityContext(AuthUserVO user, LoginCommand command) {
         LoginTenantVO tenant = resolveTenant(user.getUserId(), command.getTenantId(), command.getTenantCode());
         String partyType = firstText(command.getPartyType(), user.getPartyType());
@@ -712,7 +772,7 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
                 tenant.getTenantId(),
                 tenant.getTenantCode(),
                 tenant.getTenantName(),
-                firstText(command.getAppCode(), DEFAULT_APP_CODE));
+                requireAppCode(command.getAppCode()));
     }
 
     private IdentityContext resolveIdentityContext(AuthUserVO user, String refreshToken) {
@@ -732,7 +792,7 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
                 tenant.getTenantId(),
                 tenant.getTenantCode(),
                 tenant.getTenantName(),
-                firstText(tokenService.getClaim(refreshToken, "appCode"), DEFAULT_APP_CODE));
+                requireAppCode(tokenService.getClaim(refreshToken, "appCode")));
     }
 
     private LoginTenantVO resolveTenant(Long userId, @Nullable String tenantId, @Nullable String tenantCode) {

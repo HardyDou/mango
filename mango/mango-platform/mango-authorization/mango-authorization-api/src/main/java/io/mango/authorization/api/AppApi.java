@@ -27,6 +27,12 @@ public interface AppApi {
 
     R<AppVO> runtimeDetail(@NotBlank String appCode);
 
+    /**
+     * 按应用编码读取应用配置（含全部登录上下文），不按当前主体过滤。
+     * <p>登录准入发生在主体身份确定之前，必须使用该入口。</p>
+     */
+    R<AppVO> getByCode(@NotBlank String appCode);
+
     R<Long> create(@Valid AppCommand command);
 
     R<Boolean> update(@Valid AppCommand command);

@@ -165,8 +165,10 @@ public class AuthController implements AuthApi {
     @Operation(summary = "查询企业微信扫码登录配置", description = "按机构读取启用的企业微信扫码登录公开配置")
     public R<WecomLoginConfigVO> wecomLoginConfig(
             @Parameter(description = "机构ID", required = true)
-            @RequestParam("tenantId") String tenantId) {
-        return R.ok(authService.getWecomLoginConfig(tenantId));
+            @RequestParam("tenantId") String tenantId,
+            @Parameter(description = "应用编码", required = true)
+            @RequestParam("appCode") String appCode) {
+        return R.ok(authService.getWecomLoginConfig(tenantId, appCode));
     }
 
     @Override

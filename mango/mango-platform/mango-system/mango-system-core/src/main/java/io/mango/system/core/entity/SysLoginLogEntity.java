@@ -14,6 +14,9 @@ public class SysLoginLogEntity extends TenantEntity {
     private Long userId;
     private String username;
     private String loginType;
+    private String appCode;
+    private String rejectCode;
+    private String detailMsg;
     private String ip;
     private String location;
     private String browser;

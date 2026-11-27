@@ -18,7 +18,7 @@ public interface IAuthService {
 
     LoginVO loginByWecom(WecomLoginCommand command);
 
-    WecomLoginConfigVO getWecomLoginConfig(String tenantId);
+    WecomLoginConfigVO getWecomLoginConfig(String tenantId, String appCode);
 
     List<LoginTenantVO> listLoginTenants(LoginTenantOptionsCommand command);
 

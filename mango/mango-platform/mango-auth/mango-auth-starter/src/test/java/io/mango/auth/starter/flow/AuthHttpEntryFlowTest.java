@@ -304,7 +304,7 @@ class AuthHttpEntryFlowTest {
         }
 
         @Override
-        public WecomLoginConfigVO getWecomLoginConfig(String tenantId) {
+        public WecomLoginConfigVO getWecomLoginConfig(String tenantId, String appCode) {
             return new WecomLoginConfigVO();
         }
 

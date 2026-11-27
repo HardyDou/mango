@@ -67,7 +67,8 @@ public interface AuthApi {
 
     R<LoginVO> wecomLogin(@Valid WecomLoginCommand command);
 
-    R<WecomLoginConfigVO> wecomLoginConfig(@NotBlank @Size(max = 64) String tenantId);
+    R<WecomLoginConfigVO> wecomLoginConfig(@NotBlank @Size(max = 64) String tenantId,
+                                           @NotBlank @Size(max = 64) String appCode);
 
     R<LoginVO> changeRequiredPassword(@Valid ChangeRequiredPasswordCommand command);
 

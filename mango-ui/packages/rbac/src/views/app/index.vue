@@ -221,17 +221,11 @@
                 <div class="section-hint">决定谁可以用什么身份进入该应用；多个上下文时需指定一个默认项。</div>
                 <div v-for="(context, index) in form.loginContexts" :key="index" class="context-row">
                   <div class="context-fields">
-                    <DictSelect
-                      v-model="context.realm"
-                      dict-type="auth_realm"
-                      placeholder="登录域"
-                      filterable
-                      @change="handleRealmChange(context)"
-                    />
+                    <DictSelect v-model="context.realm" dict-type="auth_realm" placeholder="登录域" filterable />
                     <DictSelect
                       v-model="context.actorType"
                       dict-type="auth_actor_type"
-                      placeholder="操作者类型"
+                      placeholder="账户类型"
                       filterable
                     />
                   </div>
@@ -419,14 +413,6 @@ const moduleOptions = [
   { label: '工作日历模块', value: 'mango-calendar', sort: 4 },
 ];
 
-const actorTypeByRealm: Record<string, string> = {
-  INTERNAL: 'INTERNAL_USER',
-  TENANT: 'TENANT_USER',
-  CUSTOMER: 'CUSTOMER_USER',
-  PARTNER: 'PARTNER_USER',
-  FINANCIAL: 'FINANCIAL_USER',
-};
-
 const query = reactive({
   keyword: '',
   appType: undefined as string | undefined,
@@ -462,7 +448,7 @@ const form = reactive<AuthorizationApp>({
   healthCheckUrl: '',
   sandboxEnabled: false,
   styleIsolation: 'NONE',
-  loginContexts: [createContext('INTERNAL')],
+  loginContexts: [createContext()],
   icon: 'Setting',
   sort: 0,
   status: 1,
@@ -539,7 +525,7 @@ function resetForm() {
   form.healthCheckUrl = '';
   form.sandboxEnabled = false;
   form.styleIsolation = 'NONE';
-  form.loginContexts = [createContext('INTERNAL')];
+  form.loginContexts = [createContext()];
   form.icon = 'Setting';
   form.sort = 0;
   form.status = 1;
@@ -562,7 +548,7 @@ function handleEdit(row: AuthorizationApp) {
     styleIsolation: row.styleIsolation || 'NONE',
     loginContexts: row.loginContexts?.length
       ? row.loginContexts.map((item, index) => normalizeContext(item, index))
-      : [createContext('INTERNAL')],
+      : [createContext()],
   });
   dialogVisible.value = true;
 }
@@ -680,10 +666,10 @@ function moduleLabel(moduleCode?: string) {
   return moduleOptions.find((item) => item.value === moduleCode)?.label || moduleCode || '-';
 }
 
-function createContext(realm = ''): AppLoginContext {
+function createContext(): AppLoginContext {
   return {
-    realm,
-    actorType: realm ? actorTypeByRealm[realm] || '' : '',
+    realm: '',
+    actorType: '',
     defaultFlag: 1,
     status: 1,
     sort: 0,
@@ -693,17 +679,11 @@ function createContext(realm = ''): AppLoginContext {
 function normalizeContext(context: AppLoginContext, index: number): AppLoginContext {
   return {
     ...context,
-    actorType: context.actorType || actorTypeByRealm[context.realm] || '',
+    actorType: context.actorType || '',
     defaultFlag: context.defaultFlag === 1 ? 1 : 0,
     status: context.status ?? 1,
     sort: context.sort ?? index,
   };
-}
-
-function handleRealmChange(context: AppLoginContext) {
-  if (context.realm && actorTypeByRealm[context.realm]) {
-    context.actorType = actorTypeByRealm[context.realm];
-  }
 }
 
 function addContext() {
@@ -741,9 +721,12 @@ function validateLoginContexts(
     callback(new Error('请至少配置一个登录上下文'));
     return;
   }
-  const invalid = value.some((item) => !item.realm || !item.actorType);
-  if (invalid) {
-    callback(new Error('请选择登录域和操作者类型'));
+  if (value.some((item) => !item.realm)) {
+    callback(new Error('请选择登录域'));
+    return;
+  }
+  if (value.some((item) => !item.actorType)) {
+    callback(new Error('请选择账户类型'));
     return;
   }
   callback();
