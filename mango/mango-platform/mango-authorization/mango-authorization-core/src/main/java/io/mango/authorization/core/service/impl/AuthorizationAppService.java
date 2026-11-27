@@ -343,13 +343,12 @@ public class AuthorizationAppService implements IAuthorizationAppService {
     }
 
     private boolean matchesLoginContext(AuthorizationQuery query, AppVO app) {
-        if (!StringUtils.hasText(query.realm()) && !StringUtils.hasText(query.actorType())) {
+        if (!StringUtils.hasText(query.actorType())) {
             return true;
         }
         return app.getLoginContexts().stream()
                 .filter(context -> Integer.valueOf(1).equals(context.getStatus()))
-                .anyMatch(context -> equalsCode(query.realm(), context.getRealm())
-                        && equalsCode(query.actorType(), context.getActorType()));
+                .anyMatch(context -> equalsCode(query.actorType(), context.getActorType()));
     }
 
     private boolean hasRuntimeAuthority(AuthorizationQuery query, AppVO app) {
@@ -527,7 +526,7 @@ public class AuthorizationAppService implements IAuthorizationAppService {
                                 .eq(AuthorizationAppLoginContextEntity::getAppId, app.getAppId()))
                 .stream()
                 .collect(Collectors.toMap(
-                        context -> contextKey(context.getRealm(), context.getActorType()),
+                        context -> contextKey(context.getActorType()),
                         context -> context,
                         (left, right) -> left));
         List<Long> retainedIds = new ArrayList<>();
@@ -535,7 +534,7 @@ public class AuthorizationAppService implements IAuthorizationAppService {
         for (int i = 0; i < normalized.size(); i++) {
             AppLoginContextCommand command = normalized.get(i);
             AuthorizationAppLoginContextEntity context = existingContexts.get(
-                    contextKey(command.getRealm(), command.getActorType()));
+                    contextKey(command.getActorType()));
             boolean creating = context == null;
             if (creating) {
                 context = new AuthorizationAppLoginContextEntity();
@@ -545,7 +544,6 @@ public class AuthorizationAppService implements IAuthorizationAppService {
                 context.setAppCode(app.getAppCode());
                 context.setCreateTime(now);
             }
-            context.setRealm(command.getRealm());
             context.setActorType(command.getActorType());
             context.setDefaultFlag(command.getDefaultFlag());
             context.setStatus(command.getStatus());
@@ -563,8 +561,8 @@ public class AuthorizationAppService implements IAuthorizationAppService {
                 .notIn(AuthorizationAppLoginContextEntity::getId, retainedIds));
     }
 
-    private String contextKey(String realm, String actorType) {
-        return normalizeCode(realm) + ":" + normalizeCode(actorType);
+    private String contextKey(String actorType) {
+        return normalizeCode(actorType);
     }
 
     private List<AppLoginContextCommand> normalizeLoginContexts(List<AppLoginContextCommand> commands) {
@@ -573,10 +571,10 @@ public class AuthorizationAppService implements IAuthorizationAppService {
         }
         List<AppLoginContextCommand> normalized = commands.stream()
                 .filter(Objects::nonNull)
-                .filter(item -> StringUtils.hasText(item.getRealm()) && StringUtils.hasText(item.getActorType()))
+                .filter(item -> StringUtils.hasText(item.getActorType()))
                 .collect(Collectors.collectingAndThen(
                         Collectors.toMap(
-                                item -> normalizeCode(item.getRealm()) + ":" + normalizeCode(item.getActorType()),
+                                item -> normalizeCode(item.getActorType()),
                                 item -> item,
                                 (left, right) -> left),
                         map -> new ArrayList<>(map.values())));
@@ -586,7 +584,6 @@ public class AuthorizationAppService implements IAuthorizationAppService {
         boolean hasDefault = normalized.stream().anyMatch(item -> Integer.valueOf(1).equals(item.getDefaultFlag()));
         for (int i = 0; i < normalized.size(); i++) {
             AppLoginContextCommand item = normalized.get(i);
-            item.setRealm(normalizeCode(item.getRealm()));
             item.setActorType(normalizeCode(item.getActorType()));
             item.setStatus(item.getStatus() == null ? Integer.valueOf(1) : item.getStatus());
             item.setSort(item.getSort() == null ? Integer.valueOf(i) : item.getSort());
@@ -642,7 +639,6 @@ public class AuthorizationAppService implements IAuthorizationAppService {
         vo.setContextId(context.getContextId());
         vo.setAppId(context.getAppId());
         vo.setAppCode(context.getAppCode());
-        vo.setRealm(context.getRealm());
         vo.setActorType(context.getActorType());
         vo.setDefaultFlag(context.getDefaultFlag());
         vo.setStatus(context.getStatus());

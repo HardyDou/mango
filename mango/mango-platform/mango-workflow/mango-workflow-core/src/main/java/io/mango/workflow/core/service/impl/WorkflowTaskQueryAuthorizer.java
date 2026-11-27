@@ -43,7 +43,6 @@ public class WorkflowTaskQueryAuthorizer {
         AuthorizationSnapshotVO snapshot = provider.load(AuthorizationQuery.member(context.memberId())
                 .withTenantId(context.tenantId())
                 .withSystemCode(context.appCode())
-                .withRealm(context.realm())
                 .withActorType(context.actorType())
                 .withParty(context.partyType(), context.partyId()));
         return snapshot != null && snapshot.getPermissionCodes().contains(QUERY_ALL_PERMISSION);

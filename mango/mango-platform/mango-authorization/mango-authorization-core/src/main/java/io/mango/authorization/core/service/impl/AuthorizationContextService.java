@@ -30,7 +30,6 @@ public class AuthorizationContextService implements IAuthorizationContextService
         return AuthorizationQuery.member(memberId)
                 .withTenantId(firstText(context.tenantId(), tokenProvider.getClaim(token, "tenantId")))
                 .withSystemCode(effectiveAppCode)
-                .withRealm(firstText(context.realm(), tokenProvider.getClaim(token, "realm")))
                 .withActorType(firstText(context.actorType(), tokenProvider.getClaim(token, "actorType")))
                 .withParty(firstText(context.partyType(), tokenProvider.getClaim(token, "partyType")),
                         context.partyId() != null ? context.partyId() : parseLong(tokenProvider.getClaim(token, "partyId")));

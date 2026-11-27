@@ -25,9 +25,6 @@ public class WorkflowEventPayloadVO {
     @Schema(description = "应用编码")
     private String appCode;
 
-    @Schema(description = "登录域")
-    private String realm;
-
     @Schema(description = "操作人ID")
     private Long operatorId;
 

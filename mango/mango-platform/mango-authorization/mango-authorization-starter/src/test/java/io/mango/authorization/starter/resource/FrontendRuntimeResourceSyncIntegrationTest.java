@@ -181,7 +181,6 @@ class FrontendRuntimeResourceSyncIntegrationTest {
     @Test
     void baselineAppWritesPlatformTenantToAppAndLoginContext() {
         AppLoginContextCommand context = new AppLoginContextCommand();
-        context.setRealm("internal");
         context.setActorType("TENANT_MEMBER");
         context.setDefaultFlag(1);
         context.setStatus(1);
@@ -286,7 +285,7 @@ class FrontendRuntimeResourceSyncIntegrationTest {
                     id bigint primary key,
                     app_id bigint not null,
                     app_code varchar(64) not null,
-                    realm varchar(64) not null,
+                    realm varchar(64),
                     actor_type varchar(64) not null,
                     default_flag tinyint not null,
                     status tinyint not null,

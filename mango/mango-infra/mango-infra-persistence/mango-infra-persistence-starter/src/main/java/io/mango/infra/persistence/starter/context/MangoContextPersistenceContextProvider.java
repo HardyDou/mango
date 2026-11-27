@@ -20,7 +20,6 @@ public class MangoContextPersistenceContextProvider implements PersistenceContex
                 snapshot.userId(),
                 snapshot.principalName(),
                 snapshot.tenantId(),
-                snapshot.realm(),
                 snapshot.actorType(),
                 snapshot.partyType(),
                 snapshot.partyId(),

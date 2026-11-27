@@ -28,7 +28,6 @@ public class AuthRoleResourceHandler implements ResourceHandler {
 
     private static final String TARGET_TABLE = "authorization_role";
     private static final String DEFAULT_APP_CODE = "internal-admin";
-    private static final String DEFAULT_REALM = "INTERNAL";
     private static final String DEFAULT_ACTOR_TYPE = "INTERNAL_USER";
 
     private final RoleMapper roleMapper;
@@ -60,7 +59,6 @@ public class AuthRoleResourceHandler implements ResourceHandler {
                 .requiredField("roleName")
                 .fieldDescription("tenantId", "租户 ID。")
                 .fieldDescription("appCode", "授权应用编码，默认 internal-admin。")
-                .fieldDescription("realm", "登录域，默认 INTERNAL。")
                 .fieldDescription("actorType", "操作者类型，默认 INTERNAL_USER。")
                 .fieldDescription("roleCode", "角色编码。")
                 .fieldDescription("roleName", "角色名称。")
@@ -88,12 +86,10 @@ public class AuthRoleResourceHandler implements ResourceHandler {
             role.setRoleId(fields.targetIdOrStable(resource, TARGET_TABLE,
                     tenantId,
                     fields.stringField(resource, "appCode", DEFAULT_APP_CODE),
-                    fields.stringField(resource, "realm", DEFAULT_REALM),
                     fields.stringField(resource, "actorType", DEFAULT_ACTOR_TYPE),
                     fields.requiredString(resource, "roleCode")));
             role.setTenantId(tenantId);
             role.setAppCode(fields.stringField(resource, "appCode", DEFAULT_APP_CODE));
-            role.setRealm(fields.stringField(resource, "realm", DEFAULT_REALM));
             role.setActorType(fields.stringField(resource, "actorType", DEFAULT_ACTOR_TYPE));
             role.setRoleCode(fields.requiredString(resource, "roleCode"));
             role.setCreateTime(now);
@@ -178,7 +174,6 @@ public class AuthRoleResourceHandler implements ResourceHandler {
         LambdaQueryWrapper<RoleEntity> wrapper = new LambdaQueryWrapper<RoleEntity>()
                 .eq(RoleEntity::getTenantId, fields.requiredLong(resource, "tenantId"))
                 .eq(RoleEntity::getAppCode, fields.stringField(resource, "appCode", DEFAULT_APP_CODE))
-                .eq(RoleEntity::getRealm, fields.stringField(resource, "realm", DEFAULT_REALM))
                 .eq(RoleEntity::getActorType, fields.stringField(resource, "actorType", DEFAULT_ACTOR_TYPE))
                 .eq(RoleEntity::getRoleCode, fields.requiredString(resource, "roleCode"))
                 .last("LIMIT 1");

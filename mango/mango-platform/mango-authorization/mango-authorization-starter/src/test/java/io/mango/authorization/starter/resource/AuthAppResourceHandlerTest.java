@@ -40,7 +40,6 @@ class AuthAppResourceHandlerTest {
         assertThat(command.getAppName()).isEqualTo("内部管理后台");
         assertThat(command.getStatus()).isEqualTo(1);
         assertThat(command.getLoginContexts()).singleElement().satisfies(context -> {
-            assertThat(context.getRealm()).isEqualTo("INTERNAL");
             assertThat(context.getActorType()).isEqualTo("INTERNAL_USER");
             assertThat(context.getDefaultFlag()).isEqualTo(1);
         });
@@ -53,7 +52,6 @@ class AuthAppResourceHandlerTest {
         put(resource, "appName", ResourceFieldType.STRING, "内部管理后台");
         put(resource, "status", ResourceFieldType.INT, 1);
         put(resource, "loginContexts", ResourceFieldType.LIST, List.of(Map.of(
-                "realm", "INTERNAL",
                 "actorType", "INTERNAL_USER",
                 "defaultFlag", 1,
                 "status", 1,

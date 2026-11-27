@@ -144,7 +144,7 @@ class AccessGatewayFlowTest {
 
     private static final class FlowTokenProvider implements ITokenProvider {
         private final Map<String, String> claims = Map.of(
-                "memberId", "201", "tenantId", "trusted-tenant", "realm", "INTERNAL",
+                "memberId", "201", "tenantId", "trusted-tenant",
                 "actorType", "USER", "partyType", "COMPANY", "partyId", "301", "appCode", "trusted-app");
         @Override public String generateAccessToken(Long userId, String username, Map<String, Object> claims) { return "valid"; }
         @Override public String generateRefreshToken(Long userId, String username) { return "refresh"; }

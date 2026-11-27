@@ -48,9 +48,6 @@ public class LoginVO {
     @Schema(description = "昵称")
     private String nickname;
 
-    @Schema(description = "登录域")
-    private String realm;
-
     @Schema(description = "操作者类型")
     private String actorType;
 

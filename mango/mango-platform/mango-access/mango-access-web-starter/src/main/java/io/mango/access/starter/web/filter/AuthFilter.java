@@ -96,7 +96,6 @@ public class AuthFilter implements Filter {
                     parseLong(tokenProvider.getClaim(token, "memberId")),
                     tokenProvider.getUsername(token),
                     tokenProvider.getClaim(token, "tenantId"),
-                    tokenProvider.getClaim(token, "realm"),
                     tokenProvider.getClaim(token, "actorType"),
                     tokenProvider.getClaim(token, "partyType"),
                     parseLong(tokenProvider.getClaim(token, "partyId")),
@@ -165,7 +164,6 @@ public class AuthFilter implements Filter {
                 principal.userId(),
                 principal.memberId(),
                 principal.username(),
-                principal.realm(),
                 principal.actorType(),
                 principal.partyType(),
                 principal.partyId(),
@@ -187,7 +185,7 @@ public class AuthFilter implements Filter {
         MangoContextSnapshot current = MangoContextHolder.get();
         MangoContextHolder.set(new MangoContextSnapshot(
                 current.requestId(), current.traceId(), null, null, null, null,
-                null, null, null, null, null, current.clientIp()));
+                null, null, null, null, current.clientIp()));
     }
 
     /**

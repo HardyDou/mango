@@ -197,7 +197,6 @@ public class SysOrgService extends MangoCrudServiceImpl<SysOrgMapper, SysOrgEnti
         identityCommand.setOrgId(org.getId());
         identityCommand.setPostId(command.getPostId());
         identityCommand.setUsername(command.getUsername());
-        identityCommand.setRealm(command.getRealm());
         identityCommand.setOperatorUserId(MangoContextHolder.userId());
         return tenantMemberProvider.restoreMemberInOrg(identityCommand);
     }

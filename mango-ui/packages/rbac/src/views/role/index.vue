@@ -27,11 +27,6 @@
       <el-table v-loading="loading" :data="filteredTableData" stripe data-surface="system.role.table">
         <el-table-column prop="roleName" label="角色名称" />
         <el-table-column prop="roleCode" label="角色编码" />
-        <el-table-column prop="realm" label="登录域" width="120">
-          <template #default="{ row }">
-            <DictTag dict-code="auth_realm" :value="row.realm" size="small" />
-          </template>
-        </el-table-column>
         <el-table-column prop="actorType" label="操作者类型" width="140">
           <template #default="{ row }">
             <DictTag dict-code="auth_actor_type" :value="row.actorType" size="small" />
@@ -84,7 +79,7 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="登录上下文" prop="realm">
+        <el-form-item label="登录上下文" prop="actorType">
           <el-select
             v-model="selectedContextKey"
             filterable
@@ -357,7 +352,6 @@ const buttonTypeOptions = [
 
 const { options: roleTypeOptions } = useDict('authorization_role_type');
 const { options: statusOptions } = useDict('sys_normal_disable');
-const { getLabel: getRealmLabel } = useDict('auth_realm');
 const { getLabel: getActorTypeLabel } = useDict('auth_actor_type');
 
 const loading = ref(false);
@@ -409,7 +403,6 @@ function shouldShowButtonType(menu: SysMenuVO) {
 const form = reactive<RoleVO>({
   roleId: undefined,
   appCode: 'internal-admin',
-  realm: 'INTERNAL',
   actorType: 'INTERNAL_USER',
   roleCode: '',
   roleName: '',
@@ -421,7 +414,7 @@ const form = reactive<RoleVO>({
 
 const rules: FormRules = {
   appCode: [{ required: true, message: '请输入应用编码', trigger: 'blur' }],
-  realm: [{ required: true, message: '请输入登录域', trigger: 'blur' }],
+  actorType: [{ required: true, message: '请选择账户类型', trigger: 'change' }],
   roleName: [{ required: true, message: '请输入角色名称', trigger: 'blur' }],
   roleCode: [{ required: true, message: '请输入角色编码', trigger: 'blur' }],
   roleType: [{ required: true, message: '请选择角色类型', trigger: 'change' }],
@@ -484,7 +477,6 @@ function resetForm() {
   Object.assign(form, {
     roleId: undefined,
     appCode: 'internal-admin',
-    realm: 'INTERNAL',
     actorType: 'INTERNAL_USER',
     roleCode: '',
     roleName: '',
@@ -515,7 +507,6 @@ async function loadAppOptions() {
       loginContexts: [
         {
           appCode: userInfo.appCode || 'internal-admin',
-          realm: userInfo.realm || 'INTERNAL',
           actorType: userInfo.actorType || 'INTERNAL_USER',
           defaultFlag: 1,
           status: 1,
@@ -535,7 +526,6 @@ const handleEdit = (row: RoleVO) => {
   Object.assign(form, {
     roleId: row.roleId,
     appCode: row.appCode || 'internal-admin',
-    realm: row.realm || 'INTERNAL',
     actorType: row.actorType || 'INTERNAL_USER',
     roleCode: row.roleCode,
     roleName: row.roleName,
@@ -544,12 +534,7 @@ const handleEdit = (row: RoleVO) => {
     sort: row.sort ?? 0,
     remark: row.remark || '',
   });
-  selectedContextKey.value = contextKey({
-    realm: form.realm,
-    actorType: form.actorType || '',
-    defaultFlag: 0,
-    status: 1,
-  });
+  selectedContextKey.value = contextKey({ actorType: form.actorType || '' });
   formRef.value?.clearValidate();
   dialogVisible.value = true;
 };
@@ -562,7 +547,6 @@ const handleContextChange = (value: string | number | boolean | undefined) => {
   const key = String(value || '');
   const context = currentAppContexts.value.find((item) => contextKey(item) === key);
   if (!context) return;
-  form.realm = context.realm;
   form.actorType = context.actorType;
 };
 
@@ -574,16 +558,15 @@ function selectDefaultContext() {
     return;
   }
   selectedContextKey.value = contextKey(context);
-  form.realm = context.realm;
   form.actorType = context.actorType;
 }
 
-function contextKey(context: Pick<AppLoginContext, 'realm' | 'actorType'>) {
-  return `${context.realm}:${context.actorType}`;
+function contextKey(context: Pick<AppLoginContext, 'actorType'>) {
+  return context.actorType;
 }
 
-function contextLabel(context: Pick<AppLoginContext, 'realm' | 'actorType'>) {
-  return `${getRealmLabel(context.realm)} / ${getActorTypeLabel(context.actorType)}`;
+function contextLabel(context: Pick<AppLoginContext, 'actorType'>) {
+  return getActorTypeLabel(context.actorType);
 }
 
 const handleSubmit = async () => {

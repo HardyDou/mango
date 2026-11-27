@@ -411,7 +411,6 @@ public class HomeTemplateService implements IHomeTemplateService {
         AuthorizationQuery authorizationQuery = AuthorizationQuery.member(query.getMemberId())
                 .withTenantId(MangoContextHolder.tenantId())
                 .withSystemCode(MangoContextHolder.appCode())
-                .withRealm(MangoContextHolder.get().realm())
                 .withActorType(MangoContextHolder.get().actorType())
                 .withParty(MangoContextHolder.get().partyType(), query.getOrgId());
         AuthorizationSnapshotVO snapshot = provider.load(authorizationQuery);

@@ -6,7 +6,6 @@ export interface AppLoginContext {
   contextId?: ApiId;
   appId?: ApiId;
   appCode?: string;
-  realm: string;
   actorType: string;
   defaultFlag: number;
   status: number;
@@ -62,7 +61,6 @@ export interface AppModuleRuntimeStrategy {
 
 interface AppLoginContextPayload {
   contextId?: ApiId;
-  realm: string;
   actorType: string;
   defaultFlag: number;
   status: number;
@@ -159,7 +157,6 @@ function toBackend(data: AuthorizationApp): AuthorizationAppPayload {
 function toBackendLoginContext(data: AppLoginContext): AppLoginContextPayload {
   return {
     contextId: data.contextId,
-    realm: data.realm,
     actorType: data.actorType,
     defaultFlag: data.defaultFlag,
     status: data.status,

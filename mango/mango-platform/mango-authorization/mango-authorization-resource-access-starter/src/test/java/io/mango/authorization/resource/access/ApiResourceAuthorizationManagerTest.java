@@ -152,7 +152,7 @@ class ApiResourceAuthorizationManagerTest {
 
     private UsernamePasswordAuthenticationToken authentication() {
         return UsernamePasswordAuthenticationToken.authenticated(
-                new SecurityPrincipalVO(1L, 1001L, null, "tester", null, null, null, null, null),
+                new SecurityPrincipalVO(1L, 1001L, null, "tester", null, null, null, null),
                 "token",
                 AuthorityUtils.NO_AUTHORITIES);
     }

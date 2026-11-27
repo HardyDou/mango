@@ -85,7 +85,8 @@ public interface AuthFeignClient extends AuthApi {
 
     @Override
     @GetMapping("/wecom/login-config")
-    R<WecomLoginConfigVO> wecomLoginConfig(@RequestParam("tenantId") String tenantId);
+    R<WecomLoginConfigVO> wecomLoginConfig(@RequestParam("tenantId") String tenantId,
+                                          @RequestParam("appCode") String appCode);
 
     @Override
     @PostMapping("/password/change-required")

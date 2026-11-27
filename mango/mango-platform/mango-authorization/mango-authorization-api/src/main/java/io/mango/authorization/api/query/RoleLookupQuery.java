@@ -30,8 +30,7 @@ public class RoleLookupQuery implements Serializable {
 
     @NotBlank
     @Size(max = 32)
-    @Schema(description = "登录域")
-    private String realm;
+
 
     @Size(max = 32)
     @Schema(description = "操作者类型")

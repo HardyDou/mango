@@ -189,7 +189,6 @@ public class JjwtTokenProvider implements ITokenProvider {
     private Map<String, Object> retainedIdentityClaims(Claims claims) {
         java.util.LinkedHashMap<String, Object> retainedClaims = new java.util.LinkedHashMap<>();
         putIfPresent(retainedClaims, "username", claims.get("username"));
-        putIfPresent(retainedClaims, "realm", claims.get("realm"));
         putIfPresent(retainedClaims, "actorType", claims.get("actorType"));
         putIfPresent(retainedClaims, "partyType", claims.get("partyType"));
         putIfPresent(retainedClaims, "partyId", claims.get("partyId"));

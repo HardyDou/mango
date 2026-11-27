@@ -42,7 +42,6 @@ public class AuthorizationRemoteAutoConfiguration {
             remoteQuery.setSubjectId(query.subjectId());
             remoteQuery.setTenantId(query.tenantId());
             remoteQuery.setSystemCode(query.systemCode());
-            remoteQuery.setRealm(query.realm());
             remoteQuery.setActorType(query.actorType());
             remoteQuery.setPartyType(query.partyType());
             remoteQuery.setPartyId(query.partyId());

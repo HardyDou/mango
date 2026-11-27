@@ -478,7 +478,7 @@ class BootstrapResourcePerformanceIntegrationTest {
 
     private MangoContextSnapshot performanceContext() {
         return MangoContextSnapshot.empty()
-                .withSecurity(1L, "1", "bootstrap-perf", "INTERNAL",
+                .withSecurity(1L, "1", "bootstrap-perf",
                         "INTERNAL_USER", "INTERNAL_ORG", 1L, "bootstrap-perf");
     }
 

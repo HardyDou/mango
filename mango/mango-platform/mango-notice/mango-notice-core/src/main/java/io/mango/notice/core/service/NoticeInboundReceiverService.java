@@ -427,7 +427,7 @@ public class NoticeInboundReceiverService implements NoticeInboundReceiver, INot
     private MangoContextSnapshot snapshotWithTenant(MangoContextSnapshot previous, String tenantId) {
         return new MangoContextSnapshot(
                 previous.requestId(), previous.traceId(), tenantId, previous.userId(), previous.memberId(),
-                previous.principalName(), previous.realm(), previous.actorType(), previous.partyType(),
+                previous.principalName(), previous.actorType(), previous.partyType(),
                 previous.partyId(), previous.appCode(), previous.clientIp());
     }
 

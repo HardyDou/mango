@@ -93,7 +93,7 @@ class SysLogServiceIntegrationTest {
         insertLoginLog(2L, "tenant-a", 2002L, "10.0.0.2", "内网", "Mozilla/5.0 Safari/18");
         insertLoginLog(3L, "tenant-b", 1001L, "10.0.0.3", "上海", "Mozilla/5.0 Firefox/141");
         MangoContextHolder.set(MangoContextSnapshot.empty().withSecurity(
-                1001L, "tenant-a", "admin", "INTERNAL", "INTERNAL_USER", "INTERNAL_ORG", 1L, "internal-admin"));
+                1001L, "tenant-a", "admin", "INTERNAL_USER", "INTERNAL_ORG", 1L, "internal-admin"));
 
         LoginLogPageQuery query = new LoginLogPageQuery();
         query.setPage(1L);

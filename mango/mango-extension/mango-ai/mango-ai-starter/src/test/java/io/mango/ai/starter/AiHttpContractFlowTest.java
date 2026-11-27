@@ -248,7 +248,7 @@ class AiHttpContractFlowTest {
                 jakarta.servlet.http.HttpServletResponse response,
                 jakarta.servlet.FilterChain filterChain) throws jakarta.servlet.ServletException, java.io.IOException {
             MangoContextHolder.set(MangoContextSnapshot.empty().withSecurity(
-                    101L, "tenant-test", "test-user", "tenant", "MEMBER", "USER", 101L, "admin"));
+                    101L, "tenant-test", "test-user", "MEMBER", "USER", 101L, "admin"));
             try {
                 filterChain.doFilter(request, response);
             } finally {

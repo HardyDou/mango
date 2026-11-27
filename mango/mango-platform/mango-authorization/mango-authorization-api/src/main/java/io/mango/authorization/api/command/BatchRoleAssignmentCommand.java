@@ -33,10 +33,6 @@ public class BatchRoleAssignmentCommand implements Serializable {
     private String appCode;
 
     @Size(max = 32)
-    @Schema(description = "登录域，未填写时使用当前登录域")
-    private String realm;
-
-    @Size(max = 32)
     @Schema(description = "操作者类型，未填写时使用当前操作者类型")
     private String actorType;
 

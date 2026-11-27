@@ -32,7 +32,6 @@ import java.util.Set;
 public class AuthorizationTenantProvisioner implements TenantProvisioner, TenantDependencyChecker {
 
     public static final String DEFAULT_APP_CODE = "internal-admin";
-    public static final String DEFAULT_REALM = "INTERNAL";
     public static final String DEFAULT_ACTOR_TYPE = "INTERNAL_USER";
     public static final String TENANT_ADMIN_ROLE = "ROLE_ADMIN";
     public static final String LOGIN_ROLE = "ROLE_LOGIN";
@@ -94,7 +93,6 @@ public class AuthorizationTenantProvisioner implements TenantProvisioner, Tenant
         role = new RoleEntity();
         role.setTenantId(context.getTenantId());
         role.setAppCode(DEFAULT_APP_CODE);
-        role.setRealm(DEFAULT_REALM);
         role.setActorType(DEFAULT_ACTOR_TYPE);
         role.setRoleCode(TENANT_ADMIN_ROLE);
         role.setRoleName("机构管理员");
@@ -121,7 +119,6 @@ public class AuthorizationTenantProvisioner implements TenantProvisioner, Tenant
         role = new RoleEntity();
         role.setTenantId(context.getTenantId());
         role.setAppCode(DEFAULT_APP_CODE);
-        role.setRealm(DEFAULT_REALM);
         role.setActorType(DEFAULT_ACTOR_TYPE);
         role.setRoleCode(roleCode);
         role.setRoleName(roleName);

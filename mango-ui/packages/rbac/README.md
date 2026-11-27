@@ -83,7 +83,7 @@ const users = await userApi.page({ pageNum: 1, pageSize: 20 });
 | authorization 应用 | `appCode`                             | 应用授权边界，管理端通常是 `internal-admin`。                                  |
 | 菜单数据           | `component`                           | 必须匹配前端页面 key，Shell 才能打开页面。                                     |
 | 菜单数据           | `menuType`                            | 区分目录、菜单、按钮。                                                         |
-| 角色数据           | `realm`、`actorType`                  | 角色作用域。                                                                   |
+| 角色数据           | `actorType`                           | 角色作用域。                                                                   |
 | 用户查询           | `orgIds`、`excludeOrgId`、`keyword`   | 层级组织范围、目标组织已有成员排除，以及用户名/姓名/手机/邮箱 OR 搜索。        |
 | 组织查询           | `parentId`、`type`、`includeDisabled` | 组织树过滤条件。                                                               |
 
@@ -128,7 +128,7 @@ const users = await userApi.page({ pageNum: 1, pageSize: 20 });
 | ---- | ----------------------------------------------------------------------------------- |
 | 应用 | `appCode`、`appName`、`appType`、`deployMode`、`entryUrl`                           |
 | 菜单 | `id`、`parentId`、`menuType`、`path`、`component`、`perms`、`moduleCode`、`visible` |
-| 角色 | `id`、`roleName`、`roleCode`、`appCode`、`realm`、`actorType`                       |
+| 角色 | `id`、`roleName`、`roleCode`、`appCode`、`actorType`                                |
 | 用户 | `userId`、`memberId`、`username`、`nickname`、`status`、`tenantId`、`orgRelations`  |
 | 组织 | `id`、`name`、`parentId`、`sort`、`children`                                        |
 | 岗位 | `id`、`postCode`、`postName`、`sort`、`status`                                      |

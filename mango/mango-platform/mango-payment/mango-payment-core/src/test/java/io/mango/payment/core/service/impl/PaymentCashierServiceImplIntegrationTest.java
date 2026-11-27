@@ -110,7 +110,7 @@ class PaymentCashierServiceIntegrationTest {
         channelSyncService.clear();
         numberService.nextValue = "PO2026060600000001";
         MangoContextHolder.set(MangoContextSnapshot.empty().withSecurity(
-                1001L, "1", "admin", "INTERNAL", "INTERNAL_USER", "INTERNAL_ORG", 1L, "internal-admin"));
+                1001L, "1", "admin", "INTERNAL_USER", "INTERNAL_ORG", 1L, "internal-admin"));
     }
 
     @AfterEach

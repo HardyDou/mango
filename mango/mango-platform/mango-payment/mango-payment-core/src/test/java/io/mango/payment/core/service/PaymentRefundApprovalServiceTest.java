@@ -91,7 +91,7 @@ class PaymentRefundApprovalServiceTest {
                 workflowBusinessApplyApi,
                 new TestTransactionManager());
         MangoContextHolder.set(MangoContextSnapshot.empty().withSecurity(
-                1001L, "1", "applicant", "INTERNAL", "INTERNAL_USER", "INTERNAL_ORG", 1L, "internal-admin"));
+                1001L, "1", "applicant", "INTERNAL_USER", "INTERNAL_ORG", 1L, "internal-admin"));
     }
 
     @AfterEach
@@ -327,7 +327,7 @@ class PaymentRefundApprovalServiceTest {
     @DisplayName("approveByWorkflow should create refund through shared refund service")
     void approveByWorkflow_appliesRefundAndRecordsAudit() {
         MangoContextHolder.set(MangoContextSnapshot.empty().withSecurity(
-                null, "1", "workflow", "INTERNAL", "SYSTEM", "SYSTEM", null, "internal-admin"));
+                null, "1", "workflow", "SYSTEM", "SYSTEM", null, "internal-admin"));
         PaymentRefundApprovalEntity entity = approvalEntity("IN_APPROVAL");
         entity.setApplicantId(1001L);
         when(refundApprovalMapper.selectEntityByApprovalNoForUpdate("1", "RFA202606070001")).thenReturn(entity);
@@ -363,7 +363,7 @@ class PaymentRefundApprovalServiceTest {
     @DisplayName("rejectByWorkflow should close approval and record audit")
     void rejectByWorkflow_recordsAudit() {
         MangoContextHolder.set(MangoContextSnapshot.empty().withSecurity(
-                null, "1", "workflow", "INTERNAL", "SYSTEM", "SYSTEM", null, "internal-admin"));
+                null, "1", "workflow", "SYSTEM", "SYSTEM", null, "internal-admin"));
         PaymentRefundApprovalEntity entity = approvalEntity("IN_APPROVAL");
         entity.setApplicantId(1001L);
         when(refundApprovalMapper.selectEntityByApprovalNoForUpdate("1", "RFA202606070001")).thenReturn(entity);

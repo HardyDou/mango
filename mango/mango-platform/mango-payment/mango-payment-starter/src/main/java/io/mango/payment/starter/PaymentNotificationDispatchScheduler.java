@@ -105,7 +105,7 @@ public class PaymentNotificationDispatchScheduler implements AutoCloseable {
         try {
             MangoContextHolder.set(MangoContextSnapshot.empty()
                     .withSecurity(null, String.valueOf(tenantId), "payment-notification-scheduler",
-                            "SYSTEM", "SYSTEM_TASK", "SYSTEM", null, "mango-payment"));
+                            "SYSTEM_TASK", "SYSTEM", null, "mango-payment"));
             return notificationService.deliverDueNotificationRecords(batchSize);
         } finally {
             MangoContextHolder.set(previous);

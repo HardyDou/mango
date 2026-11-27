@@ -47,7 +47,7 @@ public class AuthAppResourceHandler implements ResourceHandler {
                 .requiredField("appCode")
                 .requiredField("appName")
                 .requiredField("loginContexts")
-                .fieldDescription("loginContexts", "应用登录上下文列表，每项包含 realm、actorType、defaultFlag、status 和 sort。")
+                .fieldDescription("loginContexts", "应用登录上下文列表，每项包含 actorType、defaultFlag、status 和 sort。")
                 .build();
     }
 
@@ -113,14 +113,13 @@ public class AuthAppResourceHandler implements ResourceHandler {
         if (context.getContextId() == null) {
             context.setContextId(AuthorizationResourceIds.stable(
                     "authorization_app_login_context", appCode,
-                    context.getRealm(), context.getActorType()));
+                    context.getActorType()));
         }
     }
 
     private AppLoginContextCommand toCommand(AppLoginContextVO source) {
         AppLoginContextCommand target = new AppLoginContextCommand();
         target.setContextId(source.getContextId());
-        target.setRealm(source.getRealm());
         target.setActorType(source.getActorType());
         target.setDefaultFlag(source.getDefaultFlag());
         target.setStatus(source.getStatus());

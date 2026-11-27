@@ -21,7 +21,7 @@ const companyATenant: LoginTenant = {
 
 async function listLoginTenants(request: APIRequestContext) {
   const response = await request.post(e2eApi('/auth/login-institutions'), {
-    data: { username: 'admin', realm: 'INTERNAL', appCode: 'internal-admin' },
+    data: { username: 'admin', appCode: 'internal-admin' },
   });
   expect(response.ok()).toBeTruthy();
   const body = await response.json();
@@ -78,7 +78,6 @@ async function loginToken(request: APIRequestContext, tenant: LoginTenant) {
       password: 'admin123',
       tenantId: tenant.tenantId,
       tenantCode: tenant.tenantCode,
-      realm: 'INTERNAL',
       actorType: 'INTERNAL_USER',
       partyType: 'INTERNAL_ORG',
       appCode: 'internal-admin',

@@ -27,7 +27,7 @@ import java.util.Objects;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class LoginAdmissionService {
+public class LoginAdmissionService implements ILoginAdmissionService {
 
     private static final int ENABLED = 1;
 
@@ -39,6 +39,7 @@ public class LoginAdmissionService {
      * @param appCode 应用编码，必填
      * @return 启用状态的登录上下文；授权模块未随当前应用部署时返回空集合
      */
+    @Override
     public List<AppLoginContextVO> resolveContexts(String appCode) {
         Require.notBlank(appCode, AuthCode.AUTH_REQUEST_INVALID, "应用编码不能为空");
         AppApi appApi = appApiProvider.getIfAvailable();
@@ -58,37 +59,39 @@ public class LoginAdmissionService {
     /**
      * 校验账号自身的账户类型是否在应用允许范围内。
      */
-    public void assertAllowed(List<AppLoginContextVO> contexts, String realm, String actorType) {
+    @Override
+    public void assertAllowed(List<AppLoginContextVO> contexts, String actorType) {
         if (contexts.isEmpty()) {
             return;
         }
         boolean allowed = contexts.stream()
-                .anyMatch(context -> equalsCode(context.getRealm(), realm)
-                        && equalsCode(context.getActorType(), actorType));
+                .anyMatch(context -> equalsCode(context.getActorType(), actorType));
         Require.isTrue(allowed, AuthCode.AUTH_SUBJECT_TYPE_NOT_ALLOWED);
     }
 
     /**
-     * 应用允许的登录域，按上下文排序号排列。
+     * 应用允许的操作者类型，按上下文排序号排列。
      */
-    public List<String> allowedRealms(List<AppLoginContextVO> contexts) {
-        LinkedHashSet<String> realms = new LinkedHashSet<>();
+    @Override
+    public List<String> allowedActorTypes(List<AppLoginContextVO> contexts) {
+        LinkedHashSet<String> actorTypes = new LinkedHashSet<>();
         contexts.forEach(context -> {
-            if (context.getRealm() != null && !context.getRealm().isBlank()) {
-                realms.add(context.getRealm());
+            if (context.getActorType() != null && !context.getActorType().isBlank()) {
+                actorTypes.add(context.getActorType());
             }
         });
-        return new ArrayList<>(realms);
+        return new ArrayList<>(actorTypes);
     }
 
     /**
-     * 请求显式指定的登录域是否在应用允许范围内。
+     * 请求显式指定的操作者类型是否在应用允许范围内。
      */
-    public boolean permitsRealm(List<AppLoginContextVO> contexts, String realm) {
+    @Override
+    public boolean permitsActorType(List<AppLoginContextVO> contexts, String actorType) {
         if (contexts.isEmpty()) {
             return true;
         }
-        return contexts.stream().anyMatch(context -> equalsCode(context.getRealm(), realm));
+        return contexts.stream().anyMatch(context -> equalsCode(context.getActorType(), actorType));
     }
 
     private List<AppLoginContextVO> enabledContexts(List<AppLoginContextVO> contexts) {

@@ -192,7 +192,6 @@ class MenuApiCodesBusinessScenarioIntegrationTest {
         return AuthorizationQuery.member(subjectId)
                 .withTenantId("1")
                 .withSystemCode("internal-admin")
-                .withRealm("INTERNAL")
                 .withActorType("INTERNAL_USER")
                 .withParty("INTERNAL_ORG", 1L);
     }

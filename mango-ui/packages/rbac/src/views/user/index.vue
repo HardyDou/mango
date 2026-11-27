@@ -1109,7 +1109,7 @@ async function checkAccountAvailability(): Promise<boolean> {
   accountAvailabilityLoading.value = true;
   accountAvailabilityError.value = false;
   try {
-    const result = await userApi.accountAvailability(username, form.realm || 'INTERNAL');
+    const result = await userApi.accountAvailability(username);
     if (sequence !== accountAvailabilitySequence || username !== form.username.trim()) return false;
     accountAvailability.value = result;
     return true;
@@ -1297,7 +1297,6 @@ async function handleSubmit() {
         await orgApi.restoreMemberAccount({
           orgId: form.orgId!,
           username: form.username.trim(),
-          realm: form.realm || 'INTERNAL',
         });
         ElMessage.success('已恢复原成员');
       } else {
@@ -1548,7 +1547,6 @@ async function handleAssignSubmit() {
     await roleApi.assignSubjectRoles({
       subjectId: currentUser.value.memberId,
       appCode: userInfo.appCode || 'internal-admin',
-      realm: currentUser.value.realm || userInfo.realm || 'INTERNAL',
       actorType: currentUser.value.actorType || userInfo.actorType || 'INTERNAL_USER',
       partyType: currentUser.value.partyType || userInfo.partyType || 'INTERNAL_ORG',
       partyId: currentUser.value.partyId || userInfo.partyId,

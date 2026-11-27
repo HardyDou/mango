@@ -105,7 +105,6 @@ await logout();
 | `login.brand`    | `subtitle`               | 登录页副标题。                                                          |
 | `login.brand`    | `panelTitle`             | 登录表单面板标题。                                                      |
 | `login.defaults` | `tenantCode`             | 登录参数默认租户编码。                                                  |
-| `login.defaults` | `realm`                  | 登录域。                                                                |
 | `login.defaults` | `actorType`              | 登录主体类型。                                                          |
 | `login.defaults` | `partyType`              | 登录参与方类型。                                                        |
 | `login.defaults` | `appCode`                | 登录应用编码，管理端通常是 `internal-admin`。                           |
@@ -260,7 +259,7 @@ API 封装：
 
 | 问题                   | 常见原因                                          | 处理方式                                                               |
 | ---------------------- | ------------------------------------------------- | ---------------------------------------------------------------------- |
-| 登录 401               | 密码、验证码、租户、realm 或 appCode 不匹配       | 对照登录入参和 auth 后端日志。                                         |
+| 登录 401               | 密码、验证码、租户、账户类型或 appCode 不匹配     | 对照登录入参和 auth 后端日志。                                         |
 | 登录页租户为空         | `/system/tenant/login-options` 无数据或接口未放行 | 检查租户初始化和公共路径配置。                                         |
 | 登录成功但菜单为空     | 应用、角色、菜单或授权缺失                        | 检查 authorization 用户菜单接口。                                      |
 | 企业微信或钉钉登录失败 | Provider 配置不完整、未启用或 redirectUri 不匹配  | 检查 `GET /auth/providers` 可用状态及当前租户应用的 Provider 配置。    |

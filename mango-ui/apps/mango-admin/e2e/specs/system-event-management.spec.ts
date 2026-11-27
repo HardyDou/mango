@@ -19,7 +19,6 @@ type LoginData = {
   tenantCode?: string;
   tenantName?: string;
   appCode?: string;
-  realm?: string;
   actorType?: string;
   partyType?: string;
   partyId?: string | number;
@@ -71,7 +70,6 @@ async function login(request: APIRequestContext): Promise<LoginData> {
       password: 'admin123',
       tenantId: 1,
       tenantCode: 'default',
-      realm: 'INTERNAL',
       actorType: 'INTERNAL_USER',
       partyType: 'INTERNAL_ORG',
       appCode: 'internal-admin',
@@ -102,7 +100,6 @@ async function installSession(page: Page, loginData: LoginData) {
         tenantCode: data.tenantCode,
         tenantName: data.tenantName,
         appCode: data.appCode,
-        realm: data.realm,
         actorType: data.actorType,
         partyType: data.partyType,
         partyId: data.partyId,

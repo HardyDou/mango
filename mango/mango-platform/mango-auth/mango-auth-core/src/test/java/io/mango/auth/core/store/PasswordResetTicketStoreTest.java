@@ -18,7 +18,7 @@ class PasswordResetTicketStoreTest {
         PasswordResetTicketStore store = new PasswordResetTicketStore(kvStore);
         PasswordResetTicketStore.TicketPayload payload = new PasswordResetTicketStore.TicketPayload(
                 1001L, "1", "default", "internal-admin",
-                "INTERNAL", "INTERNAL_USER", "INTERNAL_ORG", 2001L);
+                "INTERNAL_USER", "INTERNAL_ORG", 2001L);
 
         String ticket = store.issue(payload);
         PasswordResetTicketStore.TicketPayload consumed = store.consume(ticket);
@@ -36,7 +36,7 @@ class PasswordResetTicketStoreTest {
         PasswordResetTicketStore store = new PasswordResetTicketStore(kvStore);
         PasswordResetTicketStore.TicketPayload payload = new PasswordResetTicketStore.TicketPayload(
                 1001L, "1", "default", "internal-admin",
-                "INTERNAL", "INTERNAL_USER", "INTERNAL_ORG", 2001L);
+                "INTERNAL_USER", "INTERNAL_ORG", 2001L);
 
         String ticket = store.issue(payload);
         PasswordResetTicketStore.TicketPayload peeked = store.peek(ticket);

@@ -170,7 +170,7 @@ class PrintTemplateResourceHandlerIntegrationTest {
     @Test
     void serviceCreatesPublishesAndRendersAgainstRealPersistenceAndRenderEngine() throws Exception {
         MangoContextHolder.set(MangoContextSnapshot.request("request-1", "trace-1", "1", "internal-admin", "127.0.0.1")
-                .withSecurity(1001L, "1", "tester", "internal", "USER", "TENANT", 1L, "internal-admin"));
+                .withSecurity(1001L, "1", "tester", "USER", "TENANT", 1L, "internal-admin"));
         DefaultRenderApi renderApi = new DefaultRenderApi(
                 new RenderRegistry(List.of(new TextRenderProvider(new FreemarkerRenderEngine()))), null);
         TemplateServiceImpl service = new TemplateServiceImpl(

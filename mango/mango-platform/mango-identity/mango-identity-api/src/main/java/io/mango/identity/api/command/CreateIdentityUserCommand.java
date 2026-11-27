@@ -28,10 +28,6 @@ public class CreateIdentityUserCommand {
     @Size(max = 100, message = "昵称最多100个字符")
     private String nickname;
 
-    @Schema(description = "登录域，例如 INTERNAL")
-    @Size(max = 32, message = "登录域最多32个字符")
-    private String realm;
-
     @Schema(description = "操作者类型，例如 INTERNAL_USER")
     @Size(max = 32, message = "操作者类型最多32个字符")
     private String actorType;

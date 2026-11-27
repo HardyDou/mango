@@ -248,6 +248,9 @@ public class SysLogService implements ISysLogService, LoginLogRecorder {
         vo.setUserId(entity.getUserId());
         vo.setUsername(entity.getUsername());
         vo.setLoginType(entity.getLoginType());
+        vo.setAppCode(entity.getAppCode());
+        vo.setRejectCode(entity.getRejectCode());
+        vo.setDetailMsg(entity.getDetailMsg());
         vo.setIp(entity.getIp());
         vo.setLocation(entity.getLocation());
         vo.setBrowser(entity.getBrowser());

@@ -45,7 +45,6 @@ async function login(request: APIRequestContext): Promise<LoginData> {
       password: 'admin123',
       tenantId: 1,
       tenantCode: 'default',
-      realm: 'INTERNAL',
       actorType: 'INTERNAL_USER',
       partyType: 'INTERNAL_ORG',
       appCode: 'internal-admin',

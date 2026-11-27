@@ -8,7 +8,6 @@ async function loginTokenAsCompanyA(request: APIRequestContext) {
       password: 'admin123',
       tenantId: '2',
       tenantCode: 'company_a',
-      realm: 'INTERNAL',
       actorType: 'INTERNAL_USER',
       partyType: 'INTERNAL_ORG',
       appCode: 'internal-admin',

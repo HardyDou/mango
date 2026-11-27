@@ -24,11 +24,6 @@ public class AppLoginContextCommand implements Serializable {
     @Positive(message = "上下文ID必须为正数")
     private Long contextId;
 
-    @Schema(description = "登录域")
-    @NotBlank(message = "登录域不能为空")
-    @Size(max = 32, message = "登录域最多32个字符")
-    private String realm;
-
     @Schema(description = "操作者类型")
     @NotBlank(message = "操作者类型不能为空")
     @Size(max = 32, message = "操作者类型最多32个字符")

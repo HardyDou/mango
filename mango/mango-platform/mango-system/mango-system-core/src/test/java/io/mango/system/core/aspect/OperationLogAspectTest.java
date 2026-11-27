@@ -54,7 +54,7 @@ class OperationLogAspectTest {
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/system/config");
         MockHttpServletResponse response = new MockHttpServletResponse();
         RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request, response));
-        MangoContextHolder.set(MangoContextSnapshot.empty().withSecurity(1001L, "1", "admin", null, null, null, null, null));
+        MangoContextHolder.set(MangoContextSnapshot.empty().withSecurity(1001L, "1", "admin", null, null, null, null));
         ProceedingJoinPoint point = joinPoint("loggedApi", request, response, new DemoCommand("siteName"));
 
         aspect.around(point);
@@ -74,7 +74,7 @@ class OperationLogAspectTest {
     void truncatesFailedOperationErrorMsgToColumnWidth() throws Throwable {
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/workflow/tasks/complete");
         RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
-        MangoContextHolder.set(MangoContextSnapshot.empty().withSecurity(1001L, "1", "admin", null, null, null, null, null));
+        MangoContextHolder.set(MangoContextSnapshot.empty().withSecurity(1001L, "1", "admin", null, null, null, null));
         ProceedingJoinPoint point = joinPoint("loggedApi", request, new MockHttpServletResponse(), new DemoCommand("approve"));
         String message = "ACT_FK_IDL_PROCINST".repeat(100);
         when(point.proceed()).thenThrow(new IllegalStateException(message));

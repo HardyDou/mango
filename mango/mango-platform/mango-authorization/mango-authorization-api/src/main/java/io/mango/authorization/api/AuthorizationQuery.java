@@ -28,9 +28,6 @@ public final class AuthorizationQuery {
     @Size(max = 64) @Schema(description = "应用或系统编码")
     private final String systemCode;
 
-    @Size(max = 32) @Schema(description = "登录域")
-    private final String realm;
-
     @Size(max = 32) @Schema(description = "操作者类型")
     private final String actorType;
 
@@ -41,14 +38,13 @@ public final class AuthorizationQuery {
     private final Long partyId;
 
     public AuthorizationQuery(Long subjectId, String subjectType, String tenantId, String systemCode) {
-        this(subjectId, subjectType, tenantId, systemCode, null, null, null, null);
+        this(subjectId, subjectType, tenantId, systemCode, null, null, null);
     }
 
     public AuthorizationQuery(Long subjectId,
                               String subjectType,
                               String tenantId,
                               String systemCode,
-                              String realm,
                               String actorType,
                               String partyType,
                               Long partyId) {
@@ -62,7 +58,6 @@ public final class AuthorizationQuery {
         this.subjectType = subjectType.trim();
         this.tenantId = normalize(tenantId);
         this.systemCode = normalize(systemCode);
-        this.realm = normalize(realm);
         this.actorType = normalize(actorType);
         this.partyType = normalize(partyType);
         this.partyId = partyId;
@@ -81,30 +76,25 @@ public final class AuthorizationQuery {
     }
 
     public AuthorizationQuery withTenantId(String newTenantId) {
-        return new AuthorizationQuery(subjectId, subjectType, newTenantId, systemCode, realm, actorType, partyType, partyId);
+        return new AuthorizationQuery(subjectId, subjectType, newTenantId, systemCode, actorType, partyType, partyId);
     }
 
     public AuthorizationQuery withSystemCode(String newSystemCode) {
-        return new AuthorizationQuery(subjectId, subjectType, tenantId, newSystemCode, realm, actorType, partyType, partyId);
-    }
-
-    public AuthorizationQuery withRealm(String newRealm) {
-        return new AuthorizationQuery(subjectId, subjectType, tenantId, systemCode, newRealm, actorType, partyType, partyId);
+        return new AuthorizationQuery(subjectId, subjectType, tenantId, newSystemCode, actorType, partyType, partyId);
     }
 
     public AuthorizationQuery withActorType(String newActorType) {
-        return new AuthorizationQuery(subjectId, subjectType, tenantId, systemCode, realm, newActorType, partyType, partyId);
+        return new AuthorizationQuery(subjectId, subjectType, tenantId, systemCode, newActorType, partyType, partyId);
     }
 
     public AuthorizationQuery withParty(String newPartyType, Long newPartyId) {
-        return new AuthorizationQuery(subjectId, subjectType, tenantId, systemCode, realm, actorType, newPartyType, newPartyId);
+        return new AuthorizationQuery(subjectId, subjectType, tenantId, systemCode, actorType, newPartyType, newPartyId);
     }
 
     public Long subjectId() { return subjectId; }
     public String subjectType() { return subjectType; }
     public String tenantId() { return tenantId; }
     public String systemCode() { return systemCode; }
-    public String realm() { return realm; }
     public String actorType() { return actorType; }
     public String partyType() { return partyType; }
     public Long partyId() { return partyId; }
@@ -125,7 +115,6 @@ public final class AuthorizationQuery {
                 && Objects.equals(subjectType, that.subjectType)
                 && Objects.equals(tenantId, that.tenantId)
                 && Objects.equals(systemCode, that.systemCode)
-                && Objects.equals(realm, that.realm)
                 && Objects.equals(actorType, that.actorType)
                 && Objects.equals(partyType, that.partyType)
                 && Objects.equals(partyId, that.partyId);
@@ -133,7 +122,7 @@ public final class AuthorizationQuery {
 
     @Override
     public int hashCode() {
-        return Objects.hash(subjectId, subjectType, tenantId, systemCode, realm, actorType, partyType, partyId);
+        return Objects.hash(subjectId, subjectType, tenantId, systemCode, actorType, partyType, partyId);
     }
 
     @Override
@@ -143,7 +132,6 @@ public final class AuthorizationQuery {
                 ", subjectType='" + subjectType + '\'' +
                 ", tenantId='" + tenantId + '\'' +
                 ", systemCode='" + systemCode + '\'' +
-                ", realm='" + realm + '\'' +
                 ", actorType='" + actorType + '\'' +
                 ", partyType='" + partyType + '\'' +
                 ", partyId=" + partyId +

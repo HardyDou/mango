@@ -30,7 +30,7 @@ class PersistenceAuditAutoConfigurationTest {
     @Test
     void auditHandler_shouldFillAuditFieldsFromMangoContext() {
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(1001L, "2002", "admin", "platform", "employee", "org", 3003L, "admin-app"));
+                .withSecurity(1001L, "2002", "admin", "employee", "org", 3003L, "admin-app"));
 
         contextRunner.run(ctx -> {
             MetaObjectHandler handler = ctx.getBean(MetaObjectHandler.class);
@@ -53,7 +53,7 @@ class PersistenceAuditAutoConfigurationTest {
     @Test
     void auditHandler_shouldOverrideTenantIdFromContext() {
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(1001L, "2002", "admin", "platform", "employee", "org", 3003L, "admin-app"));
+                .withSecurity(1001L, "2002", "admin", "employee", "org", 3003L, "admin-app"));
 
         contextRunner.run(ctx -> {
             MetaObjectHandler handler = ctx.getBean(MetaObjectHandler.class);
@@ -70,7 +70,7 @@ class PersistenceAuditAutoConfigurationTest {
     @Test
     void auditHandler_shouldKeepBusinessOrgIdWhenAlreadySet() {
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(1001L, "2002", "admin", "platform", "employee", "org", 3003L, "admin-app"));
+                .withSecurity(1001L, "2002", "admin", "employee", "org", 3003L, "admin-app"));
 
         contextRunner.run(ctx -> {
             MetaObjectHandler handler = ctx.getBean(MetaObjectHandler.class);

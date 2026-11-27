@@ -424,7 +424,6 @@ public class HomePageService implements IHomePageService {
         AuthorizationQuery query = AuthorizationQuery.member(MangoContextHolder.memberId())
                 .withTenantId(MangoContextHolder.tenantId())
                 .withSystemCode(MangoContextHolder.appCode())
-                .withRealm(MangoContextHolder.get().realm())
                 .withActorType(MangoContextHolder.get().actorType())
                 .withParty(MangoContextHolder.get().partyType(), MangoContextHolder.get().partyId());
         AuthorizationSnapshotVO snapshot = provider.load(query);

@@ -59,7 +59,7 @@ class MangoJobRemoteDispatchFlowTest {
                 MangoContextSnapshot snapshot = MangoContextSnapshot
                         .request("remote-e2e-request", "remote-e2e-trace", "tenant-remote-e2e",
                                 "remote-worker-app", "127.0.0.1")
-                        .withSecurity(9001L, "tenant-remote-e2e", "job-admin", "test",
+                        .withSecurity(9001L, "tenant-remote-e2e", "job-admin",
                                 "user", "tenant", 9001L, "remote-worker-app");
                 MangoContextHolder.set(snapshot);
                 try {

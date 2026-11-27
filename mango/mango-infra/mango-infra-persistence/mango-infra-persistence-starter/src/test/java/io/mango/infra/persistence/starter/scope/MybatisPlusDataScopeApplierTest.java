@@ -149,7 +149,6 @@ class MybatisPlusDataScopeApplierTest {
                 1001L,
                 "1",
                 "admin",
-                "INTERNAL",
                 "INTERNAL_USER",
                 "INTERNAL_ORG",
                 1L,

@@ -54,12 +54,10 @@
             <div class="context-tags">
               <el-tag
                 v-for="context in row.loginContexts || []"
-                :key="`${context.realm}:${context.actorType}`"
+                :key="context.actorType"
                 size="small"
                 :type="context.defaultFlag === 1 ? 'success' : 'info'"
               >
-                <DictTag dict-code="auth_realm" :value="context.realm" />
-                /
                 <DictTag dict-code="auth_actor_type" :value="context.actorType" />
               </el-tag>
               <span v-if="!row.loginContexts?.length">-</span>
@@ -221,7 +219,6 @@
                 <div class="section-hint">决定谁可以用什么身份进入该应用；多个上下文时需指定一个默认项。</div>
                 <div v-for="(context, index) in form.loginContexts" :key="index" class="context-row">
                   <div class="context-fields">
-                    <DictSelect v-model="context.realm" dict-type="auth_realm" placeholder="登录域" filterable />
                     <DictSelect
                       v-model="context.actorType"
                       dict-type="auth_actor_type"
@@ -668,7 +665,6 @@ function moduleLabel(moduleCode?: string) {
 
 function createContext(): AppLoginContext {
   return {
-    realm: '',
     actorType: '',
     defaultFlag: 1,
     status: 1,
@@ -690,7 +686,6 @@ function addContext() {
   form.loginContexts = [
     ...(form.loginContexts || []),
     {
-      realm: '',
       actorType: '',
       defaultFlag: 0,
       status: 1,
@@ -719,10 +714,6 @@ function validateLoginContexts(
 ) {
   if (!value?.length) {
     callback(new Error('请至少配置一个登录上下文'));
-    return;
-  }
-  if (value.some((item) => !item.realm)) {
-    callback(new Error('请选择登录域'));
     return;
   }
   if (value.some((item) => !item.actorType)) {

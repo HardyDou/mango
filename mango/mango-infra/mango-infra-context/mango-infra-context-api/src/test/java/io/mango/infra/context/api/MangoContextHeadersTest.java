@@ -14,7 +14,7 @@ class MangoContextHeadersTest {
         assertEquals(List.of(
                 "X-Mango-Request-Id", "X-Mango-Trace-Id", "X-Mango-Tenant-Id",
                 "X-Mango-User-Id", "X-Mango-Member-Id", "X-Mango-Principal-Name",
-                "X-Mango-Realm", "X-Mango-Actor-Type", "X-Mango-Party-Type",
+                "X-Mango-Actor-Type", "X-Mango-Party-Type",
                 "X-Mango-Party-Id", "X-Mango-App-Code", "X-Mango-Client-Ip"
         ), MangoContextHeaders.ALL);
         assertEquals(MangoContextHeaders.ALL.size(), MangoContextHeaders.ALL.stream().distinct().count());

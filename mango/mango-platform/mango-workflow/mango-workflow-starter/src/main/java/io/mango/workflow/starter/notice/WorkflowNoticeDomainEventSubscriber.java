@@ -114,7 +114,6 @@ public class WorkflowNoticeDomainEventSubscriber implements DomainEventSubscribe
         NoticeSendEventCommand notice = new NoticeSendEventCommand();
         notice.setTenantId(stringValue(payload(event).get("tenantId")));
         notice.setAppCode(stringValue(payload(event).get("appCode")));
-        notice.setRealm(stringValue(payload(event).get("realm")));
         notice.setBizType(bizType);
         notice.setBizId(firstText(event.getBusinessKey(), stringValue(payload(event).get("processInstanceId"))));
         notice.setRecipientRuleCode(RECIPIENT_RULE_CODE);

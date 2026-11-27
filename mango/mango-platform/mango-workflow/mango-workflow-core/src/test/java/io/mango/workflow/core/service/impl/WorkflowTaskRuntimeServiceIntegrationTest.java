@@ -134,7 +134,7 @@ class WorkflowTaskRuntimeServiceIntegrationTest {
     void setUp() {
         MangoContextHolder.clear();
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(1001L, "1", "admin", "default", "USER", "ORG", 1001L, "internal-admin"));
+                .withSecurity(1001L, "1", "admin", "USER", "ORG", 1001L, "internal-admin"));
         jdbcTemplate = new JdbcTemplate(dataSource);
         eventPublisher.clear();
         rebuildWorkflowTables();
@@ -1031,12 +1031,12 @@ class WorkflowTaskRuntimeServiceIntegrationTest {
     /** 切换登录用户并显式设置租户成员，角色候选组按成员 ID 展开。 */
     private void switchMember(Long userId, String principalName, Long memberId) {
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(userId, memberId, "1", principalName, "default", "USER", "ORG", userId, principalName));
+                .withSecurity(userId, memberId, "1", principalName, "USER", "ORG", userId, principalName));
     }
 
     private void switchUser(Long userId, String principalName) {
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(userId, "1", principalName, "default", "USER", "ORG", userId, principalName));
+                .withSecurity(userId, "1", principalName, "USER", "ORG", userId, principalName));
     }
 
     private StartedWorkflow startEmptyRoleNodeAffinityWorkflow(String businessKey, String fallback) {

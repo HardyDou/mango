@@ -31,7 +31,6 @@ class AuthorizationSensitiveRawAccessProviderTest {
                 .isEqualTo(AuthorizationQuery.member(1001L)
                         .withTenantId("1")
                         .withSystemCode("internal-admin")
-                        .withRealm("INTERNAL")
                         .withActorType("INTERNAL_USER")
                         .withParty("INTERNAL_ORG", 1L));
     }
@@ -44,7 +43,7 @@ class AuthorizationSensitiveRawAccessProviderTest {
             return AuthorizationSnapshotVO.of(List.of(), List.of(), List.of("no_mask"));
         };
         AuthorizationSensitiveRawAccessProvider provider = new AuthorizationSensitiveRawAccessProvider(
-                () -> new SecurityContextVO(1L, null, "1", true, "admin", null, null, null, null, "internal-admin"),
+                () -> new SecurityContextVO(1L, null, "1", true, "admin", null, null, null, "internal-admin"),
                 () -> authorizationProvider);
 
         assertThat(provider.canViewRaw("no_mask")).isTrue();
@@ -110,7 +109,6 @@ class AuthorizationSensitiveRawAccessProviderTest {
                 "1",
                 true,
                 "admin",
-                "INTERNAL",
                 "INTERNAL_USER",
                 "INTERNAL_ORG",
                 1L,

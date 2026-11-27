@@ -190,7 +190,7 @@ class MangoJobMultiDataSourceIntegrationTest {
     @Test
     void flywayAndMybatisPlus_shouldUseConfiguredJobDatasourceForMangoJobModule() {
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(100L, "tenant-a", "job-test", "test", "user", "tenant", 100L, "internal-admin"));
+                .withSecurity(100L, "tenant-a", "job-test", "user", "tenant", 100L, "internal-admin"));
 
         assertThat(resolver.resolveDataSource("mango-job")).contains("job");
         assertThat(tableExists("primary", "mango_job_definition")).isFalse();
@@ -220,7 +220,7 @@ class MangoJobMultiDataSourceIntegrationTest {
     @Test
     void flywayAndMybatisPlus_shouldCreateNativeEngineTablesAndIndexesOnJobDatasource() {
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(101L, "tenant-a", "job-test", "test", "user", "tenant", 101L, "internal-admin"));
+                .withSecurity(101L, "tenant-a", "job-test", "user", "tenant", 101L, "internal-admin"));
 
         assertThat(tableExists("primary", "mango_job_schedule_cursor")).isFalse();
         assertThat(tableExists("job", "mango_job_schedule_cursor")).isTrue();
@@ -260,7 +260,7 @@ class MangoJobMultiDataSourceIntegrationTest {
     @Test
     void definitionService_shouldCreateUpdateTriggerWithMybatisPlusOnJobDatasource() {
         MangoContextHolder.set(MangoContextSnapshot.request("req-1", "trace-1", "tenant-b", "internal-admin", "127.0.0.1")
-                .withSecurity(200L, "tenant-b", "job-admin", "test", "user", "tenant", 200L, "internal-admin"));
+                .withSecurity(200L, "tenant-b", "job-admin", "user", "tenant", 200L, "internal-admin"));
 
         CreateMangoJobDefinitionCommand command = new CreateMangoJobDefinitionCommand();
         command.setAppCode("internal-admin");
@@ -326,7 +326,7 @@ class MangoJobMultiDataSourceIntegrationTest {
     @Test
     void queryService_shouldReadLogsWorkersAndKeepTenantIsolationOnJobDatasource() {
         MangoContextHolder.set(MangoContextSnapshot.request("req-2", "trace-2", "tenant-b", "internal-admin", "127.0.0.1")
-                .withSecurity(201L, "tenant-b", "job-admin", "test", "user", "tenant", 201L, "internal-admin"));
+                .withSecurity(201L, "tenant-b", "job-admin", "user", "tenant", 201L, "internal-admin"));
 
         Long jobId = jobDefinitionService.createDefinition(definitionCommand("sync-inventory"));
         UpdateMangoJobDefinitionStatusCommand statusCommand = new UpdateMangoJobDefinitionStatusCommand();
@@ -347,7 +347,7 @@ class MangoJobMultiDataSourceIntegrationTest {
                 .startsWith("embedded://");
 
         MangoContextHolder.set(MangoContextSnapshot.request("req-3", "trace-3", "tenant-c", "internal-admin", "127.0.0.1")
-                .withSecurity(202L, "tenant-c", "job-admin", "test", "user", "tenant", 202L, "internal-admin"));
+                .withSecurity(202L, "tenant-c", "job-admin", "user", "tenant", 202L, "internal-admin"));
 
         assertThat(jobDefinitionService.pageDefinitions(new MangoJobDefinitionPageQuery()).getTotal()).isZero();
         ThrowableAssert.ThrowingCallable detail = () -> jobDefinitionService.detailDefinition(jobId);
@@ -360,7 +360,7 @@ class MangoJobMultiDataSourceIntegrationTest {
     @Test
     void queryService_shouldNotImportScheduledInstancesFromExternalEngineForNativeDefinitions() {
         MangoContextHolder.set(MangoContextSnapshot.request("req-6", "trace-6", "tenant-b", "internal-admin", "127.0.0.1")
-                .withSecurity(205L, "tenant-b", "job-admin", "test", "user", "tenant", 205L, "internal-admin"));
+                .withSecurity(205L, "tenant-b", "job-admin", "user", "tenant", 205L, "internal-admin"));
 
         CreateMangoJobDefinitionCommand command = definitionCommand("sync-scheduled");
         command.setScheduleType(JobScheduleType.CRON.name());
@@ -385,7 +385,7 @@ class MangoJobMultiDataSourceIntegrationTest {
         nativeProperties.setSchedulerTenantId("tenant-b");
         MangoContextHolder.set(MangoContextSnapshot.request("req-worker-auto", "trace-worker-auto",
                         "tenant-b", "internal-admin", "127.0.0.1")
-                .withSecurity(207L, "tenant-b", "job-admin", "test", "user", "tenant", 207L, "internal-admin"));
+                .withSecurity(207L, "tenant-b", "job-admin", "user", "tenant", 207L, "internal-admin"));
 
         embeddedWorkerRegistrar.registerOnReady();
 
@@ -416,7 +416,7 @@ class MangoJobMultiDataSourceIntegrationTest {
     void nativeRuntime_shouldExecuteEmbeddedWorkerAndPersistLogsOnJobDatasource() {
         MangoContextHolder.set(MangoContextSnapshot.request("req-native", "trace-native", "tenant-b",
                         "internal-admin", "127.0.0.1")
-                .withSecurity(208L, "tenant-b", "job-admin", "test", "user", "tenant", 208L, "internal-admin"));
+                .withSecurity(208L, "tenant-b", "job-admin", "user", "tenant", 208L, "internal-admin"));
 
         CreateMangoJobDefinitionCommand command = definitionCommand("native-probe");
         command.setEngineType(JobEngineType.MANGO_NATIVE.name());
@@ -478,7 +478,7 @@ class MangoJobMultiDataSourceIntegrationTest {
     void nativeRuntime_shouldCreateScheduledInstanceWhenCursorDue() {
         MangoContextHolder.set(MangoContextSnapshot.request("req-native-schedule", "trace-native-schedule",
                         "tenant-b", "internal-admin", "127.0.0.1")
-                .withSecurity(209L, "tenant-b", "job-admin", "test", "user", "tenant", 209L, "internal-admin"));
+                .withSecurity(209L, "tenant-b", "job-admin", "user", "tenant", 209L, "internal-admin"));
 
         CreateMangoJobDefinitionCommand command = definitionCommand("native-every-minute");
         command.setEngineType(JobEngineType.MANGO_NATIVE.name());
@@ -522,7 +522,7 @@ class MangoJobMultiDataSourceIntegrationTest {
     void nativeRuntime_shouldContinueScheduleCursorAfterJobCenterRestartWithoutDuplicatingCompletedWindow() {
         MangoContextHolder.set(MangoContextSnapshot.request("req-native-restart", "trace-native-restart",
                         "tenant-b", "internal-admin", "127.0.0.1")
-                .withSecurity(214L, "tenant-b", "job-admin", "test", "user", "tenant", 214L, "internal-admin"));
+                .withSecurity(214L, "tenant-b", "job-admin", "user", "tenant", 214L, "internal-admin"));
 
         CreateMangoJobDefinitionCommand command = definitionCommand("native-restart-recovery");
         command.setEngineType(JobEngineType.MANGO_NATIVE.name());
@@ -585,7 +585,7 @@ class MangoJobMultiDataSourceIntegrationTest {
     void nativeRuntime_shouldKeepEveryMinuteCronStableAcrossContinuousWindows() {
         MangoContextHolder.set(MangoContextSnapshot.request("req-native-cron-stability", "trace-native-cron-stability",
                         "tenant-b", "internal-admin", "127.0.0.1")
-                .withSecurity(215L, "tenant-b", "job-admin", "test", "user", "tenant", 215L, "internal-admin"));
+                .withSecurity(215L, "tenant-b", "job-admin", "user", "tenant", 215L, "internal-admin"));
 
         CreateMangoJobDefinitionCommand command = definitionCommand("native-cron-stability");
         command.setEngineType(JobEngineType.MANGO_NATIVE.name());
@@ -650,7 +650,7 @@ class MangoJobMultiDataSourceIntegrationTest {
     void nativeRuntime_shouldCreateOnlyOneScheduledInstanceWhenTwoJobCentersTickSameCursor() throws Exception {
         MangoContextSnapshot snapshot = MangoContextSnapshot.request("req-native-race", "trace-native-race",
                         "tenant-b", "internal-admin", "127.0.0.1")
-                .withSecurity(211L, "tenant-b", "job-admin", "test", "user", "tenant", 211L, "internal-admin");
+                .withSecurity(211L, "tenant-b", "job-admin", "user", "tenant", 211L, "internal-admin");
         MangoContextHolder.set(snapshot);
 
         CreateMangoJobDefinitionCommand command = definitionCommand("native-race-every-minute");
@@ -704,7 +704,7 @@ class MangoJobMultiDataSourceIntegrationTest {
     void embeddedWorkers_shouldRegisterMultipleInstancesAndDispatchOnlyCurrentRuntimeByCapability() {
         MangoContextHolder.set(MangoContextSnapshot.request("req-embedded-multi", "trace-embedded-multi",
                         "tenant-b", "internal-admin", "127.0.0.1")
-                .withSecurity(225L, "tenant-b", "job-admin", "test", "user", "tenant", 225L, "internal-admin"));
+                .withSecurity(225L, "tenant-b", "job-admin", "user", "tenant", 225L, "internal-admin"));
 
         nativeProperties.setSchedulerTenantId("tenant-b");
         embeddedWorkerRegistrar.registerOnReady();
@@ -769,7 +769,7 @@ class MangoJobMultiDataSourceIntegrationTest {
     void nativeRuntime_shouldDispatchToHttpInternalWorkerWhenEmbeddedWorkerDisabled() {
         MangoContextHolder.set(MangoContextSnapshot.request("req-native-http", "trace-native-http",
                         "tenant-b", "internal-admin", "127.0.0.1")
-                .withSecurity(210L, "tenant-b", "job-admin", "test", "user", "tenant", 210L, "internal-admin"));
+                .withSecurity(210L, "tenant-b", "job-admin", "user", "tenant", 210L, "internal-admin"));
 
         CreateMangoJobDefinitionCommand command = definitionCommand("native-http-worker");
         command.setEngineType(JobEngineType.MANGO_NATIVE.name());
@@ -812,7 +812,7 @@ class MangoJobMultiDataSourceIntegrationTest {
     void workerRegistry_shouldKeepRegistrationIdempotentWhenWorkerHeartbeatRepeats() {
         MangoContextHolder.set(MangoContextSnapshot.request("req-worker-register", "trace-worker-register",
                         "tenant-b", "internal-admin", "127.0.0.1")
-                .withSecurity(213L, "tenant-b", "job-admin", "test", "user", "tenant", 213L, "internal-admin"));
+                .withSecurity(213L, "tenant-b", "job-admin", "user", "tenant", 213L, "internal-admin"));
 
         registerNativeWorker("http://worker-idempotent:8080", "syncOrderHandler");
         registerNativeWorker("http://worker-idempotent:8080", "otherHandler");
@@ -849,7 +849,7 @@ class MangoJobMultiDataSourceIntegrationTest {
     void workerRegistry_shouldKeepOneWorkerWhenSameInstanceRegistersConcurrently() throws Exception {
         MangoContextHolder.set(MangoContextSnapshot.request("req-worker-register-race", "trace-worker-register-race",
                         "tenant-b", "internal-admin", "127.0.0.1")
-                .withSecurity(223L, "tenant-b", "job-admin", "test", "user", "tenant", 223L, "internal-admin"));
+                .withSecurity(223L, "tenant-b", "job-admin", "user", "tenant", 223L, "internal-admin"));
 
         int workers = 6;
         CountDownLatch ready = new CountDownLatch(workers);
@@ -861,7 +861,7 @@ class MangoJobMultiDataSourceIntegrationTest {
                         MangoContextHolder.set(MangoContextSnapshot.request("req-worker-register-race-" + index,
                                         "trace-worker-register-race-" + index, "tenant-b", "internal-admin",
                                         "127.0.0.1")
-                                .withSecurity(223L, "tenant-b", "job-admin", "test", "user",
+                                .withSecurity(223L, "tenant-b", "job-admin", "user",
                                         "tenant", 223L, "internal-admin"));
                         ready.countDown();
                         try {
@@ -908,7 +908,7 @@ class MangoJobMultiDataSourceIntegrationTest {
     void workerRegistry_shouldAllowSameAddressForDifferentWorkerGroupsAndDispatchByOwner() {
         MangoContextHolder.set(MangoContextSnapshot.request("req-worker-owner-same-address", "trace-worker-owner-same-address",
                         "tenant-b", "internal-admin", "127.0.0.1")
-                .withSecurity(224L, "tenant-b", "job-admin", "test", "user", "tenant", 224L, "internal-admin"));
+                .withSecurity(224L, "tenant-b", "job-admin", "user", "tenant", 224L, "internal-admin"));
 
         nativeProperties.setEmbeddedWorkerEnabled(false);
         try {
@@ -971,7 +971,7 @@ class MangoJobMultiDataSourceIntegrationTest {
     void workerRegistry_shouldSupportManualCreateStatusGovernanceAndHeartbeatProtection() {
         MangoContextHolder.set(MangoContextSnapshot.request("req-worker-governance", "trace-worker-governance",
                         "tenant-b", "internal-admin", "127.0.0.1")
-                .withSecurity(214L, "tenant-b", "job-admin", "test", "user", "tenant", 214L, "internal-admin"));
+                .withSecurity(214L, "tenant-b", "job-admin", "user", "tenant", 214L, "internal-admin"));
 
         CreateMangoJobWorkerCommand createCommand = new CreateMangoJobWorkerCommand();
         createCommand.setAppCode("internal-admin");
@@ -1010,7 +1010,7 @@ class MangoJobMultiDataSourceIntegrationTest {
     void nativeRuntime_shouldNotDispatchToManuallyDisabledEmbeddedWorker() {
         MangoContextHolder.set(MangoContextSnapshot.request("req-worker-disable-dispatch", "trace-worker-disable-dispatch",
                         "tenant-b", "internal-admin", "127.0.0.1")
-                .withSecurity(215L, "tenant-b", "job-admin", "test", "user", "tenant", 215L, "internal-admin"));
+                .withSecurity(215L, "tenant-b", "job-admin", "user", "tenant", 215L, "internal-admin"));
 
         Long jobId = jobDefinitionService.createDefinition(definitionCommand("sync-disabled-worker"));
         UpdateMangoJobDefinitionStatusCommand statusCommand = new UpdateMangoJobDefinitionStatusCommand();
@@ -1051,7 +1051,7 @@ class MangoJobMultiDataSourceIntegrationTest {
     void nativeRuntime_shouldNotDispatchServiceAJobToServiceBWorker() {
         MangoContextHolder.set(MangoContextSnapshot.request("req-worker-owner-guard", "trace-worker-owner-guard",
                         "tenant-b", "internal-admin", "127.0.0.1")
-                .withSecurity(221L, "tenant-b", "job-admin", "test", "user", "tenant", 221L, "internal-admin"));
+                .withSecurity(221L, "tenant-b", "job-admin", "user", "tenant", 221L, "internal-admin"));
 
         nativeProperties.setEmbeddedWorkerEnabled(false);
         try {
@@ -1091,7 +1091,7 @@ class MangoJobMultiDataSourceIntegrationTest {
     @Test
     void queryService_shouldFilterInvalidExpireStaleWorkersAndRecoverOnHeartbeat() {
         MangoContextHolder.set(MangoContextSnapshot.request("req-8", "trace-8", "tenant-b", "internal-admin", "127.0.0.1")
-                .withSecurity(207L, "tenant-b", "job-admin", "test", "user", "tenant", 207L, "internal-admin"));
+                .withSecurity(207L, "tenant-b", "job-admin", "user", "tenant", 207L, "internal-admin"));
 
         insertWorker("N/A", "ONLINE", LocalDateTime.now());
         insertWorker("127.0.0.1:27777", "ONLINE", LocalDateTime.now());
@@ -1144,7 +1144,7 @@ class MangoJobMultiDataSourceIntegrationTest {
     @Test
     void definitionService_shouldMarkInstanceFailedWhenEngineTriggerFails() {
         MangoContextHolder.set(MangoContextSnapshot.request("req-7", "trace-7", "tenant-b", "internal-admin", "127.0.0.1")
-                .withSecurity(206L, "tenant-b", "job-admin", "test", "user", "tenant", 206L, "internal-admin"));
+                .withSecurity(206L, "tenant-b", "job-admin", "user", "tenant", 206L, "internal-admin"));
 
         Long jobId = jobDefinitionService.createDefinition(definitionCommand("sync-failed-trigger"));
         UpdateMangoJobDefinitionStatusCommand statusCommand = new UpdateMangoJobDefinitionStatusCommand();
@@ -1183,7 +1183,7 @@ class MangoJobMultiDataSourceIntegrationTest {
     void nativeRuntime_shouldSendNoticeWhenFailedInstanceMatchesEnabledAlarmRule() {
         MangoContextHolder.set(MangoContextSnapshot.request("req-alarm", "trace-alarm",
                         "tenant-b", "internal-admin", "127.0.0.1")
-                .withSecurity(216L, "tenant-b", "job-admin", "test", "user", "tenant", 216L, "internal-admin"));
+                .withSecurity(216L, "tenant-b", "job-admin", "user", "tenant", 216L, "internal-admin"));
         noticeApiCapture.lastCommand = null;
 
         CreateMangoJobDefinitionCommand command = definitionCommand("native-failed-alarm");
@@ -1251,7 +1251,7 @@ class MangoJobMultiDataSourceIntegrationTest {
     void alarmRuleService_shouldManageCrudStatusAndTenantIsolationOnJobDatasource() {
         MangoContextHolder.set(MangoContextSnapshot.request("req-alarm-crud", "trace-alarm-crud",
                         "tenant-b", "internal-admin", "127.0.0.1")
-                .withSecurity(217L, "tenant-b", "job-admin", "test", "user", "tenant", 217L, "internal-admin"));
+                .withSecurity(217L, "tenant-b", "job-admin", "user", "tenant", 217L, "internal-admin"));
 
         Long jobId = jobDefinitionService.createDefinition(definitionCommand("alarm-crud-job"));
         UpdateMangoJobAlarmRuleCommand createCommand = alarmRuleCommand("失败告警规则", jobId);
@@ -1301,14 +1301,14 @@ class MangoJobMultiDataSourceIntegrationTest {
 
         MangoContextHolder.set(MangoContextSnapshot.request("req-alarm-crud-other", "trace-alarm-crud-other",
                         "tenant-c", "internal-admin", "127.0.0.1")
-                .withSecurity(218L, "tenant-c", "job-admin", "test", "user", "tenant", 218L, "internal-admin"));
+                .withSecurity(218L, "tenant-c", "job-admin", "user", "tenant", 218L, "internal-admin"));
         assertThat(alarmRuleService.pageAlarmRules(new MangoJobAlarmRulePageQuery()).getTotal()).isZero();
         assertThatThrownBy(() -> alarmRuleService.detailAlarmRule(alarmRuleId))
                 .hasMessageContaining("告警规则不存在");
 
         MangoContextHolder.set(MangoContextSnapshot.request("req-alarm-crud-delete", "trace-alarm-crud-delete",
                         "tenant-b", "internal-admin", "127.0.0.1")
-                .withSecurity(217L, "tenant-b", "job-admin", "test", "user", "tenant", 217L, "internal-admin"));
+                .withSecurity(217L, "tenant-b", "job-admin", "user", "tenant", 217L, "internal-admin"));
         assertThat(alarmRuleService.deleteAlarmRule(alarmRuleId)).isTrue();
         assertThat(alarmRuleService.pageAlarmRules(new MangoJobAlarmRulePageQuery()).getTotal()).isZero();
     }
@@ -1317,7 +1317,7 @@ class MangoJobMultiDataSourceIntegrationTest {
     void alarmRuleService_shouldRejectInvalidJsonAndMismatchedJobScope() {
         MangoContextHolder.set(MangoContextSnapshot.request("req-alarm-invalid", "trace-alarm-invalid",
                         "tenant-b", "internal-admin", "127.0.0.1")
-                .withSecurity(219L, "tenant-b", "job-admin", "test", "user", "tenant", 219L, "internal-admin"));
+                .withSecurity(219L, "tenant-b", "job-admin", "user", "tenant", 219L, "internal-admin"));
 
         Long jobId = jobDefinitionService.createDefinition(definitionCommand("alarm-invalid-job"));
         CreateMangoJobAlarmRuleCommand invalidJsonCommand = alarmRuleCommand("非法 JSON 告警", jobId);
@@ -1333,7 +1333,7 @@ class MangoJobMultiDataSourceIntegrationTest {
 
         MangoContextHolder.set(MangoContextSnapshot.request("req-alarm-invalid-other", "trace-alarm-invalid-other",
                         "tenant-c", "internal-admin", "127.0.0.1")
-                .withSecurity(220L, "tenant-c", "job-admin", "test", "user", "tenant", 220L, "internal-admin"));
+                .withSecurity(220L, "tenant-c", "job-admin", "user", "tenant", 220L, "internal-admin"));
         CreateMangoJobAlarmRuleCommand crossTenantCommand = alarmRuleCommand("跨租户任务告警", jobId);
         assertThatThrownBy(() -> alarmRuleService.createAlarmRule(crossTenantCommand))
                 .hasMessageContaining("任务不存在");
@@ -1342,7 +1342,7 @@ class MangoJobMultiDataSourceIntegrationTest {
     @Test
     void definitionService_shouldRejectTooSmallFixedRateExpression() {
         MangoContextHolder.set(MangoContextSnapshot.request("req-4", "trace-4", "tenant-b", "internal-admin", "127.0.0.1")
-                .withSecurity(203L, "tenant-b", "job-admin", "test", "user", "tenant", 203L, "internal-admin"));
+                .withSecurity(203L, "tenant-b", "job-admin", "user", "tenant", 203L, "internal-admin"));
 
         CreateMangoJobDefinitionCommand command = definitionCommand("sync-fixed-rate");
         command.setScheduleType(JobScheduleType.FIXED_RATE.name());
@@ -1356,7 +1356,7 @@ class MangoJobMultiDataSourceIntegrationTest {
     @Test
     void definitionService_shouldRejectTooLargeFixedRateExpression() {
         MangoContextHolder.set(MangoContextSnapshot.request("req-5", "trace-5", "tenant-b", "internal-admin", "127.0.0.1")
-                .withSecurity(204L, "tenant-b", "job-admin", "test", "user", "tenant", 204L, "internal-admin"));
+                .withSecurity(204L, "tenant-b", "job-admin", "user", "tenant", 204L, "internal-admin"));
 
         CreateMangoJobDefinitionCommand command = definitionCommand("sync-fixed-rate-large");
         command.setScheduleType(JobScheduleType.FIXED_RATE.name());

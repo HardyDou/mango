@@ -22,13 +22,12 @@ class MangoContextSnapshotTest {
     void constructor_trimsTextAndNormalizesBlankValues() {
         MangoContextSnapshot snapshot = new MangoContextSnapshot(
                 " request-1 ", " ", " tenant-1 ", 1L, 2L, " principal ",
-                " realm ", " actor ", " party ", 3L, " app ", " 10.0.0.1 ");
+                " actor ", " party ", 3L, " app ", " 10.0.0.1 ");
 
         assertEquals("request-1", snapshot.requestId());
         assertNull(snapshot.traceId());
         assertEquals("tenant-1", snapshot.tenantId());
         assertEquals("principal", snapshot.principalName());
-        assertEquals("realm", snapshot.realm());
         assertEquals("actor", snapshot.actorType());
         assertEquals("party", snapshot.partyType());
         assertEquals("app", snapshot.appCode());
@@ -71,7 +70,7 @@ class MangoContextSnapshotTest {
                 "request-1", "trace-1", "tenant-request", "app-request", "10.0.0.1");
 
         MangoContextSnapshot changed = original.withSecurity(
-                11L, 12L, "tenant-security", "principal", "member", "user",
+                11L, 12L, "tenant-security", "principal", "user",
                 "account", 13L, "app-security");
 
         assertEquals("request-1", changed.requestId());
@@ -81,7 +80,6 @@ class MangoContextSnapshotTest {
         assertEquals(11L, changed.userId());
         assertEquals(12L, changed.memberId());
         assertEquals("principal", changed.principalName());
-        assertEquals("member", changed.realm());
         assertEquals("user", changed.actorType());
         assertEquals("account", changed.partyType());
         assertEquals(13L, changed.partyId());
@@ -91,17 +89,16 @@ class MangoContextSnapshotTest {
     @Test
     void withSecurity_overloadAndBlankValuesRetainExistingSecurity() {
         MangoContextSnapshot original = MangoContextSnapshot.empty()
-                .withSecurity(11L, 12L, "tenant", "principal", "member", "user",
+                .withSecurity(11L, 12L, "tenant", "principal", "user",
                         "account", 13L, "admin");
 
         MangoContextSnapshot changed = original.withSecurity(
-                null, " ", null, "", " ", null, null, " ");
+                null, " ", null, " ", null, null, " ");
 
         assertEquals(11L, changed.userId());
         assertEquals(12L, changed.memberId());
         assertEquals("tenant", changed.tenantId());
         assertEquals("principal", changed.principalName());
-        assertEquals("member", changed.realm());
         assertEquals("user", changed.actorType());
         assertEquals("account", changed.partyType());
         assertEquals(13L, changed.partyId());

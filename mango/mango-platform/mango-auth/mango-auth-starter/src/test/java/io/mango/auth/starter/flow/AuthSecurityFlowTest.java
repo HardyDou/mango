@@ -388,7 +388,7 @@ class AuthSecurityFlowTest {
                         .content("""
                                 {
                                   "username": "lock-user",
-                                  "realm": "INTERNAL",
+                                  "actorType": "INTERNAL_USER",
                                   "appCode": "internal-admin"
                                 }
                                 """))
@@ -464,7 +464,7 @@ class AuthSecurityFlowTest {
                                       "username": "admin1",
                                       "password": "wrong-password",
                                       "tenantId": "1",
-                                      "realm": "INTERNAL",
+                                      "actorType": "INTERNAL_USER",
                                       "appCode": "internal-admin"
                                     }
                                     """))
@@ -480,7 +480,7 @@ class AuthSecurityFlowTest {
                                   "username": "admin1",
                                   "password": "wrong-password",
                                   "tenantId": "1",
-                                  "realm": "INTERNAL",
+                                  "actorType": "INTERNAL_USER",
                                   "appCode": "internal-admin"
                                 }
                                 """))
@@ -675,6 +675,11 @@ class AuthSecurityFlowTest {
                 }
 
                 @Override
+                public AuthUserVO getByUsernameForAuth(String username, String actorType) {
+                    return userStore.byUsername(username);
+                }
+
+                @Override
                 public AuthUserVO getByIdForAuth(Long userId) {
                     return userStore.byId(userId);
                 }
@@ -696,7 +701,6 @@ class AuthSecurityFlowTest {
                     }
                     AppLoginContextVO context = new AppLoginContextVO();
                     context.setAppCode(appCode);
-                    context.setRealm("INTERNAL");
                     context.setActorType("INTERNAL_USER");
                     context.setStatus(1);
                     context.setSort(1);
@@ -1137,7 +1141,6 @@ class AuthSecurityFlowTest {
             user.setNickname(stored.username);
             user.setStatus(1);
             user.setPassword(stored.encodedPassword);
-            user.setRealm("INTERNAL");
             user.setActorType("INTERNAL_USER");
             user.setPartyType("INTERNAL_ORG");
             user.setPartyId(1L);

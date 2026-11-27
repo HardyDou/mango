@@ -313,7 +313,6 @@ public class WorkflowEventPublisher {
         payload.setProcessInstanceId(processInstanceId);
         payload.setTenantId(MangoContextHolder.tenantId());
         payload.setAppCode(MangoContextHolder.appCode());
-        payload.setRealm(MangoContextHolder.get().realm());
         payload.setOperatorId(MangoContextHolder.userId());
         payload.setOperatorName(operatorName());
         payload.setBusinessType(stringVar(variables, VAR_BUSINESS_TYPE));
@@ -329,7 +328,6 @@ public class WorkflowEventPublisher {
         map.put("processInstanceId", payload.getProcessInstanceId());
         map.put("tenantId", payload.getTenantId());
         map.put("appCode", payload.getAppCode());
-        map.put("realm", payload.getRealm());
         map.put("operatorId", payload.getOperatorId());
         map.put("operatorName", payload.getOperatorName());
         map.put("businessType", payload.getBusinessType());

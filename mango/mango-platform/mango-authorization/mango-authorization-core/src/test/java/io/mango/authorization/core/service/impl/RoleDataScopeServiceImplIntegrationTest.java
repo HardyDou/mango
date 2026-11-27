@@ -67,7 +67,6 @@ class RoleDataScopeServiceImplIntegrationTest {
                 1001L,
                 "2",
                 "admin",
-                "INTERNAL",
                 "INTERNAL_USER",
                 "INTERNAL_ORG",
                 2L,
@@ -243,7 +242,6 @@ class RoleDataScopeServiceImplIntegrationTest {
         return AuthorizationQuery.member(1001L)
                 .withTenantId("2")
                 .withSystemCode("internal-admin")
-                .withRealm("INTERNAL")
                 .withActorType("INTERNAL_USER")
                 .withParty("INTERNAL_ORG", 2L);
     }

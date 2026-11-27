@@ -9,9 +9,9 @@
 
 - **一句话目标**：未配置的账户类型必然登不进；停用应用后新登录与 refresh 续期同时失效；每次拒绝都能在 `sys_login_log` 里按 `appCode` + 拒绝码查到。
 - **真实场景**：客户（`CUSTOMER_USER`）在官网登录，内部员工（`INTERNAL_USER`）用管理后台登录。今天前者做不到——建不出客户账号、登录不校验应用准入、且强绑机构成员。
-- **输入/输出**：输入 = `appCode` + `method` + 账号口令/验证码；输出 = 通过则签发 token（claims 含 `appCode`/`realm`/`actorType`），不通过则返回对外统一码 + 审计明细码。
+- **输入/输出**：输入 = `appCode` + `method` + 账号口令/验证码；输出 = 通过则签发 token（claims 含 `appCode`/`actorType`），不通过则返回对外统一码 + 审计明细码。
 - **边界**：内部后台行为逐项不变（前端显式带 `appCode=internal-admin`）；`appCode` 必填，缺失即拒；准入配置缺失一律 fail closed；上下文缺失分三态（有值严格匹配 / 已认证缺头拒绝 / 匿名走显式匿名查询），不得静默退化为全量；客户登录后能看见什么由**终端应用自己**决定，平台只负责签发 token 与识别主体。
-- **明确不做**：一人多账户类型；真实短信/邮件/微信通道；服务端签名体系；OAuth2 授权码；跨服务部署改造；角色页登录域改造；指标与告警栈；`authorization_app` 死列清理；三组字典弃用与 `realm` 转展示（独立数据变更）；官网 demo 站点。
+- **明确不做**：一人多账户类型；真实短信/邮件/微信通道；服务端签名体系；OAuth2 授权码；跨服务部署改造；指标与告警栈；`authorization_app` 死列清理；三组弃用字典（`TENANT_USER`/`PARTNER_USER`/`FINANCIAL_USER`）的物理删除（独立数据变更）；官网 demo 站点。
 - **阅读顺序**：§1 目标与范围 → §2 现状 → §3 概念模型（含判定顺序）→ §4 需求 → §5 拒绝码 → §6 数据 → §7 界面 → §8 上下文语义 → §9 分期与验收 → §10 风险 → §11 追踪矩阵 → §12 证据 → §13 评审处置。
 
 ### 0.1 已裁决事项
@@ -20,7 +20,7 @@
 |---|---|---|
 | D-01 | `authorization_app_login_context.default_flag` | **保留**；由后端派生写入，`AuthorizationAppService.java:328-348` 每次保存强制恰好一个默认，前端不提交 |
 | D-02 | `TENANT_USER`/`PARTNER_USER`/`FINANCIAL_USER` 三组字典 | **只弃用不删除**；改由资源声明 `sync-mode: SYNC_ONCE` 落地，作为独立的一次纯数据变更，不进本需求 |
-| D-03 | 表结构变更范围 | **本期只加 `sys_login_log` 审计列**；`authorization_app` 的 `realm`/`actor_type`/`default_flag` 不动 |
+| D-03 | 表结构变更范围 | **本期加 `sys_login_log` 审计列**，并删除 `realm` 三列、重建账号唯一键；`authorization_app.actor_type/default_flag` 不动 |
 
 ## 1. 目标与范围
 
@@ -28,7 +28,7 @@
 |---|---|---|
 | G-1 | 账户类型成为唯一词表，业务可自行扩展且不改代码 | 业务新增一条 `*_USER` 字典项后，重启不被同步禁用，可在账号/应用两处选用 |
 | G-2 | 应用登录准入在服务端强制生效，覆盖全部签发路径 | 未配置的账户类型在密码、企微、外部身份、refresh、改密重签五条路径上均被拒 |
-| G-3 | 登录入口协议统一，`realm`/`actorType` 只取库值 | 全部终端应用共用 `POST /auth/login`；伪造入参被拒，JWT claims 恒为库值 |
+| G-3 | 登录入口协议统一，`actorType` 只取库值 | 全部终端应用共用 `POST /auth/login`；伪造入参被拒，JWT claims 恒为库值 |
 | G-4 | 客户可登录、拒绝可审计 | 客户手机号 + 验证码登录后访问资料页；每次拒绝可按 `appCode`/拒绝码统计，且不泄露账号存在性 |
 
 ### 1.1 范围
@@ -41,10 +41,10 @@
 
 | # | 现状（证据） | 问题 |
 |---|---|---|
-| P-1 | 字典 `auth_realm`/`auth_actor_type` 权威定义在 `mango/mango-platform/mango-auth/mango-auth-starter/src/main/resources/META-INF/mango/resources/auth-common-dict.yml:11-105`；同步只软禁用（`SystemDictResourceHandler.java:174-184`，查询不带租户条件） | 业务自建项会被同步禁用，与 G-1 冲突 |
-| P-2 | 新建账号表单无账户类型控件，`actorType` 硬编码 `INTERNAL_USER`（`mango-ui/packages/rbac/src/views/user/index.vue:1552`），`realm` 兜底在 `:1112,1300` | 建不出 `CUSTOMER_USER`；后端已支持（`CreateIdentityUserCommand.java:31,35`），只差 UI |
+| P-1 | 字典 `auth_actor_type`（`auth_realm` 已随 v4 下线）权威定义在 `mango/mango-platform/mango-auth/mango-auth-starter/src/main/resources/META-INF/mango/resources/auth-common-dict.yml:11-105`；同步只软禁用（`SystemDictResourceHandler.java:174-184`，查询不带租户条件） | 业务自建项会被同步禁用，与 G-1 冲突 |
+| P-2 | 新建账号表单无账户类型控件，`actorType` 硬编码 `INTERNAL_USER`（`mango-ui/packages/rbac/src/views/user/index.vue:1552`），原 `realm` 硬编码已随 v4 删除 | 建不出 `CUSTOMER_USER`；后端已支持（`CreateIdentityUserCommand.java:31,35`），只差 UI |
 | P-3 | 登录不校验应用准入（`AuthService.java:132-166`，模块仅依赖 `mango-authorization-api`） | 准入只是"看得见哪些应用"，拦不住"进得来" |
-| P-4 | `realm`/`actorType` 均可被入参覆盖（`AuthService.java:653,707-708` 的 `firstText(command.getX(), user.getX())`） | 前者影响定位（伪造查不到人），后者**全程不与库值比对**并直接进 JWT 与授权查询（`:486,494`） |
+| P-4 | `actorType` 可被入参覆盖（`AuthService.java:653,707-708` 的 `firstText(command.getX(), user.getX())`） | 前者影响定位（伪造查不到人），后者**全程不与库值比对**并直接进 JWT 与授权查询（`:486,494`） |
 | P-5 | 上下文头：网关写且清伪造（`AuthGlobalFilter.java:78-79,127-128`）、`MangoContextWebFilter.java:46-51` 只回填 5 个字段，空值放行在 `AuthorizationAppService.java:231-233`、`:246-250` | 已认证但缺头时"静默全量" |
 | P-6 | 登录/刷新/信息四处硬门槛：`AuthService.java:741`（`INSTITUTION_REQUIRED`）、`:751`（`INSTITUTION_MEMBER_REQUIRED`）、`:719`（refresh 要求 tenantId claim）、`:427`（`/auth/info`）；`AuthorizationContextService.java:27-29` 在 `memberId == null` 时返回 null | CUSTOMER 账号即使拿到 token 也只是"空壳" |
 | P-7 | 五个签发入口：`doLogin:132-166`、`loginExternalUser:195-219`、`loginByWecom:257-296`、`changeRequiredPassword:222`、refresh `:356-390`；审计取入参（`:576,581`）、无 `appCode`/拒绝码，`sys_login_log.tenant_id NOT NULL DEFAULT 'default'`（`system/V1__init_system.sql:84`） | 准入只插一处即被旁路；审计可被污染，无法按应用统计拦截 |
@@ -56,23 +56,30 @@
 | 术语 | 定义 | 代码对应 |
 |---|---|---|
 | 账户类型 | 一类主体人群，`INTERNAL_USER`/`CUSTOMER_USER`/业务自定义 | 字典 `auth_actor_type` |
-| realm | 账号命名空间，`= 账户类型去掉 _USER 后缀`，技术列，业务不填 | `identity_user.realm` |
 | 终端应用 / 登录上下文 | 面向用户的 Web/H5/小程序应用；其下每行允许一类账户 | `authorization_app` / `authorization_app_login_context` |
 | 角色 | 应用内权限集合 | `authorization_role` |
 
 ### 3.2 四个对象与职责
 
-字典决定系统里存在哪些人群；账号（`identity_user`，`(realm, username)` 唯一 + 单值 `actor_type`）决定这个人属于哪一类；终端应用（`authorization_app` + `login_context`，每行一个允许的账户类型）决定接受哪些人；角色（`app_code` + 域 + 权限集合）决定进来之后有什么权限。
+字典决定系统里存在哪些人群；账号（`identity_user`，`(actor_type, username)` 唯一 + 单值 `actor_type`）决定这个人属于哪一类；终端应用（`authorization_app` + `login_context`，每行一个允许的账户类型）决定接受哪些人；角色（`app_code` + 账户类型 + 权限集合）决定进来之后有什么权限。
 
-### 3.3 realm 与 actorType 的来源（唯一）
+### 3.3 账户类型是唯一身份维度（v4 决策：删除 realm）
 
-- 两者**只取账号库值**，客户端入参一律不生效；入参存在且与库值不一致时返回 `AUTH_REQUEST_INVALID`。`realm = actor_type 去掉 "_USER"` 由后端派生与校验，前端不提交。
-- **登录定位规则（解决 `(realm, username)` 唯一键）**：
-  1. 候选 realm **只来自该应用 `authorization_app_login_context` 中 `status=1` 的行**，应用内按 `actor_type` 排序，保证顺序稳定；
-  2. 入参中的 `realm`/`actorType` **任何情况下不得扩大或替换候选集**；
-  3. 逐个候选 realm 精确查询账号（复用 `IdentityUserService.java:592-596` 的 `(username, realm)` 查询形态）；
+- **`realm` 概念已整体删除**：账号只保留 `actor_type`（`INTERNAL_USER`/`CUSTOMER_USER`/字典可扩展），
+  账号唯一键改为 `(actor_type, username)`，`identity_user.realm`、`authorization_role.realm`、
+  `authorization_app_login_context.realm` 三列在迁移中删除，字典 `auth_realm` 下线，跨服务上下文头
+  `X-Mango-Realm` 删除。
+- **判定依据**：`realm` 与 `actor_type` 长期 1:1（`INTERNAL→INTERNAL_USER`、`CUSTOMER→CUSTOMER_USER`），
+  且最终用户侧没有任何设置入口，只有管理员在配置页被迫面对两个下拉。真正的"同一人群需要多套账号"诉求
+  本质是按业务维度（渠道/租户）分流，应由业务字段承担唯一键的第三维，而不是抽象的"域"。
+- **取值规则**：`actor_type` **只取账号库值**，客户端入参一律不生效；入参存在且与库值不一致时返回
+  `AUTH_REQUEST_INVALID`。
+- **登录定位规则（解决 `(actor_type, username)` 唯一键）**：
+  1. 候选账户类型**只来自该应用 `authorization_app_login_context` 中 `status=1` 的行**，按 `sort` 排序，保证顺序稳定；
+  2. 入参中的账户类型**任何情况下不得扩大或替换候选集**；
+  3. 逐个候选账户类型精确查询账号；
   4. 多个候选各自验密成功 → 按通用失败处理，不暴露命中哪个；
-  5. 候选集为空 → 直接通用失败（fail closed），**不新增拒绝码**。
+  5. 候选集为空 → 直接通用失败（fail closed），不新增拒绝码。
 
 ### 3.4 主体类型与 CUSTOMER 模型
 
@@ -101,7 +108,7 @@
 - R-2：`appCode` **必填**，缺失或为空直接返回 `AUTH_REQUEST_INVALID`（400）且不查任何库，不暴露应用是否存在。禁止任何按 `DEFAULT_APP_CODE` 兜底的路径——现有 6 处兜底（`AuthService.java:206,263,313,656,715,735`）全部删除；`/auth/login`、企微扫码、强制改密重签、refresh 续期四条链路都从请求或 token claim 显式取值。
 - R-3：锁定检查（`IdentityUserSecurityService.java:38-46` 抛 `LOGIN_LOCKED`）当前被 `AuthService.java:145` 在验密前调用，构成"账号是否存在"的 oracle。**该调用点必须挪到验密成功之后**，或锁定态统一按通用失败返回。
 - R-4：refresh 的准入校验**必须在调用 `tokenService.refresh` 之前完成**，依据待续期 token 的 claim 判定。现实现 `AuthService.java:356-390` 先 refresh，而 `JjwtTokenProvider.java:160-190` 在其中已把旧 jti 拉黑并重签——顺序反了会把可用 token 换掉。
-- R-5：锁定键 `loginAttemptKey` 使用**库值派生**或规范化后的 `(appCode, username)`，不得使用入参 realm（防护"改 realm 重置锁定"）。
+- R-5：锁定键 `loginAttemptKey` 使用**库值派生**或规范化后的 `(appCode, username)`，不得使用入参账户类型（防护"改类型重置锁定"）。
 
 ## 4. 需求清单
 
@@ -109,18 +116,18 @@
 
 | ID | 需求 | 评审来源 |
 |---|---|---|
-| FR-A-01 | 三组弃用字典（`TENANT_USER`/`PARTNER_USER`/`FINANCIAL_USER`）与 `realm` 转展示 → **独立的一次纯数据变更（M-next）**，不进本需求 M1 | D-02 |
+| FR-A-01 | 三组弃用字典（`TENANT_USER`/`PARTNER_USER`/`FINANCIAL_USER`）的物理删除 → **独立的一次纯数据变更（M-next）**，不进本需求 M1 | D-02 |
 | FR-A-04 | 后端不得硬编码账户类型枚举；仅 `INTERNAL`/`INTERNAL_USER` 作兜底 | R1-12 |
 | FR-A-05 | 前端删除 `app/index.vue:256-262,433-437` 的 `actorTypeByRealm` 五组硬编码，改按字典 + 后缀派生 | R2-08 |
 
-FR-A-02 同属该变更（`realm` 转展示、`auth_realm` 仅供历史展示）；资源声明改用既有 `sync-mode: SYNC_ONCE`（`ResourceSyncMode.java:13`、`ResourceRegistryService.java:1356-1360`：`SYNC_ONCE` 只保证资源存在，之后不覆盖、不因声明消失而停用），**不新增任何字典豁免机制**；因此"字典新增 `*_USER` 类型不需要改代码"这一结论本身成立。
+FR-A-02 同属该变更（把已置 `status=0` 的项物理删除）；资源声明改用既有 `sync-mode: SYNC_ONCE`（`ResourceSyncMode.java:13`、`ResourceRegistryService.java:1356-1360`：`SYNC_ONCE` 只保证资源存在，之后不覆盖、不因声明消失而停用），**不新增任何字典豁免机制**；因此"字典新增 `*_USER` 类型不需要改代码"这一结论本身成立。
 
 ### 4.2 B 组：账号归属
 
 | ID | 需求 | 评审来源 |
 |---|---|---|
 | FR-B-01 | 新建/编辑账号（含机构成员）新增"账户类型"下拉，数据源为字典；仅换控件，后端字段已具备 | R2-09 |
-| FR-B-02 | 提交时 `realm` 与 `actorType` 由后端按所选类型派生并落库，前端不提交 `realm` | R1-13 |
+| FR-B-02 | 提交时只提交 `actorType`，后端落库；不再存在 `realm` | R1-13 |
 | FR-B-03 | 一个账号只有一个账户类型；多身份走多机构成员 | — |
 | FR-B-04 | 存量 `actor_type IS NULL` 或历史遗留值按映射表回填；无法映射的行导出清单并**告警，不阻断升级** | R1-11/R2-12 |
 
@@ -141,7 +148,7 @@ FR-A-02 同属该变更（`realm` 转展示、`auth_realm` 仅供历史展示）
 | ID | 需求 | 评审来源 |
 |---|---|---|
 | FR-D-01 | 统一入口 `POST /auth/login`，请求含 `appCode` + `method`，两者均必填；前端 `mango-ui/packages/auth/src/api/sys.ts:19,38` 的 `appCode?:` 改为必填 | — |
-| FR-D-02 | `realm` 与 `actorType` 不接受客户端入参；入参不一致 → `AUTH_REQUEST_INVALID` | R1-06/R2-03 |
+| FR-D-02 | `actorType` 不接受客户端入参；入参不一致 → `AUTH_REQUEST_INVALID` | R1-06/R2-03 |
 | FR-D-04 | 客户类账户登录、`/auth/info`、refresh 三处均不要求 tenant/member；refresh 不带 tenant 时按账号库值重建上下文（三态语义见 §8） | R1-02/R2-02 |
 
 ### 4.5 E 组：角色域
@@ -155,7 +162,7 @@ FR-A-02 同属该变更（`realm` 转展示、`auth_realm` 仅供历史展示）
 | FR-F-01 | 本期唯一表结构变更：`sys_login_log` 新增 `app_code`、`reject_code`、`detail_msg` 三列（**不加 `actor_type`**）；`authorization_app` 与 `login_context` 不改 | D-03/R3-05 |
 | FR-F-02 | 事实说明（无需回填）：`authorization-common-bootstrap.yml:20-25` 已声明 `internal-admin` 的 `(INTERNAL, INTERNAL_USER)` 上下文，`AuthAppResourceHandler.java:49-50,97` 把 `loginContexts` 设为必填字段，故正常环境的 `internal-admin` 不会缺失；验收只断言"启动后该应用至少 1 条上下文" | R1-04 |
 | FR-F-03 | DDL 写成 `information_schema` 守卫的幂等块（范式 `workflow/V2__add_workflow_audit_columns.sql:5-16`）；MySQL DDL 隐式提交，**不得声称"单事务"**；cold baseline 由构建期生成，PR 不手工改 `B*__baseline.sql` | R3-05/R2-06 |
-| FR-F-05 | `authorization_app.realm/actor_type` 为未映射死列，保留现状；本需求不含任何读写或删除动作（清理另立） | D-03 |
+| FR-F-05 | `authorization_app.actor_type/default_flag` 为未映射死列，保留现状；本需求不含读写或删除动作（清理另立） |
 | FR-F-06 | 迁移落在 `mango-system` 模块的下一个可用版本号；authorization 侧本期无迁移（V7 已占用、不再新增 V8） | R2-06 |
 
 ### 4.7 G 组：审计
@@ -175,7 +182,7 @@ demo 开关、限流、日志脱敏随官网 demo 同批进入 M2，本期不做
 | `AUTH_APP_NOT_FOUND` / `AUTH_APP_NOT_CONFIGURED` | 应用未登记 / 无任何启用登录上下文 | 1 | 否 |
 | `AUTH_APP_DISABLED` | 应用停用 | 2 | 否 |
 | `AUTH_ACCOUNT_OR_PASSWORD_INVALID` | 凭证失败（含账号不存在/锁定/类型不允许/多候选歧义/租户未开通） | 3–5 | 否 |
-| `AUTH_REQUEST_INVALID` | 必填项缺失（`appCode`/`method`）或入参与库值冲突（realm/actorType 被伪造） | 前置 | 否 |
+| `AUTH_REQUEST_INVALID` | 必填项缺失（`appCode`/`method`）或入参与库值冲突（actorType 被伪造） | 前置 | 否 |
 
 审计明细码（仅日志）：`ACCOUNT_NOT_FOUND`、`PASSWORD_ERROR`、`ACCOUNT_LOCKED`、`SUBJECT_TYPE_NOT_ALLOWED`、`REALM_AMBIGUOUS`、`TENANT_APP_NOT_OPENED`。
 
@@ -184,18 +191,19 @@ demo 开关、限流、日志脱敏随官网 demo 同批进入 M2，本期不做
 | 对象 | 变更 | 迁移 |
 |---|---|---|
 | `sys_login_log` | 加 `app_code varchar(64)`、`reject_code varchar(64)`、`detail_msg varchar(512)` | system 模块下一可用版本号 |
-| `authorization_app` / `authorization_app_login_context` | **不改**（不加列、不加约束；`uk_authorization_app_context(app_code,realm,actor_type)` 已存在于 `V1__init_authorization.sql:76`，无需重复声明） | — |
+| `authorization_app_login_context` | 删 `realm` 列，重建唯一键 `(app_code, actor_type)` |
+| `authorization_app` | 不改（不加列、不加约束） |
 | 字典资源 | 三组弃用的声明改用 `sync-mode: SYNC_ONCE`，属独立数据变更（M-next） | 资源清单 |
 
 ## 7. 界面需求
 
 | # | 页面 | 变更 |
 |---|---|---|
-| UI-2 / UI-3 | 用户管理 → 新建账号；应用管理 → 登录上下文 | 账号加"账户类型"下拉（字典源）、`realm` 不再手填；上下文类型下拉改字典源，默认项只读 |
+| UI-2 / UI-3 | 用户管理 → 新建账号；应用管理 → 登录上下文 | 账号加"账户类型"下拉（字典源）；上下文类型下拉改字典源，默认项只读 |
 
 ## 8. 上下文语义（三态）
 
-| 场景 | `realm`/`actorType` | 行为 |
+| 场景 | `actorType` | 行为 |
 |---|---|---|
 | 已认证且 claim 完整 | 有值 | 严格匹配，不匹配即过滤为空 |
 | 已认证但 claim 缺失 | 空 | 先回落 `identity_user` 库值；仍为空 → 拒绝，返回既有通用码 `CommonCode.UNAUTHORIZED`（401），`AuthCode` 无专用常量、**不新增拒绝码**。`AuthorizationContextService.java:27-29` 的 `memberId == null` 短路属于本行，**不得当作匿名** |
@@ -209,11 +217,11 @@ demo 开关、限流、日志脱敏随官网 demo 同批进入 M2，本期不做
 
 | ID | 验收（真实入口） |
 |---|---|
-| VAL-02 | 新建账号选"客户用户"，落库 `realm=CUSTOMER`/`actor_type=CUSTOMER_USER` |
+| VAL-02 | 新建账号选"客户用户"，落库 `actor_type=CUSTOMER_USER` |
 | VAL-03 | 应用未配置该类型：登录返回 `AUTH_ACCOUNT_OR_PASSWORD_INVALID`（明细 `SUBJECT_TYPE_NOT_ALLOWED`）且不签发 token；应用零启用上下文时 fail closed（`AUTH_APP_NOT_CONFIGURED`）；缺 `appCode` 返回 `AUTH_REQUEST_INVALID`（不查库） |
 | VAL-04 | 应用停用后：新登录 `AUTH_APP_DISABLED`，**已有 refresh 续期被拒且旧 token 未被换掉** |
-| VAL-05 | 内部后台回归八项：显式 `appCode=internal-admin` 登录、`admin` 四类拒绝码、`ROLE_ADMIN` 菜单条数与权限码抽样相等、refresh 续期、连续失败锁定（改 `realm` 参数不得重置）、强制改密重签、企微扫码登录、数据范围查询 |
-| VAL-07 | 伪造 `realm`/`actorType` 入参返回 `AUTH_REQUEST_INVALID`，JWT claims 仍为库值 |
+| VAL-05 | 内部后台回归八项：显式 `appCode=internal-admin` 登录、`admin` 四类拒绝码、`ROLE_ADMIN` 菜单条数与权限码抽样相等、refresh 续期、连续失败锁定（改 `actorType`m` 参数不得重置）、强制改密重签、企微扫码登录、数据范围查询 |
+| VAL-07 | 伪造 `actorType` 入参返回 `AUTH_REQUEST_INVALID`，JWT claims 仍为库值 |
 | VAL-08 | 同一用户名同时存在于 `INTERNAL` 与 `CUSTOMER` 时按 §3.3 逐个候选精确查询；多个候选都验密成功 → 统一失败码，不暴露命中哪个 |
 | VAL-09 | 客户账号：登录 → `/auth/info` → `/authorization/apps/runtime` → 权限查询 → 资料页全部成功（无 `INSTITUTION_*` 错误） |
 | VAL-10 | 客户账号 refresh 续期成功，不要求 tenant（远程形态同样取到快照） |

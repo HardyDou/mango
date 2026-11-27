@@ -38,7 +38,6 @@ public class PaymentRefundApprovalWorkflowDefinitionInitializer implements Appli
                     initializer.getSystemUserId(),
                     String.valueOf(initializer.getSystemTenantId()),
                     initializer.getPrincipalName(),
-                    initializer.getRealm(),
                     initializer.getActorType(),
                     initializer.getPartyType(),
                     initializer.getPartyId(),
@@ -56,8 +55,6 @@ public class PaymentRefundApprovalWorkflowDefinitionInitializer implements Appli
                 "支付退款审批流程初始化缺少系统用户");
         Require.notBlank(initializer.getPrincipalName(), PaymentCode.PAYMENT_REFUND_APPROVAL_INVALID,
                 "支付退款审批流程初始化缺少系统主体名称");
-        Require.notBlank(initializer.getRealm(), PaymentCode.PAYMENT_REFUND_APPROVAL_INVALID,
-                "支付退款审批流程初始化缺少安全域");
         Require.notBlank(initializer.getActorType(), PaymentCode.PAYMENT_REFUND_APPROVAL_INVALID,
                 "支付退款审批流程初始化缺少参与者类型");
         Require.notBlank(initializer.getPartyType(), PaymentCode.PAYMENT_REFUND_APPROVAL_INVALID,

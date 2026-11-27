@@ -136,7 +136,6 @@ function persistLoginSession(data: any): string | null {
     tenantId: data?.tenantId ?? userInfo.tenantId,
     tenantCode: data?.tenantCode ?? userInfo.tenantCode,
     tenantName: data?.tenantName ?? userInfo.tenantName,
-    realm: data?.realm ?? userInfo.realm,
     actorType: data?.actorType ?? userInfo.actorType,
     partyType: data?.partyType ?? userInfo.partyType,
     partyId: data?.partyId ?? userInfo.partyId,

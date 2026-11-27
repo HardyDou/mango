@@ -25,9 +25,6 @@ public class AssignSubjectRolesCommand implements Serializable {
     @Schema(description = "应用编码")
     @Size(max = 64)
     private String appCode;
-    @Schema(description = "登录域")
-    @Size(max = 32)
-    private String realm;
     @Schema(description = "操作者类型")
     @Size(max = 32)
     private String actorType;

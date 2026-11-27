@@ -332,7 +332,6 @@ class AuthFilterTest {
         private final Map<String, String> claims = Map.of(
                 "memberId", "1002",
                 "tenantId", "tenant-a",
-                "realm", "INTERNAL",
                 "actorType", "INTERNAL_USER",
                 "partyType", "COMPANY",
                 "partyId", "9001",

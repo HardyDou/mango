@@ -28,7 +28,6 @@ public class AuthSubjectRoleResourceHandler implements ResourceHandler {
 
     private static final String TARGET_TABLE = "authorization_subject_role";
     private static final String DEFAULT_APP_CODE = "internal-admin";
-    private static final String DEFAULT_REALM = "INTERNAL";
     private static final String DEFAULT_ACTOR_TYPE = "INTERNAL_USER";
     private static final String DEFAULT_SUBJECT_TYPE = "TENANT_MEMBER";
 
@@ -144,7 +143,6 @@ public class AuthSubjectRoleResourceHandler implements ResourceHandler {
         binding.setId(AuthorizationResourceIds.declaredOrStable(declaredTargetId, TARGET_TABLE,
                 tenantId, subjectId, subjectType,
                 fields.stringField(resource, "appCode", DEFAULT_APP_CODE),
-                fields.stringField(resource, "realm", DEFAULT_REALM),
                 fields.stringField(resource, "actorType", DEFAULT_ACTOR_TYPE),
                 fields.stringField(resource, "partyType"),
                 fields.longField(resource, "partyId"), roleId));
@@ -152,7 +150,6 @@ public class AuthSubjectRoleResourceHandler implements ResourceHandler {
         binding.setSubjectId(subjectId);
         binding.setSubjectType(subjectType);
         binding.setAppCode(fields.stringField(resource, "appCode", DEFAULT_APP_CODE));
-        binding.setRealm(fields.stringField(resource, "realm", DEFAULT_REALM));
         binding.setActorType(fields.stringField(resource, "actorType", DEFAULT_ACTOR_TYPE));
         binding.setPartyType(fields.stringField(resource, "partyType"));
         binding.setPartyId(fields.longField(resource, "partyId"));
@@ -168,7 +165,6 @@ public class AuthSubjectRoleResourceHandler implements ResourceHandler {
                 .eq(SubjectRoleBindingEntity::getSubjectId, subjectId)
                 .eq(SubjectRoleBindingEntity::getSubjectType, subjectType)
                 .eq(SubjectRoleBindingEntity::getAppCode, fields.stringField(resource, "appCode", DEFAULT_APP_CODE))
-                .eq(SubjectRoleBindingEntity::getRealm, fields.stringField(resource, "realm", DEFAULT_REALM))
                 .eq(SubjectRoleBindingEntity::getActorType, fields.stringField(resource, "actorType", DEFAULT_ACTOR_TYPE))
                 .eq(fields.stringField(resource, "partyType") != null,
                         SubjectRoleBindingEntity::getPartyType, fields.stringField(resource, "partyType"))

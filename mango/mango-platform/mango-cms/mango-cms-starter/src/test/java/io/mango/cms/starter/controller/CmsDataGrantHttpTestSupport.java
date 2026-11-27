@@ -89,8 +89,7 @@ abstract class CmsDataGrantHttpTestSupport {
 
     @BeforeEach
     void bindRuntimeContext() {
-        MangoContextHolder.set(new MangoContextSnapshot(null, null, TENANT_ID, 1L, MEMBER_ID, "cms-tester",
-                null, null, null, null, null, null));
+        MangoContextHolder.set(new MangoContextSnapshot(null, null, TENANT_ID, 1L, MEMBER_ID, "cms-tester", null, null, null, null, null));
     }
 
     @AfterEach

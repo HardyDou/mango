@@ -40,7 +40,6 @@ public class AuthorizationDataScopeProvider implements DataScopeProvider {
         AuthorizationQuery query = AuthorizationQuery.member(context.memberId())
                 .withTenantId(context.tenantId())
                 .withSystemCode(context.appCode())
-                .withRealm(context.realm())
                 .withActorType(context.actorType())
                 .withParty(context.partyType(), context.partyId());
         EffectiveDataScopeVO scope = roleDataScopeService.resolve(query, resourceCode);

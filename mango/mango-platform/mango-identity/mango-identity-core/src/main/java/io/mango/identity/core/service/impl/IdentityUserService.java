@@ -95,7 +95,6 @@ import java.util.stream.Collectors;
 public class IdentityUserService extends MangoCrudServiceImpl<IdentityUserMapper, IdentityUserEntity>
         implements IIdentityUserService {
 
-    private static final String DEFAULT_REALM = "INTERNAL";
     private static final String DEFAULT_ACTOR_TYPE = "INTERNAL_USER";
     private static final String DEFAULT_PARTY_TYPE = "INTERNAL_ORG";
     private static final String DEFAULT_INITIAL_PASSWORD = "Mango@123456";
@@ -265,8 +264,8 @@ public class IdentityUserService extends MangoCrudServiceImpl<IdentityUserMapper
         Require.notNull(query, IdentityCode.VALIDATION_ERROR, "登录账号可用性查询不能为空");
         String username = trimToNull(query.getUsername());
         Require.notNull(username, IdentityCode.VALIDATION_ERROR, "用户名不能为空");
-        String realm = normalizeRealm(query.getRealm());
-        IdentityUserEntity user = getByUsername(username, realm);
+        String actorType = normalizeActorType(query.getActorType());
+        IdentityUserEntity user = getByUsername(username, actorType);
         if (user == null) {
             return availability(IdentityAccountAvailabilityVO.AVAILABLE);
         }
@@ -287,8 +286,8 @@ public class IdentityUserService extends MangoCrudServiceImpl<IdentityUserMapper
     @Transactional
     public Long create(CreateIdentityUserCommand command) {
         Require.notNull(command, IdentityCode.VALIDATION_ERROR, "身份用户创建命令不能为空");
-        String realm = firstText(command.getRealm(), DEFAULT_REALM);
-        IdentityUserEntity existing = getByUsername(command.getUsername(), realm);
+        String actorType = normalizeActorType(command.getActorType());
+        IdentityUserEntity existing = getByUsername(command.getUsername(), actorType);
         if (existing != null) {
             Require.isTrue(retainedRecoverableMember(existing) == null, IdentityCode.RECOVERABLE_ACCOUNT);
             return Require.fail(IdentityCode.ACCOUNT_UNAVAILABLE);
@@ -302,8 +301,7 @@ public class IdentityUserService extends MangoCrudServiceImpl<IdentityUserMapper
         user.setPasswordResetRequired(securityPolicyService.resetRequiredAfterCreate());
         user.setPasswordUpdatedAt(now);
         user.setNickname(command.getNickname());
-        user.setRealm(realm);
-        user.setActorType(firstText(command.getActorType(), DEFAULT_ACTOR_TYPE));
+        user.setActorType(actorType);
         user.setPartyType(firstText(command.getPartyType(), DEFAULT_PARTY_TYPE));
         user.setPartyId(command.getPartyId());
         user.setEmail(command.getEmail());
@@ -585,14 +583,14 @@ public class IdentityUserService extends MangoCrudServiceImpl<IdentityUserMapper
 
     @Override
     public IdentityUserEntity getByUsername(String username) {
-        return getByUsername(username, DEFAULT_REALM);
+        return getByUsername(username, DEFAULT_ACTOR_TYPE);
     }
 
     @Override
-    public IdentityUserEntity getByUsername(String username, String realm) {
+    public IdentityUserEntity getByUsername(String username, String actorType) {
         LambdaQueryWrapper<IdentityUserEntity> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(IdentityUserEntity::getUsername, username)
-                .eq(IdentityUserEntity::getRealm, normalizeRealm(realm));
+                .eq(IdentityUserEntity::getActorType, normalizeActorType(actorType));
         return identityUserMapper.selectOne(wrapper);
     }
 
@@ -764,7 +762,6 @@ public class IdentityUserService extends MangoCrudServiceImpl<IdentityUserMapper
                 .like(StringUtils.hasText(query.getNickname()), IdentityUserEntity::getNickname, query.getNickname())
                 .like(StringUtils.hasText(query.getPhone()), IdentityUserEntity::getPhone, query.getPhone())
                 .like(StringUtils.hasText(query.getEmail()), IdentityUserEntity::getEmail, query.getEmail())
-                .eq(StringUtils.hasText(query.getRealm()), IdentityUserEntity::getRealm, query.getRealm())
                 .eq(StringUtils.hasText(query.getActorType()), IdentityUserEntity::getActorType, query.getActorType())
                 .eq(StringUtils.hasText(query.getPartyType()), IdentityUserEntity::getPartyType, query.getPartyType())
                 .eq(query.getPartyId() != null, IdentityUserEntity::getPartyId, query.getPartyId())
@@ -785,7 +782,6 @@ public class IdentityUserService extends MangoCrudServiceImpl<IdentityUserMapper
         userInfo.setUserId(user.getUserId());
         userInfo.setUsername(user.getUsername());
         userInfo.setNickname(user.getNickname());
-        userInfo.setRealm(user.getRealm());
         userInfo.setActorType(user.getActorType());
         userInfo.setPartyType(user.getPartyType());
         userInfo.setPartyId(user.getPartyId());
@@ -931,7 +927,6 @@ public class IdentityUserService extends MangoCrudServiceImpl<IdentityUserMapper
                         .like(IdentityUserEntity::getPhone, query.getKeyword())
                         .or()
                         .like(IdentityUserEntity::getEmail, query.getKeyword()))
-                .eq(StringUtils.hasText(query.getRealm()), IdentityUserEntity::getRealm, query.getRealm())
                 .eq(StringUtils.hasText(query.getActorType()), IdentityUserEntity::getActorType, query.getActorType())
                 .eq(StringUtils.hasText(query.getPartyType()), IdentityUserEntity::getPartyType, query.getPartyType())
                 .eq(query.getPartyId() != null, IdentityUserEntity::getPartyId, query.getPartyId())
@@ -1039,7 +1034,7 @@ public class IdentityUserService extends MangoCrudServiceImpl<IdentityUserMapper
         SubjectRoleBindingQuery query = new SubjectRoleBindingQuery();
         query.setTenantId(tenantId);
         query.setAppCode(MangoContextHolder.appCode());
-        query.setRealm(MangoContextHolder.get().realm());
+        query.setActorType(MangoContextHolder.get().actorType());
         query.setSubjectType(AuthorizationQuery.SUBJECT_TYPE_TENANT_MEMBER);
         query.setRoleId(roleId);
         List<Long> subjectIds = roleBindingAdapter.listSubjectIdsByRole(query);
@@ -1113,7 +1108,6 @@ public class IdentityUserService extends MangoCrudServiceImpl<IdentityUserMapper
         }
         vo.setUsername(user.getUsername());
         vo.setNickname(user.getNickname());
-        vo.setRealm(user.getRealm());
         vo.setActorType(user.getActorType());
         vo.setPartyType(user.getPartyType());
         vo.setPartyId(user.getPartyId());
@@ -1417,11 +1411,11 @@ public class IdentityUserService extends MangoCrudServiceImpl<IdentityUserMapper
         return StringUtils.hasText(value) ? value.trim() : null;
     }
 
-    private String normalizeRealm(String realm) {
-        if (realm == null || realm.isBlank()) {
-            return DEFAULT_REALM;
+    private String normalizeActorType(String actorType) {
+        if (actorType == null || actorType.isBlank()) {
+            return DEFAULT_ACTOR_TYPE;
         }
-        return realm.trim();
+        return actorType.trim();
     }
 
     private String normalizeProvider(String provider) {

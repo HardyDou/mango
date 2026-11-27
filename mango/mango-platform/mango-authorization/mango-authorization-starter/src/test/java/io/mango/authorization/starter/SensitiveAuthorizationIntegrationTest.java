@@ -99,7 +99,7 @@ class SensitiveAuthorizationIntegrationTest {
         @Bean
         ISecurityContextProvider securityContextProvider() {
             return () -> new SecurityContextVO(
-                    1L, 1001L, "1", true, "admin", "INTERNAL", "INTERNAL_USER",
+                    1L, 1001L, "1", true, "admin", "INTERNAL_USER",
                     "INTERNAL_ORG", 1L, "internal-admin");
         }
 

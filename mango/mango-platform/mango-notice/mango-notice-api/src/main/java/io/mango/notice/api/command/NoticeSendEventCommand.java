@@ -28,8 +28,4 @@ public class NoticeSendEventCommand extends SendNoticeCommand {
     @Schema(description = "事件所属应用编码，仅用于恢复事务提交后的内部调用上下文")
     @Size(max = 64, message = "事件应用编码最多64个字符")
     private String appCode;
-
-    @Schema(description = "事件所属登录域，仅用于恢复事务提交后的内部调用上下文")
-    @Size(max = 32, message = "事件登录域最多32个字符")
-    private String realm;
 }

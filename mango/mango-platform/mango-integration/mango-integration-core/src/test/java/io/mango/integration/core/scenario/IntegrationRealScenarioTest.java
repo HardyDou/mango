@@ -110,7 +110,7 @@ class IntegrationRealScenarioTest {
     void setUp() throws IOException {
         resetSchema();
         MangoContextHolder.set(MangoContextSnapshot.empty().withSecurity(
-                1L, 1001L, "default", "admin", "INTERNAL", "INTERNAL_USER", "INTERNAL_ORG", 1L, "internal-admin"));
+                1L, 1001L, "default", "admin", "INTERNAL_USER", "INTERNAL_ORG", 1L, "internal-admin"));
         startMockWecom();
     }
 

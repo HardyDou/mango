@@ -112,7 +112,6 @@ class AuthRoleResourceHandlerIntegrationTest {
         assertThat(persisted).isNotNull();
         assertThat(persisted.getTenantId()).isEqualTo("1");
         assertThat(persisted.getAppCode()).isEqualTo("internal-admin");
-        assertThat(persisted.getRealm()).isEqualTo("INTERNAL");
         assertThat(persisted.getActorType()).isEqualTo("INTERNAL_USER");
         assertThat(persisted.getRoleCode()).isEqualTo("ROLE_DEMO");
         assertThat(persisted.getRoleName()).isEqualTo("Demo RoleEntity");

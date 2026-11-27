@@ -43,7 +43,7 @@ import io.mango.notice.api.command.NoticeSiteMessageTargetCommand;
 import io.mango.notice.api.enums.NoticePriority;
 import io.mango.notice.api.enums.NoticeSiteMessageActionInteractionType;
 import io.mango.notice.api.enums.NoticeSiteMessageTargetType;
-import io.mango.auth.core.service.LoginAdmissionService;
+import io.mango.auth.core.service.ILoginAdmissionService;
 import io.mango.auth.core.support.AuthApiResponseAdapter;
 import io.mango.captcha.api.CaptchaApi;
 import io.mango.captcha.api.constant.CaptchaType;
@@ -107,7 +107,7 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
     private final ObjectProvider<LoginLogRecorder> loginLogRecorderProvider;
     private final ObjectProvider<IpLocationResolver> ipLocationResolverProvider;
     private final ApplicationEventPublisher eventPublisher;
-    private final LoginAdmissionService loginAdmissionService;
+    private final ILoginAdmissionService loginAdmissionService;
 
     @Value("${mango.security.jwt.access-token-validity:7200}")
     private long accessTokenValiditySeconds;
@@ -136,21 +136,21 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
         // 0. 准入：应用必须存在、启用且配置了允许的账户类型。
         String appCode = requireAppCode(command.getAppCode());
         List<AppLoginContextVO> admissionContexts = loginAdmissionService.resolveContexts(appCode);
-        String requestedRealm = normalize(command.getRealm());
-        Require.isTrue(requestedRealm == null || loginAdmissionService.permitsRealm(admissionContexts, requestedRealm),
-                AuthCode.AUTH_REQUEST_INVALID, "登录域不在应用允许范围内");
-        String loginAttemptKey = loginAttemptKey(requestedRealm, username);
+        String requestedActorType = normalize(command.getActorType());
+        Require.isTrue(requestedActorType == null
+                        || loginAdmissionService.permitsActorType(admissionContexts, requestedActorType),
+                AuthCode.AUTH_REQUEST_INVALID, "账户类型不在应用允许范围内");
+        String loginAttemptKey = loginAttemptKey(requestedActorType, username);
         Require.isFalse(loginAttemptTracker.isLockedOut(loginAttemptKey), AuthCode.LOGIN_ATTEMPT_LOCKED);
 
-        // 1. 校验账号：只在应用允许的登录域内定位。
-        AuthUserVO user = locateUser(username, requestedRealm, admissionContexts);
+        // 1. 校验账号：只在应用允许的账户类型内定位。
+        AuthUserVO user = locateUser(username, requestedActorType, admissionContexts);
         if (user == null) {
             loginAttemptTracker.recordFailedAttempt(loginAttemptKey);
             return Require.fail(AuthCode.LOGIN_ACCOUNT_OR_PASSWORD_INVALID);
         }
-        loginAdmissionService.assertAllowed(admissionContexts, user.getRealm(), user.getActorType());
+        loginAdmissionService.assertAllowed(admissionContexts, user.getActorType());
         command.setAppCode(appCode);
-        command.setRealm(user.getRealm());
         command.setActorType(user.getActorType());
         authIdentitySecurityProvider.assertLoginAllowed(user);
 
@@ -191,7 +191,7 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
         Require.notNull(credentials, AuthCode.LOGIN_ACCOUNT_OR_PASSWORD_INVALID);
         String username = credentials.username();
         Require.notBlank(username, AuthCode.LOGIN_ACCOUNT_OR_PASSWORD_INVALID);
-        AuthUserVO user = authUserProvider.getByUsernameForAuth(username, "INTERNAL");
+        AuthUserVO user = authUserProvider.getByUsernameForAuth(username, "INTERNAL_USER");
         Require.notNull(user, AuthCode.LOGIN_ACCOUNT_OR_PASSWORD_INVALID);
         authIdentitySecurityProvider.assertLoginAllowed(user);
         Require.isTrue(passwordEncoder.matches(credentials.password(), user.getPassword()),
@@ -215,11 +215,10 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
                 AuthCode.LOGIN_ACCOUNT_OR_PASSWORD_INVALID);
         String appCode = requireAppCode(context.appCode());
         List<AppLoginContextVO> admissionContexts = loginAdmissionService.resolveContexts(appCode);
-        loginAdmissionService.assertAllowed(admissionContexts, user.getRealm(), user.getActorType());
+        loginAdmissionService.assertAllowed(admissionContexts, user.getActorType());
         LoginCommand loginCommand = new LoginCommand();
         loginCommand.setTenantId(context.tenantId());
         loginCommand.setAppCode(appCode);
-        loginCommand.setRealm(user.getRealm());
         loginCommand.setActorType(user.getActorType());
         loginCommand.setPartyType(user.getPartyType());
         loginCommand.setPartyId(user.getPartyId());
@@ -250,12 +249,11 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
             String ticketAppCode = requireAppCode(ticket.appCode());
             loginAdmissionService.assertAllowed(
                     loginAdmissionService.resolveContexts(ticketAppCode),
-                    updatedUser.getRealm(), updatedUser.getActorType());
+                    updatedUser.getActorType());
             LoginCommand loginContext = new LoginCommand();
             loginContext.setTenantId(ticket.tenantId());
             loginContext.setTenantCode(ticket.tenantCode());
             loginContext.setAppCode(ticketAppCode);
-            loginContext.setRealm(updatedUser.getRealm());
             loginContext.setActorType(updatedUser.getActorType());
             loginContext.setPartyType(firstText(ticket.partyType(), updatedUser.getPartyType()));
             loginContext.setPartyId(firstNonNull(ticket.partyId(), updatedUser.getPartyId()));
@@ -299,12 +297,11 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
             Require.isTrue(user.getStatus() == 1, AuthCode.ACCOUNT_DISABLED);
             Require.isFalse(Boolean.TRUE.equals(user.getPasswordResetRequired()), AuthCode.LOGIN_ACCOUNT_OR_PASSWORD_INVALID);
             loginAdmissionService.assertAllowed(
-                    loginAdmissionService.resolveContexts(appCode), user.getRealm(), user.getActorType());
+                    loginAdmissionService.resolveContexts(appCode), user.getActorType());
 
             LoginCommand loginContext = new LoginCommand();
             loginContext.setTenantId(tenantId);
             loginContext.setTenantCode(command.getTenantCode());
-            loginContext.setRealm(user.getRealm());
             loginContext.setActorType(user.getActorType());
             loginContext.setPartyType(user.getPartyType());
             loginContext.setPartyId(user.getPartyId());
@@ -346,7 +343,7 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
 
     @Override
     public List<LoginTenantVO> listLoginTenants(LoginTenantOptionsCommand command) {
-        AuthUserVO user = authUserProvider.getByUsernameForAuth(command.getUsername(), command.getRealm());
+        AuthUserVO user = authUserProvider.getByUsernameForAuth(command.getUsername(), command.getActorType());
         Require.notNull(user, AuthCode.LOGIN_ACCOUNT_OR_PASSWORD_INVALID);
         authIdentitySecurityProvider.assertLoginAllowed(user);
         Require.isTrue(user.getStatus() == 1, AuthCode.ACCOUNT_DISABLED);
@@ -381,7 +378,6 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
         String refreshAppCode = requireAppCode(tokenService.getClaim(oldRefreshToken, "appCode"));
         List<AppLoginContextVO> admissionContexts = loginAdmissionService.resolveContexts(refreshAppCode);
         loginAdmissionService.assertAllowed(admissionContexts,
-                tokenService.getClaim(oldRefreshToken, "realm"),
                 tokenService.getClaim(oldRefreshToken, "actorType"));
 
         // 1. 校验并刷新令牌。
@@ -396,7 +392,7 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
         AuthUserVO user = authUserProvider.getByIdForAuth(userId);
         Require.notNull(user, AuthCode.REFRESH_TOKEN_INVALID);
         Require.isTrue(user.getStatus() == 1, AuthCode.ACCOUNT_DISABLED);
-        loginAdmissionService.assertAllowed(admissionContexts, user.getRealm(), user.getActorType());
+        loginAdmissionService.assertAllowed(admissionContexts, user.getActorType());
 
         IdentityContext identityContext = resolveIdentityContext(user, oldRefreshToken);
         // 4. 构造响应。
@@ -443,7 +439,6 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
         response.setMemberId(resolveLong(tokenService.getClaim(token, "memberId"), null));
         response.setUsername(userInfo.getUsername());
         response.setNickname(userInfo.getNickname());
-        response.setRealm(firstText(tokenService.getClaim(token, "realm"), userInfo.getRealm()));
         response.setActorType(firstText(tokenService.getClaim(token, "actorType"), userInfo.getActorType()));
         response.setPartyType(firstText(tokenService.getClaim(token, "partyType"), userInfo.getPartyType()));
         response.setPartyId(resolveLong(tokenService.getClaim(token, "partyId"), userInfo.getPartyId()));
@@ -458,7 +453,6 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
         var snapshot = authorizationProvider.load(AuthorizationQuery.member(response.getMemberId())
                 .withTenantId(tenantId)
                 .withSystemCode(appCode)
-                .withRealm(response.getRealm())
                 .withActorType(response.getActorType())
                 .withParty(response.getPartyType(), response.getPartyId()));
         response.setRoles(snapshot.roleCodes().stream().toList());
@@ -512,7 +506,6 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
                     identityContext.memberId(),
                     identityContext.tenantId(),
                     response.getUsername(),
-                    identityContext.realm(),
                     identityContext.actorType(),
                     identityContext.partyType(),
                     identityContext.partyId(),
@@ -520,7 +513,6 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
             var query = AuthorizationQuery.member(identityContext.memberId())
                     .withTenantId(identityContext.tenantId())
                     .withSystemCode(identityContext.appCode())
-                    .withRealm(identityContext.realm())
                     .withActorType(identityContext.actorType())
                     .withParty(identityContext.partyType(), identityContext.partyId());
             var snapshot = authorizationProvider.load(query);
@@ -603,12 +595,12 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
             if (response != null) {
                 tenantId = response.getTenantId();
                 userId = response.getUserId();
-                loginType = response.getRealm();
+                loginType = response.getActorType();
             }
             loginLog.setTenantId(firstText(tenantId, "default"));
             loginLog.setUserId(userId);
             loginLog.setUsername(command.getUsername());
-            loginLog.setLoginType(firstText(command.getRealm(), loginType));
+            loginLog.setLoginType(firstText(command.getActorType(), loginType));
             loginLog.setAppCode(response != null ? response.getAppCode() : command.getAppCode());
             loginLog.setRejectCode(rejectCode);
             loginLog.setDetailMsg(failureMessage == null ? null : truncate(failureMessage, 512));
@@ -673,7 +665,6 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
         response.setMemberId(identityContext.memberId());
         response.setUsername(user.getUsername());
         response.setNickname(user.getNickname());
-        response.setRealm(identityContext.realm());
         response.setActorType(identityContext.actorType());
         response.setPartyType(identityContext.partyType());
         response.setPartyId(identityContext.partyId());
@@ -691,7 +682,6 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
         response.setUserId(user.getUserId());
         response.setUsername(user.getUsername());
         response.setNickname(user.getNickname());
-        response.setRealm(firstText(command.getRealm(), user.getRealm()));
         response.setActorType(firstText(command.getActorType(), user.getActorType()));
         response.setPartyType(firstText(command.getPartyType(), user.getPartyType()));
         response.setPartyId(firstNonNull(command.getPartyId(), user.getPartyId()));
@@ -709,7 +699,6 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
                 tenant.getTenantId(),
                 tenant.getTenantCode(),
                 response.getAppCode(),
-                response.getRealm(),
                 response.getActorType(),
                 response.getPartyType(),
                 response.getPartyId())));
@@ -741,12 +730,12 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
         response.setDepartmentNames(departmentNames);
     }
 
-    private AuthUserVO locateUser(String username, String requestedRealm, List<AppLoginContextVO> contexts) {
-        if (requestedRealm != null) {
-            return authUserProvider.getByUsernameForAuth(username, requestedRealm);
+    private AuthUserVO locateUser(String username, String requestedActorType, List<AppLoginContextVO> contexts) {
+        if (requestedActorType != null) {
+            return authUserProvider.getByUsernameForAuth(username, requestedActorType);
         }
-        for (String realm : loginAdmissionService.allowedRealms(contexts)) {
-            AuthUserVO candidate = authUserProvider.getByUsernameForAuth(username, realm);
+        for (String actorType : loginAdmissionService.allowedActorTypes(contexts)) {
+            AuthUserVO candidate = authUserProvider.getByUsernameForAuth(username, actorType);
             if (candidate != null) {
                 return candidate;
             }
@@ -764,7 +753,6 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
         String partyType = firstText(command.getPartyType(), user.getPartyType());
         Long partyId = resolvePartyId(command.getPartyId(), user.getPartyId(), partyType, tenant.getTenantId());
         return new IdentityContext(
-                firstText(command.getRealm(), user.getRealm()),
                 firstText(command.getActorType(), user.getActorType()),
                 partyType,
                 partyId,
@@ -784,7 +772,6 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
         Require.isTrue(memberId == null || memberId.equals(tenant.getMemberId()),
                 AuthCode.REFRESH_TOKEN_MEMBER_CONTEXT_MISMATCH);
         return new IdentityContext(
-                firstText(tokenService.getClaim(refreshToken, "realm"), user.getRealm()),
                 firstText(tokenService.getClaim(refreshToken, "actorType"), user.getActorType()),
                 firstText(tokenService.getClaim(refreshToken, "partyType"), user.getPartyType()),
                 partyId,
@@ -833,8 +820,8 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
         return normalize(fallback);
     }
 
-    private String loginAttemptKey(String realm, String username) {
-        return firstText(realm, "INTERNAL").toUpperCase() + ":" + firstText(username, "").toLowerCase();
+    private String loginAttemptKey(String actorType, String username) {
+        return firstText(actorType, "INTERNAL_USER").toUpperCase() + ":" + firstText(username, "").toLowerCase();
     }
 
     private String normalize(String value) {
@@ -862,8 +849,7 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
         }
     }
 
-    private record IdentityContext(String realm,
-                                   String actorType,
+    private record IdentityContext(String actorType,
                                    String partyType,
                                    Long partyId,
                                    Long memberId,
@@ -874,7 +860,6 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
         Map<String, Object> toClaims(String username) {
             java.util.LinkedHashMap<String, Object> claims = new java.util.LinkedHashMap<>();
             claims.put("username", username);
-            putIfPresent(claims, "realm", realm);
             putIfPresent(claims, "actorType", actorType);
             putIfPresent(claims, "partyType", partyType);
             putIfPresent(claims, "partyId", partyId);

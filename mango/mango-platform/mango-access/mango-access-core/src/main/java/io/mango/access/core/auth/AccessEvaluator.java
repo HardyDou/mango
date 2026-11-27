@@ -216,7 +216,6 @@ public class AccessEvaluator {
                 parseLong(tokenProvider.getClaim(token, "memberId")),
                 tokenProvider.getUsername(token),
                 tokenProvider.getClaim(token, "tenantId"),
-                tokenProvider.getClaim(token, "realm"),
                 tokenProvider.getClaim(token, "actorType"),
                 tokenProvider.getClaim(token, "partyType"),
                 parseLong(tokenProvider.getClaim(token, "partyId")),
@@ -246,7 +245,6 @@ public class AccessEvaluator {
             AuthorizationQuery query = AuthorizationQuery.member(principal.memberId())
                     .withTenantId(principal.tenantId())
                     .withSystemCode(principal.appCode())
-                    .withRealm(principal.realm())
                     .withActorType(principal.actorType())
                     .withParty(principal.partyType(), principal.partyId());
             AuthorizationSnapshotVO snapshot = authorizationProvider.load(query);

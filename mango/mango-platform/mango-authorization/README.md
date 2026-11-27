@@ -144,7 +144,7 @@
 5. 启动服务后确认 `authorization_api_resource` 有接口资源，`authorization_menu` 有菜单和 `api_codes`。
 6. 给租户绑定菜单套餐，由租户套餐同步管理员角色菜单；`roleCodes` 用于 `ROLE_LOGIN`、`ROLE_ANONYMOUS` 等已明确确认的默认角色场景。
 7. 给成员绑定角色；需要批量操作时调用 `/authorization/roles/batch/preview`，确认成员清单后调用 `/authorization/roles/batch/assign`。
-8. 批量命令只使用当前租户上下文定位角色，角色通过 `roleCode + appCode + realm + actorType` 解析；成员目录只返回当前租户启用成员，停用成员、其它租户成员和服务主体会被排除。重复执行绑定保持幂等，`unassign` 可用于批量撤销或回滚。
+8. 批量命令只使用当前租户上下文定位角色，角色通过 `roleCode + appCode + actorType` 解析；成员目录只返回当前租户启用成员，停用成员、其它租户成员和服务主体会被排除。重复执行绑定保持幂等，`unassign` 可用于批量撤销或回滚。
 9. 登录后检查 `/auth/info` 的 `permissions` 和 `/authorization/menus/user?fmt=tree&appCode=internal-admin` 的菜单树。
 10. 访问受保护接口，确认无权限返回 403、授权后通过。
 
@@ -801,7 +801,7 @@ Resource Registry 还支持授权基线声明：
 
 | 资源类型 | 作用 |
 |----------|------|
-| `AUTH_ROLE` | 按 `tenantId + appCode + realm + actorType + roleCode` 幂等创建或更新角色，禁用时停用角色。 |
+| `AUTH_ROLE` | 按 `tenantId + appCode + actorType + roleCode` 幂等创建或更新角色，禁用时停用角色。 |
 | `AUTH_ROLE_DATA_SCOPE` | 按 `tenantId + appCode + roleCode + resourceCode` 声明角色数据权限，`scopeValues` 保存为 JSON 数组；`INIT_ONLY` 首次接管已有目标时保留运行时配置。完整 FINALIZE 清理缺失声明时，Handler 通过 Registry `targetId` 读取真实目标租户并精确回收，不依赖已消失声明的字段。 |
 | `AUTH_SUBJECT_ROLE` | 按 `subjectId`、`subjectCode`、`memberNo` 或 `username` 解析成员主体，并通过 `roleCodes` 确保角色绑定；禁用时移除声明中的角色绑定。处理器执行租户字段为 `tenantId`，历史 Registry 行缺失租户范围时由 Resource Registry 在调用前跳过。 |
 
@@ -829,7 +829,7 @@ Resource Registry 还支持授权基线声明：
 | manifest 写了 `packageCodes` 但套餐没变化 | 只有菜单套餐已存在时才会写套餐明细 |
 | 改了资源策略但 access 仍按旧策略 | 调 `/authorization/api-resources/cache/refresh` 或重新注册资源清空缓存 |
 | 前端页面打不开 | 查菜单 `component` 是否等于前端包注册的页面 key，`pageType` 和 `externalUrl` 是否匹配 |
-| 登录后 `/auth/info` 权限为空 | 查成员角色绑定的 `subjectId` 是否等于登录 `memberId`，`appCode`、`realm`、`actorType` 是否一致 |
+| 登录后 `/auth/info` 权限为空 | 查成员角色绑定的 `subjectId` 是否等于登录 `memberId`，`appCode`、`actorType` 是否一致 |
 | 模块诊断的 Authorization 条件失败 | Resource 当前声明已 APPLIED，但菜单或 API 物化行有缺失；响应只给 expected/missing 计数和 page key，不暴露 API path、handler、用户、角色或租户。 |
 | 批量角色预览为空 | 检查当前租户上下文、角色是否启用、身份成员目录是否装配，以及组织范围是否属于当前租户；不要直接写 `authorization_subject_role` |
 | FINALIZE 报 `AUTH_ROLE_DATA_SCOPE field is required: tenantId` | 这是旧 Handler 无法消费 Registry `targetId` 的升级缺陷；升级到包含 Issue #835 修复的 Maven 版本后重试原 generation，不要保留废弃声明、手工改授权表或重建已有数据库。 |
