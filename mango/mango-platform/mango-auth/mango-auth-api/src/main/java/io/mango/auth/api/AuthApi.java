@@ -5,6 +5,7 @@ import io.mango.auth.api.command.LoginCommand;
 import io.mango.auth.api.command.LoginTenantOptionsCommand;
 import io.mango.auth.api.command.LogoutCommand;
 import io.mango.auth.api.command.RefreshTokenCommand;
+import io.mango.auth.api.command.RegisterCustomerCommand;
 import io.mango.auth.api.command.SendAuthCaptchaCommand;
 import io.mango.auth.api.command.ValidateTokenCommand;
 import io.mango.auth.api.command.WecomLoginCommand;
@@ -64,6 +65,11 @@ public interface AuthApi {
     R<LoginVO> login(@Valid LoginCommand loginCommand);
 
     R<List<LoginTenantVO>> loginInstitutions(@Valid LoginTenantOptionsCommand command);
+
+    /**
+     * 客户自助注册并直接登录（终端应用演示用，验证码固定）。
+     */
+    R<LoginVO> registerCustomer(@Valid RegisterCustomerCommand command);
 
     R<LoginVO> wecomLogin(@Valid WecomLoginCommand command);
 

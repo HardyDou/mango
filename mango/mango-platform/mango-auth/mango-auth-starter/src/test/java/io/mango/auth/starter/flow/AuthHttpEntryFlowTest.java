@@ -294,6 +294,11 @@ class AuthHttpEntryFlowTest {
         }
 
         @Override
+        public LoginVO registerCustomer(io.mango.auth.api.command.RegisterCustomerCommand command) {
+            return login(null);
+        }
+
+        @Override
         public LoginVO changeRequiredPassword(ChangeRequiredPasswordCommand command) {
             return login(new LoginCommand());
         }

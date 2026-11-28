@@ -298,7 +298,9 @@ public class IdentityUserService extends MangoCrudServiceImpl<IdentityUserMapper
         LocalDateTime now = LocalDateTime.now();
         user.setUsername(command.getUsername().trim());
         user.setPassword(passwordEncoder.encode(plainPassword));
-        user.setPasswordResetRequired(securityPolicyService.resetRequiredAfterCreate());
+        user.setPasswordResetRequired(command.getPasswordResetRequired() != null
+                ? command.getPasswordResetRequired()
+                : securityPolicyService.resetRequiredAfterCreate());
         user.setPasswordUpdatedAt(now);
         user.setNickname(command.getNickname());
         user.setActorType(actorType);
@@ -319,7 +321,9 @@ public class IdentityUserService extends MangoCrudServiceImpl<IdentityUserMapper
         user.setCreateTime(now);
         user.setUpdateTime(now);
         identityUserMapper.insert(user);
-        createTenantMember(user, command.getNickname());
+        if (!Boolean.FALSE.equals(command.getWithTenantMember())) {
+            createTenantMember(user, command.getNickname());
+        }
         publishUserCreatedNotice(user);
         return user.getUserId();
     }

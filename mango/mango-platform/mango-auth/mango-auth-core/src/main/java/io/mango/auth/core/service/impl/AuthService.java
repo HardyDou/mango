@@ -107,6 +107,14 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
     private final ObjectProvider<LoginLogRecorder> loginLogRecorderProvider;
     private final ObjectProvider<IpLocationResolver> ipLocationResolverProvider;
     private final ApplicationEventPublisher eventPublisher;
+    /** 无机构归属的账户类型：不要求选择机构与成员。 */
+    private static final String CUSTOMER_ACTOR_TYPE = "CUSTOMER_USER";
+    /** 演示用注册验证码：功能验证阶段固定值，接入短信/邮件后删除。 */
+    private static final String DEMO_REGISTER_CAPTCHA = "123456";
+    private static final String CUSTOMER_PARTY_TYPE = "CUSTOMER";
+    /** 客户账号在身份表中的历史租户列取值。 */
+    private static final String CUSTOMER_IDENTITY_TENANT_ID = "default";
+
     private final ILoginAdmissionService loginAdmissionService;
 
     @Value("${mango.security.jwt.access-token-validity:7200}")
@@ -268,6 +276,36 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
         } catch (IllegalArgumentException exception) {
             return Require.fail(AuthCode.AUTH_REQUEST_INVALID, exception.getMessage());
         }
+    }
+
+    @Override
+    public LoginVO registerCustomer(io.mango.auth.api.command.RegisterCustomerCommand command) {
+        Require.notNull(command, AuthCode.AUTH_REQUEST_INVALID);
+        Require.isTrue(DEMO_REGISTER_CAPTCHA.equals(normalize(command.getCaptcha())),
+                AuthCode.CAPTCHA_INVALID);
+        String appCode = requireAppCode(command.getAppCode());
+        loginAdmissionService.assertAllowed(
+                loginAdmissionService.resolveContexts(appCode), CUSTOMER_ACTOR_TYPE);
+        String username = normalize(command.getUsername());
+        Require.notBlank(username, AuthCode.AUTH_REQUEST_INVALID, "用户名不能为空");
+        io.mango.identity.api.command.CreateIdentityUserCommand create =
+                new io.mango.identity.api.command.CreateIdentityUserCommand();
+        create.setUsername(username);
+        create.setPassword(command.getPassword());
+        create.setNickname(firstText(command.getNickname(), username));
+        create.setActorType(CUSTOMER_ACTOR_TYPE);
+        create.setWithTenantMember(Boolean.FALSE);
+        create.setPasswordResetRequired(Boolean.FALSE);
+        create.setPartyType(CUSTOMER_PARTY_TYPE);
+        create.setStatus(1);
+        Long userId = createCustomerIdentity(create);
+        Require.notNull(userId, AuthCode.AUTH_REQUEST_INVALID, "注册失败");
+        LoginCommand loginCommand = new LoginCommand();
+        loginCommand.setUsername(username);
+        loginCommand.setPassword(command.getPassword());
+        loginCommand.setActorType(CUSTOMER_ACTOR_TYPE);
+        loginCommand.setAppCode(appCode);
+        return doLogin(loginCommand);
     }
 
     @Override
@@ -499,6 +537,12 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
      * 登录和刷新令牌流程复用该逻辑。
      */
     private void loadUserRolesAndPermissions(Long userId, IdentityContext identityContext, LoginVO response) {
+        if (identityContext.memberId() == null && identityContext.tenantId() == null) {
+            response.setRoles(List.of());
+            response.setPermissions(List.of());
+            response.setButtonRules(List.of());
+            return;
+        }
         MangoContextSnapshot previous = MangoContextHolder.get();
         try {
             MangoContextHolder.update(current -> current.withSecurity(
@@ -688,16 +732,20 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
         response.setAppCode(requireAppCode(command.getAppCode()));
         response.setPasswordResetRequired(Boolean.TRUE);
         response.setLoginAction("CHANGE_PASSWORD");
-        LoginTenantVO tenant = resolveTenant(user.getUserId(), command.getTenantId(), command.getTenantCode());
-        response.setMemberId(tenant.getMemberId());
-        response.setTenantId(tenant.getTenantId());
-        response.setTenantCode(tenant.getTenantCode());
-        response.setTenantName(tenant.getTenantName());
+        LoginTenantVO tenant = isInstitutionless(response.getActorType())
+                ? null
+                : resolveTenant(user.getUserId(), command.getTenantId(), command.getTenantCode());
+        if (tenant != null) {
+            response.setMemberId(tenant.getMemberId());
+            response.setTenantId(tenant.getTenantId());
+            response.setTenantCode(tenant.getTenantCode());
+            response.setTenantName(tenant.getTenantName());
+        }
         populateOrganizationLabels(response);
         response.setPasswordResetTicket(passwordResetTicketStore.issue(new PasswordResetTicketStore.TicketPayload(
                 user.getUserId(),
-                tenant.getTenantId(),
-                tenant.getTenantCode(),
+                tenant == null ? null : tenant.getTenantId(),
+                tenant == null ? null : tenant.getTenantCode(),
                 response.getAppCode(),
                 response.getActorType(),
                 response.getPartyType(),
@@ -743,28 +791,57 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
         return null;
     }
 
+    /**
+     * 客户账号不归属任何机构，但身份表仍要求租户列非空（历史列默认 default），
+     * 因此创建时显式以 default 上下文写入，避免空租户插入失败。
+     */
+    private Long createCustomerIdentity(io.mango.identity.api.command.CreateIdentityUserCommand create) {
+        MangoContextSnapshot previous = MangoContextHolder.get();
+        try {
+            MangoContextHolder.update(current -> current.withTenantId(CUSTOMER_IDENTITY_TENANT_ID));
+            return AuthApiResponseAdapter.requireIdentityData(identityUserApi.create(create));
+        } finally {
+            MangoContextHolder.set(previous);
+        }
+    }
+
+    private boolean isInstitutionless(String actorType) {
+        return CUSTOMER_ACTOR_TYPE.equalsIgnoreCase(normalize(actorType));
+    }
+
     private String requireAppCode(String appCode) {
         Require.notBlank(appCode, AuthCode.AUTH_REQUEST_INVALID, "应用编码不能为空");
         return appCode.trim();
     }
 
     private IdentityContext resolveIdentityContext(AuthUserVO user, LoginCommand command) {
-        LoginTenantVO tenant = resolveTenant(user.getUserId(), command.getTenantId(), command.getTenantCode());
+        String actorType = firstText(command.getActorType(), user.getActorType());
         String partyType = firstText(command.getPartyType(), user.getPartyType());
+        String appCode = requireAppCode(command.getAppCode());
+        if (isInstitutionless(actorType)) {
+            return new IdentityContext(actorType, partyType,
+                    firstNonNull(command.getPartyId(), user.getPartyId()),
+                    null, null, null, null, appCode);
+        }
+        LoginTenantVO tenant = resolveTenant(user.getUserId(), command.getTenantId(), command.getTenantCode());
         Long partyId = resolvePartyId(command.getPartyId(), user.getPartyId(), partyType, tenant.getTenantId());
-        return new IdentityContext(
-                firstText(command.getActorType(), user.getActorType()),
-                partyType,
-                partyId,
+        return new IdentityContext(actorType, partyType, partyId,
                 tenant.getMemberId(),
                 tenant.getTenantId(),
                 tenant.getTenantCode(),
                 tenant.getTenantName(),
-                requireAppCode(command.getAppCode()));
+                appCode);
     }
 
     private IdentityContext resolveIdentityContext(AuthUserVO user, String refreshToken) {
         Long partyId = resolveLong(tokenService.getClaim(refreshToken, "partyId"), user.getPartyId());
+        String tokenActorType = firstText(tokenService.getClaim(refreshToken, "actorType"), user.getActorType());
+        if (isInstitutionless(tokenActorType)) {
+            return new IdentityContext(tokenActorType,
+                    firstText(tokenService.getClaim(refreshToken, "partyType"), user.getPartyType()),
+                    partyId, null, null, null, null,
+                    requireAppCode(tokenService.getClaim(refreshToken, "appCode")));
+        }
         Long memberId = resolveLong(tokenService.getClaim(refreshToken, "memberId"), null);
         String tenantId = normalize(tokenService.getClaim(refreshToken, "tenantId"));
         Require.notBlank(tenantId, AuthCode.REFRESH_TOKEN_INSTITUTION_CONTEXT_MISSING);

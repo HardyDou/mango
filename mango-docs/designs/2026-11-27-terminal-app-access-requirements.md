@@ -266,3 +266,19 @@ demo 开关、限流、日志脱敏随官网 demo 同批进入 M2，本期不做
 | R1/R2 | 产品 + 技术/证据 | 32 | 已并入统一入口、定位规则、拒绝码、分期与术语表；入参双改、证据校正、`default_flag` 保留、baseline 生成机制 |
 | R3 | 安全/运维 | 12 | 六步判定顺序、唯一出口、CUSTOMER 模型、三态上下文、审计列 |
 | v3 | 产品负责人瘦身 | — | **删除**：不可达的缺省上下文报错、已有唯一约束的重复声明、登录方式字段与限制、登录页呈现模式与外跳地址、可扩展字典豁免与命名校验、指标与告警、多候选消歧拒绝码、引用清点 SQL 门禁。**降级**：公开配置接口与防枚举改造、角色页登录域改造、demo 隔离、三组字典弃用与 `realm` 转展示均移出 M1；无法映射改为告警不阻断；`internal-admin` 回填改为事实说明。**修正**：定位只取启用上下文、refresh 准入前置、三态复用通用码、客户查询带范围、锁定检查后置、客户快照需远程可取、`appCode` 必填（删 6 处 `DEFAULT_APP_CODE` 兜底）、客户可见范围由终端应用决定 |
+
+## 14. M2 实现记录（客户免机构登录 + 官网演示）
+
+**已实现（动代码，非仅文档）**
+
+| 能力 | 实现位置 | 说明 |
+|---|---|---|
+| 无机构账户类型判定 | `mango/mango-platform/mango-auth/mango-auth-core/src/main/java/io/mango/auth/core/service/impl/AuthService.java` | `isInstitutionless(actorType)` 识别 `CUSTOMER_USER`，登录与续期都跳过机构/成员解析 |
+| 客户登录 | 同上 `resolveIdentityContext` 两个重载 | 令牌不带 `tenantId`/`memberId`，只带 `actorType`/`partyType`/`appCode` |
+| 客户自助注册 | `POST /auth/register` | 命令 `RegisterCustomerCommand`；验证码演示期固定 `123456`；创建账号时 `withTenantMember=false`、`passwordResetRequired=false` |
+| 身份创建可跳过成员 | `CreateIdentityUserCommand.withTenantMember`、`passwordResetRequired` | 默认行为不变（仍然建成员、仍按安全策略要求改密） |
+| 官网演示页 | `mango-ui/apps/mango-site-demo-app/src/CustomerAccount.vue` + `customerAuth.ts` | 导航「客户登录」→ 注册/登录表单，展示账户类型、令牌预览；请求走同源 `/api`，由 vite 代理转发后端 |
+
+**演示应用配置**：逻辑应用 `customer-portal`（`CUSTOMER_USER` 账户类型，`default_flag=1`）。演示期以 SQL 写入，未进入资源清单；正式接入时应改为 `AUTHORIZATION_APP` 资源声明。
+
+**已验证**：注册 → 令牌 `{actorType: CUSTOMER_USER, partyType: CUSTOMER, appCode: customer-portal}`，无 `tenantId`/`memberId`；客户账号登录内部应用返回 `1400`；审计记录 `app_code=customer-portal`。

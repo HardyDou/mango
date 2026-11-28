@@ -150,6 +150,15 @@ public class AuthController implements AuthApi {
     public R<List<LoginTenantVO>> loginInstitutions(@RequestBody LoginTenantOptionsCommand command) {
         return R.ok(authService.listLoginTenants(command));
     }
+    @PostMapping("/register")
+    @ApiAccess(mode = ApiResourceAccessMode.PUBLIC, desc = "客户自助注册并登录")
+    @Operation(summary = "客户自助注册", description = "终端应用演示用：验证码固定为 123456，注册成功后直接返回登录令牌。")
+    public R<LoginVO> registerCustomer(
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "注册命令", required = true)
+            @RequestBody io.mango.auth.api.command.RegisterCustomerCommand command) {
+        return R.ok(authService.registerCustomer(command));
+    }
+
 
     @Override
     @PostMapping("/wecom/login")

@@ -50,6 +50,7 @@
             >{{ item.navName }}</a
           >
         </nav>
+        <a class="nav-cta" href="#/account" @click.prevent="go('account')">客户登录</a>
         <a class="nav-cta" href="#/about" @click.prevent="go('about')">免费咨询</a>
       </div>
     </header>
@@ -423,6 +424,9 @@
           </div>
         </div>
       </section>
+
+      <!-- 客户登录/注册（终端应用准入演示） -->
+      <CustomerAccount v-else-if="view === 'account'" />
     </main>
 
     <!-- 页脚 -->
@@ -485,8 +489,9 @@ import {
   type SiteAdvertisement,
 } from '@mango/site-shell';
 import { CAPABILITIES, SOLUTIONS, HIGHLIGHTS, CLIENTS } from './mock';
+import CustomerAccount from './CustomerAccount.vue';
 
-type View = 'home' | 'products' | 'solutions' | 'news' | 'news-detail' | 'about';
+type View = 'home' | 'products' | 'solutions' | 'news' | 'news-detail' | 'about' | 'account';
 type FooterNavigationGroup = { title: string; items: SiteNavigation[] };
 
 const site = ref<SiteResolve | null>(null);
