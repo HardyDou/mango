@@ -2,9 +2,7 @@ package io.mango.authorization.api;
 
 import io.mango.authorization.api.command.AppModuleCommand;
 import io.mango.authorization.api.command.AppModuleResourceManifestCommand;
-import io.mango.authorization.api.command.FrontendModuleRuntimeStrategyCommand;
 import io.mango.authorization.api.vo.AppModuleVO;
-import io.mango.authorization.api.vo.FrontendModuleRuntimeStrategyVO;
 import io.mango.common.result.R;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -27,10 +25,4 @@ public interface AppModuleApi {
     R<Integer> syncMenus(@NotBlank String appCode, @NotBlank String moduleCode);
 
     R<Integer> registerResourceManifest(@Valid AppModuleResourceManifestCommand command);
-
-    R<List<FrontendModuleRuntimeStrategyVO>> listRuntimeStrategies(
-            @NotBlank String appCode,
-            @NotBlank String deployProfile);
-
-    R<Long> saveRuntimeStrategy(@Valid FrontendModuleRuntimeStrategyCommand command);
 }

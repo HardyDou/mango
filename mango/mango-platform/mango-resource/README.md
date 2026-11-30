@@ -290,7 +290,7 @@ Resource Registry 能否同步某个资源类型，以运行时是否装配对�
 |----------|----------------|
 | `mango-system` | `SYSTEM_DICT`、`SYSTEM_CONFIG`、`SYSTEM_TENANT`、`SYSTEM_AREA`、`I18N_MESSAGE` |
 | `mango-domain` | `BUSINESS_DOMAIN` |
-| `mango-authorization` | `AUTH_MENU`、`AUTH_ROLE`、`AUTH_ROLE_DATA_SCOPE`、`AUTH_SUBJECT_ROLE`、`API_RESOURCE`、`FRONTEND_APP_REGISTRY`、`FRONTEND_MODULE_RUNTIME_STRATEGY` |
+| `mango-authorization` | `AUTH_MENU`、`AUTH_ROLE`、`AUTH_ROLE_DATA_SCOPE`、`AUTH_SUBJECT_ROLE`、`API_RESOURCE` |
 | `mango-org` | `ORG_UNIT`、`ORG_POST` |
 | `mango-identity` | `IDENTITY_USER`、`ORG_MEMBER_BINDING` |
 | `mango-notice` | `MESSAGE_CHANNEL`、`MESSAGE_TEMPLATE` |

@@ -7,7 +7,6 @@ export { default as ApiResourceView } from './views/api-resource/index.vue';
 export { default as AppView } from './views/app/index.vue';
 export { default as IntegrationApplicationView } from './views/integration-application/IntegrationApplicationView.vue';
 export { default as IntegrationConnectorView } from './views/integration-connector/IntegrationConnectorView.vue';
-export { default as MicroApplicationView } from './views/micro-application/MicroApplicationView.vue';
 export { default as PostView } from './views/post/index.vue';
 export * from './api/app';
 export * from './api/integrationModel';

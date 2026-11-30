@@ -4,13 +4,9 @@ import io.mango.authorization.api.AppModuleApi;
 import io.mango.authorization.api.annotation.ApiAccess;
 import io.mango.authorization.api.command.AppModuleCommand;
 import io.mango.authorization.api.command.AppModuleResourceManifestCommand;
-import io.mango.authorization.api.command.FrontendModuleRuntimeStrategyCommand;
 import io.mango.authorization.api.enums.ApiResourceAccessMode;
-import io.mango.authorization.api.query.FrontendModuleRuntimeStrategyQuery;
 import io.mango.authorization.api.vo.AppModuleVO;
-import io.mango.authorization.api.vo.FrontendModuleRuntimeStrategyVO;
 import io.mango.authorization.core.service.IAppModuleService;
-import io.mango.authorization.core.service.IFrontendRuntimeStrategyService;
 import io.mango.common.result.R;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -38,7 +34,6 @@ import java.util.List;
 public class AppModuleController implements AppModuleApi {
 
     private final IAppModuleService appModuleService;
-    private final IFrontendRuntimeStrategyService runtimeStrategyService;
 
     @Override
     @GetMapping
@@ -84,26 +79,5 @@ public class AppModuleController implements AppModuleApi {
     @ApiAccess(mode = ApiResourceAccessMode.PERMISSION, permission = "system:menu:edit")
     public R<Integer> registerResourceManifest(@RequestBody AppModuleResourceManifestCommand command) {
         return R.ok(appModuleService.registerResourceManifest(command));
-    }
-
-    @Override
-    @GetMapping("/runtime-strategies")
-    @Operation(summary = "查询应用模块运行策略", description = "权限接口。按应用编码和部署配置档查询前端运行策略")
-    @ApiAccess(mode = ApiResourceAccessMode.PERMISSION, permission = "authorization:app:list")
-    public R<List<FrontendModuleRuntimeStrategyVO>> listRuntimeStrategies(
-            @Parameter(description = "应用编码") @RequestParam(name = "appCode", required = false) String appCode,
-            @Parameter(description = "部署配置档") @RequestParam(name = "deployProfile", required = false) String deployProfile) {
-        FrontendModuleRuntimeStrategyQuery query = new FrontendModuleRuntimeStrategyQuery();
-        query.setAppCode(appCode);
-        query.setDeployProfile(deployProfile);
-        return R.ok(runtimeStrategyService.list(query));
-    }
-
-    @Override
-    @PostMapping("/runtime-strategies")
-    @Operation(summary = "保存应用模块运行策略", description = "权限接口。新增或更新应用模块的前端运行策略")
-    @ApiAccess(mode = ApiResourceAccessMode.PERMISSION, permission = "authorization:app:edit")
-    public R<Long> saveRuntimeStrategy(@RequestBody FrontendModuleRuntimeStrategyCommand command) {
-        return R.ok(runtimeStrategyService.save(command));
     }
 }
