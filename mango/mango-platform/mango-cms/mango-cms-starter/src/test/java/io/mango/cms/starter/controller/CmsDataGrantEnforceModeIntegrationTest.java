@@ -23,6 +23,7 @@ import org.springframework.test.context.TestPropertySource;
 @SpringBootTest(classes = CmsDataGrantTestApplication.class)
 @AutoConfigureMockMvc
 @TestPropertySource(properties = {
+        "mango.data-grant.enabled=true",
         "mango.data-grant.mode=enforce",
         "mango.data-grant.secret=" + CmsDataGrantHttpTestSupport.SECRET
 })
