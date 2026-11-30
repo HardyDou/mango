@@ -34,6 +34,12 @@ public class AppVO implements Serializable {
     private Integer status;
     @Schema(description = "备注")
     private String remark;
+    @Schema(description = "允许的登录方式")
+    private List<String> loginMethods = new ArrayList<>();
+    @Schema(description = "access token 有效期（分钟），空表示全局默认")
+    private Integer accessTokenTtl;
+    @Schema(description = "refresh token 有效期（分钟），空表示全局默认")
+    private Integer refreshTokenTtl;
     @Schema(description = "创建时间")
     private LocalDateTime createTime;
     @Schema(description = "更新时间")

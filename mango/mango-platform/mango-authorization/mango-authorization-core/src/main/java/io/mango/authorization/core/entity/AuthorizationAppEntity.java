@@ -1,6 +1,8 @@
 package io.mango.authorization.core.entity;
 
 import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.FieldStrategy;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -41,6 +43,19 @@ public class AuthorizationAppEntity extends AuthorizationBaseEntity {
 
     /** 备注。 */
     private String remark;
+
+    /** 允许的登录方式，逗号分隔；为空表示不限制。 */
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
+    private String loginMethods;
+
+    /** 允许的来源域白名单，逗号分隔；为空表示不限制。 */
+    /** access token 有效期（分钟）；为空使用全局默认。 */
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
+    private Integer accessTokenTtl;
+
+    /** refresh token 有效期（分钟）；为空使用全局默认。 */
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
+    private Integer refreshTokenTtl;
 
     /** 创建时间。 */
 

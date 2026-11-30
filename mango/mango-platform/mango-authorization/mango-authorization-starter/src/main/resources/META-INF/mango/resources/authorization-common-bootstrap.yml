@@ -25,7 +25,7 @@ mango:
                   status: 1
                   sort: 0
         - id: "2026071509000000002"
-          version: 1
+          version: 2
           biz-key: authorization.app.customer-portal
           name: 客户门户
           target-module: authorization
@@ -36,6 +36,8 @@ mango:
             sort: { type: INT, value: 2 }
             status: { type: INT, value: 1 }
             remark: { type: STRING, value: 客户类账户登录的终端应用示例 }
+            loginMethods: { type: LIST, value: [PASSWORD] }
+            accessTokenTtl: { type: INT, value: 120 }
             loginContexts:
               type: LIST
               value:

@@ -60,4 +60,18 @@ public class AppCommand implements Serializable {
     @Schema(description = "备注")
     @Size(max = 500, message = "备注最多500个字符")
     private String remark;
+
+    @Schema(description = "允许的登录方式：PASSWORD、WECHAT；为空表示不限制")
+    private List<@Size(max = 32) String> loginMethods;
+
+
+    @Schema(description = "access token 有效期（分钟），为空使用全局默认")
+    @Min(value = 1, message = "access token 有效期最小为1分钟")
+    @Max(value = 43200, message = "access token 有效期最大为43200分钟")
+    private Integer accessTokenTtl;
+
+    @Schema(description = "refresh token 有效期（分钟），为空使用全局默认")
+    @Min(value = 1, message = "refresh token 有效期最小为1分钟")
+    @Max(value = 43200, message = "refresh token 有效期最大为43200分钟")
+    private Integer refreshTokenTtl;
 }

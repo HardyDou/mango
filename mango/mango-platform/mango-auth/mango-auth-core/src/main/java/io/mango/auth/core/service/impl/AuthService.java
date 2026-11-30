@@ -110,6 +110,8 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
     /** 无机构归属的账户类型：不要求选择机构与成员。 */
     private static final String CUSTOMER_ACTOR_TYPE = "CUSTOMER_USER";
     /** 演示用注册验证码：功能验证阶段固定值，接入短信/邮件后删除。 */
+    private static final String LOGIN_METHOD_PASSWORD = "PASSWORD";
+    private static final String LOGIN_METHOD_WECHAT = "WECHAT";
     private static final String DEMO_REGISTER_CAPTCHA = "123456";
     private static final String CUSTOMER_PARTY_TYPE = "CUSTOMER";
     /** 客户账号在身份表中的历史租户列取值。 */
@@ -158,6 +160,7 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
             return Require.fail(AuthCode.LOGIN_ACCOUNT_OR_PASSWORD_INVALID);
         }
         loginAdmissionService.assertAllowed(admissionContexts, user.getActorType());
+        loginAdmissionService.assertLoginMethod(appCode, LOGIN_METHOD_PASSWORD);
         command.setAppCode(appCode);
         command.setActorType(user.getActorType());
         authIdentitySecurityProvider.assertLoginAllowed(user);
@@ -181,8 +184,8 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
         // 4. 生成令牌。
         IdentityContext identityContext = resolveIdentityContext(user, command);
         Map<String, Object> claims = tokenClaims(identityContext, user.getUsername());
-        String accessToken = tokenService.generateAccessToken(user.getUserId(), user.getUsername(), claims);
-        String refreshToken = tokenService.generateRefreshToken(user.getUserId(), user.getUsername(), claims);
+        String accessToken = issueAccessToken(user.getUserId(), user.getUsername(), claims, appCode);
+        String refreshToken = issueRefreshToken(user.getUserId(), user.getUsername(), claims, appCode);
 
         // 5. 构造响应。
         LoginVO response = buildLoginVO(user, identityContext, accessToken, refreshToken);
@@ -232,8 +235,8 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
         loginCommand.setPartyId(user.getPartyId());
         IdentityContext identityContext = resolveIdentityContext(user, loginCommand);
         Map<String, Object> claims = tokenClaims(identityContext, user.getUsername());
-        String accessToken = tokenService.generateAccessToken(user.getUserId(), user.getUsername(), claims);
-        String refreshToken = tokenService.generateRefreshToken(user.getUserId(), user.getUsername(), claims);
+        String accessToken = issueAccessToken(user.getUserId(), user.getUsername(), claims, appCode);
+        String refreshToken = issueRefreshToken(user.getUserId(), user.getUsername(), claims, appCode);
         LoginVO response = buildLoginVO(user, identityContext, accessToken, refreshToken);
         loadUserRolesAndPermissions(user.getUserId(), identityContext, response);
         authIdentitySecurityProvider.recordLoginSuccess(user.getUserId());
@@ -267,8 +270,10 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
             loginContext.setPartyId(firstNonNull(ticket.partyId(), updatedUser.getPartyId()));
             IdentityContext identityContext = resolveIdentityContext(updatedUser, loginContext);
             Map<String, Object> claims = tokenClaims(identityContext, updatedUser.getUsername());
-            String accessToken = tokenService.generateAccessToken(updatedUser.getUserId(), updatedUser.getUsername(), claims);
-            String refreshToken = tokenService.generateRefreshToken(updatedUser.getUserId(), updatedUser.getUsername(), claims);
+            String accessToken = issueAccessToken(updatedUser.getUserId(), updatedUser.getUsername(),
+                    claims, ticketAppCode);
+            String refreshToken = issueRefreshToken(updatedUser.getUserId(), updatedUser.getUsername(),
+                    claims, ticketAppCode);
             authIdentitySecurityProvider.recordLoginSuccess(updatedUser.getUserId());
             LoginVO response = buildLoginVO(updatedUser, identityContext, accessToken, refreshToken);
             loadUserRolesAndPermissions(updatedUser.getUserId(), identityContext, response);
@@ -286,6 +291,7 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
         String appCode = requireAppCode(command.getAppCode());
         loginAdmissionService.assertAllowed(
                 loginAdmissionService.resolveContexts(appCode), CUSTOMER_ACTOR_TYPE);
+        loginAdmissionService.assertLoginMethod(appCode, LOGIN_METHOD_PASSWORD);
         String username = normalize(command.getUsername());
         Require.notBlank(username, AuthCode.AUTH_REQUEST_INVALID, "用户名不能为空");
         io.mango.identity.api.command.CreateIdentityUserCommand create =
@@ -336,6 +342,7 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
             Require.isFalse(Boolean.TRUE.equals(user.getPasswordResetRequired()), AuthCode.LOGIN_ACCOUNT_OR_PASSWORD_INVALID);
             loginAdmissionService.assertAllowed(
                     loginAdmissionService.resolveContexts(appCode), user.getActorType());
+            loginAdmissionService.assertLoginMethod(appCode, LOGIN_METHOD_WECHAT);
 
             LoginCommand loginContext = new LoginCommand();
             loginContext.setTenantId(tenantId);
@@ -346,8 +353,8 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
             loginContext.setAppCode(appCode);
             IdentityContext identityContext = resolveIdentityContext(user, loginContext);
             Map<String, Object> claims = tokenClaims(identityContext, user.getUsername());
-            String accessToken = tokenService.generateAccessToken(user.getUserId(), user.getUsername(), claims);
-            String refreshToken = tokenService.generateRefreshToken(user.getUserId(), user.getUsername(), claims);
+            String accessToken = issueAccessToken(user.getUserId(), user.getUsername(), claims, appCode);
+            String refreshToken = issueRefreshToken(user.getUserId(), user.getUsername(), claims, appCode);
             LoginVO response = buildLoginVO(user, identityContext, accessToken, refreshToken);
             loadUserRolesAndPermissions(user.getUserId(), identityContext, response);
             authIdentitySecurityProvider.recordLoginSuccess(user.getUserId());
@@ -432,8 +439,10 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
 
         IdentityContext identityContext = resolveIdentityContext(user, oldRefreshToken);
         Map<String, Object> refreshedClaims = tokenClaims(identityContext, user.getUsername());
-        String accessToken = tokenService.generateAccessToken(user.getUserId(), user.getUsername(), refreshedClaims);
-        String newRefreshToken = tokenService.generateRefreshToken(user.getUserId(), user.getUsername(), refreshedClaims);
+        String refreshAppCode = identityContext.appCode();
+        String accessToken = issueAccessToken(user.getUserId(), user.getUsername(), refreshedClaims, refreshAppCode);
+        String newRefreshToken = issueRefreshToken(user.getUserId(), user.getUsername(), refreshedClaims,
+                refreshAppCode);
         // 4. 构造响应。
         LoginVO response = buildLoginVO(user, identityContext, accessToken, newRefreshToken);
 
@@ -820,6 +829,16 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
      * 组装令牌声明：身份声明 + 该账户类型当前可访问的应用。
      * <p>可用应用在每次签发时重新计算，应用停用或类型调整在续期时生效。</p>
      */
+    private String issueAccessToken(Long userId, String username, Map<String, Object> claims, String appCode) {
+        return tokenService.generateAccessToken(userId, username, claims,
+                loginAdmissionService.accessTokenTtlSeconds(appCode));
+    }
+
+    private String issueRefreshToken(Long userId, String username, Map<String, Object> claims, String appCode) {
+        return tokenService.generateRefreshToken(userId, username, claims,
+                loginAdmissionService.refreshTokenTtlSeconds(appCode));
+    }
+
     private Map<String, Object> tokenClaims(IdentityContext identityContext, String username) {
         Map<String, Object> claims = identityContext.toClaims(username);
         List<String> apps = loginAdmissionService.accessibleAppCodes(identityContext.actorType());

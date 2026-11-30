@@ -712,6 +712,7 @@ Resource Registry 还支持授权基线声明：
 
 | 资源类型 | 作用 |
 |----------|------|
+| `AUTH_APP` | 按 `appCode` 幂等创建或更新终端应用及其登录上下文；`fields.loginMethods`、`fields.accessTokenTtl`、`fields.refreshTokenTtl` 为该应用级登录限制与令牌有效期。上下文按 `actorType` 对齐，未声明的上下文会被删除；禁用时应用与上下文一并停用。该类型不声明 `executionTenantField`，按平台级数据维护。 |
 | `AUTH_ROLE` | 按 `tenantId + appCode + actorType + roleCode` 幂等创建或更新角色，禁用时停用角色。 |
 | `AUTH_ROLE_DATA_SCOPE` | 按 `tenantId + appCode + roleCode + resourceCode` 声明角色数据权限，`scopeValues` 保存为 JSON 数组；`INIT_ONLY` 首次接管已有目标时保留运行时配置。完整 FINALIZE 清理缺失声明时，Handler 通过 Registry `targetId` 读取真实目标租户并精确回收，不依赖已消失声明的字段。 |
 | `AUTH_SUBJECT_ROLE` | 按 `subjectId`、`subjectCode`、`memberNo` 或 `username` 解析成员主体，并通过 `roleCodes` 确保角色绑定；禁用时移除声明中的角色绑定。处理器执行租户字段为 `tenantId`，历史 Registry 行缺失租户范围时由 Resource Registry 在调用前跳过。 |

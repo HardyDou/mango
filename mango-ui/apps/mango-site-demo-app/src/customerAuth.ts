@@ -9,7 +9,8 @@
 const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? '/api';
 
 /** 终端应用编码：平台里登记的逻辑应用，配置了 CUSTOMER_USER 账户类型。 */
-export const CUSTOMER_APP_CODE = 'customer-portal';
+export const CUSTOMER_APP_CODE =
+  (import.meta.env.VITE_APP_CODE as string | undefined)?.trim() || 'customer-portal';
 
 /** 演示阶段固定验证码。 */
 export const DEMO_CAPTCHA = '123456';

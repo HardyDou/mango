@@ -22,6 +22,9 @@ export interface AuthorizationApp {
   sort?: number;
   status: number;
   remark?: string;
+  loginMethods?: string[];
+  accessTokenTtl?: number;
+  refreshTokenTtl?: number;
   createTime?: string;
   updateTime?: string;
 }
@@ -54,6 +57,9 @@ interface AuthorizationAppPayload {
   sort?: number;
   status: number;
   remark?: string;
+  loginMethods?: string[];
+  accessTokenTtl?: number;
+  refreshTokenTtl?: number;
 }
 
 export const appApi = {
@@ -87,6 +93,9 @@ function toBackend(data: AuthorizationApp): AuthorizationAppPayload {
     sort: data.sort,
     status: data.status,
     remark: data.remark,
+    loginMethods: data.loginMethods,
+    accessTokenTtl: data.accessTokenTtl,
+    refreshTokenTtl: data.refreshTokenTtl,
   };
 }
 

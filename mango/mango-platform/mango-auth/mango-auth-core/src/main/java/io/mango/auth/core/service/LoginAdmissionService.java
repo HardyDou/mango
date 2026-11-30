@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 
 /**
@@ -114,6 +115,52 @@ public class LoginAdmissionService implements ILoginAdmissionService {
             return true;
         }
         return contexts.stream().anyMatch(context -> equalsCode(context.getActorType(), actorType));
+    }
+
+    /**
+     * 校验应用允许的登录方式。
+     */
+    @Override
+    public void assertLoginMethod(String appCode, String method) {
+        List<String> allowed = valuesOf(requireAppIfDeployed(appCode).getLoginMethods());
+        if (allowed.isEmpty()) {
+            return;
+        }
+        Require.isTrue(allowed.stream().anyMatch(value -> value.equalsIgnoreCase(method)),
+                AuthCode.AUTH_LOGIN_METHOD_NOT_ALLOWED);
+    }
+
+    @Override
+    public Long accessTokenTtlSeconds(String appCode) {
+        Integer minutes = requireAppIfDeployed(appCode).getAccessTokenTtl();
+        return minutes == null ? null : minutes * 60L;
+    }
+
+    @Override
+    public Long refreshTokenTtlSeconds(String appCode) {
+        Integer minutes = requireAppIfDeployed(appCode).getRefreshTokenTtl();
+        return minutes == null ? null : minutes * 60L;
+    }
+
+    private AppVO requireAppIfDeployed(String appCode) {
+        AppApi appApi = appApiProvider.getIfAvailable();
+        if (appApi == null || appCode == null || appCode.isBlank()) {
+            return new AppVO();
+        }
+        R<AppVO> response = appApi.getByCode(appCode);
+        AppVO app = response != null && response.isSuccess() ? response.getData() : null;
+        return app == null ? new AppVO() : app;
+    }
+
+    private List<String> valuesOf(List<String> values) {
+        if (values == null) {
+            return List.of();
+        }
+        return values.stream()
+                .filter(Objects::nonNull)
+                .map(String::trim)
+                .filter(item -> !item.isEmpty())
+                .toList();
     }
 
     private List<AppLoginContextVO> enabledContexts(List<AppLoginContextVO> contexts) {

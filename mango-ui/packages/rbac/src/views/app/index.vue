@@ -48,14 +48,6 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column prop="icon" label="图标" width="90">
-          <template #default="{ row }">
-            <el-icon v-if="row.icon" size="16">
-              <component :is="row.icon" />
-            </el-icon>
-            <span v-else>-</span>
-          </template>
-        </el-table-column>
         <el-table-column prop="sort" label="排序" width="80" />
         <el-table-column prop="status" label="状态" width="90">
           <template #default="{ row }">
@@ -92,90 +84,106 @@
       width="min(680px, 94vw)"
       destroy-on-close
     >
-      <el-form ref="formRef" :model="form" :rules="rules" label-width="100px" class="app-form">
-        <el-tabs v-model="formTab" class="app-form-tabs">
-          <el-tab-pane label="基础信息" name="basic">
-            <el-form-item label="应用名称" prop="appName">
-              <el-input v-model="form.appName" placeholder="展示给使用者的应用名称" />
+      <div class="app-form-body">
+        <el-form ref="formRef" :model="form" :rules="rules" label-width="112px" class="app-form">
+          <div class="form-section-title">基本信息</div>
+          <el-form-item label="应用名称" prop="appName">
+            <el-input v-model="form.appName" placeholder="展示给使用者的应用名称" />
+          </el-form-item>
+          <el-form-item label="应用编码" prop="appCode">
+            <el-input v-model="form.appCode" :disabled="!!form.appId" placeholder="例如 internal-admin" />
+            <div class="section-hint">唯一标识，创建后不可修改，菜单和权限按它关联。</div>
+          </el-form-item>
+          <div class="form-grid">
+            <el-form-item label="状态" prop="status">
+              <el-radio-group v-model="form.status">
+                <el-radio v-for="item in statusOptions" :key="item.value" :value="Number(item.value)">
+                  {{ item.label }}
+                </el-radio>
+              </el-radio-group>
             </el-form-item>
-            <el-form-item label="应用编码" prop="appCode">
-              <el-input v-model="form.appCode" :disabled="!!form.appId" placeholder="例如 internal-admin" />
-              <div class="section-hint">唯一标识，创建后不可修改，菜单和权限按它关联。</div>
+            <el-form-item label="排序" prop="sort">
+              <el-input-number v-model="form.sort" :min="0" :max="9999" />
             </el-form-item>
-            <el-form-item label="图标" prop="icon">
-              <div class="icon-picker-field">
-                <div class="icon-preview">
-                  <el-icon v-if="form.icon" size="18">
-                    <component :is="form.icon" />
-                  </el-icon>
-                  <span v-else>-</span>
-                </div>
-                <el-input v-model="form.icon" readonly placeholder="请选择应用图标" />
-                <el-button @click="openIconSelector"> 选择 </el-button>
-                <el-button v-if="form.icon" link type="danger" @click="form.icon = ''"> 清空 </el-button>
-              </div>
-            </el-form-item>
-            <div class="form-grid">
-              <el-form-item label="状态" prop="status">
-                <el-radio-group v-model="form.status">
-                  <el-radio v-for="item in statusOptions" :key="item.value" :value="Number(item.value)">
-                    {{ item.label }}
-                  </el-radio>
-                </el-radio-group>
-              </el-form-item>
-              <el-form-item label="排序" prop="sort">
-                <el-input-number v-model="form.sort" :min="0" :max="9999" />
-              </el-form-item>
-            </div>
-            <el-form-item label="备注" prop="remark">
-              <el-input v-model="form.remark" type="textarea" :rows="2" placeholder="说明应用用途或负责人" />
-            </el-form-item>
-          </el-tab-pane>
+          </div>
+          <el-form-item label="备注" prop="remark">
+            <el-input v-model="form.remark" type="textarea" :rows="2" placeholder="说明应用用途或负责人" />
+          </el-form-item>
 
-          <el-tab-pane label="登录上下文" name="contexts">
-            <el-form-item label="登录上下文" prop="loginContexts">
-              <div class="context-editor">
-                <div class="section-hint">决定谁可以用什么身份进入该应用；多个上下文时需指定一个默认项。</div>
-                <div v-for="(context, index) in form.loginContexts" :key="index" class="context-row">
-                  <div class="context-fields">
-                    <DictSelect
-                      v-model="context.actorType"
-                      dict-type="auth_actor_type"
-                      placeholder="账户类型"
-                      filterable
-                    />
-                  </div>
-                  <div class="context-actions">
-                    <el-checkbox :model-value="context.defaultFlag === 1" @change="setDefaultContext(index)">
-                      默认
-                    </el-checkbox>
-                    <div class="status-switch">
-                      <span>启用</span>
-                      <el-switch v-model="context.status" :active-value="1" :inactive-value="0" />
-                    </div>
-                    <el-button
-                      link
-                      type="danger"
-                      :disabled="form.loginContexts.length <= 1"
-                      @click="removeContext(index)"
-                    >
-                      删除
-                    </el-button>
-                  </div>
+          <div class="form-section-title">登录与准入</div>
+          <el-form-item label="登录上下文" prop="loginContexts">
+            <div class="context-editor">
+              <div class="section-hint">决定谁可以用什么身份进入该应用；多个上下文时需指定一个默认项。</div>
+              <div v-for="(context, index) in form.loginContexts" :key="index" class="context-row">
+                <div class="context-fields">
+                  <DictSelect
+                    v-model="context.actorType"
+                    dict-type="auth_actor_type"
+                    placeholder="账户类型"
+                    filterable
+                  />
                 </div>
-                <el-button class="context-add-button" @click="addContext"> 新增登录上下文 </el-button>
+                <div class="context-actions">
+                  <el-checkbox :model-value="context.defaultFlag === 1" @change="setDefaultContext(index)">
+                    默认
+                  </el-checkbox>
+                  <div class="status-switch">
+                    <span>启用</span>
+                    <el-switch v-model="context.status" :active-value="1" :inactive-value="0" />
+                  </div>
+                  <el-button
+                    link
+                    type="danger"
+                    :disabled="form.loginContexts.length <= 1"
+                    @click="removeContext(index)"
+                  >
+                    删除
+                  </el-button>
+                </div>
               </div>
+              <el-button class="context-add-button" @click="addContext"> 新增登录上下文 </el-button>
+            </div>
+          </el-form-item>
+          <el-form-item label="登录方式" prop="loginMethods">
+            <el-select v-model="form.loginMethods" multiple clearable placeholder="不限制" style="width: 100%">
+              <el-option
+                v-for="item in LOGIN_METHOD_OPTIONS"
+                :key="item.value"
+                :label="item.label"
+                :value="item.value"
+              />
+            </el-select>
+            <div class="form-tip">不选表示不限制；选了则只有这些方式能登录该应用</div>
+          </el-form-item>
+          <div class="form-grid">
+            <el-form-item label="access 有效期">
+              <el-input-number
+                v-model="form.accessTokenTtl"
+                :min="1"
+                :max="43200"
+                :controls="false"
+                placeholder="分钟"
+              />
+              <span class="form-tip form-tip--inline">分钟，留空用全局默认</span>
             </el-form-item>
-          </el-tab-pane>
-        </el-tabs>
-      </el-form>
+            <el-form-item label="refresh 有效期">
+              <el-input-number
+                v-model="form.refreshTokenTtl"
+                :min="1"
+                :max="43200"
+                :controls="false"
+                placeholder="分钟"
+              />
+              <span class="form-tip form-tip--inline">分钟，留空用全局默认</span>
+            </el-form-item>
+          </div>
+        </el-form>
+      </div>
       <template #footer>
         <el-button @click="dialogVisible = false"> 取消 </el-button>
         <el-button type="primary" :loading="submitLoading" @click="handleSubmit"> 确定 </el-button>
       </template>
     </MangoDialog>
-
-    <IconSelector ref="iconSelectorRef" v-model="iconValue" />
 
     <el-drawer v-model="moduleDrawerVisible" :title="`${currentApp?.appName || ''} 集成模块`" size="520px">
       <div class="module-toolbar">
@@ -218,7 +226,6 @@
 import {
   DictSelect,
   DictTag,
-  IconSelector,
   MangoDialog,
   MangoListPage,
   MangoListPanel,
@@ -253,23 +260,28 @@ const loading = ref(false);
 const submitLoading = ref(false);
 const moduleLoading = ref(false);
 const dialogVisible = ref(false);
-const formTab = ref('basic');
 const moduleDrawerVisible = ref(false);
+const LOGIN_METHOD_OPTIONS = [
+  { label: '账号密码', value: 'PASSWORD' },
+  { label: '企业微信', value: 'WECHAT' },
+];
+
 const tableData = ref<AuthorizationApp[]>([]);
 const moduleBindings = ref<AppModuleBinding[]>([]);
 const currentApp = ref<AuthorizationApp>();
 const formRef = ref<FormInstance>();
-const iconSelectorRef = ref<{ open: () => void }>();
 
-const form = reactive<AuthorizationApp>({
+const form = reactive<AuthorizationApp & { loginContexts: AppLoginContext[] }>({
   appId: undefined,
   appCode: '',
   appName: '',
   loginContexts: [createContext()],
-  icon: 'Setting',
   sort: 0,
   status: 1,
   remark: '',
+  loginMethods: [],
+  accessTokenTtl: undefined,
+  refreshTokenTtl: undefined,
 });
 
 const rules: FormRules = {
@@ -301,13 +313,6 @@ function resetSearch() {
   applySearch();
 }
 
-const iconValue = computed({
-  get: () => form.icon || '',
-  set: (value: string) => {
-    form.icon = value;
-  },
-});
-
 async function loadData() {
   loading.value = true;
   try {
@@ -324,22 +329,25 @@ function resetForm() {
   form.appCode = '';
   form.appName = '';
   form.loginContexts = [createContext()];
-  form.icon = 'Setting';
   form.sort = 0;
   form.status = 1;
   form.remark = '';
+  form.loginMethods = [];
+  form.accessTokenTtl = undefined;
+  form.refreshTokenTtl = undefined;
 }
 
 function handleAdd() {
-  formTab.value = 'basic';
   resetForm();
   dialogVisible.value = true;
 }
 
 function handleEdit(row: AuthorizationApp) {
-  formTab.value = 'basic';
   Object.assign(form, {
     ...row,
+    loginMethods: row.loginMethods ?? [],
+    accessTokenTtl: row.accessTokenTtl ?? undefined,
+    refreshTokenTtl: row.refreshTokenTtl ?? undefined,
     loginContexts: row.loginContexts?.length
       ? row.loginContexts.map((item, index) => normalizeContext(item, index))
       : [createContext()],
@@ -453,10 +461,6 @@ function validateLoginContexts(
   callback();
 }
 
-function openIconSelector() {
-  iconSelectorRef.value?.open();
-}
-
 async function handleSubmit() {
   if (!formRef.value) return;
   await formRef.value.validate();
@@ -516,13 +520,30 @@ onMounted(() => {
     width: 100%;
   }
 
-  .app-form-tabs {
-    :deep(.el-tabs__header) {
-      margin-bottom: 16px;
+  .app-form-body {
+    max-height: min(58vh, 520px);
+    padding-right: 8px;
+    overflow-y: auto;
+  }
+
+  .form-section-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 4px 0 14px;
+    color: var(--el-text-color-primary);
+    font-weight: 600;
+    font-size: 13px;
+
+    &::after {
+      flex: 1;
+      height: 1px;
+      background: var(--el-border-color-lighter);
+      content: '';
     }
 
-    :deep(.el-tabs__item) {
-      font-size: 14px;
+    &:not(:first-child) {
+      margin-top: 22px;
     }
   }
 
@@ -556,24 +577,6 @@ onMounted(() => {
     display: flex;
     align-items: center;
     justify-content: space-between;
-  }
-
-  .icon-picker-field {
-    display: grid;
-    grid-template-columns: 40px minmax(0, 1fr) auto auto;
-    gap: 8px;
-    width: 100%;
-
-    .icon-preview {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      height: 32px;
-      color: var(--mango-text-color-regular);
-      border: 1px solid var(--mango-border-color);
-      border-radius: 4px;
-      background: var(--mango-fill-color-light, #f5f7fa);
-    }
   }
 
   .context-tags {
@@ -641,5 +644,18 @@ onMounted(() => {
       grid-template-columns: minmax(0, 1fr);
     }
   }
+}
+.form-tip {
+  width: 100%;
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--el-text-color-secondary);
+}
+
+.form-tip--inline {
+  width: auto;
+  margin-top: 0;
+  margin-left: 8px;
 }
 </style>

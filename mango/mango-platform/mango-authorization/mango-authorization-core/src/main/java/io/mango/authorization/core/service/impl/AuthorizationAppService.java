@@ -25,6 +25,7 @@ import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -198,6 +199,9 @@ public class AuthorizationAppService implements IAuthorizationAppService {
         app.setSort(command.getSort() == null ? Integer.valueOf(0) : command.getSort());
         app.setStatus(command.getStatus() == null ? Integer.valueOf(1) : command.getStatus());
         app.setRemark(command.getRemark());
+        app.setLoginMethods(joinValues(command.getLoginMethods()));
+        app.setAccessTokenTtl(command.getAccessTokenTtl());
+        app.setRefreshTokenTtl(command.getRefreshTokenTtl());
     }
 
     @Override
@@ -236,9 +240,34 @@ public class AuthorizationAppService implements IAuthorizationAppService {
         vo.setSort(app.getSort());
         vo.setStatus(app.getStatus());
         vo.setRemark(app.getRemark());
+        vo.setLoginMethods(splitValues(app.getLoginMethods()));
+        vo.setAccessTokenTtl(app.getAccessTokenTtl());
+        vo.setRefreshTokenTtl(app.getRefreshTokenTtl());
         vo.setCreateTime(app.getCreateTime());
         vo.setUpdateTime(app.getUpdateTime());
         return vo;
+    }
+
+    private String joinValues(List<String> values) {
+        if (values == null) {
+            return null;
+        }
+        String joined = values.stream()
+                .filter(StringUtils::hasText)
+                .map(String::trim)
+                .distinct()
+                .collect(Collectors.joining(","));
+        return joined.isEmpty() ? null : joined;
+    }
+
+    private List<String> splitValues(String value) {
+        if (!StringUtils.hasText(value)) {
+            return new ArrayList<>();
+        }
+        return Arrays.stream(value.split(","))
+                .map(String::trim)
+                .filter(StringUtils::hasText)
+                .collect(Collectors.toCollection(ArrayList::new));
     }
 
     private String defaultString(String value, String defaultValue) {

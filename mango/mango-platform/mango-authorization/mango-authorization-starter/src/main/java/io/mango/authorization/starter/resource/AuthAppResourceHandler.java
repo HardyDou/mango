@@ -18,6 +18,7 @@ import io.mango.resource.support.model.ResourceSyncResult;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -47,13 +48,22 @@ public class AuthAppResourceHandler implements ResourceHandler {
                 .requiredField("appCode")
                 .requiredField("appName")
                 .requiredField("loginContexts")
-                .fieldDescription("loginContexts", "应用登录上下文列表，每项包含 actorType、defaultFlag、status 和 sort。")
+                .fieldDescription("targetId", "应用主键；不填时按 appCode 派生稳定 ID，填了之后不可再改。")
+                .fieldDescription("loginContexts", "应用登录上下文列表，每项包含 actorType、defaultFlag、status 和 sort；"
+                        + "缺省 contextId 按 appCode+actorType 派生，未声明的上下文会被删除。")
+                .fieldDescription("icon", "应用图标编码，缺省沿用既有值。")
+                .fieldDescription("sort", "排序号，缺省沿用既有值。")
+                .fieldDescription("status", "1 启用 0 停用；缺省沿用既有值，声明 status 为 DISABLED 时按 0 处理。")
+                .fieldDescription("remark", "备注，缺省沿用既有值。")
+                .fieldDescription("loginMethods", "允许的登录方式，LIST 或逗号分隔字符串；为空表示不限制。")
+                .fieldDescription("accessTokenTtl", "访问令牌有效期（分钟），为空使用全局默认。")
+                .fieldDescription("refreshTokenTtl", "刷新令牌有效期（分钟），为空使用全局默认。")
                 .build();
     }
 
     @Override
     public ResourceSyncResult upsert(ResourceDeclaration resource) {
-        AppCommand command = toCommand(resource, null);
+        AppCommand command = toCommand(resource, appService.getByAppCode(fields.requiredString(resource, "appCode")));
         Long appId = appService.upsertBaseline(command);
         return ResourceSyncResult.of(appId, TARGET_TABLE, "Auth app synced: " + command.getAppCode());
     }
@@ -67,6 +77,7 @@ public class AuthAppResourceHandler implements ResourceHandler {
         }
         AppCommand command = toCommand(resource, existing);
         command.setStatus(0);
+        command.getLoginContexts().forEach(context -> context.setStatus(0));
         Long appId = appService.upsertBaseline(command);
         return ResourceSyncResult.of(appId, TARGET_TABLE, "Auth app disabled: changed=true");
     }
@@ -88,6 +99,12 @@ public class AuthAppResourceHandler implements ResourceHandler {
                 existing == null || existing.getSort() == null ? Integer.valueOf(0) : existing.getSort()));
         command.setStatus(statusValue(resource, existing));
         command.setRemark(fields.stringField(resource, "remark", existing == null ? null : existing.getRemark()));
+        command.setLoginMethods(readStringList(resource, "loginMethods",
+                existing == null ? null : existing.getLoginMethods()));
+        command.setAccessTokenTtl(fields.intField(resource, "accessTokenTtl",
+                existing == null ? null : existing.getAccessTokenTtl()));
+        command.setRefreshTokenTtl(fields.intField(resource, "refreshTokenTtl",
+                existing == null ? null : existing.getRefreshTokenTtl()));
         command.setLoginContexts(readLoginContexts(resource, existing, command.getAppCode()));
         return command;
     }
@@ -107,6 +124,17 @@ public class AuthAppResourceHandler implements ResourceHandler {
             return existing.getLoginContexts().stream().map(this::toCommand).toList();
         }
         throw new IllegalStateException(ResourceTypes.AUTH_APP + " field is required: loginContexts");
+    }
+
+    private List<String> readStringList(ResourceDeclaration resource, String field, List<String> fallback) {
+        Object value = fields.fieldValue(resource, field);
+        if (value == null) {
+            return fallback;
+        }
+        if (value instanceof String text) {
+            return Arrays.stream(text.split(",")).map(String::trim).filter(item -> !item.isEmpty()).toList();
+        }
+        return objectMapper.convertValue(value, new TypeReference<List<String>>() { });
     }
 
     private void assignStableContextId(AppLoginContextCommand context, String appCode) {

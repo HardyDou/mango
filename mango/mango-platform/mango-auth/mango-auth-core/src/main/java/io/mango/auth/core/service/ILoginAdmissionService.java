@@ -41,6 +41,30 @@ public interface ILoginAdmissionService {
     List<String> accessibleAppCodes(String actorType);
 
     /**
+     * 校验应用允许的登录方式。
+     *
+     * @param appCode 应用编码
+     * @param method  登录方式：PASSWORD、WECHAT
+     */
+    void assertLoginMethod(String appCode, String method);
+
+    /**
+     * 应用自定义的 access token 有效期。
+     *
+     * @param appCode 应用编码
+     * @return 秒数；未配置返回 null 表示使用全局默认
+     */
+    Long accessTokenTtlSeconds(String appCode);
+
+    /**
+     * 应用自定义的 refresh token 有效期。
+     *
+     * @param appCode 应用编码
+     * @return 秒数；未配置返回 null 表示使用全局默认
+     */
+    Long refreshTokenTtlSeconds(String appCode);
+
+    /**
      * 判断账户类型是否被允许。
      *
      * @param contexts  应用登录上下文
