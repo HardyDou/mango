@@ -608,6 +608,7 @@ test.describe('用户管理优化 @user-management', () => {
 
       const loginAfterRemoval = await request.post(e2eApi('/auth/login'), {
         data: {
+          appCode: 'internal-admin',
           username,
           password: 'Mango@123456',
           tenantId: tenant.tenantId,

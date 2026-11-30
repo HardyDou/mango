@@ -223,14 +223,7 @@
 </template>
 
 <script setup lang="ts" name="SystemApp">
-import {
-  DictSelect,
-  DictTag,
-  MangoDialog,
-  MangoListPage,
-  MangoListPanel,
-  MangoSearchPanel,
-} from '@mango/common';
+import { DictSelect, DictTag, MangoDialog, MangoListPage, MangoListPanel, MangoSearchPanel } from '@mango/common';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus';
 import { useDict } from '@mango/common/hooks/useDict';

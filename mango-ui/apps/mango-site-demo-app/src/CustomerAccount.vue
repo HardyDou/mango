@@ -9,12 +9,7 @@
     <div class="section-shell">
       <div class="account-card">
         <div class="account-tabs">
-          <button
-            type="button"
-            class="account-tab"
-            :class="{ active: mode === 'login' }"
-            @click="switchMode('login')"
-          >
+          <button type="button" class="account-tab" :class="{ active: mode === 'login' }" @click="switchMode('login')">
             登录
           </button>
           <button
@@ -30,7 +25,12 @@
         <form class="account-form" @submit.prevent="submit">
           <label class="account-field">
             <span class="account-label">用户名</span>
-            <input v-model.trim="form.username" class="account-input" autocomplete="username" placeholder="请输入用户名" />
+            <input
+              v-model.trim="form.username"
+              class="account-input"
+              autocomplete="username"
+              placeholder="请输入用户名"
+            />
           </label>
           <label class="account-field">
             <span class="account-label">密码</span>
@@ -67,10 +67,22 @@
         <div v-if="session" class="account-session">
           <p class="account-session-title">已登录</p>
           <dl>
-            <div><dt>昵称</dt><dd>{{ session.nickname || session.userId }}</dd></div>
-            <div><dt>账户类型</dt><dd>{{ session.actorType }}</dd></div>
-            <div><dt>应用</dt><dd>{{ session.appCode }}</dd></div>
-            <div><dt>机构 / 成员</dt><dd>{{ session.tenantId || '无' }} / {{ session.memberId || '无' }}</dd></div>
+            <div>
+              <dt>昵称</dt>
+              <dd>{{ session.nickname || session.userId }}</dd>
+            </div>
+            <div>
+              <dt>账户类型</dt>
+              <dd>{{ session.actorType }}</dd>
+            </div>
+            <div>
+              <dt>应用</dt>
+              <dd>{{ session.appCode }}</dd>
+            </div>
+            <div>
+              <dt>机构 / 成员</dt>
+              <dd>{{ session.tenantId || '无' }} / {{ session.memberId || '无' }}</dd>
+            </div>
           </dl>
           <p class="account-token">token：{{ tokenPreview }}</p>
           <button type="button" class="account-signout" @click="signOut">退出</button>
@@ -134,8 +146,7 @@ async function submit() {
     saveSession(result);
     form.password = '';
   } catch (error) {
-    errorMessage.value =
-      error instanceof ApiError ? `${error.message}（${error.code}）` : '网络异常，请确认后端已启动';
+    errorMessage.value = error instanceof ApiError ? `${error.message}（${error.code}）` : '网络异常，请确认后端已启动';
   } finally {
     submitting.value = false;
   }
