@@ -22,8 +22,8 @@ public class IdentityAuthUserProvider implements AuthUserProvider {
     }
 
     @Override
-    public AuthUserVO getByUsernameForAuth(String username, String realm) {
-        return toAuthUserVO(identityUserService.getByUsername(username, realm));
+    public AuthUserVO getByUsernameForAuth(String username, String actorType) {
+        return toAuthUserVO(identityUserService.getByUsername(username, actorType));
     }
 
     @Override
@@ -40,7 +40,6 @@ public class IdentityAuthUserProvider implements AuthUserProvider {
         authUser.setUsername(entity.getUsername());
         authUser.setPassword(entity.getPassword());
         authUser.setNickname(entity.getNickname());
-        authUser.setRealm(entity.getRealm());
         authUser.setActorType(entity.getActorType());
         authUser.setPartyType(entity.getPartyType());
         authUser.setPartyId(entity.getPartyId());

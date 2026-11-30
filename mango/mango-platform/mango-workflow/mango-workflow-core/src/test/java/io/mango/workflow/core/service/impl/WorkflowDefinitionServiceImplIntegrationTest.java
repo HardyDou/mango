@@ -192,7 +192,7 @@ class WorkflowDefinitionServiceImplIntegrationTest {
     @Test
     void deployInternalPublishesDefinitionAndVersionWithoutMemberDataScope() {
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(8801L, "55", "workflow-initializer", "INTERNAL",
+                .withSecurity(8801L, "55", "workflow-initializer",
                         "INTERNAL_USER", "INTERNAL_ORG", 55L, "workflow-starter"));
         insertDefinition(definition(1301L, 55L, 10L, "PAYMENT", 999L, 7001L,
                 "退款审批", "PAYMENT_REFUND_APPROVAL", "DRAFT", null, null,
@@ -219,7 +219,7 @@ class WorkflowDefinitionServiceImplIntegrationTest {
     @Test
     void ensurePublishedCreatesCategoryDefinitionAndVersionThroughRealMappers() {
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(9001L, "1", "admin", "default", "USER", "ORG", 100L, "internal-admin"));
+                .withSecurity(9001L, "1", "admin", "USER", "ORG", 100L, "internal-admin"));
         stubDeployment("PAYMENT_REFUND_APPROVAL", "退款审批", "1", "deploy-created", "proc-created", 1);
 
         var result = service.ensurePublished(ensureCommand());
@@ -247,7 +247,7 @@ class WorkflowDefinitionServiceImplIntegrationTest {
     @Test
     void ensurePublishedDerivesPortableIdentifiersAcrossCleanDeclarations() {
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(9001L, "1", "admin", "default", "USER", "ORG", 100L, "internal-admin"));
+                .withSecurity(9001L, "1", "admin", "USER", "ORG", 100L, "internal-admin"));
         stubDeployment("PAYMENT_REFUND_APPROVAL", "退款审批", "1", "deploy-a", "proc-a", 1);
 
         service.ensurePublished(ensureCommand());
@@ -290,7 +290,7 @@ class WorkflowDefinitionServiceImplIntegrationTest {
     @Test
     void ensurePublishedUpdatesChangedDefinitionAndCreatesNewVersionThroughRealMappers() {
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(9001L, "1", "admin", "default", "USER", "ORG", 100L, "internal-admin"));
+                .withSecurity(9001L, "1", "admin", "USER", "ORG", 100L, "internal-admin"));
         stubDeployment("PAYMENT_REFUND_APPROVAL", "退款审批", "1", "deploy-created", "proc-created", 1);
         service.ensurePublished(ensureCommand());
         WorkflowDefinitionEntity created = definitionMapper.selectOne(new QueryWrapper<WorkflowDefinitionEntity>()

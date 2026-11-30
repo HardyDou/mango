@@ -74,7 +74,7 @@ public class MangoJobRemoteWorkerRegistrar {
                 MangoContextHolder.set(MangoContextSnapshot.empty()
                         .withRequest("job-worker-register", "job-worker-register", command.getTenantId(),
                                 command.getAppCode(), command.getWorkerAddress())
-                        .withSecurity(null, command.getTenantId(), "job-worker", "SYSTEM",
+                        .withSecurity(null, command.getTenantId(), "job-worker",
                                 "JOB", "SYSTEM", null, command.getAppCode()));
                 R<Long> response = dynamicHttpClient.registerWorker(URI.create(properties.getJobCenterAddress().trim()),
                         command);

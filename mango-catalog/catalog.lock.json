@@ -1,10 +1,10 @@
 {
   "architectureGraph": {
-    "reportSha256": "e2c1fc428ce84e3685494b8b46099405a4bd0a7db40a5cf2afbc6af69b8029dc",
+    "reportSha256": "a4c5362f52af7ca7d75adf8e9d3ea43a000cb9f5b94ef8018dd2d7a8b1151e2c",
     "schemaVersion": 1,
     "workspaceCount": 43
   },
-  "catalogDigest": "127db0c2d2e5c8998ca8459872d78720cb23e4c52e0647a982090d839242ba4d",
+  "catalogDigest": "8f0a88455fb71379eb907c4e147cce234aa2948b7e63529644e30dced19f84e8",
   "maven": {
     "dependencyManagementSets": [
       {

@@ -5814,13 +5814,11 @@ public class CheckMojo extends AbstractMojo {
         String lower = content.toLowerCase(Locale.ROOT);
         if (!lower.contains("authorization_menu")
                 && !lower.contains("frontend_menu_runtime_config")
-                && !lower.contains("authorization_menu_package_item")
                 && !lower.contains("authorization_role_menu")) {
             return;
         }
         String menuTables =
-                "authorization_menu|frontend_menu_runtime_config"
-                        + "|authorization_menu_package_item|authorization_role_menu";
+                "authorization_menu|frontend_menu_runtime_config|authorization_role_menu";
         Matcher matcher =
                 Pattern.compile(
                                 "(?i)\\b(?:insert\\s+into|update)\\s+`?("
@@ -5839,7 +5837,7 @@ public class CheckMojo extends AbstractMojo {
                             "CRITICAL",
                             file.toString(),
                             lineNumber(content, matcher.start()),
-                            "禁止用 Flyway SQL 维护菜单、按钮权限、运行时配置、套餐授权或默认角色授权数据；请使用 AUTH_MENU 资源注入"));
+                            "禁止用 Flyway SQL 维护菜单、按钮权限、运行时配置或默认角色授权数据；请使用 AUTH_MENU 资源注入"));
         }
     }
 

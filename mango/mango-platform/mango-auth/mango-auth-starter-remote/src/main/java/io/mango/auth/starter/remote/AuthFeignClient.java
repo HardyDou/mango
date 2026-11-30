@@ -7,6 +7,7 @@ import io.mango.auth.api.command.LoginTenantOptionsCommand;
 import io.mango.auth.api.command.LogoutCommand;
 import io.mango.auth.api.command.RefreshTokenCommand;
 import io.mango.auth.api.command.SendAuthCaptchaCommand;
+import io.mango.auth.api.command.RegisterCustomerCommand;
 import io.mango.auth.api.command.ValidateTokenCommand;
 import io.mango.auth.api.command.WecomLoginCommand;
 import io.mango.auth.api.command.SaveProviderConfigCommand;
@@ -85,7 +86,8 @@ public interface AuthFeignClient extends AuthApi {
 
     @Override
     @GetMapping("/wecom/login-config")
-    R<WecomLoginConfigVO> wecomLoginConfig(@RequestParam("tenantId") String tenantId);
+    R<WecomLoginConfigVO> wecomLoginConfig(@RequestParam("tenantId") String tenantId,
+                                          @RequestParam("appCode") String appCode);
 
     @Override
     @PostMapping("/password/change-required")
@@ -106,6 +108,10 @@ public interface AuthFeignClient extends AuthApi {
     @Override
     @GetMapping("/info")
     R<LoginVO> info(@RequestHeader(value = "Authorization", required = false) String authorization);
+
+    @Override
+    @PostMapping("/register")
+    R<LoginVO> registerCustomer(@RequestBody RegisterCustomerCommand command);
 
     @Override
     @PostMapping("/captcha/send")

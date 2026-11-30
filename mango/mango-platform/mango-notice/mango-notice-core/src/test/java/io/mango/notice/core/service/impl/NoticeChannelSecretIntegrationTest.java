@@ -223,7 +223,7 @@ class NoticeChannelSecretIntegrationTest {
     private void useTenant(String tenantId) {
         MangoContextHolder.set(
                 MangoContextSnapshot.empty()
-                        .withSecurity(825L, tenantId, "issue-825", null, null, null, null, "test"));
+                        .withSecurity(825L, tenantId, "issue-825", null, null, null, "test"));
     }
 
     private void resetSchema() {

@@ -29,7 +29,6 @@ public class SpringSecurityContextProvider implements ISecurityContextProvider {
                     securityPrincipal.tenantId(),
                     true,
                     securityPrincipal.principalName(),
-                    securityPrincipal.realm(),
                     securityPrincipal.actorType(),
                     securityPrincipal.partyType(),
                     securityPrincipal.partyId(),

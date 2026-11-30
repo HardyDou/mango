@@ -495,7 +495,7 @@ class AiServiceChatServiceTest {
 
     private void setContext(String tenantId, Long userId) {
         MangoContextHolder.set(MangoContextSnapshot.empty().withSecurity(
-                userId, tenantId, "user-" + userId, "tenant", "MEMBER", "USER", userId, "admin"));
+                userId, tenantId, "user-" + userId, "MEMBER", "USER", userId, "admin"));
     }
 
     private void awaitRequestReleased(RequestCoordinator coordinator, String requestId) {

@@ -82,6 +82,24 @@ public class AppController implements AppApi {
     }
 
     @Override
+    @GetMapping("/by-code")
+    @Operation(summary = "按编码读取应用配置", description = "内部接口。登录准入使用，不按当前主体过滤")
+    @ApiAccess(mode = ApiResourceAccessMode.INTERNAL, desc = "登录准入读取应用配置")
+    public R<AppVO> getByCode(
+            @Parameter(description = "应用编码") @RequestParam(name = "appCode") String appCode) {
+        return R.ok(appService.getByAppCode(appCode));
+    }
+
+    @Override
+    @GetMapping("/accessible-codes")
+    @Operation(summary = "可访问应用编码", description = "内部接口。按账户类型列出可用应用，用于签发跨应用令牌")
+    @ApiAccess(mode = ApiResourceAccessMode.INTERNAL, desc = "签发跨应用令牌读取可用应用")
+    public R<List<String>> listAccessibleAppCodes(
+            @Parameter(description = "账户类型") @RequestParam(name = "actorType") String actorType) {
+        return R.ok(appService.listAccessibleAppCodes(actorType));
+    }
+
+    @Override
     @PostMapping
     @Operation(summary = "创建应用", description = "权限接口。创建授权应用及前端运行配置")
     @ApiAccess(mode = ApiResourceAccessMode.PERMISSION, permission = "authorization:app:add")

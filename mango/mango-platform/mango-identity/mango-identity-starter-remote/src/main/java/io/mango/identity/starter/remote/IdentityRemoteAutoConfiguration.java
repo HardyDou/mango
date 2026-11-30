@@ -107,10 +107,10 @@ public class IdentityRemoteAutoConfiguration {
         }
 
         @Override
-        public AuthUserVO getByUsernameForAuth(String username, String realm) {
+        public AuthUserVO getByUsernameForAuth(String username, String actorType) {
             AuthUsernameQuery query = new AuthUsernameQuery();
             query.setUsername(username);
-            query.setRealm(realm);
+            query.setActorType(actorType);
             return unwrap(authIdentityFeignClient.getObject().getByUsernameForAuth(query));
         }
 

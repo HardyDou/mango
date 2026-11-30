@@ -18,6 +18,9 @@ export interface SysLoginLog {
   userAgent?: string;
   loginTime: string;
   status: number;
+  appCode?: string;
+  rejectCode?: string;
+  detailMsg?: string;
   msg?: string;
   tenantId?: ApiId;
 }

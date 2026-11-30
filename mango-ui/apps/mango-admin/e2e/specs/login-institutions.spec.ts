@@ -6,7 +6,6 @@ test.describe('登录机构选择 E2E', () => {
     const optionsResponse = await request.post(e2eApi('/auth/login-institutions'), {
       data: {
         username: 'admin',
-        realm: 'INTERNAL',
         appCode: 'internal-admin',
       },
     });
@@ -20,7 +19,6 @@ test.describe('登录机构选择 E2E', () => {
     const invalidResponse = await request.post(e2eApi('/auth/login-institutions'), {
       data: {
         username: 'missing-user',
-        realm: 'INTERNAL',
         appCode: 'internal-admin',
       },
     });

@@ -20,7 +20,6 @@ public class AuthorizationQueryService implements IAuthorizationQueryService {
         AuthorizationQuery authorizationQuery = AuthorizationQuery.member(query.getSubjectId())
                 .withTenantId(query.getTenantId())
                 .withSystemCode(query.getSystemCode())
-                .withRealm(query.getRealm())
                 .withActorType(query.getActorType())
                 .withParty(query.getPartyType(), query.getPartyId());
         return authorizationProvider.load(authorizationQuery);

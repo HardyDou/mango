@@ -40,7 +40,7 @@ class MangoJobDynamicHttpClientTest {
                 Long.toString(TIMESTAMP), NONCE, "POST", path, "", SECRET);
         MangoContextHolder.set(MangoContextSnapshot.request(
                         "request-job-1", "trace-job-1", "tenant-job-1", "job-worker", "127.0.0.8")
-                .withSecurity(101L, 201L, "tenant-job-1", "job-admin", "admin",
+                .withSecurity(101L, 201L, "tenant-job-1", "job-admin",
                         "USER", "ORGANIZATION", 301L, "job-worker"));
         MangoContextHolder.setToken("Bearer job-token");
 

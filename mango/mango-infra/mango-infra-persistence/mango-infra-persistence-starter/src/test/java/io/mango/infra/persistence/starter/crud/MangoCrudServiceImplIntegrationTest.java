@@ -65,7 +65,7 @@ class MangoCrudServiceImplIntegrationTest {
                 )
                 """);
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(1001L, "tenant-a", "tester", "default", "USER", "org", 3003L, "test"));
+                .withSecurity(1001L, "tenant-a", "tester", "USER", "org", 3003L, "test"));
     }
 
     @AfterEach

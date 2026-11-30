@@ -247,7 +247,6 @@ Flyway 路径：`mango-integration-starter/src/main/resources/db/migration/integ
 |---|---|---|
 | 应用定义 | `integration/definition/index` | `IntegrationConnectorView` |
 | 集成应用 | `integration/application/index` | `IntegrationApplicationView` |
-| 微应用总览 | `system/micro-application/index` | `MicroApplicationView` |
 
 权限码：`integration:connector:list|query|edit`、`integration:credential:list|add|rotate`、`integration:instance:list|query|add|edit`、`integration:maintenance:cleanup`。菜单 `apiCodes` 与 Controller 上的 `@ApiAccess` 保持一致。
 

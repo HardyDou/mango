@@ -32,9 +32,6 @@ public class IdentityUserEntity extends TenantEntity {
     /** 昵称。 */
     private String nickname;
 
-    /** 登录域。 */
-    private String realm;
-
     /** 操作者类型。 */
     private String actorType;
 

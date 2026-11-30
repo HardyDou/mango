@@ -38,12 +38,6 @@ const pages = [
     labels: ['内部管理后台', 'internal-admin', '启用'],
   },
   { path: '/system/menu', title: '菜单管理', api: '/api/authorization/menus', labels: ['目录', '菜单'] },
-  {
-    path: '/system/menu-package',
-    title: '套餐管理',
-    api: '/api/authorization/menu-packages',
-    labels: ['套餐名称', '授权菜单数'],
-  },
   { path: '/system/dict', title: '新增类型', api: '/api/system/dict/type/list', labels: ['用户性别', '启用'] },
   {
     path: '/system/config',

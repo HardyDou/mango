@@ -17,7 +17,6 @@ test.describe('行政区划选择器 E2E', () => {
         password: 'admin123',
         tenantId: '1',
         tenantCode: 'default',
-        realm: 'INTERNAL',
         actorType: 'INTERNAL_USER',
         partyType: 'INTERNAL_ORG',
         appCode: 'internal-admin',

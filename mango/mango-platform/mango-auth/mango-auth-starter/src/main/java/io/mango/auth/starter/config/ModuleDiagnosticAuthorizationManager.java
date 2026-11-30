@@ -97,7 +97,6 @@ public class ModuleDiagnosticAuthorizationManager
         AuthorizationQuery query = AuthorizationQuery.member(principal.memberId())
                 .withTenantId(principal.tenantId())
                 .withSystemCode(principal.appCode())
-                .withRealm(principal.realm())
                 .withActorType(principal.actorType())
                 .withParty(principal.partyType(), principal.partyId());
         AuthorizationSnapshotVO snapshot = authorizationProvider.load(query);

@@ -18,7 +18,6 @@
               "moduleCode": {"type": "STRING", "value": "mango-information"},
               "moduleName": {"type": "STRING", "value": "信息采集"},
               "sort": {"type": "INT", "value": 35},
-              "packageCodes": {"type": "LIST", "value": ["platform_admin", "institution_collaboration"]},
               "roleCodes": {"type": "LIST", "value": []},
               "menus": {"type": "LIST", "value": [
                 {"menuType": 1, "menuName": "信息采集", "menuCode": "information", "parentCode": "data", "path": "/information", "icon": "Collection", "sort": 35, "redirect": "/information/forms", "children": [

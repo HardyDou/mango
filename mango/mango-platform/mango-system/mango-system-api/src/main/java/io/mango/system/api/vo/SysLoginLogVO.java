@@ -17,6 +17,12 @@ public class SysLoginLogVO {
     private String username;
     @Schema(description = "登录类型")
     private String loginType;
+    @Schema(description = "登录应用编码")
+    private String appCode;
+    @Schema(description = "拒绝码")
+    private String rejectCode;
+    @Schema(description = "拒绝原因明细")
+    private String detailMsg;
     @Schema(description = "IP 地址")
     private String ip;
     @Schema(description = "位置")

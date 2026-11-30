@@ -9,7 +9,6 @@ import io.mango.resource.support.sync.ResourceSynchronizationStatus;
 import io.mango.resource.support.sync.StartupReadinessChangedEvent;
 import io.mango.resource.support.sync.StartupReadinessState;
 import io.mango.resource.support.sync.StartupReadinessStatus;
-import io.mango.system.api.tenant.TenantPackageBindingHandler;
 import io.mango.system.api.tenant.TenantProvisionCommand;
 import io.mango.system.api.tenant.TenantProvisioner;
 import io.mango.system.core.entity.SysTenantEntity;
@@ -50,7 +49,6 @@ public class TenantProvisioningReconciliationRunner
 
     private final SysTenantMapper tenantMapper;
     private final ObjectProvider<TenantProvisioner> tenantProvisioners;
-    private final ObjectProvider<TenantPackageBindingHandler> tenantPackageBindingHandlers;
     private final ObjectProvider<ResourceSynchronizationStatus> resourceSynchronizationStatuses;
     private final ApplicationEventPublisher eventPublisher;
     private final AtomicBoolean reconciliationCompleted = new AtomicBoolean();
@@ -164,10 +162,6 @@ public class TenantProvisioningReconciliationRunner
             tenantProvisioners.orderedStream().forEach(provisioner -> provisioner.provision(command));
         } finally {
             MangoContextHolder.set(original);
-        }
-        if (tenant.getPackageId() != null) {
-            tenantPackageBindingHandlers.orderedStream()
-                    .forEach(handler -> handler.bindPackage(tenant.getId(), tenant.getPackageId()));
         }
     }
 

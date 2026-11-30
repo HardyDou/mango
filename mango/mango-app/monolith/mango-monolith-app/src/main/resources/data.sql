@@ -2,20 +2,20 @@
 
 -- 插入测试用户，密码使用 BCrypt 加密
 -- admin=admin123, testuser=test123, disabled=123456
-INSERT INTO identity_user (username, password, nickname, realm, actor_type, party_type, party_id, email, phone, status) VALUES
-('admin', '$2a$10$Hxg9OlCM4Y9kj31WEea/tuiYXtJABkOIlXf/u/b95OQrq8Uj7qbZK', 'Administrator', 'INTERNAL', 'INTERNAL_USER', 'INTERNAL_ORG', 1, '1012404303@qq.com', '18701445644', 1),
-('testuser', '$2a$10$W7isC9On/7p1Zk4NFsEJDeQZOyWfXy7U3jx7Sze9UD8wsIMvMvIja', 'Test User', 'INTERNAL', 'INTERNAL_USER', 'INTERNAL_ORG', 1, 'test@mango.io', '13800000002', 1),
-('disabled', '$2a$10$O5tck9vWzxKWRvzVffrxYeo/vcrC2AEmi6j6uvqXoFBZ9wBCz8AQ6', 'Disabled User', 'INTERNAL', 'INTERNAL_USER', 'INTERNAL_ORG', 1, 'disabled@mango.io', '13800000003', 0);
+INSERT INTO identity_user (username, password, nickname, actor_type, party_type, party_id, email, phone, status) VALUES
+('admin', '$2a$10$Hxg9OlCM4Y9kj31WEea/tuiYXtJABkOIlXf/u/b95OQrq8Uj7qbZK', 'Administrator', 'INTERNAL_USER', 'INTERNAL_ORG', 1, '1012404303@qq.com', '18701445644', 1),
+('testuser', '$2a$10$W7isC9On/7p1Zk4NFsEJDeQZOyWfXy7U3jx7Sze9UD8wsIMvMvIja', 'Test User', 'INTERNAL_USER', 'INTERNAL_ORG', 1, 'test@mango.io', '13800000002', 1),
+('disabled', '$2a$10$O5tck9vWzxKWRvzVffrxYeo/vcrC2AEmi6j6uvqXoFBZ9wBCz8AQ6', 'Disabled User', 'INTERNAL_USER', 'INTERNAL_ORG', 1, 'disabled@mango.io', '13800000003', 0);
 
 -- 插入角色
-INSERT INTO authorization_app (app_id, app_code, app_name, realm, actor_type, icon, sort, status) VALUES
-(1, 'internal-admin', '内部管理后台', 'INTERNAL', 'INTERNAL_USER', 'setting', 1, 1);
+INSERT INTO authorization_app (app_id, app_code, app_name, actor_type, icon, sort, status) VALUES
+(1, 'internal-admin', '内部管理后台', 'INTERNAL_USER', 'setting', 1, 1);
 
-INSERT INTO authorization_role (role_id, app_code, realm, actor_type, role_code, role_name, role_type, status, sort, remark) VALUES
-(1001, 'internal-admin', 'INTERNAL', 'INTERNAL_USER', 'admin', 'Administrator', 1, 1, 1, 'System administrator with full permissions'),
-(1002, 'internal-admin', 'INTERNAL', 'INTERNAL_USER', 'developer', 'Developer', 2, 1, 2, 'Developer role'),
-(1003, 'internal-admin', 'INTERNAL', 'INTERNAL_USER', 'user', '普通用户', 2, 1, 3, 'Regular user role'),
-(1004, 'internal-admin', 'INTERNAL', 'INTERNAL_USER', 'disabled_role', '已禁用角色', 2, 0, 4, 'Disabled role for testing');
+INSERT INTO authorization_role (role_id, app_code, actor_type, role_code, role_name, role_type, status, sort, remark) VALUES
+(1001, 'internal-admin', 'INTERNAL_USER', 'admin', 'Administrator', 1, 1, 1, 'System administrator with full permissions'),
+(1002, 'internal-admin', 'INTERNAL_USER', 'developer', 'Developer', 2, 1, 2, 'Developer role'),
+(1003, 'internal-admin', 'INTERNAL_USER', 'user', '普通用户', 2, 1, 3, 'Regular user role'),
+(1004, 'internal-admin', 'INTERNAL_USER', 'disabled_role', '已禁用角色', 2, 0, 4, 'Disabled role for testing');
 
 -- 插入菜单，包含页面和按钮权限
 INSERT INTO authorization_menu (menu_id, app_code, parent_id, menu_type, menu_name, menu_code, path, sort, status) VALUES
@@ -32,10 +32,10 @@ INSERT INTO authorization_menu (menu_id, app_code, parent_id, menu_type, menu_na
 (1011, 'internal-admin', 1007, 3, '删除角色', 'system:role:del', NULL, 4, 1);
 
 -- 用户角色关系
-INSERT INTO authorization_subject_role (id, subject_id, app_code, realm, actor_type, party_type, party_id, role_id) VALUES
-(1001, 1, 'internal-admin', 'INTERNAL', 'INTERNAL_USER', 'INTERNAL_ORG', 1, 1001),
-(1002, 1, 'internal-admin', 'INTERNAL', 'INTERNAL_USER', 'INTERNAL_ORG', 1, 1002),
-(1003, 2, 'internal-admin', 'INTERNAL', 'INTERNAL_USER', 'INTERNAL_ORG', 1, 1003);
+INSERT INTO authorization_subject_role (id, subject_id, app_code, actor_type, party_type, party_id, role_id) VALUES
+(1001, 1, 'internal-admin', 'INTERNAL_USER', 'INTERNAL_ORG', 1, 1001),
+(1002, 1, 'internal-admin', 'INTERNAL_USER', 'INTERNAL_ORG', 1, 1002),
+(1003, 2, 'internal-admin', 'INTERNAL_USER', 'INTERNAL_ORG', 1, 1003);
 
 -- 角色菜单关系：管理员拥有全部菜单，开发者和普通用户只拥有部分菜单
 INSERT INTO authorization_role_menu (id, role_id, menu_id) VALUES

@@ -158,7 +158,6 @@ public class RoleDataScopeService implements IRoleDataScopeService {
         AuthorizationQuery authorizationQuery = AuthorizationQuery.member(context.memberId())
                 .withTenantId(context.tenantId())
                 .withSystemCode(StringUtils.hasText(query.getAppCode()) ? query.getAppCode() : context.appCode())
-                .withRealm(context.realm())
                 .withActorType(context.actorType())
                 .withParty(context.partyType(), context.partyId());
         return resolve(authorizationQuery, query.getResourceCode());
@@ -243,7 +242,6 @@ public class RoleDataScopeService implements IRoleDataScopeService {
                 .eq(SubjectRoleBindingEntity::getSubjectType, query.subjectType())
                 .eq(tenantId != null, SubjectRoleBindingEntity::getTenantId, tenantId)
                 .eq(StringUtils.hasText(query.systemCode()), SubjectRoleBindingEntity::getAppCode, query.systemCode())
-                .eq(StringUtils.hasText(query.realm()), SubjectRoleBindingEntity::getRealm, query.realm())
                 .eq(StringUtils.hasText(query.actorType()), SubjectRoleBindingEntity::getActorType, query.actorType())
                 .eq(StringUtils.hasText(query.partyType()), SubjectRoleBindingEntity::getPartyType, query.partyType())
                 .eq(query.partyId() != null, SubjectRoleBindingEntity::getPartyId, query.partyId());

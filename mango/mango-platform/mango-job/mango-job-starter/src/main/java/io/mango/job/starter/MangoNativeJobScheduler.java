@@ -50,6 +50,6 @@ public class MangoNativeJobScheduler {
                 : "1";
         return MangoContextSnapshot.empty()
                 .withRequest(traceId, traceId, tenantId, "mango-job", "scheduler")
-                .withSecurity(0L, tenantId, "job-system", "SYSTEM", "JOB", "SYSTEM", 0L, "mango-job");
+                .withSecurity(0L, tenantId, "job-system", "SYSTEM", "JOB", 0L, "mango-job");
     }
 }

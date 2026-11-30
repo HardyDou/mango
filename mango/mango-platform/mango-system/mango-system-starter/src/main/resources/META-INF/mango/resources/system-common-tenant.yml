@@ -17,7 +17,6 @@ mango:
             tenantCode: { type: STRING, value: default }
             institutionType: { type: STRING, value: PLATFORM }
             capabilityCodes: { type: STRING, value: "PLATFORM_ADMIN,SYSTEM_ADMIN,AUTH_ADMIN,ORG_ADMIN,WORKFLOW" }
-            packageId: { type: LONG, value: 1 }
             status: { type: INT, value: 1 }
             contact: { type: STRING, value: 平台管理员 }
             mobile: { type: STRING, value: "13800000000" }

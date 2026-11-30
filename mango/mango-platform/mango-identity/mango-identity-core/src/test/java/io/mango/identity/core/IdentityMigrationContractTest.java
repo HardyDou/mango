@@ -31,7 +31,8 @@ class IdentityMigrationContractTest {
                         "V3__clear_legacy_wecom_display_name_fallback.sql",
                         "V4__add_external_identity_avatar_file.sql",
                         "V5__tenant_member_lifecycle.sql",
-                        "V6__normalize_internal_org_party_to_tenant.sql");
+                        "V6__normalize_internal_org_party_to_tenant.sql",
+                        "V7__drop_identity_user_realm.sql");
 
         String sql = Files.readString(migrations.getFirst()).toUpperCase(Locale.ROOT);
         assertThat(sql).contains("CREATE TABLE IF NOT EXISTS `IDENTITY_USER`")

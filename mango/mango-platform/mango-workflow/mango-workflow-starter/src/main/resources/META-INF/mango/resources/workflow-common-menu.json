@@ -4,7 +4,9 @@
       "schemaVersion": 1,
       "moduleCode": "workflow",
       "moduleName": "工作流",
-      "moduleDependencies": ["system"],
+      "moduleDependencies": [
+        "system"
+      ],
       "declarations": {
         "AUTH_MENU": [
           {
@@ -29,13 +31,6 @@
               "sort": {
                 "type": "INT",
                 "value": 6
-              },
-              "packageCodes": {
-                "type": "LIST",
-                "value": [
-                  "platform_admin",
-                  "institution_collaboration"
-                ]
               },
               "roleCodes": {
                 "type": "LIST",
@@ -175,9 +170,6 @@
                             "component": "workflow/template/index",
                             "sort": 1,
                             "remark": "系统内置流程模板与租户初始化模板管理",
-                            "packageCodes": [
-                              "platform_admin"
-                            ],
                             "apiCodes": [
                               "workflow:template:list",
                               "workflow:template:query",
@@ -197,9 +189,6 @@
                             "component": "workflow/definition/index",
                             "sort": 2,
                             "remark": "流程分类与流程定义管理",
-                            "packageCodes": [
-                              "platform_admin"
-                            ],
                             "apiCodes": [
                               "workflow:definition:list",
                               "workflow:definition:query",
@@ -210,9 +199,6 @@
                               "workflow:definition:deploy"
                             ]
                           }
-                        ],
-                        "packageCodes": [
-                          "platform_admin"
                         ]
                       },
                       {

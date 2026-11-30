@@ -215,7 +215,7 @@ class AccessEvaluatorTest {
     private static final class TokenProvider implements ITokenProvider {
         private String tokenType = TOKEN_TYPE_ACCESS;
         private final Map<String, String> claims = Map.of(
-                "memberId", "201", "tenantId", "tenant-a", "realm", "INTERNAL",
+                "memberId", "201", "tenantId", "tenant-a",
                 "actorType", "USER", "partyType", "COMPANY", "partyId", "301", "appCode", "app-a");
 
         @Override public String generateAccessToken(Long userId, String username, Map<String, Object> claims) { return "valid"; }

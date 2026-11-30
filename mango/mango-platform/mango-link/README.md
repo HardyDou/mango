@@ -123,13 +123,13 @@ registerMangoLinkAdminPages();
 
 ## 7. 管理入口
 
-| 菜单 / 页面 | 路由 | component key | permissionCode | 入库来源 | 默认套餐 / 角色 | 租户边界 |
+| 菜单 / 页面 | 路由 | component key | permissionCode | 入库来源 | 默认角色 | 租户边界 |
 |-------------|------|---------------|----------------|----------|-----------------|----------|
-| 网址导航 / 公司网址 | `/link/company` | `link/company/index` | `link:navigation:view` | `META-INF/mango/resources/link-common-menu.json` | `platform_admin`、`institution_collaboration` / 无默认角色 | 当前租户内登录用户。 |
-| 网址导航 / 我的收藏 | `/link/favorites` | `link/favorites/index` | `link:favorite:view` | `META-INF/mango/resources/link-common-menu.json` | `platform_admin`、`institution_collaboration` / 无默认角色 | 当前租户内当前用户。 |
-| 网址导航 / 我的网址 | `/link/my-links` | `link/my-links/index` | `link:personal:view` | `META-INF/mango/resources/link-common-menu.json` | `platform_admin`、`institution_collaboration` / 无默认角色 | 当前租户内当前用户。 |
-| 平台能力 / 网址管理 / 网址分类 | `/data/link/categories` | `link/categories/index` | `link:category:view`、`link:category:create`、`link:category:update`、`link:category:status`、`link:category:delete` | `META-INF/mango/resources/link-common-menu.json` | `platform_admin`、`institution_collaboration` / 无默认角色 | 当前租户内管理员。 |
-| 平台能力 / 网址管理 / 网址列表 | `/data/link/items` | `link/items/index` | `link:item:view`、`link:item:create`、`link:item:update`、`link:item:status`、`link:item:delete` | `META-INF/mango/resources/link-common-menu.json` | `platform_admin`、`institution_collaboration` / 无默认角色 | 当前租户内管理员。 |
+| 网址导航 / 公司网址 | `/link/company` | `link/company/index` | `link:navigation:view` | `META-INF/mango/resources/link-common-menu.json` | 无默认角色 | 当前租户内登录用户。 |
+| 网址导航 / 我的收藏 | `/link/favorites` | `link/favorites/index` | `link:favorite:view` | `META-INF/mango/resources/link-common-menu.json` | 无默认角色 | 当前租户内当前用户。 |
+| 网址导航 / 我的网址 | `/link/my-links` | `link/my-links/index` | `link:personal:view` | `META-INF/mango/resources/link-common-menu.json` | 无默认角色 | 当前租户内当前用户。 |
+| 平台能力 / 网址管理 / 网址分类 | `/data/link/categories` | `link/categories/index` | `link:category:view`、`link:category:create`、`link:category:update`、`link:category:status`、`link:category:delete` | `META-INF/mango/resources/link-common-menu.json` | 无默认角色 | 当前租户内管理员。 |
+| 平台能力 / 网址管理 / 网址列表 | `/data/link/items` | `link/items/index` | `link:item:view`、`link:item:create`、`link:item:update`、`link:item:status`、`link:item:delete` | `META-INF/mango/resources/link-common-menu.json` | 无默认角色 | 当前租户内管理员。 |
 
 菜单来自 Resource Registry resource 声明，`appCode` 为 `internal-admin`，`moduleCode` 为 `mango-link`，菜单幂等键来自 `menuCode`。初始化或重建工作区后应通过授权菜单接口确认能看到 `网址导航` 和 `网址管理`。
 

@@ -15,7 +15,7 @@ public class IdentityAccountAvailabilityQuery {
     @Schema(description = "登录用户名", requiredMode = Schema.RequiredMode.REQUIRED)
     private String username;
 
-    @Size(max = 32, message = "登录域最多32个字符")
-    @Schema(description = "登录域")
-    private String realm;
+    @Size(max = 32, message = "操作者类型最多32个字符")
+    @Schema(description = "操作者类型")
+    private String actorType;
 }

@@ -10,22 +10,17 @@ import io.mango.authorization.api.vo.AppModuleVO;
 import io.mango.authorization.core.entity.AuthorizationAppModuleEntity;
 import io.mango.authorization.core.entity.FrontendMenuRuntimeConfigEntity;
 import io.mango.authorization.core.entity.MenuEntity;
-import io.mango.authorization.core.entity.MenuPackageEntity;
-import io.mango.authorization.core.entity.MenuPackageItemEntity;
 import io.mango.authorization.core.entity.RoleEntity;
 import io.mango.authorization.core.entity.RoleMenuEntity;
 import io.mango.authorization.core.mapper.AuthorizationAppModuleMapper;
 import io.mango.authorization.core.mapper.FrontendMenuRuntimeConfigMapper;
 import io.mango.authorization.core.mapper.MenuMapper;
-import io.mango.authorization.core.mapper.MenuPackageItemMapper;
-import io.mango.authorization.core.mapper.MenuPackageMapper;
 import io.mango.authorization.core.mapper.RoleMapper;
 import io.mango.authorization.core.mapper.RoleMenuMapper;
 import io.mango.authorization.core.service.IAppModuleService;
 import io.mango.authorization.core.support.AuthorizationResourceIds;
 import io.mango.common.exception.DependencyNotReadyException;
 import io.mango.common.result.Require;
-import io.mango.system.api.tenant.TenantPackageBindingProvider;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -53,12 +48,8 @@ public class AppModuleService implements IAppModuleService {
     private final AuthorizationAppModuleMapper appModuleMapper;
     private final MenuMapper menuMapper;
     private final FrontendMenuRuntimeConfigMapper menuRuntimeConfigMapper;
-    private final MenuPackageMapper menuPackageMapper;
-    private final MenuPackageItemMapper menuPackageItemMapper;
     private final RoleMapper roleMapper;
     private final RoleMenuMapper roleMenuMapper;
-    private final List<TenantPackageBindingProvider> tenantPackageBindingProviders;
-    private final TenantMenuPackageBindingHandler tenantMenuPackageBindingHandler;
 
     @Override
     public List<AppModuleVO> list(String appCode, Integer status) {
@@ -156,8 +147,6 @@ public class AppModuleService implements IAppModuleService {
         }
         menuRuntimeConfigMapper.delete(new LambdaQueryWrapper<FrontendMenuRuntimeConfigEntity>()
                 .in(FrontendMenuRuntimeConfigEntity::getMenuId, menuIds));
-        menuPackageItemMapper.delete(new LambdaQueryWrapper<MenuPackageItemEntity>()
-                .in(MenuPackageItemEntity::getMenuId, menuIds));
         roleMenuMapper.delete(new LambdaQueryWrapper<RoleMenuEntity>()
                 .in(RoleMenuEntity::getMenuId, menuIds));
         return changed;
@@ -186,7 +175,6 @@ public class AppModuleService implements IAppModuleService {
         validateManifestMenus(command.getMenus());
         ManifestContext context = new ManifestContext(command);
         validateManifestParents(context, command.getMenus());
-        validateManifestPackages(context, command.getMenus());
         AppModuleCommand moduleCommand = toModuleCommand(command);
         save(moduleCommand);
         if (command.getMenus() == null || command.getMenus().isEmpty()) {
@@ -197,10 +185,8 @@ public class AppModuleService implements IAppModuleService {
                     context,
                     menu,
                     resolveManifestParentId(context, menu, 0L),
-                    context.packageCodes(),
                     context.roleCodes()));
         }
-        refreshTenantPackageBindings(context.changedPackageIds());
         return context.count();
     }
 
@@ -219,19 +205,6 @@ public class AppModuleService implements IAppModuleService {
                     AuthorizationCode.AUTHORIZATION_BUSINESS_ERROR,
                     "AUTH_MENU 不再支持 permissionItems，请把权限码声明到菜单 apiCodes");
             validateManifestMenus(menu.getChildren());
-        }
-    }
-
-    private void validateManifestPackages(ManifestContext context, List<AppModuleMenuRequest> menus) {
-        Set<String> packageCodes = new LinkedHashSet<>();
-        collectManifestPackageCodes(context, menus, null, packageCodes);
-        List<String> missingPackageCodes = packageCodes.stream()
-                .filter(packageCode -> findMenuPackage(context.appCode(), packageCode) == null)
-                .toList();
-        if (!missingPackageCodes.isEmpty()) {
-            Require.rethrow(new DependencyNotReadyException(
-                    "AUTH_MENU 依赖的菜单套餐尚未就绪："
-                            + context.appCode() + "/" + String.join(",", missingPackageCodes)));
         }
     }
 
@@ -275,25 +248,6 @@ public class AppModuleService implements IAppModuleService {
         }
     }
 
-    private void collectManifestPackageCodes(
-            ManifestContext context,
-            List<AppModuleMenuRequest> menus,
-            List<String> inheritedPackageCodes,
-            Set<String> packageCodes) {
-        if (menus == null) {
-            return;
-        }
-        for (AppModuleMenuRequest menu : menus) {
-            if (menu == null) {
-                continue;
-            }
-            List<String> resolvedPackageCodes = context.resolvePackageCodes(
-                    menu.getPackageCodes(), inheritedPackageCodes);
-            packageCodes.addAll(resolvedPackageCodes);
-            collectManifestPackageCodes(context, menu.getChildren(), resolvedPackageCodes, packageCodes);
-        }
-    }
-
     private AppModuleCommand toModuleCommand(AppModuleResourceManifestCommand command) {
         AppModuleCommand moduleCommand = new AppModuleCommand();
         moduleCommand.setBindingId(AuthorizationResourceIds.stable(
@@ -311,14 +265,12 @@ public class AppModuleService implements IAppModuleService {
             ManifestContext context,
             AppModuleMenuRequest item,
             Long parentId,
-            List<String> inheritedPackageCodes,
             List<String> inheritedRoleCodes) {
         if (item == null) {
             return 0;
         }
         Require.notBlank(item.getMenuName(), AuthorizationCode.AUTHORIZATION_BUSINESS_ERROR, "菜单名称不能为空");
         Require.notBlank(item.getMenuCode(), AuthorizationCode.AUTHORIZATION_BUSINESS_ERROR, "菜单编码不能为空");
-        List<String> packageCodes = context.resolvePackageCodes(item.getPackageCodes(), inheritedPackageCodes);
         List<String> roleCodes = context.resolveRoleCodes(item.getRoleCodes(), inheritedRoleCodes);
         MenuEntity menu = findMenu(context.appCode(), context.moduleCode(), item.getMenuCode());
         boolean creating = menu == null;
@@ -342,7 +294,7 @@ public class AppModuleService implements IAppModuleService {
             menuMapper.updateById(menu);
         }
         saveRuntimeConfig(menu, item.getPageType(), item.getExternalUrl());
-        assignManifestMenu(context, menu, packageCodes, roleCodes);
+        assignRoleMenus(context, menu, roleCodes);
         int changed = 1;
         if (item.getChildren() != null) {
             for (AppModuleMenuRequest child : item.getChildren()) {
@@ -350,7 +302,6 @@ public class AppModuleService implements IAppModuleService {
                         context,
                         child,
                         resolveManifestParentId(context, child, menu.getMenuId()),
-                        packageCodes,
                         roleCodes);
             }
         }
@@ -459,61 +410,6 @@ public class AppModuleService implements IAppModuleService {
         saveRuntimeConfig(menu, defaultPageType(menu), null);
     }
 
-    private void assignManifestMenu(
-            ManifestContext context,
-            MenuEntity menu,
-            List<String> packageCodes,
-            List<String> roleCodes) {
-        assignMenuPackages(context, menu, packageCodes);
-        assignRoleMenus(context, menu, roleCodes);
-    }
-
-    private void assignMenuPackages(ManifestContext context, MenuEntity menu, List<String> packageCodes) {
-        List<String> missingPackageCodes = new ArrayList<>();
-        for (String packageCode : packageCodes) {
-            MenuPackageEntity menuPackage = findMenuPackage(context.appCode(), packageCode);
-            if (menuPackage == null) {
-                missingPackageCodes.add(packageCode);
-                continue;
-            }
-            context.addChangedPackageId(menuPackage.getPackageId());
-            MenuPackageItemEntity existing = menuPackageItemMapper.selectOne(new LambdaQueryWrapper<MenuPackageItemEntity>()
-                    .eq(MenuPackageItemEntity::getPackageId, menuPackage.getPackageId())
-                    .eq(MenuPackageItemEntity::getMenuId, menu.getMenuId())
-                    .last("LIMIT 1"));
-            if (existing != null) {
-                continue;
-            }
-            MenuPackageItemEntity item = new MenuPackageItemEntity();
-            item.setId(AuthorizationResourceIds.stable(
-                    "authorization_menu_package_item", String.valueOf(menuPackage.getTenantId()),
-                    String.valueOf(menuPackage.getPackageId()), String.valueOf(menu.getMenuId())));
-            item.setTenantId(menuPackage.getTenantId());
-            item.setPackageId(menuPackage.getPackageId());
-            item.setMenuId(menu.getMenuId());
-            item.setSort(menu.getSort());
-            menuPackageItemMapper.insert(item);
-        }
-        if (!missingPackageCodes.isEmpty()) {
-            Require.rethrow(new DependencyNotReadyException(
-                    "AUTH_MENU 依赖的菜单套餐尚未就绪："
-                            + context.appCode() + "/" + String.join(",", missingPackageCodes)));
-        }
-    }
-
-    private void refreshTenantPackageBindings(Set<Long> packageIds) {
-        for (Long packageId : packageIds) {
-            Set<Long> tenantIds = tenantPackageBindingProviders.stream()
-                    .map(provider -> provider.listTenantIdsByPackage(packageId))
-                    .filter(ids -> ids != null && !ids.isEmpty())
-                    .flatMap(List::stream)
-                    .collect(Collectors.toCollection(LinkedHashSet::new));
-            if (tenantIds.isEmpty()) {
-                continue;
-            }
-            tenantIds.forEach(tenantId -> tenantMenuPackageBindingHandler.bindPackage(tenantId, packageId));
-        }
-    }
 
     private void assignRoleMenus(ManifestContext context, MenuEntity menu, List<String> roleCodes) {
         for (String roleCode : roleCodes) {
@@ -537,16 +433,6 @@ public class AppModuleService implements IAppModuleService {
             roleMenu.setMenuId(menu.getMenuId());
             roleMenuMapper.insert(roleMenu);
         }
-    }
-
-    private MenuPackageEntity findMenuPackage(String appCode, String packageCode) {
-        if (!StringUtils.hasText(appCode) || !StringUtils.hasText(packageCode)) {
-            return null;
-        }
-        return menuPackageMapper.selectOne(new LambdaQueryWrapper<MenuPackageEntity>()
-                .eq(MenuPackageEntity::getAppCode, appCode)
-                .eq(MenuPackageEntity::getPackageCode, packageCode)
-                .last("LIMIT 1"));
     }
 
     private RoleEntity findRole(String appCode, String roleCode) {
@@ -613,15 +499,12 @@ public class AppModuleService implements IAppModuleService {
 
         private final String appCode;
         private final String moduleCode;
-        private final List<String> packageCodes;
         private final List<String> roleCodes;
-        private final Set<Long> changedPackageIds = new LinkedHashSet<>();
         private int count;
 
         private ManifestContext(AppModuleResourceManifestCommand command) {
             this.appCode = command.getAppCode();
             this.moduleCode = command.getModuleCode();
-            this.packageCodes = cleanCodes(command.getPackageCodes());
             this.roleCodes = cleanCodes(command.getRoleCodes());
         }
 
@@ -633,19 +516,8 @@ public class AppModuleService implements IAppModuleService {
             return moduleCode;
         }
 
-        private List<String> packageCodes() {
-            return packageCodes;
-        }
-
         private List<String> roleCodes() {
             return roleCodes;
-        }
-
-        private List<String> resolvePackageCodes(List<String> menuPackageCodes, List<String> inheritedPackageCodes) {
-            if (menuPackageCodes == null) {
-                return inheritedPackageCodes == null ? packageCodes : inheritedPackageCodes;
-            }
-            return cleanCodes(menuPackageCodes);
         }
 
         private List<String> resolveRoleCodes(List<String> menuRoleCodes, List<String> inheritedRoleCodes) {
@@ -661,16 +533,6 @@ public class AppModuleService implements IAppModuleService {
 
         private int count() {
             return count;
-        }
-
-        private void addChangedPackageId(Long packageId) {
-            if (packageId != null) {
-                changedPackageIds.add(packageId);
-            }
-        }
-
-        private Set<Long> changedPackageIds() {
-            return changedPackageIds;
         }
 
         private static List<String> cleanCodes(List<String> values) {

@@ -20,17 +20,27 @@ public class AuthorizationContextService implements IAuthorizationContextService
     public AuthorizationQuery current(String appCode) {
         MangoContextSnapshot context = MangoContextHolder.get();
         String token = stripBearer(MangoContextHolder.token());
+        String effectiveAppCode = StringUtils.hasText(appCode)
+                ? appCode : firstText(context.appCode(), tokenProvider.getClaim(token, "appCode"));
         Long memberId = context.memberId() != null
                 ? context.memberId() : parseLong(tokenProvider.getClaim(token, "memberId"));
         if (memberId == null) {
-            return null;
+            Long userId = context.userId() != null
+                    ? context.userId() : parseLong(tokenProvider.getClaim(token, "userId"));
+            if (userId == null) {
+                return null;
+            }
+            // 机构无关账号（如客户账号）没有机构成员身份，按账号本身构造授权查询。
+            return AuthorizationQuery.user(userId)
+                    .withSystemCode(effectiveAppCode)
+                    .withActorType(firstText(context.actorType(), tokenProvider.getClaim(token, "actorType")))
+                    .withParty(firstText(context.partyType(), tokenProvider.getClaim(token, "partyType")),
+                            context.partyId() != null ? context.partyId()
+                                    : parseLong(tokenProvider.getClaim(token, "partyId")));
         }
-        String effectiveAppCode = StringUtils.hasText(appCode)
-                ? appCode : firstText(context.appCode(), tokenProvider.getClaim(token, "appCode"));
         return AuthorizationQuery.member(memberId)
                 .withTenantId(firstText(context.tenantId(), tokenProvider.getClaim(token, "tenantId")))
                 .withSystemCode(effectiveAppCode)
-                .withRealm(firstText(context.realm(), tokenProvider.getClaim(token, "realm")))
                 .withActorType(firstText(context.actorType(), tokenProvider.getClaim(token, "actorType")))
                 .withParty(firstText(context.partyType(), tokenProvider.getClaim(token, "partyType")),
                         context.partyId() != null ? context.partyId() : parseLong(tokenProvider.getClaim(token, "partyId")));

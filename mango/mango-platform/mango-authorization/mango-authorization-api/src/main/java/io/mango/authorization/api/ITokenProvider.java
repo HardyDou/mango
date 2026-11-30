@@ -34,6 +34,34 @@ public interface ITokenProvider {
     String generateAccessToken(Long userId, String username, Map<String, Object> extraClaims);
 
     /**
+     * 生成 access token，可指定有效期。
+     *
+     * @param userId      用户 ID
+     * @param username    用户名
+     * @param extraClaims 扩展 claim
+     * @param ttlSeconds  有效期（秒）；为 null 时使用默认值
+     * @return access token
+     */
+    default String generateAccessToken(Long userId, String username, Map<String, Object> extraClaims,
+            Long ttlSeconds) {
+        return generateAccessToken(userId, username, extraClaims);
+    }
+
+    /**
+     * 生成 refresh token，可指定有效期。
+     *
+     * @param userId      用户 ID
+     * @param username    用户名
+     * @param extraClaims 扩展 claim
+     * @param ttlSeconds  有效期（秒）；为 null 时使用默认值
+     * @return refresh token
+     */
+    default String generateRefreshToken(Long userId, String username, Map<String, Object> extraClaims,
+            Long ttlSeconds) {
+        return generateRefreshToken(userId, username, extraClaims);
+    }
+
+    /**
      * 生成 refresh token，默认长期有效。
      *
      * @param userId   用户 ID

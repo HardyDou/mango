@@ -358,7 +358,7 @@ PAY_MANGO_SCENARIO_NO
 | 编号重复 | 业务表唯一索引、是否绕过 `NumgenApi` 手工拼号、KV 后端是否可用。 |
 | 编号不连续 | 这是允许结果；失败、重试、事务回滚和并发竞争都可能造成跳号。 |
 | 每天没有重新从 1 开始 | 日期片段是否设置 `sequenceScope = 1`。 |
-| 管理页面无入口 | numgen 菜单资源是否同步，角色或菜单套餐是否包含 `numgen:manage:list`，前端是否注册 `@mango/numgen/admin-pages`。 |
+| 管理页面无入口 | numgen 菜单资源是否同步，角色是否包含 `numgen:manage:list`，前端是否注册 `@mango/numgen/admin-pages`。 |
 
 ## 13. 相关文档
 

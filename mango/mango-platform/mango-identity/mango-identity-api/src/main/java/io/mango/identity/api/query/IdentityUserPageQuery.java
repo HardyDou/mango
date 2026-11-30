@@ -43,10 +43,6 @@ public class IdentityUserPageQuery extends PageQuery {
     @Max(value = 1, message = "成员状态只能为0或1")
     private Integer status;
 
-    @Schema(description = "登录域，例如 INTERNAL、CUSTOMER")
-    @Size(max = 32, message = "登录域最多32个字符")
-    private String realm;
-
     @Schema(description = "操作者类型，例如 INTERNAL_USER")
     @Size(max = 32, message = "操作者类型最多32个字符")
     private String actorType;

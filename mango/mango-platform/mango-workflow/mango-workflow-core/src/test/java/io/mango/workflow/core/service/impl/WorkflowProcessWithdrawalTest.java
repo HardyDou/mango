@@ -118,7 +118,7 @@ class WorkflowProcessWithdrawalTest {
     @Test
     void withdraw_missingTenantContext_rejectsBeforeTargetLookup() {
         MangoContextHolder.set(MangoContextSnapshot.empty().withSecurity(
-                1001L, null, "applicant", "default", "USER", "USER", 1L, "internal-admin"));
+                1001L, null, "applicant", "USER", "USER", 1L, "internal-admin"));
 
         assertThatThrownBy(() -> service.withdraw(command(1001L, null, "申请人撤回")))
                 .hasMessageContaining("缺少当前租户上下文");
@@ -327,7 +327,7 @@ class WorkflowProcessWithdrawalTest {
 
     private void useApplicantContext() {
         MangoContextHolder.set(MangoContextSnapshot.empty().withSecurity(
-                1001L, "1", "applicant", "default", "USER", "USER", 1L, "internal-admin"));
+                1001L, "1", "applicant", "USER", "USER", 1L, "internal-admin"));
     }
 
     private void assertSuccessfulResult(io.mango.workflow.api.vo.WorkflowProcessWithdrawResultVO result) {

@@ -28,11 +28,6 @@ public class RoleCommand implements Serializable {
     @Size(max = 64, message = "应用编码最多64个字符")
     private String appCode;
 
-    @Schema(description = "登录域")
-    @NotBlank(message = "登录域不能为空")
-    @Size(max = 32, message = "登录域最多32个字符")
-    private String realm;
-
     @Schema(description = "操作者类型")
     @Size(max = 32, message = "操作者类型最多32个字符")
     private String actorType;

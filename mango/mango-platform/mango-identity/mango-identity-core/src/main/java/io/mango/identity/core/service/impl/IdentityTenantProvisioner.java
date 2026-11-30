@@ -36,7 +36,6 @@ import java.util.Optional;
 public class IdentityTenantProvisioner implements TenantProvisioner, TenantDependencyChecker {
 
     private static final String DEFAULT_APP_CODE = "internal-admin";
-    private static final String DEFAULT_REALM = "INTERNAL";
     private static final String DEFAULT_ACTOR_TYPE = "INTERNAL_USER";
     private static final String DEFAULT_PARTY_TYPE = "INTERNAL_ORG";
     private static final String TENANT_ADMIN_ROLE = "ROLE_ADMIN";
@@ -169,7 +168,6 @@ public class IdentityTenantProvisioner implements TenantProvisioner, TenantDepen
         RoleLookupQuery query = new RoleLookupQuery();
         query.setTenantId(tenantId);
         query.setAppCode(DEFAULT_APP_CODE);
-        query.setRealm(DEFAULT_REALM);
         query.setActorType(DEFAULT_ACTOR_TYPE);
         query.setRoleCode(TENANT_ADMIN_ROLE);
         return roleBindingAdapter.findRoleId(query);
@@ -182,7 +180,6 @@ public class IdentityTenantProvisioner implements TenantProvisioner, TenantDepen
         command.setSubjectId(memberId);
         command.setRoleId(roleId);
         command.setAppCode(DEFAULT_APP_CODE);
-        command.setRealm(DEFAULT_REALM);
         command.setActorType(DEFAULT_ACTOR_TYPE);
         command.setPartyType(DEFAULT_PARTY_TYPE);
         command.setPartyId(context.getTenantId());

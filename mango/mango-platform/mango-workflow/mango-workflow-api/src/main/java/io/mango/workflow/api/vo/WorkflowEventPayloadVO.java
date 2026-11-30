@@ -4,7 +4,6 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 import java.util.List;
-import java.util.Map;
 
 /**
  * 工作流标准领域事件载荷。
@@ -24,9 +23,6 @@ public class WorkflowEventPayloadVO {
 
     @Schema(description = "应用编码")
     private String appCode;
-
-    @Schema(description = "登录域")
-    private String realm;
 
     @Schema(description = "操作人ID")
     private Long operatorId;

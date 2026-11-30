@@ -9,7 +9,6 @@ export function login(data: {
   password: string;
   tenantId?: string | number;
   tenantCode?: string;
-  realm?: string;
   actorType?: string;
   partyType?: string;
   partyId?: string | number;

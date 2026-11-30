@@ -79,7 +79,7 @@ class CmsAdminServiceSecurityTest {
     @BeforeEach
     void setUp() {
         MangoContextHolder.set(MangoContextSnapshot.empty().withSecurity(
-                1001L, 2001L, "tenant-a", "admin", "ADMIN", "user", "org", 3001L, "mango-admin"));
+                1001L, 2001L, "tenant-a", "admin", "user", "org", 3001L, "mango-admin"));
     }
 
     @AfterEach

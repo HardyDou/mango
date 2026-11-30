@@ -212,7 +212,6 @@ async function loginTokenAs(request: APIRequestContext, tenant: LoginTenant, use
       password,
       tenantId: tenant.tenantId,
       tenantCode: tenant.tenantCode,
-      realm: 'INTERNAL',
       actorType: 'INTERNAL_USER',
       partyType: 'INTERNAL_ORG',
       appCode: 'internal-admin',
@@ -1557,7 +1556,6 @@ async function createTempUser(request: APIRequestContext, token: string, usernam
       username,
       password: 'E2E@123456',
       nickname: username,
-      realm: 'INTERNAL',
       actorType: 'INTERNAL_USER',
       partyType: 'INTERNAL_ORG',
       partyId: 1,
@@ -1610,7 +1608,6 @@ async function assignSubjectRoles(
     data: {
       subjectId: String(subjectId),
       appCode: 'internal-admin',
-      realm: 'INTERNAL',
       actorType: 'INTERNAL_USER',
       partyType: 'INTERNAL_ORG',
       partyId: 1,

@@ -16,9 +16,9 @@ public class AuthUsernameQuery implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
-    @Schema(description = "登录域")
-    @Size(max = 32, message = "登录域最多32个字符")
-    private String realm;
+    @Schema(description = "操作者类型")
+    @Size(max = 32, message = "操作者类型最多32个字符")
+    private String actorType;
 
     @Schema(description = "用户名")
     @NotBlank(message = "用户名不能为空")

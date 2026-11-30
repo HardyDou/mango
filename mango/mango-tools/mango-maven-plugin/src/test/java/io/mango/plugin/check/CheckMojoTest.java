@@ -1433,7 +1433,6 @@ class CheckMojoTest {
         Files.createDirectories(sqlFile.getParent());
         Files.writeString(sqlFile, """
                 DELETE FROM authorization_role_menu WHERE menu_id = 21;
-                DELETE FROM authorization_menu_package_item WHERE menu_id = 21;
                 DELETE role_menu FROM authorization_role_menu role_menu
                   INNER JOIN authorization_menu menu ON role_menu.menu_id = menu.id
                   WHERE menu.menu_code = 'system:route';
@@ -1446,7 +1445,7 @@ class CheckMojoTest {
         setField(mojo, "session", null);
 
         MojoExecutionException exception = assertThrows(MojoExecutionException.class, () -> mojo.execute());
-        assertTrue(exception.getMessage().contains("issues=4"));
+        assertTrue(exception.getMessage().contains("issues=3"));
     }
 
     @Test

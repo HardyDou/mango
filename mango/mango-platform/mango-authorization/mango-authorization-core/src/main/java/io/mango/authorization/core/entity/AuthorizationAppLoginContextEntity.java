@@ -27,9 +27,6 @@ public class AuthorizationAppLoginContextEntity extends AuthorizationBaseEntity 
     /** 应用编码。 */
     private String appCode;
 
-    /** 登录域。 */
-    private String realm;
-
     /** 操作者类型。 */
     private String actorType;
 

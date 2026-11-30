@@ -20,21 +20,19 @@ public final class SecurityPrincipalVO implements Serializable {
     @Schema(description = "当前机构成员ID") private final Long memberId;
     @Schema(description = "当前机构标识") private final String tenantId;
     @Schema(description = "当前认证主体名称") private final String principalName;
-    @Schema(description = "登录域") private final String realm;
     @Schema(description = "操作者类型") private final String actorType;
     @Schema(description = "归属主体类型") private final String partyType;
     @Schema(description = "归属主体ID") private final Long partyId;
     @Schema(description = "当前应用编码") private final String appCode;
 
     public SecurityPrincipalVO(Long userId, String tenantId, String principalName) {
-        this(userId, null, tenantId, principalName, null, null, null, null, null);
+        this(userId, null, tenantId, principalName, null, null, null, null);
     }
 
     public SecurityPrincipalVO(Long userId,
                                Long memberId,
                                String tenantId,
                                String principalName,
-                               String realm,
                                String actorType,
                                String partyType,
                                Long partyId,
@@ -43,7 +41,6 @@ public final class SecurityPrincipalVO implements Serializable {
         this.memberId = memberId;
         this.tenantId = tenantId;
         this.principalName = principalName;
-        this.realm = realm;
         this.actorType = actorType;
         this.partyType = partyType;
         this.partyId = partyId;
@@ -54,7 +51,6 @@ public final class SecurityPrincipalVO implements Serializable {
     public Long memberId() { return memberId; }
     public String tenantId() { return tenantId; }
     public String principalName() { return principalName; }
-    public String realm() { return realm; }
     public String actorType() { return actorType; }
     public String partyType() { return partyType; }
     public Long partyId() { return partyId; }

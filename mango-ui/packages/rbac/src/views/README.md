@@ -2,14 +2,13 @@
 
 ## 1. 概览
 
-本入口说明 `@mango/rbac` 的权限、菜单、角色、用户、组织、岗位、应用和菜单包页面。它们是 RBAC 管理页面入口，不是独立复用组件库。
+本入口说明 `@mango/rbac` 的权限、菜单、角色、用户、组织、岗位和应用页面。它们是 RBAC 管理页面入口，不是独立复用组件库。
 
 ## 2. 功能清单
 
 来自 `@mango/rbac`：
 
 - `MenuView`
-- `MenuPackageView`
 - `RoleView`
 - `UserView`
 - `OrgView`
@@ -17,14 +16,14 @@
 - `ApiResourceView`
 - `AppView`
 - `PostView`
-- `appApi`、`menuApi`、`menuPackageApi`、`orgApi`、`postApi`、`roleApi`、`userApi` 相关导出。
+- `appApi`、`menuApi`、`orgApi`、`postApi`、`roleApi`、`userApi` 相关导出。
 
 `@mango/rbac` 当前没有独立 `admin-pages` 注册入口；页面通常由 admin-shell 或业务应用按菜单 component 映射引用。
 
 - 维护应用、菜单、页面 component key 和权限资源。
 - 维护角色授权、用户、组织和岗位。
 - 用户管理默认展示全部成员；选择组织后查询本级及全部启用下级成员，可清除选择回到全部成员。
-- 用户管理在目标组织内创建账号或添加已有成员，展示所属机构、完整部门路径和当前应用下的直接角色；不向管理员暴露登录域、操作者类型和主体 ID 等技术字段。
+- 用户管理在目标组织内创建账号或添加已有成员，展示所属机构、完整部门路径和当前应用下的直接角色；不向管理员暴露操作者类型和主体 ID 等技术字段。
 - 用户管理在具体组织内提供“移出当前部门”，仅解除当前组织关系；“移出租户成员”会撤销当前租户角色和全部部门关系，但保留原账号与成员标识。
 - 新增成员会先查询登录账号三态；当前租户可恢复账号展示脱敏姓名、联系方式、成员编号和移出时间，可恢复原成员或改用新账号，同名姓名不作为账号冲突依据。
 - 排查登录后菜单、按钮权限和组织数据。
@@ -37,7 +36,6 @@
 | 页面 key                    | 组件              |
 | --------------------------- | ----------------- |
 | `system/menu/index`         | `MenuView`        |
-| `system/menu-package/index` | `MenuPackageView` |
 | `system/role/index`         | `RoleView`        |
 | `system/user/index`         | `UserView`        |
 | `system/org/index`          | `OrgView`         |
@@ -59,14 +57,14 @@ import '@mango/rbac/style.css';
 
 页面之间通过后端资源关系协作：
 
-- 应用和菜单包影响菜单归属。
+- 应用影响菜单归属。
 - 菜单和权限影响按钮显示和访问控制。
 - 用户、组织、岗位和角色影响授权结果。
 
 ## 4. 后端依赖
 
 - 后端模块：`mango-platform/mango-authorization`、`mango-platform/mango-identity`、`mango-platform/mango-org`、`mango-platform/mango-access`。
-- API 前缀覆盖 app、menu、menu-package、org、post、role、user 相关接口，具体路径以 `src/api/*.ts` 为准。
+- API 前缀覆盖 app、menu、org、post、role、user 相关接口，具体路径以 `src/api/*.ts` 为准。
 - 登录菜单闭环还依赖 `@mango/auth` 和 admin-shell。
 
 ## 5. 管理入口

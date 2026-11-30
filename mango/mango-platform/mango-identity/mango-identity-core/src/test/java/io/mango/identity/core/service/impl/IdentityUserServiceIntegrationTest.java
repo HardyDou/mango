@@ -163,7 +163,6 @@ class IdentityUserServiceIntegrationTest {
         assertThat(profile.getUserId()).isEqualTo(1L);
         assertThat(profile.getUsername()).isEqualTo("admin");
         assertThat(profile.getNickname()).isEqualTo("Administrator");
-        assertThat(profile.getRealm()).isEqualTo("INTERNAL");
         assertThat(profile.getActorType()).isEqualTo("INTERNAL_USER");
         assertThat(profile.getPartyType()).isEqualTo("COMPANY");
         assertThat(profile.getPartyId()).isEqualTo(9001L);
@@ -237,14 +236,13 @@ class IdentityUserServiceIntegrationTest {
     void tenantProvisionUsesCompleteRoleLookupContract() {
         seedUser(1L, "admin", "Administrator", "1", 1);
         MangoContextHolder.set(MangoContextSnapshot.empty().withSecurity(
-                1L, "1", "admin", "INTERNAL", "INTERNAL_USER", "INTERNAL_ORG", 1L, "internal-admin"));
+                1L, "1", "admin", "INTERNAL_USER", "INTERNAL_ORG", 1L, "internal-admin"));
 
         tenantProvisioner.provision(new TenantProvisionCommand(2L, "company_a", "A公司"));
 
         assertThat(roleBindingApi.lastLookupQuery).isNotNull();
         assertThat(roleBindingApi.lastLookupQuery.getTenantId()).isEqualTo(2L);
         assertThat(roleBindingApi.lastLookupQuery.getAppCode()).isEqualTo("internal-admin");
-        assertThat(roleBindingApi.lastLookupQuery.getRealm()).isEqualTo("INTERNAL");
         assertThat(roleBindingApi.lastLookupQuery.getActorType()).isEqualTo("INTERNAL_USER");
         assertThat(roleBindingApi.lastLookupQuery.getRoleCode()).isEqualTo("ROLE_ADMIN");
         assertThat(roleBindingApi.lastBindingCommand).isNotNull();
@@ -384,7 +382,7 @@ class IdentityUserServiceIntegrationTest {
     @DisplayName("按角色目标解析当前租户启用用户")
     void listUserInfosByTargetRoleReturnsEnabledUsersThroughRealMappers() {
         MangoContextHolder.set(MangoContextSnapshot.empty().withSecurity(
-                1L, "1", "admin", "INTERNAL", "INTERNAL_USER", "INTERNAL_ORG", 1L, "internal-admin"));
+                1L, "1", "admin", "INTERNAL_USER", "INTERNAL_ORG", 1L, "internal-admin"));
         seedUser(1001L, "admin", "管理员", "1", 1);
         seedUser(1002L, "disabled", "禁用用户", "1", 1);
         seedMember(10L, 1L, 1001L, 1, null);
@@ -404,14 +402,13 @@ class IdentityUserServiceIntegrationTest {
                 .isEqualTo(AuthorizationQuery.SUBJECT_TYPE_TENANT_MEMBER);
         assertThat(roleBindingApi.lastRoleQuery.getRoleId()).isEqualTo(300L);
         assertThat(roleBindingApi.lastRoleQuery.getAppCode()).isEqualTo("internal-admin");
-        assertThat(roleBindingApi.lastRoleQuery.getRealm()).isEqualTo("INTERNAL");
     }
 
     @Test
     @DisplayName("批量移出成员时保留主体并清理角色和部门关系")
     void deleteBatchShouldRetainMemberAndRemoveAccessThroughRealMappers() {
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(1001L, "1", "admin", "INTERNAL", "INTERNAL_USER", "INTERNAL_ORG", 1L,
+                .withSecurity(1001L, "1", "admin", "INTERNAL_USER", "INTERNAL_ORG", 1L,
                         "internal-admin"));
         seedUser(1001L, "current", "当前用户", "1", 1);
         seedUser(1002L, "target-1", "目标一", "1", 1);
@@ -444,7 +441,7 @@ class IdentityUserServiceIntegrationTest {
     @DisplayName("批量删除仅包含当前用户时不执行删除")
     void deleteBatchShouldSkipCurrentUserThroughRealMappers() {
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(1001L, "1", "admin", "INTERNAL", "INTERNAL_USER", "INTERNAL_ORG", 1L,
+                .withSecurity(1001L, "1", "admin", "INTERNAL_USER", "INTERNAL_ORG", 1L,
                         "internal-admin"));
         seedUser(1001L, "current", "当前用户", "1", 1);
         seedMember(10L, 1L, 1001L, 1, null);
@@ -460,7 +457,7 @@ class IdentityUserServiceIntegrationTest {
     @DisplayName("角色撤销失败时不得移出租户成员")
     void deleteBatchShouldFailClosedWhenRoleRevocationFails() {
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(1001L, "1", "admin", "INTERNAL", "INTERNAL_USER", "INTERNAL_ORG", 1L,
+                .withSecurity(1001L, "1", "admin", "INTERNAL_USER", "INTERNAL_ORG", 1L,
                         "internal-admin"));
         seedUser(1001L, "current", "当前用户", "1", 1);
         seedUser(1002L, "target", "目标用户", "1", 1);
@@ -523,7 +520,7 @@ class IdentityUserServiceIntegrationTest {
     @DisplayName("成员状态与移出时间不一致时不可恢复")
     void recoverMemberShouldRequireDisabledMemberStatus() {
         MangoContextHolder.set(MangoContextSnapshot.empty().withSecurity(
-                1001L, "1", "admin", "INTERNAL", "INTERNAL_USER", "INTERNAL_ORG", 1L, "internal-admin"));
+                1001L, "1", "admin", "INTERNAL_USER", "INTERNAL_ORG", 1L, "internal-admin"));
         seedUser(1001L, "admin", "管理员", "1", 1);
         seedUser(1002L, "inconsistent", "状态异常成员", "1", 1);
         seedMember(10L, 1L, 1001L, 1, null);
@@ -553,7 +550,7 @@ class IdentityUserServiceIntegrationTest {
     @DisplayName("恢复原成员复用身份标识且只建立本次部门关系")
     void restoreMemberShouldReuseIdsAndCreateOnlySelectedOrgRelation() {
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(1001L, "1", "admin", "INTERNAL", "INTERNAL_USER", "INTERNAL_ORG", 1L,
+                .withSecurity(1001L, "1", "admin", "INTERNAL_USER", "INTERNAL_ORG", 1L,
                         "internal-admin"));
         seedUser(1001L, "admin", "管理员", "1", 1);
         seedUser(1002L, "former", "原成员", "1", 1);
@@ -565,7 +562,6 @@ class IdentityUserServiceIntegrationTest {
         command.setOrgId(300L);
         command.setPostId(400L);
         command.setUsername("former");
-        command.setRealm("INTERNAL");
         command.setOperatorUserId(1001L);
 
         Long userId = tenantMemberProvider.restoreMemberInOrg(command);
@@ -1189,7 +1185,7 @@ class IdentityUserServiceIntegrationTest {
 
     private void setCurrentUser(Long userId) {
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(userId, "1", "current", "INTERNAL", "INTERNAL_USER", "INTERNAL_ORG", 1L,
+                .withSecurity(userId, "1", "current", "INTERNAL_USER", "INTERNAL_ORG", 1L,
                         "internal-admin"));
     }
 

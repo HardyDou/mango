@@ -9,7 +9,6 @@ public record PersistenceContext(
         Long userId,
         String principalName,
         String tenantId,
-        String realm,
         String actorType,
         String partyType,
         Long partyId,
@@ -18,6 +17,6 @@ public record PersistenceContext(
 ) {
 
     public static PersistenceContext empty() {
-        return new PersistenceContext(null, null, null, null, null, null, null, null, null);
+        return new PersistenceContext(null, null, null, null, null, null, null, null);
     }
 }

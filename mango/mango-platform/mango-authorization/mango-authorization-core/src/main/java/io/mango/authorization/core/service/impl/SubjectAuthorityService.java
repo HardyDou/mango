@@ -161,8 +161,7 @@ public class SubjectAuthorityService implements ISubjectAuthorityService {
                     .eq(SubjectRoleBindingEntity::getSubjectType, query.subjectType())
                     .eq(tenantId != null, SubjectRoleBindingEntity::getTenantId, tenantId)
                     .eq(StringUtils.hasText(query.systemCode()), SubjectRoleBindingEntity::getAppCode, query.systemCode())
-                    .eq(StringUtils.hasText(query.realm()), SubjectRoleBindingEntity::getRealm, query.realm())
-                    .eq(StringUtils.hasText(query.actorType()), SubjectRoleBindingEntity::getActorType, query.actorType())
+                        .eq(StringUtils.hasText(query.actorType()), SubjectRoleBindingEntity::getActorType, query.actorType())
                     .eq(StringUtils.hasText(query.partyType()), SubjectRoleBindingEntity::getPartyType, query.partyType())
                     .eq(query.partyId() != null, SubjectRoleBindingEntity::getPartyId, query.partyId());
             roleIds.addAll(subjectRoleBindingMapper.selectList(wrapper)

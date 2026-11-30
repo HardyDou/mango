@@ -116,7 +116,7 @@ class AuthorizationTenantProvisionerIntegrationTest {
                     id bigint primary key,
                     tenant_id bigint not null,
                     app_code varchar(64) not null,
-                    realm varchar(32) not null,
+                    realm varchar(32),
                     actor_type varchar(32),
                     role_code varchar(100) not null,
                     role_name varchar(50) not null,

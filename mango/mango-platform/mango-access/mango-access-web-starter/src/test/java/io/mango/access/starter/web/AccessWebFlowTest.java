@@ -83,6 +83,31 @@ class AccessWebFlowTest {
     }
 
     @Test
+    void authenticatedRequest_withDeclaredAppInTokenAppList_shouldUseRequestedApp() {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth("valid-apps");
+        headers.set(MangoContextHeaders.APP_CODE, "customer-portal");
+
+        ResponseEntity<Map> response = restTemplate.exchange(
+                "/secure/context", HttpMethod.GET, new HttpEntity<>(headers), Map.class);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals("customer-portal", response.getBody().get("appCode"));
+    }
+
+    @Test
+    void authenticatedRequest_withAppOutsideTokenAppList_shouldBeForbidden() {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth("valid-apps");
+        headers.set(MangoContextHeaders.APP_CODE, "spoofed-app");
+
+        ResponseEntity<Map> response = restTemplate.exchange(
+                "/secure/context", HttpMethod.GET, new HttpEntity<>(headers), Map.class);
+
+        assertEquals(HttpStatus.FORBIDDEN, response.getStatusCode());
+    }
+
+    @Test
     void policyFailure_shouldReturn503BeforeController() {
         ResponseEntity<String> response = restTemplate.getForEntity("/unavailable", String.class);
 
@@ -137,15 +162,21 @@ class AccessWebFlowTest {
 
     private static final class FlowTokenProvider implements ITokenProvider {
         private final Map<String, String> claims = Map.of(
-                "memberId", "201", "tenantId", "trusted-tenant", "realm", "INTERNAL",
+                "memberId", "201", "tenantId", "trusted-tenant",
                 "actorType", "USER", "partyType", "COMPANY", "partyId", "301", "appCode", "trusted-app");
         @Override public String generateAccessToken(Long userId, String username, Map<String, Object> claims) { return "valid"; }
         @Override public String generateRefreshToken(Long userId, String username) { return "refresh"; }
-        @Override public boolean validateToken(String token) { return "valid".equals(token); }
+        @Override public boolean validateToken(String token) {
+            return "valid".equals(token) || "valid-apps".equals(token);
+        }
         @Override public Long getUserId(String token) { return 101L; }
         @Override public String getUsername(String token) { return "admin"; }
         @Override public String getTokenType(String token) { return TOKEN_TYPE_ACCESS; }
-        @Override public String getClaim(String token, String name) { return claims.get(name); }
+        @Override public String getClaim(String token, String name) {
+            if (!"valid-apps".equals(token)) return claims.get(name);
+            if ("apps".equals(name)) return "trusted-app,customer-portal";
+            return claims.get(name);
+        }
         @Override public TokenPairVO refresh(String token) { return new TokenPairVO("valid", "refresh"); }
     }
 }

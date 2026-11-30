@@ -18,7 +18,6 @@ id	tenant_id	app_code	module_code	parent_id	menu_type	menu_name	menu_code	path	i
 2960	1	internal-admin	mango-system	1	1	系统维护	system:maintenance	/system/maintenance	Tools		7	1	1	0	0	/system/events		系统运行维护、异常补偿和基础设施观测入口	0
 2400	1	internal-admin	mango-domain	1	2	业务域	domain	/system/domain	Grid	@/views/system/domain/index.vue	8	1	1	0	0		domain:list	业务域编码、前缀、层级和状态管理	0
 9001	1	internal-admin	mango-system	1	3	全部权限	*:*				999	1	0	0	0				0
-25	1	internal-admin	mango-authorization	2	2	套餐管理	system:menu-package	/system/menu-package	Tickets	@/views/system/menu-package/index.vue	1	1	1	0	0		system:menu-package:list	菜单授权套餐管理	0
 12	1	internal-admin	mango-system	2	2	机构管理	system:tenant	/system/tenant	OfficeBuilding	@/views/system/tenant/index.vue	2	1	1	0	0		system:tenant:list	机构管理	0
 17	1	internal-admin	mango-system	2	2	组织架构	system:org	/system/org	OfficeBuilding	@/views/system/org/index.vue	3	1	1	0	0		system:org:list	组织架构树与详情查询	0
 15	1	internal-admin	mango-system	2	2	岗位管理	system:post	/system/post	Postcard	@/views/system/post/index.vue	4	1	1	0	0		system:post:list	岗位基础信息管理	0
@@ -110,11 +109,6 @@ id	tenant_id	app_code	module_code	parent_id	menu_type	menu_name	menu_code	path	i
 23007	1	internal-admin	mango-file	23	3	启用默认存储配置	file:storage-configs:active		CircleCheck		7	1	0	0	0		file:storage-configs:active	文件存储配置启用权限	0
 24001	1	internal-admin	mango-file	24	3	查询	file:settings:query		Search		1	1	0	0	0		file:settings:query	文件中心配置查询权限	0
 24002	1	internal-admin	mango-file	24	3	编辑	file:settings:edit		Edit		2	1	0	0	0		file:settings:edit	文件中心配置编辑权限	0
-25000	1	internal-admin	mango-authorization	25	3	查询套餐列表	system:menu-package:list				0	1	0	0	0		system:menu-package:list	套餐列表查询权限	0
-25001	1	internal-admin	mango-authorization	25	3	查询套餐	system:menu-package:query				1	1	0	0	0		system:menu-package:query	套餐详情查询权限	0
-25002	1	internal-admin	mango-authorization	25	3	新增套餐	system:menu-package:add				2	1	0	0	0		system:menu-package:add	套餐新增权限	0
-25003	1	internal-admin	mango-authorization	25	3	修改套餐	system:menu-package:edit				3	1	0	0	0		system:menu-package:edit	套餐修改权限	0
-25004	1	internal-admin	mango-authorization	25	3	删除套餐	system:menu-package:delete				4	1	0	0	0		system:menu-package:delete	套餐删除权限	0
 2601	1	internal-admin	mango-workflow	26	1	流程办理	workflow:task	/workflow/task	Tickets		1	1	1	0	0	/workflow/start-process		流程发起、待办、已办和抄送事项	0
 2603	1	internal-admin	mango-workflow	26	2	业务示例	workflow:business-form	/workflow/business-form	Document	@/views/workflow/business-form/index.vue	3	1	1	0	0		system:workflow:list	业务接入工作流示例	0
 22	1	internal-admin	mango-file	28	2	文件管理	file:files	/file/files	Files	@/views/file/files/index.vue	1	1	1	0	0		file:files:list	文件记录、上传下载、预览和归档管理	0

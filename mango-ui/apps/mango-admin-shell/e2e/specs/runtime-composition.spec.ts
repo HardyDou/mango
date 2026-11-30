@@ -153,15 +153,15 @@ test.describe.serial('Shell runtime composition', () => {
     writeRuntimeConfig(hybridConfig);
     await login(page);
 
-    await page.goto('/#/system/menu-package');
-    await page.waitForURL('**/#/system/menu-package**', { timeout: 10000 });
+    await page.goto('/#/system/menu');
+    await page.waitForURL('**/#/system/menu**', { timeout: 10000 });
     await expectRuntime(page, {
       moduleCode: 'mango-authorization',
       runtimeCode: 'mango-admin-rbac-app',
       pageType: 'MICRO_ROUTE',
       entryIncludes: new URL(rbacEntry).host,
     });
-    await expect(page.getByText('新增套餐')).toBeVisible();
+    await expect(page.getByRole('button', { name: '新增菜单', exact: true })).toBeVisible();
     await expectRemoteResource(page, new URL(rbacEntry).host);
     await expectBusinessSmoke(page, 'rbac', 'micro');
 
@@ -198,15 +198,15 @@ test.describe.serial('Shell runtime composition', () => {
     await expect(page.getByRole('button', { name: '新增角色', exact: true })).toBeVisible();
     await expect(page.getByRole('columnheader', { name: '角色名称', exact: true })).toBeVisible();
 
-    await page.goto('/#/system/menu-package');
-    await page.waitForURL('**/#/system/menu-package**', { timeout: 10000 });
+    await page.goto('/#/system/menu');
+    await page.waitForURL('**/#/system/menu**', { timeout: 10000 });
     await expectRuntime(page, {
       moduleCode: 'mango-authorization',
       runtimeCode: 'mango-admin-rbac-app',
       pageType: 'MICRO_ROUTE',
       entryIncludes: new URL(rbacEntry).host,
     });
-    await expect(page.getByText('新增套餐')).toBeVisible();
+    await expect(page.getByRole('button', { name: '新增菜单', exact: true })).toBeVisible();
     await expectBusinessSmoke(page, 'rbac', 'micro');
 
     await page.goto('/#/cms/sites');
@@ -227,14 +227,14 @@ test.describe.serial('Shell runtime composition', () => {
     writeRuntimeConfig(monolithConfig);
     await login(page);
 
-    await page.goto('/#/system/menu-package');
-    await page.waitForURL('**/#/system/menu-package**', { timeout: 10000 });
+    await page.goto('/#/system/role');
+    await page.waitForURL('**/#/system/role**', { timeout: 10000 });
     await expectRuntime(page, {
       moduleCode: 'mango-authorization',
       runtimeCode: 'mango-admin-rbac-local',
       pageType: 'LOCAL_ROUTE',
     });
-    await expect(page.getByText('新增套餐')).toBeVisible();
+    await expect(page.getByRole('button', { name: '新增角色', exact: true })).toBeVisible();
     await expectBusinessSmoke(page, 'rbac', 'local');
 
     await page.goto('/#/workflow/start-process');
@@ -266,8 +266,8 @@ test.describe.serial('Shell runtime composition', () => {
     writeRuntimeConfig(brokenHybridConfig);
     await login(page);
 
-    await page.goto('/#/system/menu-package');
-    await page.waitForURL('**/#/system/menu-package**', { timeout: 10000 });
+    await page.goto('/#/system/role');
+    await page.waitForURL('**/#/system/role**', { timeout: 10000 });
     if (failClosedRuntimeConfig) {
       await expect(page.getByText('运行配置加载失败')).toBeVisible();
       await expectRuntimeDiagnostic(page, {
@@ -298,7 +298,7 @@ test.describe.serial('Shell runtime composition', () => {
     await page.waitForURL('**/#/workflow/start-process', { timeout: 10000 });
     if (failClosedRuntimeConfig) {
       await expect(page.getByText('运行配置加载失败')).toBeVisible();
-      await expect(page.locator('main')).not.toContainText('新增套餐');
+      await expect(page.locator('main')).not.toContainText('新增角色');
       return;
     }
     await expectRuntime(page, {
@@ -313,15 +313,15 @@ test.describe.serial('Shell runtime composition', () => {
       field: 'entry',
       level: 'error',
     });
-    await expect(page.locator('main')).not.toContainText('新增套餐');
+    await expect(page.locator('main')).not.toContainText('新增角色');
   });
 
   test('@p1 @runtime invalid runtime mode falls back to local rendering with diagnostics', async ({ page }) => {
     writeRuntimeConfig(invalidModeConfig);
     await login(page);
 
-    await page.goto('/#/system/menu-package');
-    await page.waitForURL('**/#/system/menu-package**', { timeout: 10000 });
+    await page.goto('/#/system/role');
+    await page.waitForURL('**/#/system/role**', { timeout: 10000 });
     if (failClosedRuntimeConfig) {
       await expect(page.getByText('运行配置加载失败')).toBeVisible();
       const remoteResources = await remoteRuntimeResources(page);
@@ -334,7 +334,7 @@ test.describe.serial('Shell runtime composition', () => {
       runtimeCode: 'mango-admin-rbac-app',
       pageType: 'LOCAL_ROUTE',
     });
-    await expect(page.getByText('新增套餐')).toBeVisible();
+    await expect(page.getByRole('button', { name: '新增角色', exact: true })).toBeVisible();
     await expectRuntimeDiagnostic(page, {
       moduleCode: 'mango-authorization',
       field: 'mode',

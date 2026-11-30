@@ -58,7 +58,6 @@ export interface MangoAuthConfig {
     slots?: MangoAuthLoginSlots;
     defaults?: {
       tenantCode?: string;
-      realm?: string;
       actorType?: string;
       partyType?: string;
       appCode?: string;

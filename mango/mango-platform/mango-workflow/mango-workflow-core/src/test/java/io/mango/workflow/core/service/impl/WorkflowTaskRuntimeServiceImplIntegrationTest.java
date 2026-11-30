@@ -182,7 +182,7 @@ class WorkflowTaskRuntimeServiceImplIntegrationTest {
     void setUp() {
         MangoContextHolder.clear();
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(1001L, "1", "anonymous", "default", "USER", "ORG", 100L, "anonymous"));
+                .withSecurity(1001L, "1", "anonymous", "USER", "ORG", 100L, "anonymous"));
         reset(taskService, runtimeService, historyService, repositoryService, candidateGroupProvider,
                 workflowParticipationService, tenantMemberProvider, authUserProvider);
         workflowBusinessApplyService.clear();

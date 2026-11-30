@@ -90,7 +90,7 @@ class LinkServiceIntegrationTest {
         jdbcTemplate.update("delete from link_item");
         jdbcTemplate.update("delete from link_category");
         MangoContextHolder.set(MangoContextSnapshot.empty().withSecurity(
-                1L, "1", "admin", "INTERNAL", "INTERNAL_USER", "INTERNAL_ORG", 1L, "internal-admin"));
+                1L, "1", "admin", "INTERNAL_USER", "INTERNAL_ORG", 1L, "internal-admin"));
         TenantMemberVO member = new TenantMemberVO();
         member.setMemberId(10L);
         member.setTenantId(1L);
@@ -155,7 +155,7 @@ class LinkServiceIntegrationTest {
         assertThat(accessRecordMapper.selectCount(null)).isEqualTo(2L);
 
         MangoContextHolder.set(MangoContextSnapshot.empty().withSecurity(
-                1L, "2", "admin", "INTERNAL", "INTERNAL_USER", "INTERNAL_ORG", 2L, "internal-admin"));
+                1L, "2", "admin", "INTERNAL_USER", "INTERNAL_ORG", 2L, "internal-admin"));
         assertThatThrownBy(() -> linkOpenService.resolveRedirectUrl(context))
                 .isInstanceOf(BizException.class)
                 .hasMessageContaining("网址不存在");

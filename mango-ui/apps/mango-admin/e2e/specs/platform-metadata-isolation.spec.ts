@@ -20,7 +20,6 @@ async function loginToken(request: APIRequestContext, tenant: LoginTenant) {
       password: 'admin123',
       tenantId: tenant.tenantId,
       tenantCode: tenant.tenantCode,
-      realm: 'INTERNAL',
       actorType: 'INTERNAL_USER',
       partyType: 'INTERNAL_ORG',
       appCode: 'internal-admin',
@@ -122,7 +121,6 @@ test.describe('T3 默认单租户平台元数据复核', () => {
     await expandMenuGroup(page, '权限管理');
     await expect(sideMenu(page).getByText('租户管理')).toHaveCount(0);
     await expect(page.getByText('菜单管理').first()).toBeVisible();
-    await expect(page.getByText('套餐管理').first()).toBeVisible();
 
     await openTopMenu(page, '平台能力');
     await expect(page.getByText('审批管理').first()).toBeVisible();

@@ -18,7 +18,6 @@ public final class MangoContextHeaders {
     public static final String USER_ID = "X-Mango-User-Id";
     public static final String MEMBER_ID = "X-Mango-Member-Id";
     public static final String PRINCIPAL_NAME = "X-Mango-Principal-Name";
-    public static final String REALM = "X-Mango-Realm";
     public static final String ACTOR_TYPE = "X-Mango-Actor-Type";
     public static final String PARTY_TYPE = "X-Mango-Party-Type";
     public static final String PARTY_ID = "X-Mango-Party-Id";
@@ -32,7 +31,6 @@ public final class MangoContextHeaders {
             USER_ID,
             MEMBER_ID,
             PRINCIPAL_NAME,
-            REALM,
             ACTOR_TYPE,
             PARTY_TYPE,
             PARTY_ID,

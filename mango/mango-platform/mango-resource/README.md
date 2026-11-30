@@ -290,7 +290,7 @@ Resource Registry 能否同步某个资源类型，以运行时是否装配对�
 |----------|----------------|
 | `mango-system` | `SYSTEM_DICT`、`SYSTEM_CONFIG`、`SYSTEM_TENANT`、`SYSTEM_AREA`、`I18N_MESSAGE` |
 | `mango-domain` | `BUSINESS_DOMAIN` |
-| `mango-authorization` | `AUTH_MENU`、`AUTH_ROLE`、`AUTH_ROLE_DATA_SCOPE`、`AUTH_SUBJECT_ROLE`、`API_RESOURCE`、`FRONTEND_APP_REGISTRY`、`FRONTEND_MODULE_RUNTIME_STRATEGY` |
+| `mango-authorization` | `AUTH_MENU`、`AUTH_ROLE`、`AUTH_ROLE_DATA_SCOPE`、`AUTH_SUBJECT_ROLE`、`API_RESOURCE` |
 | `mango-org` | `ORG_UNIT`、`ORG_POST` |
 | `mango-identity` | `IDENTITY_USER`、`ORG_MEMBER_BINDING` |
 | `mango-notice` | `MESSAGE_CHANNEL`、`MESSAGE_TEMPLATE` |
@@ -547,7 +547,7 @@ authorization_menu                AUTH_MENU 菜单无孤儿
 authorization_api_resource         API_RESOURCE 访问模式正确
 ```
 
-业务库从 Flyway 菜单初始化升级到 Resource Registry 菜单初始化时，需要备份并使用干净库重建验证。不要用手工 SQL 修复菜单、套餐、角色菜单或前端运行配置。
+业务库从 Flyway 菜单初始化升级到 Resource Registry 菜单初始化时，需要备份并使用干净库重建验证。不要用手工 SQL 修复菜单、角色菜单或前端运行配置。
 
 ## 13. 已接入资源类型
 
@@ -556,7 +556,7 @@ authorization_api_resource         API_RESOURCE 访问模式正确
 | `SYSTEM_DICT` | `mango-system` | 见 `mango-system` README。 |
 | `SYSTEM_CONFIG` | `mango-system` | 见 `mango-system` README。 |
 | `BUSINESS_DOMAIN` | `mango-domain` | 见 `mango-domain` README。 |
-| `AUTH_MENU` | `mango-authorization` | 菜单、按钮权限、菜单运行时配置、套餐授权和默认角色授权注入。 |
+| `AUTH_MENU` | `mango-authorization` | 菜单、按钮权限、菜单运行时配置和默认角色授权注入。 |
 | `API_RESOURCE` | `mango-authorization` | 由接口权限 Provider 扫描生成，见 `mango-authorization` README。 |
 | `AUTH_ROLE` | `mango-authorization` | 按租户和应用声明角色基线。 |
 | `AUTH_ROLE_DATA_SCOPE` | `mango-authorization` | 按角色声明数据权限基线。 |

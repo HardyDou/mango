@@ -54,7 +54,6 @@ async function adminLoginTenant(request: APIRequestContext, tenantCode = 'compan
   const response = await request.post(e2eApi('/auth/login-institutions'), {
     data: {
       username: 'admin',
-      realm: 'INTERNAL',
       appCode: 'internal-admin',
     },
   });
@@ -81,7 +80,6 @@ async function loginToken(request: APIRequestContext, tenant: LoginTenant) {
       password: 'admin123',
       tenantId: tenant.tenantId,
       tenantCode: tenant.tenantCode,
-      realm: 'INTERNAL',
       actorType: 'INTERNAL_USER',
       partyType: 'INTERNAL_ORG',
       appCode: 'internal-admin',
@@ -208,7 +206,6 @@ async function assignMemberRole(
     data: {
       subjectId: memberId,
       appCode: 'internal-admin',
-      realm: 'INTERNAL',
       actorType: 'INTERNAL_USER',
       partyType: 'INTERNAL_ORG',
       partyId: tenant.tenantId,
@@ -227,7 +224,7 @@ async function memberRoles(request: APIRequestContext, token: string, memberId: 
 
 async function accountAvailability(request: APIRequestContext, token: string, username: string) {
   const response = await request.get(
-    e2eApi(`/identity/users/account-availability?username=${encodeURIComponent(username)}&realm=INTERNAL`),
+    e2eApi(`/identity/users/account-availability?username=${encodeURIComponent(username)}`),
     { headers: authHeaders(token) },
   );
   return responseData<{
@@ -358,7 +355,6 @@ test.describe('用户管理优化 @user-management', () => {
       await userPage.locator('[data-action="user.create"]').click();
       const createDialog = page.getByRole('dialog', { name: '新增成员' });
       await expect(createDialog).toBeVisible();
-      await expect(createDialog.getByLabel('登录域', { exact: true })).toHaveCount(0);
       await expect(createDialog.getByLabel('操作者类型', { exact: true })).toHaveCount(0);
       await expect(createDialog.getByLabel('归属主体类型', { exact: true })).toHaveCount(0);
       await expect(createDialog.getByLabel('归属主体ID', { exact: true })).toHaveCount(0);
@@ -616,7 +612,6 @@ test.describe('用户管理优化 @user-management', () => {
           password: 'Mango@123456',
           tenantId: tenant.tenantId,
           tenantCode: tenant.tenantCode,
-          realm: 'INTERNAL',
           actorType: 'INTERNAL_USER',
           partyType: 'INTERNAL_ORG',
           appCode: 'internal-admin',

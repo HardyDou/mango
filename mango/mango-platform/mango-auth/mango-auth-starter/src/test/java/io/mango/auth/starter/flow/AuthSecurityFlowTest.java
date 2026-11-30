@@ -5,7 +5,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import io.mango.auth.api.enums.AuthCode;
 import io.mango.auth.api.spi.LoginTenantProvider;
 import io.mango.auth.api.vo.LoginTenantVO;
+import io.mango.authorization.api.AppApi;
 import io.mango.authorization.api.AuthorizationQuery;
+import io.mango.authorization.api.vo.AppLoginContextVO;
+import io.mango.authorization.api.vo.AppVO;
 import io.mango.authorization.api.vo.AuthorizationSnapshotVO;
 import io.mango.authorization.api.IAuthorizationProvider;
 import io.mango.auth.core.service.impl.AuthService;
@@ -137,7 +140,8 @@ class AuthSecurityFlowTest {
                                 {
                                   "username": "admin",
                                   "password": "admin123",
-                                  "tenantId": "1"
+                                  "tenantId": "1",
+                                  "appCode": "internal-admin"
                                 }
                                 """))
                 .andExpect(status().isOk())
@@ -168,7 +172,8 @@ class AuthSecurityFlowTest {
                                   "password": "admin123",
                                   "tenantId": "1",
                                   "partyType": "INTERNAL_ORG",
-                                  "partyId": 42
+                                  "partyId": 42,
+                                  "appCode": "internal-admin"
                                 }
                                 """))
                 .andExpect(status().isOk())
@@ -200,7 +205,8 @@ class AuthSecurityFlowTest {
                                 {
                                   "username": "admin",
                                   "password": "admin123",
-                                  "tenantId": "1"
+                                  "tenantId": "1",
+                                  "appCode": "internal-admin"
                                 }
                                 """))
                 .andExpect(status().isOk())
@@ -263,7 +269,8 @@ class AuthSecurityFlowTest {
                                 {
                                   "code": "mock-wecom-code",
                                   "channelConfigId": 1,
-                                  "tenantId": "1"
+                                  "tenantId": "1",
+                                  "appCode": "internal-admin"
                                 }
                                 """))
                 .andExpect(status().isOk())
@@ -290,7 +297,8 @@ class AuthSecurityFlowTest {
                                 {
                                   "username": "admin",
                                   "password": "wrong-password",
-                                  "tenantId": "1"
+                                  "tenantId": "1",
+                                  "appCode": "internal-admin"
                                 }
                                 """))
                 .andExpect(status().isOk())
@@ -308,7 +316,8 @@ class AuthSecurityFlowTest {
                                 {
                                   "username": "first-login",
                                   "password": "Init@123456",
-                                  "tenantId": "1"
+                                  "tenantId": "1",
+                                  "appCode": "internal-admin"
                                 }
                                 """))
                 .andExpect(status().isOk())
@@ -379,7 +388,7 @@ class AuthSecurityFlowTest {
                         .content("""
                                 {
                                   "username": "lock-user",
-                                  "realm": "INTERNAL",
+                                  "actorType": "INTERNAL_USER",
                                   "appCode": "internal-admin"
                                 }
                                 """))
@@ -394,7 +403,8 @@ class AuthSecurityFlowTest {
                                     {
                                       "username": "lock-user",
                                       "password": "wrong-password",
-                                      "tenantId": "1"
+                                      "tenantId": "1",
+                                      "appCode": "internal-admin"
                                     }
                                     """))
                     .andExpect(status().isOk())
@@ -407,7 +417,8 @@ class AuthSecurityFlowTest {
                                 {
                                   "username": "lock-user",
                                   "password": "Lock@123456",
-                                  "tenantId": "1"
+                                  "tenantId": "1",
+                                  "appCode": "internal-admin"
                                 }
                                 """))
                 .andExpect(status().isOk())
@@ -433,7 +444,8 @@ class AuthSecurityFlowTest {
                                 {
                                   "username": "lock-user",
                                   "password": "Lock@123456",
-                                  "tenantId": "1"
+                                  "tenantId": "1",
+                                  "appCode": "internal-admin"
                                 }
                                 """))
                 .andExpect(status().isOk())
@@ -452,7 +464,8 @@ class AuthSecurityFlowTest {
                                       "username": "admin1",
                                       "password": "wrong-password",
                                       "tenantId": "1",
-                                      "realm": "INTERNAL"
+                                      "actorType": "INTERNAL_USER",
+                                      "appCode": "internal-admin"
                                     }
                                     """))
                     .andExpect(status().isOk())
@@ -467,7 +480,8 @@ class AuthSecurityFlowTest {
                                   "username": "admin1",
                                   "password": "wrong-password",
                                   "tenantId": "1",
-                                  "realm": "INTERNAL"
+                                  "actorType": "INTERNAL_USER",
+                                  "appCode": "internal-admin"
                                 }
                                 """))
                 .andExpect(status().isOk())
@@ -476,8 +490,27 @@ class AuthSecurityFlowTest {
     }
 
     @Test
-    @DisplayName("refresh with invalid token should return refresh business code")
-    void refreshWithInvalidTokenShouldReturnRefreshBusinessCode() throws Exception {
+    @DisplayName("login without appCode should be rejected as invalid request")
+    void loginWithoutAppCodeShouldReturnInvalidRequest() throws Exception {
+        mockMvc.perform(post("/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "username": "admin",
+                                  "password": "admin123",
+                                  "tenantId": "1"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.code").value(AuthCode.AUTH_REQUEST_INVALID.getCode()))
+                .andExpect(jsonPath("$.msg").value("应用编码不能为空"));
+    }
+
+    @Test
+    @DisplayName("refresh with malformed token should be rejected as invalid request")
+    void refreshWithMalformedTokenShouldReturnInvalidRequest() throws Exception {
+        // 准入先于续期：无法解析的令牌取不到 appCode 声明，按请求参数非法拦截。
         mockMvc.perform(post("/auth/refresh")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -485,6 +518,48 @@ class AuthSecurityFlowTest {
                                   "refreshToken": "invalid-refresh-token"
                                 }
                                 """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.code").value(AuthCode.AUTH_REQUEST_INVALID.getCode()));
+    }
+
+    @Test
+    @DisplayName("refresh with revoked token should return refresh business code")
+    void refreshWithRevokedTokenShouldReturnRefreshBusinessCode() throws Exception {
+        MvcResult loginResult = mockMvc.perform(post("/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "username": "admin",
+                                  "password": "admin123",
+                                  "tenantId": "1",
+                                  "appCode": "internal-admin"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andReturn();
+        String refreshToken = objectMapper.readTree(loginResult.getResponse().getContentAsString())
+                .path("data").path("refreshToken").asText();
+
+        mockMvc.perform(post("/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "refreshToken": "%s"
+                                }
+                                """.formatted(refreshToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true));
+
+        // 首次续期已拉黑旧令牌，再次续期必须返回续期业务码。
+        mockMvc.perform(post("/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "refreshToken": "%s"
+                                }
+                                """.formatted(refreshToken)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.code").value(AuthCode.REFRESH_TOKEN_INVALID.getCode()))
@@ -500,7 +575,8 @@ class AuthSecurityFlowTest {
                                 {
                                   "username": "admin",
                                   "password": "admin123",
-                                  "tenantId": "1"
+                                  "tenantId": "1",
+                                  "appCode": "internal-admin"
                                 }
                                 """))
                 .andExpect(status().isOk())
@@ -532,6 +608,7 @@ class AuthSecurityFlowTest {
             SecurityAutoConfiguration.class,
             AuthController.class,
             AuthService.class,
+            io.mango.auth.core.service.LoginAdmissionService.class,
             PasswordResetTicketStore.class,
             TokenRevocationStore.class,
             SecuredController.class
@@ -598,8 +675,83 @@ class AuthSecurityFlowTest {
                 }
 
                 @Override
+                public AuthUserVO getByUsernameForAuth(String username, String actorType) {
+                    return userStore.byUsername(username);
+                }
+
+                @Override
                 public AuthUserVO getByIdForAuth(Long userId) {
                     return userStore.byId(userId);
+                }
+            };
+        }
+
+        @Bean
+        AppApi appApi() {
+            return new AppApi() {
+                @Override
+                public R<AppVO> getByCode(String appCode) {
+                    return runtimeDetail(appCode);
+                }
+
+                @Override
+                public R<List<String>> listAccessibleAppCodes(String actorType) {
+                    if (actorType == null || !"INTERNAL_USER".equals(actorType.toUpperCase())) {
+                        return R.ok(List.of());
+                    }
+                    return R.ok(List.of("internal-admin", "customer-portal"));
+                }
+
+                @Override
+                public R<AppVO> runtimeDetail(String appCode) {
+                    if (!"internal-admin".equals(appCode)) {
+                        return R.fail(AuthCode.AUTH_APP_NOT_FOUND);
+                    }
+                    AppLoginContextVO context = new AppLoginContextVO();
+                    context.setAppCode(appCode);
+                    context.setActorType("INTERNAL_USER");
+                    context.setStatus(1);
+                    context.setSort(1);
+                    AppVO app = new AppVO();
+                    app.setAppCode(appCode);
+                    app.setStatus(1);
+                    app.setLoginContexts(List.of(context));
+                    return R.ok(app);
+                }
+
+                @Override
+                public R<io.mango.authorization.api.vo.AppRuntimeDescriptorVO> runtimeDescriptor(String appCode) {
+                    return R.ok(null);
+                }
+
+                @Override
+                public R<List<AppVO>> list() {
+                    return R.ok(List.of());
+                }
+
+                @Override
+                public R<AppVO> get(Long appId) {
+                    return R.ok(null);
+                }
+
+                @Override
+                public R<List<AppVO>> runtime() {
+                    return R.ok(List.of());
+                }
+
+                @Override
+                public R<Long> create(io.mango.authorization.api.command.AppCommand command) {
+                    return R.ok(null);
+                }
+
+                @Override
+                public R<Boolean> update(io.mango.authorization.api.command.AppCommand command) {
+                    return R.ok(Boolean.FALSE);
+                }
+
+                @Override
+                public R<Boolean> delete(Long appId) {
+                    return R.ok(Boolean.FALSE);
                 }
             };
         }
@@ -997,7 +1149,6 @@ class AuthSecurityFlowTest {
             user.setNickname(stored.username);
             user.setStatus(1);
             user.setPassword(stored.encodedPassword);
-            user.setRealm("INTERNAL");
             user.setActorType("INTERNAL_USER");
             user.setPartyType("INTERNAL_ORG");
             user.setPartyId(1L);

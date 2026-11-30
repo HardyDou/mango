@@ -181,6 +181,6 @@ class WorkflowParticipationServiceTest {
 
     private void setContext(Long userId, Long tenantId, String principal) {
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(userId, String.valueOf(tenantId), principal, "default", "USER", "ORG", 100L, "internal-admin"));
+                .withSecurity(userId, String.valueOf(tenantId), principal, "USER", "ORG", 100L, "internal-admin"));
     }
 }

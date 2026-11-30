@@ -25,7 +25,7 @@ class MangoContextHolderTest {
     void set_exposesSnapshotAndConvenienceAccessors() {
         MangoContextSnapshot snapshot = new MangoContextSnapshot(
                 "request-1", "trace-1", "tenant-1", 11L, 12L, "principal",
-                "realm", "actor", "party", 13L, "admin", "10.0.0.1");
+                "actor", "party", 13L, "admin", "10.0.0.1");
 
         MangoContextHolder.set(snapshot);
 

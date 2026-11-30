@@ -70,6 +70,13 @@ public class JjwtTokenProvider implements ITokenProvider {
 
     @Override
     public String generateAccessToken(Long userId, String username, Map<String, Object> extraClaims) {
+        return generateAccessToken(userId, username, extraClaims, null);
+    }
+
+    @Override
+    public String generateAccessToken(Long userId, String username, Map<String, Object> extraClaims,
+            Long ttlSeconds) {
+        long validitySeconds = ttlSeconds == null || ttlSeconds <= 0 ? accessTokenValiditySeconds : ttlSeconds;
         return Jwts.builder()
                 .id(UUID.randomUUID().toString())
                 .claims(extraClaims)
@@ -77,7 +84,7 @@ public class JjwtTokenProvider implements ITokenProvider {
                 .claim("userId", userId)
                 .claim("type", TOKEN_TYPE_ACCESS)
                 .issuedAt(new Date())
-                .expiration(new Date(System.currentTimeMillis() + accessTokenValiditySeconds * 1000))
+                .expiration(new Date(System.currentTimeMillis() + validitySeconds * 1000))
                 .signWith(secretKey)
                 .compact();
     }
@@ -89,6 +96,13 @@ public class JjwtTokenProvider implements ITokenProvider {
 
     @Override
     public String generateRefreshToken(Long userId, String username, Map<String, Object> extraClaims) {
+        return generateRefreshToken(userId, username, extraClaims, null);
+    }
+
+    @Override
+    public String generateRefreshToken(Long userId, String username, Map<String, Object> extraClaims,
+            Long ttlSeconds) {
+        long validitySeconds = ttlSeconds == null || ttlSeconds <= 0 ? refreshTokenValiditySeconds : ttlSeconds;
         String jti = UUID.randomUUID().toString();
         return Jwts.builder()
                 .id(jti)
@@ -97,7 +111,7 @@ public class JjwtTokenProvider implements ITokenProvider {
                 .claim("userId", userId)
                 .claim("type", TOKEN_TYPE_REFRESH)
                 .issuedAt(new Date())
-                .expiration(new Date(System.currentTimeMillis() + refreshTokenValiditySeconds * 1000))
+                .expiration(new Date(System.currentTimeMillis() + validitySeconds * 1000))
                 .signWith(secretKey)
                 .compact();
     }
@@ -189,7 +203,6 @@ public class JjwtTokenProvider implements ITokenProvider {
     private Map<String, Object> retainedIdentityClaims(Claims claims) {
         java.util.LinkedHashMap<String, Object> retainedClaims = new java.util.LinkedHashMap<>();
         putIfPresent(retainedClaims, "username", claims.get("username"));
-        putIfPresent(retainedClaims, "realm", claims.get("realm"));
         putIfPresent(retainedClaims, "actorType", claims.get("actorType"));
         putIfPresent(retainedClaims, "partyType", claims.get("partyType"));
         putIfPresent(retainedClaims, "partyId", claims.get("partyId"));

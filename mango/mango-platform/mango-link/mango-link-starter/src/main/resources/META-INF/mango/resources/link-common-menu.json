@@ -30,13 +30,6 @@
                 "type": "INT",
                 "value": 11
               },
-              "packageCodes": {
-                "type": "LIST",
-                "value": [
-                  "platform_admin",
-                  "institution_collaboration"
-                ]
-              },
               "roleCodes": {
                 "type": "LIST",
                 "value": []

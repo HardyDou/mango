@@ -83,7 +83,6 @@ class RoleServiceImplIntegrationTest {
                 1001L,
                 "1",
                 "admin",
-                "INTERNAL",
                 "INTERNAL_USER",
                 "INTERNAL_ORG",
                 1L,
@@ -311,7 +310,6 @@ class RoleServiceImplIntegrationTest {
         RoleCommand command = new RoleCommand();
         command.setRoleId(roleId);
         command.setAppCode("internal-admin");
-        command.setRealm("INTERNAL");
         command.setActorType("INTERNAL_USER");
         command.setRoleCode(roleCode);
         command.setRoleName(roleName);
@@ -325,7 +323,6 @@ class RoleServiceImplIntegrationTest {
         AssignSubjectRolesCommand command = new AssignSubjectRolesCommand();
         command.setSubjectId(subjectId);
         command.setAppCode("internal-admin");
-        command.setRealm("INTERNAL");
         command.setActorType("INTERNAL_USER");
         command.setPartyType("INTERNAL_ORG");
         command.setPartyId(1L);

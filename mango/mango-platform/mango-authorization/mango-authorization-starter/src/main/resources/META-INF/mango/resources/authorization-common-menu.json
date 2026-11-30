@@ -4,12 +4,14 @@
       "schemaVersion": 1,
       "moduleCode": "authorization",
       "moduleName": "授权模块",
-      "moduleDependencies": ["system"],
+      "moduleDependencies": [
+        "system"
+      ],
       "declarations": {
         "AUTH_MENU": [
           {
             "id": "2951300000000008101",
-            "version": 10,
+            "version": 11,
             "bizKey": "authorization.menu.internal-admin",
             "name": "授权基础菜单",
             "targetModule": "authorization",
@@ -30,10 +32,6 @@
                 "type": "INT",
                 "value": 1
               },
-              "packageCodes": {
-                "type": "LIST",
-                "value": []
-              },
               "roleCodes": {
                 "type": "LIST",
                 "value": []
@@ -44,27 +42,6 @@
                   {
                     "parentCode": "system:permission",
                     "menuType": 2,
-                    "menuName": "套餐管理",
-                    "menuCode": "system:menu-package",
-                    "path": "/system/menu-package",
-                    "icon": "Tickets",
-                    "component": "system/menu-package/index",
-                    "sort": 1,
-                    "remark": "菜单授权套餐管理",
-                    "packageCodes": [
-                      "platform_admin"
-                    ],
-                    "apiCodes": [
-                      "system:menu-package:list",
-                      "system:menu-package:query",
-                      "system:menu-package:add",
-                      "system:menu-package:edit",
-                      "system:menu-package:delete"
-                    ]
-                  },
-                  {
-                    "parentCode": "system:permission",
-                    "menuType": 2,
                     "menuName": "角色管理",
                     "menuCode": "system:role",
                     "path": "/system/role",
@@ -72,10 +49,6 @@
                     "component": "system/role/index",
                     "sort": 6,
                     "remark": "角色管理",
-                    "packageCodes": [
-                      "platform_admin",
-                      "institution_collaboration"
-                    ],
                     "apiCodes": [
                       "system:role:list",
                       "authorization:role:list",
@@ -97,9 +70,6 @@
                     "component": "system/menu/index",
                     "sort": 7,
                     "remark": "菜单管理",
-                    "packageCodes": [
-                      "platform_admin"
-                    ],
                     "apiCodes": [
                       "system:menu:list",
                       "system:menu:query",
@@ -126,9 +96,6 @@
                     "component": "system/api-resource/index",
                     "sort": 8,
                     "remark": "接口资源登记来源、领域与权限标识查询",
-                    "packageCodes": [
-                      "platform_admin"
-                    ],
                     "apiCodes": [
                       "system:api-resource:list",
                       "system:api-resource:manual"
@@ -141,9 +108,6 @@
                     "menuCode": "system:module-diagnostic:read",
                     "sort": 9,
                     "remark": "仅允许本机读取模块运行态诊断，不提供可见页面入口",
-                    "packageCodes": [
-                      "platform_admin"
-                    ],
                     "apiCodes": [
                       "diagnostic:read"
                     ]
@@ -157,10 +121,7 @@
                     "sort": 2,
                     "redirect": "/system/app",
                     "remark": "逻辑应用与集成应用统一入口",
-                    "parentCode": "system",
-                    "packageCodes": [
-                      "platform_admin"
-                    ]
+                    "parentCode": "system"
                   },
                   {
                     "menuType": 2,
@@ -172,33 +133,12 @@
                     "sort": 1,
                     "remark": "面向人员使用的逻辑应用入口、登录上下文和运行配置",
                     "parentCode": "system:application",
-                    "packageCodes": [
-                      "platform_admin"
-                    ],
                     "apiCodes": [
                       "authorization:app:list",
                       "authorization:app:query",
                       "authorization:app:add",
                       "authorization:app:edit",
                       "authorization:app:delete"
-                    ]
-                  },
-                  {
-                    "menuType": 2,
-                    "menuName": "微应用",
-                    "menuCode": "system:micro-application",
-                    "path": "/system/micro-application",
-                    "icon": "Grid",
-                    "component": "system/micro-application/index",
-                    "sort": 2,
-                    "remark": "前端运行单元总览：入口、版本、健康检查和被引用模块",
-                    "parentCode": "system:application",
-                    "packageCodes": [
-                      "platform_admin"
-                    ],
-                    "apiCodes": [
-                      "authorization:app:list",
-                      "authorization:app:query"
                     ]
                   }
                 ]
@@ -207,7 +147,7 @@
           },
           {
             "id": "2951300000000008102",
-            "version": 1,
+            "version": 2,
             "bizKey": "authorization.menu.user-role.internal-admin",
             "name": "成员角色分配权限",
             "targetModule": "authorization",
@@ -227,10 +167,6 @@
               "sort": {
                 "type": "INT",
                 "value": 1
-              },
-              "packageCodes": {
-                "type": "LIST",
-                "value": []
               },
               "roleCodes": {
                 "type": "LIST",

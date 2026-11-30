@@ -89,7 +89,7 @@ class MultiTableQueryServiceIntegrationTest {
                   (20001, 20, 'alice', 1, 'tenant-b', 1, CURRENT_TIMESTAMP, 1, CURRENT_TIMESTAMP, 9009)
                 """);
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(1001L, "tenant-a", "tester", "default", "USER", "USER", 1001L, "test"));
+                .withSecurity(1001L, "tenant-a", "tester", "USER", "USER", 1001L, "test"));
     }
 
     @AfterEach

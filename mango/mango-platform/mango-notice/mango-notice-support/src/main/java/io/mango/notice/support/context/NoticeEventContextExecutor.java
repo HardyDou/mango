@@ -22,14 +22,12 @@ public final class NoticeEventContextExecutor {
             throw new IllegalArgumentException("notice event tenantId must not be blank");
         }
         String appCode = firstText(event.getAppCode(), MangoContextHolder.appCode());
-        String realm = firstText(event.getRealm(), MangoContextHolder.get().realm());
         event.setTenantId(tenantId);
         event.setAppCode(appCode);
-        event.setRealm(realm);
         MangoContextSnapshot previous = MangoContextHolder.get();
         try {
             MangoContextHolder.set(previous.withSecurity(
-                    null, null, tenantId, null, realm, null, null, null, appCode));
+                    null, null, tenantId, null, null, null, null, appCode));
             action.run();
         } finally {
             MangoContextHolder.set(previous);

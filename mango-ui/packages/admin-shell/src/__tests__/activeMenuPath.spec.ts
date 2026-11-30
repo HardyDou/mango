@@ -46,7 +46,7 @@ describe('resolveActiveMenuPath', () => {
         children: [
           {
             path: '/system/permission',
-            children: [{ path: '/system/menu-package', meta: { isHide: true } }],
+            children: [{ path: '/system/role', meta: { isHide: true } }],
           },
         ],
       },
@@ -54,7 +54,7 @@ describe('resolveActiveMenuPath', () => {
 
     const visibleMenus = filterMenusForNavigation(menusWithHiddenRoute);
 
-    expect(resolveActiveMenuPath(visibleMenus, '/system/menu-package')).toBe('/system/permission');
+    expect(resolveActiveMenuPath(visibleMenus, '/system/role')).toBe('/system/permission');
     expect(visibleMenus[0].children?.[0].children).toEqual([]);
   });
 });

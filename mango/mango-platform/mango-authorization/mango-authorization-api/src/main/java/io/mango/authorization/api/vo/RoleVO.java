@@ -18,8 +18,7 @@ public class RoleVO {
     private Long tenantId;
     @Schema(description = "应用编码")
     private String appCode;
-    @Schema(description = "登录域")
-    private String realm;
+
     @Schema(description = "操作者类型")
     private String actorType;
     @Schema(description = "角色编码")

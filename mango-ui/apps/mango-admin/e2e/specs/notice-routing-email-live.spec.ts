@@ -146,7 +146,6 @@ async function loginToken(request: APIRequestContext): Promise<string> {
       password: process.env.MANGO_E2E_ADMIN_PASSWORD || 'admin123',
       tenantId: '1',
       tenantCode: 'default',
-      realm: 'INTERNAL',
       actorType: 'INTERNAL_USER',
       partyType: 'INTERNAL_ORG',
       appCode: 'internal-admin',

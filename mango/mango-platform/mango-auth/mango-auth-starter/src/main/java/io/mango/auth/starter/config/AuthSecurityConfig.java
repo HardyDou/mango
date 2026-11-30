@@ -145,7 +145,6 @@ public class AuthSecurityConfig {
                         && ITokenProvider.TOKEN_TYPE_ACCESS.equals(tokenService.getTokenType(token))) {
                     Long userId = tokenService.getUserId(token);
                     String username = tokenService.getUsername(token);
-                    String realm = tokenService.getClaim(token, "realm");
                     String actorType = tokenService.getClaim(token, "actorType");
                     String partyType = tokenService.getClaim(token, "partyType");
                     Long partyId = resolveLongClaim(token, "partyId");
@@ -157,7 +156,6 @@ public class AuthSecurityConfig {
                             memberId,
                             tenantId,
                             username,
-                            realm,
                             actorType,
                             partyType,
                             partyId,
@@ -175,7 +173,6 @@ public class AuthSecurityConfig {
                             memberId,
                             tenantId,
                             username,
-                            realm,
                             actorType,
                             partyType,
                             partyId,

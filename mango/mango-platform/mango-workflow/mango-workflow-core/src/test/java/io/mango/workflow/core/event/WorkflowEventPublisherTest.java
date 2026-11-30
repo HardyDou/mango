@@ -58,7 +58,7 @@ class WorkflowEventPublisherTest {
     @BeforeEach
     void setUpContext() {
         MangoContextHolder.set(MangoContextSnapshot.empty().withSecurity(
-                99L, "1", "operator", "INTERNAL", "INTERNAL_USER", "INTERNAL_ORG", 10L,
+                99L, "1", "operator", "INTERNAL_USER", "INTERNAL_ORG", 10L,
                 "internal-admin"));
     }
 
@@ -91,7 +91,6 @@ class WorkflowEventPublisherTest {
                 .containsEntry("processInstanceId", "PROC-1")
                 .containsEntry("tenantId", "1")
                 .containsEntry("appCode", "internal-admin")
-                .containsEntry("realm", "INTERNAL")
                 .containsEntry("definitionId", 1001L)
                 .containsEntry("definitionKey", "expense_reimbursement")
                 .containsEntry("definitionName", "费用报销")
@@ -213,8 +212,7 @@ class WorkflowEventPublisherTest {
                             .containsEntry("reason", "票据不完整")
                             .containsEntry("applicantId", 1000L)
                             .containsEntry("applicantName", "申请人")
-                            .containsEntry("appCode", "internal-admin")
-                            .containsEntry("realm", "INTERNAL");
+                            .containsEntry("appCode", "internal-admin");
                 });
     }
 
@@ -243,7 +241,6 @@ class WorkflowEventPublisherTest {
                 .containsEntry("processInstanceId", "PROC-1")
                 .containsEntry("tenantId", "1")
                 .containsEntry("appCode", "internal-admin")
-                .containsEntry("realm", "INTERNAL")
                 .containsEntry("applyId", 1001L)
                 .containsEntry("businessType", "EXPENSE_REIMBURSEMENT")
                 .containsEntry("businessKey", "EXP-20260516-001")

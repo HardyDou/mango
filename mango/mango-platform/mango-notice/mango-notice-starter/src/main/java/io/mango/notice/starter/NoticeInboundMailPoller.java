@@ -195,7 +195,7 @@ public class NoticeInboundMailPoller {
         try {
             MangoContextHolder.set(new MangoContextSnapshot(
                     previous.requestId(), previous.traceId(), tenantId, previous.userId(), previous.memberId(),
-                    previous.principalName(), previous.realm(), previous.actorType(), previous.partyType(),
+                    previous.principalName(), previous.actorType(), previous.partyType(),
                     previous.partyId(), previous.appCode(), previous.clientIp()));
             action.run();
         } finally {

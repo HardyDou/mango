@@ -44,10 +44,6 @@ public class AppModuleResourceManifestCommand implements Serializable {
     @Min(0)
     private Integer sort;
 
-    @Schema(description = "菜单同步到的套餐编码列表；为空时不自动加入套餐")
-    @Size(max = 100)
-    private List<String> packageCodes = new ArrayList<>();
-
     @Schema(description = "菜单默认授权到的角色编码列表；为空时不自动授权角色")
     @Size(max = 100)
     private List<String> roleCodes = new ArrayList<>();

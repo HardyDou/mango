@@ -105,7 +105,7 @@ final class GrantTestSupport {
      * @param memberId 账号
      */
     static void context(String tenantId, Long memberId) {
-        MangoContextHolder.set(new MangoContextSnapshot(null, null, tenantId, 1L, memberId, "tester", null,
+        MangoContextHolder.set(new MangoContextSnapshot(null, null, tenantId, 1L, memberId, "tester",
                 null, null, null, null, null));
     }
 

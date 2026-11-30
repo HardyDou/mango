@@ -28,7 +28,7 @@
 | Workflow 办理人身份批量查询 | `POST /identity/user/info/batch` 按当前租户和有效成员关系批量解析 `userIds`/`usernames`，最多 200 个去重标识；未命中不返回记录 |
 | 资源声明 | 通过 Resource Registry 的 `IDENTITY_USER` 和 `ORG_MEMBER_BINDING` 注入 demo/bootstrap 用户和组织成员绑定 |
 
-内部管理用户使用 `realm=INTERNAL`、`actorType=INTERNAL_USER`、`partyType=INTERNAL_ORG` 时，`identity_user.party_id` 表示当前数值租户 ID。部门归属保存在 `tenant_member.primary_org_id` 和 `tenant_member_org`，不能用部门 ID 替代授权主体 ID。
+内部管理用户使用 `actorType=INTERNAL_USER`、`partyType=INTERNAL_ORG` 时，`identity_user.party_id` 表示当前数值租户 ID。部门归属保存在 `tenant_member.primary_org_id` 和 `tenant_member_org`，不能用部门 ID 替代授权主体 ID。
 
 ## 3. 后端接入
 
@@ -83,7 +83,7 @@ identity 没有独立前端包。用户管理页面通常由 RBAC/系统管理�
 
 创建一个可登录管理后台用户：
 
-1. 使用 `/identity/users` 创建账号，传入 `username`、密码、昵称、手机号或邮箱，并明确 `realm`、`actorType`、`partyType`。
+1. 使用 `/identity/users` 创建账号，传入 `username`、密码、昵称、手机号或邮箱，并明确 `actorType`、`partyType`。
 2. 确认当前租户生成了启用状态的 `tenant_member`，并拿到 `memberId`。
 3. 在 authorization 中给该 `memberId` 绑定角色。
 4. 调用 `/auth/login-institutions`，确认能返回该租户。
@@ -121,7 +121,6 @@ Auth 的企业微信自助绑定会按需查询当前成员昵称头像，个人
 
 | 项 | 默认值 | 影响 |
 |----|--------|------|
-| 登录域 | `INTERNAL` | 创建用户未传 `realm` 时使用；认证按 `realm + username` 查用户 |
 | 操作者类型 | `INTERNAL_USER` | 创建用户未传 `actorType` 时使用 |
 | 归属主体类型 | `INTERNAL_ORG` | 创建用户未传 `partyType` 时使用 |
 | 初始密码 | `Mango@123456` | 创建用户未传 `password` 时会被编码保存 |
@@ -146,7 +145,7 @@ HTTP 接口前缀是 `/identity`。
 | GET | `/identity/users/page` | `system:user:list` | 分页查询当前租户可管理成员；`orgIds` 匹配任一组织，`excludeOrgId` 排除目标组织已有成员，`keyword` 对用户名、昵称、手机号和邮箱执行 OR 搜索 |
 | GET | `/identity/users/detail` | `system:user:query` | 查询成员详情 |
 | POST | `/identity/users` | `system:user:add` | 新增当前租户成员账号 |
-| GET | `/identity/users/account-availability` | `system:user:add` | 按 `realm + username` 返回 `AVAILABLE`、当前租户 `RECOVERABLE` 或通用 `UNAVAILABLE`；恢复候选资料仅返回脱敏联系方式 |
+| GET | `/identity/users/account-availability` | `system:user:add` | 按 `actorType + username` 返回 `AVAILABLE`、当前租户 `RECOVERABLE` 或通用 `UNAVAILABLE`；恢复候选资料仅返回脱敏联系方式 |
 | PUT | `/identity/users` | `system:user:edit` | 修改成员资料和成员状态 |
 | DELETE | `/identity/users` | `system:user:delete` | 软移出当前租户成员，保留账号和成员标识，撤销角色及全部部门关系 |
 | POST | `/identity/users/delete-batch` | `system:user:delete` | 按相同语义批量软移出当前租户成员；当前用户会被排除 |
@@ -168,15 +167,15 @@ HTTP 接口前缀是 `/identity`。
 
 | 对象 | 关键字段 |
 |------|----------|
-| `CreateIdentityUserCommand` | `username` 必填；可传 `password`、`nickname`、`realm`、`actorType`、`partyType`、`partyId`、`email`、`phone`、`avatar`、`status`、`remark` |
+| `CreateIdentityUserCommand` | `username` 必填；可传 `password`、`nickname`、`actorType`、`partyType`、`partyId`、`email`、`phone`、`avatar`、`status`、`remark` |
 | `UpdateIdentityUserCommand` | `userId` 必填；可改昵称、归属主体、邮箱、手机号、头像、状态和备注 |
 | `UpdateIdentityUserStatusCommand` | `userId`、`status` 必填；不能修改当前登录用户自己的成员状态 |
 | `ResetIdentityUserPasswordCommand` | `userId`、`password` 必填，密码长度 6 到 200 |
 | `ChangeCurrentUserPasswordCommand` | `oldPassword`、`newPassword` 必填；只作用于当前登录用户，新密码按统一密码策略校验 |
 | `BindExternalIdentityCommand` | `userId`、`provider`、`corpId`、`externalUserId` 必填 |
-| `IdentityUserPageQuery` | 支持 `username`、`keyword`、`nickname`、`phone`、`email`、`status`、`realm`、`actorType`、`partyType`、`partyId`、`orgId`、最多 500 个 `orgIds` 和 `excludeOrgId` |
+| `IdentityUserPageQuery` | 支持 `username`、`keyword`、`nickname`、`phone`、`email`、`status`、`actorType`、`partyType`、`partyId`、`orgId`、最多 500 个 `orgIds` 和 `excludeOrgId` |
 | `CreateTenantMemberInOrgCommand` | 受信组织开户命令；`tenantId`、`orgId`、`username`、主组织/主管标识和操作用户必填，可传岗位、密码、姓名、联系方式、状态和备注 |
-| `RestoreTenantMemberInOrgCommand` | 受信恢复命令；按当前租户、`realm + username` 恢复本特性移出的原成员，并只创建指定组织和岗位关系 |
+| `RestoreTenantMemberInOrgCommand` | 受信恢复命令；按当前租户、`username` 恢复本特性移出的原成员，并只创建指定组织和岗位关系 |
 
 Java API：
 
@@ -204,7 +203,7 @@ Java API：
 
 ## 8. 返回字段
 
-`AuthUserVO` 是登录校验使用的认证事实，包含 userId、username、password hash、nickname、realm、actorType、partyType、partyId、status。
+`AuthUserVO` 是登录校验使用的认证事实，包含 userId、username、password hash、nickname、actorType、partyType、partyId、status。
 
 `IdentityUserVO` 是用户管理页面使用的成员视图，包含用户资料、成员状态、租户成员信息、组织岗位关系和外部身份信息。
 
@@ -243,7 +242,7 @@ mango-identity-core/src/main/resources/db/migration/identity
 
 | 表 | 作用 | 关键约束 |
 |----|------|----------|
-| `identity_user` | 全局账号和认证资料 | `uk_identity_user_realm_username(realm, username)` |
+| `identity_user` | 全局账号和认证资料 | `uk_identity_user_actor_username(actor_type, username)` |
 | `tenant_member` | 账号在租户下的成员身份 | `uk_tenant_member_tenant_user(tenant_id, user_id)`、`uk_tenant_member_tenant_no(tenant_id, member_no)` |
 | `tenant_member_org` | 成员组织岗位关系 | `uk_tenant_member_org_member_org(tenant_id, member_id, org_id)` |
 | `tenant_member_lifecycle_log` | 今天起由本特性写入的成员创建、移出和恢复事件 | 按租户、成员和发生时间索引；恢复资格要求存在本特性 `REMOVED` 事件 |
@@ -289,7 +288,7 @@ mango-identity-core/src/main/resources/db/migration/identity
 
 | 现象 | 排查点 |
 |------|--------|
-| 登录找不到用户 | 检查 `identity_user` 的 `realm + username`，不是只检查 username |
+| 登录找不到用户 | 检查 `identity_user` 的 `actor_type + username` |
 | 登录提示机构缺失 | 检查该用户在 `tenant_member` 中是否有启用成员 |
 | 创建用户后无权限 | identity 只创建账号和成员，还需要 authorization 绑定角色和菜单权限 |
 | 删除用户后账号还在 | 删除的是当前租户成员身份，不删除全局 `identity_user` |

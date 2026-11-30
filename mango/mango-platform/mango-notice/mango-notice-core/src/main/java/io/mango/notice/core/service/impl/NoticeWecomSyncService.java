@@ -848,7 +848,6 @@ public class NoticeWecomSyncService implements INoticeWecomSyncService {
         CreateIdentityUserCommand create = new CreateIdentityUserCommand();
         create.setUsername(wecomUser.userId().trim());
         create.setNickname(firstText(wecomUser.name(), wecomUser.userId()));
-        create.setRealm("INTERNAL");
         create.setActorType("INTERNAL_USER");
         create.setPartyType(INTERNAL_ORG_PARTY_TYPE);
         create.setPartyId(tenantPartyId);

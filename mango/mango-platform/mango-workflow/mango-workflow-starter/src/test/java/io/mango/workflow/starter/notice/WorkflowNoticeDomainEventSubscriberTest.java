@@ -91,7 +91,6 @@ class WorkflowNoticeDomainEventSubscriberTest {
                 .payload("assignee", "1001")
                 .payload("tenantId", "1")
                 .payload("appCode", "internal-admin")
-                .payload("realm", "INTERNAL")
                 .payload("definitionName", "费用报销")
                 .payload("applyTitle", "5月费用报销")
                 .build();
@@ -102,7 +101,6 @@ class WorkflowNoticeDomainEventSubscriberTest {
             NoticeSendEventCommand notice = (NoticeSendEventCommand) published;
             assertThat(notice.getTenantId()).isEqualTo("1");
             assertThat(notice.getAppCode()).isEqualTo("internal-admin");
-            assertThat(notice.getRealm()).isEqualTo("INTERNAL");
             assertThat(notice.getBizType()).isEqualTo("workflow.task.assigned");
             assertThat(notice.getUserId()).isEqualTo(1001L);
             assertThat(notice.getIdempotentKey()).isEqualTo("workflow:event-1001:TASK-1001");

@@ -72,7 +72,7 @@ class HomeTemplateServiceTest {
         service = new HomeTemplateService(templateMapper, versionMapper, authorizationMapper,
                 homePageMapper, preferenceMapper, new ObjectMapper(), authorizationProvider, homeOrgProvider);
         MangoContextHolder.set(MangoContextSnapshot.empty().withSecurity(
-                1001L, "1", "admin", "INTERNAL", "INTERNAL_USER", "INTERNAL_ORG", 10L, "internal-admin"));
+                1001L, "1", "admin", "INTERNAL_USER", "INTERNAL_ORG", 10L, "internal-admin"));
     }
 
     @AfterEach

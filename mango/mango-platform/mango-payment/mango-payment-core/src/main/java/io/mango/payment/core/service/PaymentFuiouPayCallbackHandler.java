@@ -242,6 +242,6 @@ public class PaymentFuiouPayCallbackHandler implements IPaymentChannelCallbackHa
     private void bindContext(String tenantId) {
         MangoContextSnapshot current = MangoContextHolder.get();
         MangoContextHolder.set(current.withSecurity(null, String.valueOf(tenantId), SYSTEM_PRINCIPAL,
-                null, "SYSTEM", "SYSTEM", null, APP_CODE));
+                "SYSTEM", "SYSTEM", null, APP_CODE));
     }
 }

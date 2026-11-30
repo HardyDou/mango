@@ -55,7 +55,6 @@ interface MangoLoginContextFallback {
   tenantId?: string | number;
   tenantCode?: string;
   tenantName?: string;
-  realm?: string;
   actorType?: string;
   partyType?: string;
   partyId?: string | number;
@@ -76,6 +75,13 @@ export function useMangoLoginFlow(options: MangoLoginFlowOptions = {}) {
     ...(authConfig.value.login?.defaults || {}),
     ...(options.defaults || {}),
   }));
+  const requiredAppCode = computed(() => {
+    const appCode = loginDefaults.value.appCode?.trim();
+    if (!appCode) {
+      throw new Error('未配置登录应用编码（login.defaults.appCode）');
+    }
+    return appCode;
+  });
   const showMessage = computed(() => options.showMessage !== false);
   const shouldAutoRedirect = computed(() => options.autoRedirect !== false);
   const minLoadingMs = computed(() => options.minLoadingMs ?? DEFAULT_LOGIN_MIN_LOADING_MS);
@@ -176,8 +182,7 @@ export function useMangoLoginFlow(options: MangoLoginFlowOptions = {}) {
     try {
       const optionsList = await getAccountLoginTenantOptions({
         username: account,
-        realm: loginDefaults.value.realm || 'INTERNAL',
-        appCode: loginDefaults.value.appCode || 'internal-admin',
+        appCode: requiredAppCode.value,
       });
       applyTenantOptions(optionsList, false);
       return tenantOptions.value;
@@ -208,17 +213,19 @@ export function useMangoLoginFlow(options: MangoLoginFlowOptions = {}) {
       throw new Error('登录响应无效');
     }
     const userInfo = (res.userInfo || res) as MangoStoredUserInfo;
+    const actorType = userInfo.actorType ?? res.actorType ?? fallback.actorType;
     const normalizedUserInfo: MangoStoredUserInfo = {
       ...userInfo,
       tenantId: stringifyOptional(userInfo.tenantId ?? res.tenantId ?? fallback.tenantId),
       tenantCode: userInfo.tenantCode ?? res.tenantCode ?? fallback.tenantCode,
       tenantName: userInfo.tenantName ?? res.tenantName ?? fallback.tenantName,
-      realm: userInfo.realm ?? res.realm ?? fallback.realm,
-      actorType: userInfo.actorType ?? res.actorType ?? fallback.actorType,
       partyType: userInfo.partyType ?? res.partyType ?? fallback.partyType,
       partyId: userInfo.partyId ?? res.partyId ?? fallback.partyId,
       appCode: userInfo.appCode ?? res.appCode ?? fallback.appCode,
     };
+    if (actorType) {
+      normalizedUserInfo.actorType = actorType;
+    }
     Session.setToken(token, {
       refreshToken: res.refreshToken,
       expiresIn: Number(res.expiresIn) || undefined,
@@ -266,17 +273,15 @@ export function useMangoLoginFlow(options: MangoLoginFlowOptions = {}) {
         password: form.password,
         tenantId: form.tenantId,
         tenantCode: selectedTenant.value?.tenantCode,
-        realm: loginDefaults.value.realm || 'INTERNAL',
-        actorType: loginDefaults.value.actorType || 'INTERNAL_USER',
-        partyType: loginDefaults.value.partyType || 'INTERNAL_ORG',
-        appCode: loginDefaults.value.appCode || 'internal-admin',
+        actorType: loginDefaults.value.actorType,
+        partyType: loginDefaults.value.partyType,
+        appCode: requiredAppCode.value,
       };
       const res = await login(loginData);
       const fallback: MangoLoginContextFallback = {
         tenantId: form.tenantId,
         tenantCode: selectedTenant.value?.tenantCode ?? loginData.tenantCode,
         tenantName: selectedTenant.value?.tenantName,
-        realm: loginData.realm,
         actorType: loginData.actorType,
         partyType: loginData.partyType,
         appCode: loginData.appCode,
@@ -341,7 +346,7 @@ export function useMangoLoginFlow(options: MangoLoginFlowOptions = {}) {
     try {
       const authorization = await startProviderAuthorization({
         tenantId: form.tenantId,
-        appCode: loginDefaults.value.appCode || 'internal-admin',
+        appCode: requiredAppCode.value,
         provider: 'WECOM',
         intent: 'LOGIN',
         redirectUri: providerCallbackUri(),

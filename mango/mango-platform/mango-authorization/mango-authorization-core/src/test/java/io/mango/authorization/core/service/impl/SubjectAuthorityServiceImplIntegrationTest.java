@@ -211,7 +211,6 @@ class SubjectAuthorityServiceImplIntegrationTest {
         return AuthorizationQuery.member(1001L)
                 .withTenantId(tenantId)
                 .withSystemCode("internal-admin")
-                .withRealm("INTERNAL")
                 .withActorType("INTERNAL_USER")
                 .withParty("INTERNAL_ORG", 1L);
     }

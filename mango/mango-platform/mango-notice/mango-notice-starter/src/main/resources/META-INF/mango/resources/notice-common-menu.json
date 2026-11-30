@@ -4,7 +4,9 @@
       "schemaVersion": 1,
       "moduleCode": "notice",
       "moduleName": "通知管理模块",
-      "moduleDependencies": ["system"],
+      "moduleDependencies": [
+        "system"
+      ],
       "declarations": {
         "AUTH_MENU": [
           {
@@ -29,10 +31,6 @@
               "sort": {
                 "type": "INT",
                 "value": 8
-              },
-              "packageCodes": {
-                "type": "LIST",
-                "value": []
               },
               "roleCodes": {
                 "type": "LIST",
@@ -61,10 +59,6 @@
                         "component": "notice/announcement/index",
                         "sort": 1,
                         "remark": "公告草稿、发布、下线和统计入口",
-                        "packageCodes": [
-                          "platform_admin",
-                          "institution_collaboration"
-                        ],
                         "apiCodes": [
                           "notice:announcement:view",
                           "notice:announcement:create",
@@ -82,10 +76,6 @@
                         "component": "notice/message-definition/index",
                         "sort": 2,
                         "remark": "业务消息、参数、渠道启停和模板配置",
-                        "packageCodes": [
-                          "platform_admin",
-                          "institution_collaboration"
-                        ],
                         "apiCodes": [
                           "notice:business:view",
                           "notice:business:create",
@@ -104,10 +94,6 @@
                         "component": "notice/send-message/index",
                         "sort": 3,
                         "remark": "人工触发业务消息发送任务入口",
-                        "packageCodes": [
-                          "platform_admin",
-                          "institution_collaboration"
-                        ],
                         "apiCodes": [
                           "notice:task:view",
                           "notice:task:create",
@@ -124,10 +110,6 @@
                         "component": "notice/channel/index",
                         "sort": 4,
                         "remark": "系统可用通知通道账号和结构化接入配置",
-                        "packageCodes": [
-                          "platform_admin",
-                          "institution_collaboration"
-                        ],
                         "apiCodes": [
                           "notice:channel:view",
                           "notice:channel:create",
@@ -145,10 +127,6 @@
                         "component": "notice/inbound/index",
                         "sort": 5,
                         "remark": "管理员查看邮件和企业微信接收消息、附件及广播状态",
-                        "packageCodes": [
-                          "platform_admin",
-                          "institution_collaboration"
-                        ],
                         "apiCodes": [
                           "notice:inbound:view"
                         ]
@@ -162,10 +140,6 @@
                         "component": "notice/record/index",
                         "sort": 6,
                         "remark": "消息发送历史、渲染内容、渠道响应和失败原因",
-                        "packageCodes": [
-                          "platform_admin",
-                          "institution_collaboration"
-                        ],
                         "apiCodes": [
                           "notice:record:view"
                         ]
@@ -179,10 +153,6 @@
                         "component": "notice/retry/index",
                         "sort": 7,
                         "remark": "失败发送记录和重试处理入口",
-                        "packageCodes": [
-                          "platform_admin",
-                          "institution_collaboration"
-                        ],
                         "apiCodes": [
                           "notice:record:view",
                           "notice:retry:edit"
@@ -198,16 +168,11 @@
                         "sort": 91,
                         "visible": 0,
                         "remark": "通知提示、重试和保留周期设置接口权限，不作为通知管理后台菜单展示",
-                        "packageCodes": [],
                         "apiCodes": [
                           "notice:setting:view",
                           "notice:setting:edit"
                         ]
                       }
-                    ],
-                    "packageCodes": [
-                      "platform_admin",
-                      "institution_collaboration"
                     ]
                   },
                   {
@@ -232,7 +197,6 @@
                         "roleCodes": [
                           "ROLE_LOGIN"
                         ],
-                        "packageCodes": [],
                         "apiCodes": [
                           "notice:site:view",
                           "notice:site:edit",
@@ -292,10 +256,6 @@
                           "notice:receive-setting:edit"
                         ]
                       }
-                    ],
-                    "packageCodes": [
-                      "platform_admin",
-                      "institution_collaboration"
                     ]
                   }
                 ]

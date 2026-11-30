@@ -12,7 +12,6 @@ export interface LoginResult {
   departmentName?: string;
   departmentNames?: string[];
   companyName?: string;
-  realm?: string;
   actorType?: string;
   partyType?: string;
   partyId?: string | number;
@@ -31,7 +30,6 @@ export function login(data: {
   password: string;
   tenantId?: string | number;
   tenantCode?: string;
-  realm?: string;
   actorType?: string;
   partyType?: string;
   partyId?: string | number;
@@ -50,7 +48,7 @@ export function changeRequiredPassword(data: {
   return post<LoginResult>('/auth/password/change-required', data, { ignoreToken: true });
 }
 
-export function getAccountLoginTenantOptions(data: { username: string; realm?: string; appCode?: string }) {
+export function getAccountLoginTenantOptions(data: { username: string; appCode?: string }) {
   return post<LoginTenantOption[]>('/auth/login-institutions', data, { ignoreToken: true });
 }
 
