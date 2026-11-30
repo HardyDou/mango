@@ -24,6 +24,8 @@
 | D-04 | 令牌与应用的关系 | **令牌不绑定单个应用**：claim 去掉 `appCode`，改放可用应用列表 `apps`；请求头 `X-Mango-App-Code` 声明当前应用，服务端只校验 `∈ apps`。详见 `2026-11-30-cross-app-token-design.md` |
 
 | D-05 | 交付记录（本地 commit，未 push） | `45c94609a` M1 准入 · `a1513f289` 删除 realm · `dc16ffb6a` M2 客户登录与自助注册 · `050e4e5c4` 跨应用令牌 · `3bd1ade5d` 机构无关账号自用链路（VAL-05、VAL-09、VAL-15 已在 `mango_024` 环境实机通过） |
+| D-06 | 客户端凭证形态 | **不做 `client_secret`**：客户端凭证收敛为「`client_id` 静态标识 + `public_origin` 白名单 + `emergency_disabled` 应急开关」；原计划的 `client_secret`/OAuth 客户端模式推迟到 M4（外部系统调用本平台的输入协议） |
+
 ## 1. 目标与范围
 
 | # | 目标 | 可观察结果 |
@@ -217,6 +219,8 @@ demo 开关、限流、日志脱敏随官网 demo 同批进入 M2，本期不做
 |---|---|---|
 | FR-C-01、C-02、C-03、C-06、C-07、C-08、C-09；FR-D-01、D-02、D-04；FR-B-01、B-02；FR-G-01、G-02；FR-F-01（仅 `sys_login_log` 加列）。UI-2、UI-3 | 角色页登录域改造（E 组）、官网 demo 与硬隔离（H 组）、公开配置与防枚举改造 | 三组字典弃用 + `realm` 转展示（独立的一次纯数据变更） |
 
+**M3（客户端通信安全）已交付**：`client_id` 必填且与应用登记一致、`public_origin` Origin 白名单、`emergency_disabled` 应急关闭；`client_secret` 按 D-06 不做。详见 §14.1。
+
 | ID | 验收（真实入口） |
 |---|---|
 | VAL-02 | 新建账号选"客户用户"，落库 `actor_type=CUSTOMER_USER` |
@@ -284,3 +288,23 @@ demo 开关、限流、日志脱敏随官网 demo 同批进入 M2，本期不做
 **演示应用配置**：逻辑应用 `customer-portal`（`CUSTOMER_USER` 账户类型，`default_flag=1`）。演示期以 SQL 写入，未进入资源清单；正式接入时应改为 `AUTHORIZATION_APP` 资源声明。
 
 **已验证**：注册 → 令牌 `{actorType: CUSTOMER_USER, partyType: CUSTOMER, appCode: customer-portal}`，无 `tenantId`/`memberId`；客户账号登录内部应用返回 `1400`；审计记录 `app_code=customer-portal`。
+
+## 14.1 实现记录（M3：客户端通信安全）
+
+交付提交：`338a33d18`（客户端接入三列与准入校验）、`0ce742be9`（管理页「客户端接入」分组）。
+
+| 需求 | 实现位置 | 已验证行为 |
+| --- | --- | --- |
+| `client_id` 必填 | `AuthService.requireClientId`、`LoginCommand`/`RegisterCustomerCommand.clientId` | 缺 `clientId` → `400 客户端标识不能为空` |
+| `client_id` 必须匹配 | `LoginAdmissionService.requireClientId(appCode, clientId)` | 与应用登记的 `client_id` 不一致 → `400 客户端标识与应用不匹配` |
+| Origin 白名单 | `LoginAdmissionService.assertPublicOrigin(appCode, origin)`、`AuthController.currentOrigin()` | 配置 `https://a.example.com` 后：无 Origin 或错 Origin → `1430 当前来源不允许登录该应用`，正确 Origin 放行 |
+| 应急关闭 | `LoginAdmissionService.assertEmergencyEnabled` + `authorization_app.emergency_disabled` | 置 1 后该应用所有登录/注册立即 `1423 登录应用已停用` |
+| 管理页配置 | `mango-ui/packages/rbac/src/views/app/index.vue`「客户端接入」分组 | 四字段可读可写，清空后回落「不限制」 |
+
+数据迁移：`authorization/V10__add_app_client_access_columns.sql`（`client_id varchar(64)`、`public_origin varchar(255)`、`emergency_disabled tinyint`，均带 `information_schema` 守卫）。
+
+资源清单：`AUTH_APP` 支持 `clientId`/`publicOrigin`/`emergencyDisabled` 注入；`customer-portal` 已声明 `clientId=customer-portal-web`、`publicOrigin=https://demo.mango.io`。
+
+**刻意未做**：`client_secret`（公开前端无法保密；机器对机器调用属 M4 输入协议，见 D-06）。原「来源白名单」`origin_allowlist` 已被 `public_origin` 取代并删除，避免两套语义并存。
+
+**已知边界**：`client_id` 是公开标识，落在浏览器里可被抓包复制——它只用于区分入口与便于排查，不构成秘密；防冒用依赖 Origin 白名单与登录方式白名单叠加，以及应急开关的兜底。
