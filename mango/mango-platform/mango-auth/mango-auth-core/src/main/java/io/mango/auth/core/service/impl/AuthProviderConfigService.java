@@ -193,6 +193,7 @@ public class AuthProviderConfigService implements IAuthProviderConfigService {
         return requireText(value, "ClientId 不能为空");
     }
 
+    @SuppressWarnings("PMD.AvoidUsingHardCodedIP") // 回调地址白名单校验需要显式识别本机回环地址
     private void validateRedirectUris(List<String> redirectUris) {
         Require.notEmpty(redirectUris, AuthCode.PROVIDER_CONFIG_INVALID, "至少配置一个回调地址");
         for (String value : redirectUris) {
