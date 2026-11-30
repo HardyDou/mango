@@ -24,6 +24,25 @@ mango:
                   defaultFlag: 1
                   status: 1
                   sort: 0
+        - id: "2026071509000000002"
+          version: 1
+          biz-key: authorization.app.customer-portal
+          name: 客户门户
+          target-module: authorization
+          fields:
+            appCode: { type: STRING, value: customer-portal }
+            appName: { type: STRING, value: 客户门户 }
+            icon: { type: STRING, value: User }
+            sort: { type: INT, value: 2 }
+            status: { type: INT, value: 1 }
+            remark: { type: STRING, value: 客户类账户登录的终端应用示例 }
+            loginContexts:
+              type: LIST
+              value:
+                - actorType: CUSTOMER_USER
+                  defaultFlag: 1
+                  status: 1
+                  sort: 0
       AUTH_ROLE:
         - id: "2026071509000000101"
           version: 3
