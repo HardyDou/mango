@@ -23,7 +23,7 @@
 | D-03 | 表结构变更范围 | **本期加 `sys_login_log` 审计列**，并删除 `realm` 三列、重建账号唯一键；`authorization_app.actor_type/default_flag` 不动 |
 | D-04 | 令牌与应用的关系 | **令牌不绑定单个应用**：claim 去掉 `appCode`，改放可用应用列表 `apps`；请求头 `X-Mango-App-Code` 声明当前应用，服务端只校验 `∈ apps`。详见 `2026-11-30-cross-app-token-design.md` |
 
-| D-05 | 交付记录（本地 commit，未 push） | `45c94609a` M1 准入 · `a1513f289` 删除 realm · `dc16ffb6a` M2 客户登录与自助注册 · `050e4e5c4` 跨应用令牌 · `3bd1ade5d` 机构无关账号自用链路（VAL-09 通过） |
+| D-05 | 交付记录（本地 commit，未 push） | `45c94609a` M1 准入 · `a1513f289` 删除 realm · `dc16ffb6a` M2 客户登录与自助注册 · `050e4e5c4` 跨应用令牌 · `3bd1ade5d` 机构无关账号自用链路（VAL-05、VAL-09、VAL-15 已在 `mango_024` 环境实机通过） |
 ## 1. 目标与范围
 
 | # | 目标 | 可观察结果 |
