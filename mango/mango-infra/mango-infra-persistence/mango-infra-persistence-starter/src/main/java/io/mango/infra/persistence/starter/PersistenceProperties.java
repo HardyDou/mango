@@ -124,8 +124,7 @@ public class PersistenceProperties {
                         "authorization_api_resource", "authorization_permission",
                         "authorization_menu",
                         "authorization_app", "authorization_app_login_context",
-                        "authorization_app_module", "frontend_menu_runtime_config",
-                                                "integration_connector",
+                        "authorization_app_module", "frontend_menu_runtime_config", "integration_connector",
                         "identity_user", "tenant_member", "tenant_member_org"));
     }
 
@@ -171,14 +170,14 @@ public class PersistenceProperties {
                         "kv_record", "infra_kv_entry", "sys_login_log", "sys_operation_log",
                         "resource_*",
                         "authorization_app_module", "frontend_menu_runtime_config",
-                                                // 框架自身簿记表：没有业务实体契约，连标准主键 id 都不适用
+                        // 框架自身簿记表：没有业务实体契约，连标准主键 id 都不适用
                         "mango_bootstrap*", "mango_runtime*"));
 
         /**
          * 只豁免「标准审计列」校验、仍校验主键规则的表名，支持以 * 结尾的前缀匹配。
          *
          * <p>用于业务模块自有的轻量实体表：这类实体通过
-         * {@code @TableName(..., excludeProperty = {"orgId", "createdBy", "updatedBy"})}
+         * {@code TableName} 注解的 {@code excludeProperty}（值为 orgId/createdBy/updatedBy）}
          * 显式声明不使用平台审计列，缺列是设计选择而不是缺陷；但主键必须是 BIGINT 雪花、
          * 且不能是 AUTO_INCREMENT，这部分规则仍然适用。</p>
          *

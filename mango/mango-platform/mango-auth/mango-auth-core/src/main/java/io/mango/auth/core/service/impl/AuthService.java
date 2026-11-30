@@ -31,7 +31,6 @@ import io.mango.identity.api.query.ExternalIdentityQuery;
 import io.mango.identity.api.vo.ExternalIdentityBindingVO;
 import io.mango.identity.api.vo.AuthUserVO;
 import io.mango.authorization.api.ITokenProvider;
-import io.mango.authorization.api.vo.TokenPairVO;
 import io.mango.infra.context.api.MangoContextHolder;
 import io.mango.infra.context.api.MangoContextSnapshot;
 import io.mango.notice.api.NoticeApi;
