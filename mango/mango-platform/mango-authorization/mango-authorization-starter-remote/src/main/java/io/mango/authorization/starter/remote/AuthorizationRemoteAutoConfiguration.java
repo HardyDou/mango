@@ -5,7 +5,6 @@ import io.mango.authorization.api.vo.AuthorizationSnapshotVO;
 import io.mango.authorization.api.IAuthorizationProvider;
 import io.mango.authorization.api.ITokenProvider;
 import io.mango.authorization.api.query.LoadUserAuthorizationQuery;
-import io.mango.authorization.api.vo.AuthorizationSnapshotVO;
 import io.mango.authorization.support.token.JjwtTokenProvider;
 import io.mango.common.result.R;
 import io.mango.infra.kv.api.IKvStore;
