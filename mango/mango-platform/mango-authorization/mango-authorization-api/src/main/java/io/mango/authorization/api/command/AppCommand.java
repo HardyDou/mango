@@ -62,8 +62,8 @@ public class AppCommand implements Serializable {
     private String remark;
 
     @Schema(description = "允许的登录方式：PASSWORD、WECHAT；为空表示不限制")
-    private List<@Size(max = 32) String> loginMethods;
-
+    @Size(max = 10, message = "登录方式最多10个")
+    private List<@Size(max = 32, message = "单个登录方式最多32个字符") String> loginMethods;
 
     @Schema(description = "access token 有效期（分钟），为空使用全局默认")
     @Min(value = 1, message = "access token 有效期最小为1分钟")
