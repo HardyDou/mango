@@ -142,6 +142,7 @@ async function apiData<T>(response: APIResponse, operation: string): Promise<T> 
 async function loginToken(request: APIRequestContext): Promise<string> {
   const response = await request.post(e2eApi('/auth/login'), {
     data: {
+      appCode: 'internal-admin',
       username: 'admin',
       password: process.env.MANGO_E2E_ADMIN_PASSWORD || 'admin123',
       tenantId: '1',

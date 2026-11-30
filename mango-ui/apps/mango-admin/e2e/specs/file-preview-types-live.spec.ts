@@ -145,6 +145,7 @@ function expectData<T>(data: unknown, message: string): T {
 async function loginToken(request: APIRequestContext) {
   const response = await request.post(api('/auth/login'), {
     data: {
+      appCode: 'internal-admin',
       username: 'admin',
       password: 'admin123',
       tenantId: '1',
