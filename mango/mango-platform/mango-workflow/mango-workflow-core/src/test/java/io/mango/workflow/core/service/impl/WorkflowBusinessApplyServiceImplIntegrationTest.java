@@ -717,7 +717,7 @@ class WorkflowBusinessApplyServiceImplIntegrationTest {
     @Test
     void pageFiltersByApplicantDeptIdsSnapshot() {
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(1001L, "1", "admin", "default", "USER", "USER", 1L, "internal-admin"));
+                .withSecurity(1001L, "1", "admin", "USER", "USER", 1L, "internal-admin"));
         insertApplyWithDept(1L, 1001L, 20L, "IN_APPROVAL");
         insertApplyWithDept(2L, 1002L, 21L, "IN_APPROVAL");
         insertApplyWithDept(3L, 1003L, 30L, "IN_APPROVAL");
@@ -744,7 +744,7 @@ class WorkflowBusinessApplyServiceImplIntegrationTest {
     @Test
     void pageIntersectsApplicantIdWithApplicantDeptIds() {
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(1001L, "1", "admin", "default", "USER", "USER", 1L, "internal-admin"));
+                .withSecurity(1001L, "1", "admin", "USER", "USER", 1L, "internal-admin"));
         insertApplyWithDept(1L, 1001L, 20L, "IN_APPROVAL");
         insertApplyWithDept(2L, 1001L, 21L, "IN_APPROVAL");
         insertApplyWithDept(3L, 1002L, 20L, "IN_APPROVAL");
@@ -765,7 +765,7 @@ class WorkflowBusinessApplyServiceImplIntegrationTest {
     @Test
     void pageTreatsApplicantDeptIdsWithoutValueAsNoMatch() {
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(1001L, "1", "admin", "default", "USER", "USER", 1L, "internal-admin"));
+                .withSecurity(1001L, "1", "admin", "USER", "USER", 1L, "internal-admin"));
         insertApplyWithDept(1L, 1001L, 20L, "IN_APPROVAL");
 
         WorkflowBusinessApplyPageQuery query = new WorkflowBusinessApplyPageQuery();
