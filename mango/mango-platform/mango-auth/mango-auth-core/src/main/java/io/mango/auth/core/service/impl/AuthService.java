@@ -488,7 +488,13 @@ public class AuthService implements IAuthService, ExternalAccountLoginService {
         response.setTenantName(tokenService.getClaim(token, "tenantName"));
         response.setAppCode(appCode);
         populateOrganizationLabels(response);
-        Require.notNull(response.getMemberId(), AuthCode.INSTITUTION_MEMBER_REQUIRED);
+        if (response.getMemberId() == null) {
+            // 机构无关账号（如客户账号）没有机构成员身份，不加载租户内角色与权限。
+            response.setRoles(List.of());
+            response.setPermissions(List.of());
+            response.setButtonRules(List.of());
+            return response;
+        }
         var snapshot = authorizationProvider.load(AuthorizationQuery.member(response.getMemberId())
                 .withTenantId(tenantId)
                 .withSystemCode(appCode)

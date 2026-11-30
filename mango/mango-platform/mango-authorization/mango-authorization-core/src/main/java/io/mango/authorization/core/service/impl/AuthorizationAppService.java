@@ -363,7 +363,8 @@ public class AuthorizationAppService implements IAuthorizationAppService {
     private boolean isTenantOpened(AuthorizationQuery query, AppVO app) {
         Long tenantId = parseTenantId(query.tenantId());
         if (tenantId == null) {
-            return false;
+            // 机构无关账号（如客户账号）没有租户上下文，应用可见性由登录上下文收敛。
+            return true;
         }
         if (tenantId == 1L) {
             return true;
@@ -381,6 +382,10 @@ public class AuthorizationAppService implements IAuthorizationAppService {
     }
 
     private boolean hasRuntimeAuthority(AuthorizationQuery query, AppVO app) {
+        if (!StringUtils.hasText(query.tenantId())) {
+            // 机构无关账号不参与租户内角色与权限，运行时可见性已在登录上下文与账户类型上收敛。
+            return true;
+        }
         AuthorizationQuery scopedQuery = query.withSystemCode(app.getAppCode());
         return !subjectAuthorityService.listSubjectRoles(scopedQuery).isEmpty()
                 || !subjectAuthorityService.listSubjectPermissions(scopedQuery).isEmpty();

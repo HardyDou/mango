@@ -1281,7 +1281,6 @@ public class IdentityUserService extends MangoCrudServiceImpl<IdentityUserMapper
                 "当前登录用户不存在");
         IdentityUserEntity user = Require.nonNull(identityUserMapper.selectById(userId), IdentityCode.NOT_FOUND,
                 "当前登录用户不存在");
-        Require.notNull(currentTenantMember(userId), IdentityCode.NOT_FOUND, "当前用户不属于当前租户");
         return user;
     }
 
