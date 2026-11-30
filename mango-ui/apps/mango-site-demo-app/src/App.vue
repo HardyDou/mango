@@ -548,6 +548,7 @@ function parseHash(): { view: View; id?: string } {
   if (path === 'solutions') return { view: 'solutions' };
   if (path === 'news') return { view: 'news' };
   if (path === 'about') return { view: 'about' };
+  if (path === 'account') return { view: 'account' };
   if (path === 'news-detail' && id) return { view: 'news-detail', id };
   return { view: 'home' };
 }
