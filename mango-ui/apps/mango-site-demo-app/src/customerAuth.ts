@@ -47,7 +47,7 @@ const SESSION_KEY = 'mango.customer.session';
 async function post<T>(path: string, body: unknown): Promise<T> {
   const response = await fetch(`${API_BASE}${path}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'X-Mango-App-Code': CUSTOMER_APP_CODE },
     body: JSON.stringify(body),
   });
   const payload = (await response.json()) as ApiResponse<T>;

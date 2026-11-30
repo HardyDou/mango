@@ -36,6 +36,11 @@ public interface ILoginAdmissionService {
     List<String> allowedActorTypes(List<AppLoginContextVO> contexts);
 
     /**
+     * 指定账户类型可访问的应用编码集合，用于签发与刷新跨应用令牌。
+     */
+    List<String> accessibleAppCodes(String actorType);
+
+    /**
      * 判断账户类型是否被允许。
      *
      * @param contexts  应用登录上下文

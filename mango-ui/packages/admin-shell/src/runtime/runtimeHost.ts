@@ -668,6 +668,7 @@ function createBaseRuntime(config: MangoRuntimeAppConfig): MangoAppRuntime {
       baseUrl: window.location.origin + '/api',
       getAccessToken: () => Session.getToken?.() || '',
       getTenantId: () => (Session.get('userInfo') || {}).tenantId,
+      getAppCode: () => config.appCode,
       onUnauthorized: () => shellRuntimeEventBus.emit('unauthorized'),
     });
     runtimeHttpClients.set(instanceId, httpClient);

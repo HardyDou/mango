@@ -48,6 +48,7 @@ public enum AuthCode implements BizCode {
     AUTH_APP_DISABLED(1423, "登录应用已停用"),
     AUTH_APP_NOT_CONFIGURED(1424, "登录应用未配置任何账户类型"),
     AUTH_SUBJECT_TYPE_NOT_ALLOWED(1425, "当前账户类型不允许登录该应用"),
+    AUTH_APP_NOT_ALLOWED(1426, "当前令牌无权访问该应用"),
     AUTH_REQUEST_INVALID(400, "认证请求参数非法");
 
     private final int code;

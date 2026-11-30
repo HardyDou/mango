@@ -73,6 +73,28 @@ public class LoginAdmissionService implements ILoginAdmissionService {
      * 应用允许的操作者类型，按上下文排序号排列。
      */
     @Override
+    public List<String> accessibleAppCodes(String actorType) {
+        if (actorType == null || actorType.isBlank()) {
+            return List.of();
+        }
+        AppApi appApi = appApiProvider.getIfAvailable();
+        if (appApi == null) {
+            log.warn("授权模块不可用，无法计算可用应用: actorType={}", actorType);
+            return List.of();
+        }
+        R<List<String>> response = appApi.listAccessibleAppCodes(actorType.trim());
+        if (response == null || !response.isSuccess() || response.getData() == null) {
+            return List.of();
+        }
+        return response.getData().stream()
+                .filter(Objects::nonNull)
+                .map(String::trim)
+                .filter(value -> !value.isEmpty())
+                .distinct()
+                .toList();
+    }
+
+    @Override
     public List<String> allowedActorTypes(List<AppLoginContextVO> contexts) {
         LinkedHashSet<String> actorTypes = new LinkedHashSet<>();
         contexts.forEach(context -> {

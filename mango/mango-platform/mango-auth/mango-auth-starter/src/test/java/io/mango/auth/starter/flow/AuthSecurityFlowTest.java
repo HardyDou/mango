@@ -695,6 +695,14 @@ class AuthSecurityFlowTest {
                 }
 
                 @Override
+                public R<List<String>> listAccessibleAppCodes(String actorType) {
+                    if (actorType == null || !"INTERNAL_USER".equals(actorType.toUpperCase())) {
+                        return R.ok(List.of());
+                    }
+                    return R.ok(List.of("internal-admin", "customer-portal"));
+                }
+
+                @Override
                 public R<AppVO> runtimeDetail(String appCode) {
                     if (!"internal-admin".equals(appCode)) {
                         return R.fail(AuthCode.AUTH_APP_NOT_FOUND);

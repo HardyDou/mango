@@ -21,6 +21,7 @@
 | D-01 | `authorization_app_login_context.default_flag` | **保留**；由后端派生写入，`AuthorizationAppService.java:328-348` 每次保存强制恰好一个默认，前端不提交 |
 | D-02 | `TENANT_USER`/`PARTNER_USER`/`FINANCIAL_USER` 三组字典 | **只弃用不删除**；改由资源声明 `sync-mode: SYNC_ONCE` 落地，作为独立的一次纯数据变更，不进本需求 |
 | D-03 | 表结构变更范围 | **本期加 `sys_login_log` 审计列**，并删除 `realm` 三列、重建账号唯一键；`authorization_app.actor_type/default_flag` 不动 |
+| D-04 | 令牌与应用的关系 | **令牌不绑定单个应用**：claim 去掉 `appCode`，改放可用应用列表 `apps`；请求头 `X-Mango-App-Code` 声明当前应用，服务端只校验 `∈ apps`。详见 `2026-11-30-cross-app-token-design.md` |
 
 ## 1. 目标与范围
 

@@ -109,6 +109,35 @@ public class AuthorizationAppService implements IAuthorizationAppService {
     }
 
     @Override
+    public List<String> listAccessibleAppCodes(String actorType) {
+        if (!StringUtils.hasText(actorType)) {
+            return List.of();
+        }
+        String normalizedActorType = actorType.trim().toLowerCase(Locale.ROOT);
+        List<AuthorizationAppLoginContextEntity> contexts = loginContextMapper.selectList(
+                new LambdaQueryWrapper<AuthorizationAppLoginContextEntity>()
+                        .eq(AuthorizationAppLoginContextEntity::getStatus, 1)
+                        .apply("lower(actor_type) = {0}", normalizedActorType));
+        List<Long> appIds = contexts.stream()
+                .map(AuthorizationAppLoginContextEntity::getAppId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        if (appIds.isEmpty()) {
+            return List.of();
+        }
+        return authorizationAppMapper.selectList(new LambdaQueryWrapper<AuthorizationAppEntity>()
+                        .in(AuthorizationAppEntity::getId, appIds)
+                        .eq(AuthorizationAppEntity::getStatus, 1)
+                        .orderByAsc(AuthorizationAppEntity::getSort)
+                        .orderByAsc(AuthorizationAppEntity::getAppCode))
+                .stream()
+                .map(AuthorizationAppEntity::getAppCode)
+                .filter(StringUtils::hasText)
+                .toList();
+    }
+
+    @Override
     public AppVO getByAppCode(String appCode) {
         if (!StringUtils.hasText(appCode)) {
             return null;

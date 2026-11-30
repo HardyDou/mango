@@ -33,6 +33,12 @@ public interface AppApi {
      */
     R<AppVO> getByCode(@NotBlank String appCode);
 
+    /**
+     * 列出指定账户类型可用的应用编码。
+     * <p>用于签发跨应用令牌：只有启用的应用、且配置了该账户类型的登录上下文，才进入该账号的可用应用集合。</p>
+     */
+    R<List<String>> listAccessibleAppCodes(@NotBlank String actorType);
+
     R<Long> create(@Valid AppCommand command);
 
     R<Boolean> update(@Valid AppCommand command);
