@@ -35,9 +35,6 @@ public class AppModulePermissionRequest implements Serializable {
     @Schema(description = "状态：0-禁用，1-启用")
     private Integer status;
     @Size(max = 100)
-    @Schema(description = "套餐编码列表")
-    private List<@Size(max = 64) String> packageCodes;
-    @Size(max = 100)
     @Schema(description = "默认角色编码列表")
     private List<@Size(max = 50) String> roleCodes;
     @Size(max = 500)

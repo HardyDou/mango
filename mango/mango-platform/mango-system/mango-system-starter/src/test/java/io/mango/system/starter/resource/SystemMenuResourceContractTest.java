@@ -25,7 +25,7 @@ class SystemMenuResourceContractTest {
             JsonNode systemMenu = findDeclaration(declarations, "system.menu.internal-admin");
 
             assertThat(stringValues(memberMenu.path("apiCodes"))).contains("system:user:list");
-            assertThat(systemMenu.path("version").asInt()).isEqualTo(5);
+            assertThat(systemMenu.path("version").asInt()).isEqualTo(6);
             assertThat(brandingMenu.path("menuName").asText()).isEqualTo("网站配置");
             assertThat(declarations.toString()).doesNotContain("\"menuName\":\"后台品牌配置\"");
             assertThat(containsApiCode(declarations, "*:*")).isFalse();

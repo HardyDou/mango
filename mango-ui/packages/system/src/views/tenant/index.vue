@@ -1,4 +1,4 @@
-<!-- mango-page-baseline-exception dialog: 企业维护包含套餐绑定和菜单树授权，编辑弹框需要保留复杂上下文。 -->
+<!-- mango-page-baseline-exception dialog: 企业维护包含机构类型和联系人信息，编辑弹框需要保留复杂上下文。 -->
 <template>
   <MangoListPage class="tenant-page" data-page="system.tenant">
     <template #search>
@@ -30,11 +30,6 @@
         <el-table-column prop="institutionType" label="租户类型" width="120">
           <template #default="{ row }">
             <DictTag dict-code="institution_type" :value="row.institutionType" size="small" />
-          </template>
-        </el-table-column>
-        <el-table-column prop="packageId" label="绑定套餐" min-width="180">
-          <template #default="{ row }">
-            <span>{{ packageNameMap.get(row.packageId || '0') || '未绑定套餐' }}</span>
           </template>
         </el-table-column>
         <el-table-column prop="contactName" label="联系人" />
@@ -88,27 +83,6 @@
         <el-form-item label="租户类型" prop="institutionType">
           <DictSelect v-model="form.institutionType" dict-type="institution_type" placeholder="请选择租户类型" />
         </el-form-item>
-        <el-form-item label="菜单套餐" prop="packageId">
-          <el-select v-model="form.packageId" placeholder="请选择菜单套餐" filterable @change="handlePackageChange">
-            <el-option
-              v-for="item in packageOptions"
-              :key="item.packageId"
-              :label="item.packageName"
-              :value="item.packageId"
-            />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="菜单预览">
-          <el-tree
-            ref="packageTreeRef"
-            class="package-tree"
-            node-key="menuId"
-            show-checkbox
-            default-expand-all
-            :data="packageMenuTree"
-            :props="treeProps"
-          />
-        </el-form-item>
         <el-form-item label="联系人" prop="contactName">
           <el-input v-model="form.contactName" placeholder="请输入联系人" />
         </el-form-item>
@@ -135,7 +109,7 @@
 </template>
 
 <script setup lang="ts" name="SystemTenant">
-import { ref, reactive, onMounted, computed, nextTick } from 'vue';
+import { ref, reactive, onMounted } from 'vue';
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus';
 import {
   DictSelect,
@@ -149,9 +123,6 @@ import {
   useDict,
 } from '@mango/common';
 import { tenantApi, type SysTenant } from '../../api/tenant';
-import { menuApi, type SysMenuVO } from '@mango/rbac';
-import { menuPackageApi, type MenuPackageVO } from '@mango/rbac';
-import type { ApiId } from '@mango/api-schema';
 
 const { options: statusOptions } = useDict('institution_status');
 
@@ -165,16 +136,6 @@ const statusActions: Record<number, string> = {
 const loading = ref(false);
 const tableData = ref<SysTenant[]>([]);
 const total = ref(0);
-const packageOptions = ref<MenuPackageVO[]>([]);
-const packageMenuTree = ref<SysMenuVO[]>([]);
-const packageTreeRef = ref();
-const packageNameMap = computed(
-  () => new Map(packageOptions.value.map((item) => [item.packageId || '0', item.packageName])),
-);
-const treeProps = {
-  label: 'menuName',
-  children: 'children',
-};
 const query = reactive({
   pageNum: 1,
   pageSize: 10,
@@ -189,7 +150,6 @@ const form = reactive<SysTenant>({
   tenantName: '',
   tenantCode: '',
   institutionType: 'ENTERPRISE',
-  packageId: undefined,
   contactName: '',
   contactPhone: '',
   contactEmail: '',
@@ -200,24 +160,7 @@ const rules: FormRules = {
   tenantName: [{ required: true, message: '请输入租户名称', trigger: 'blur' }],
   tenantCode: [{ required: true, message: '请输入租户编码', trigger: 'blur' }],
   institutionType: [{ required: true, message: '请选择租户类型', trigger: 'change' }],
-  packageId: [{ required: true, message: '请选择菜单套餐', trigger: 'change' }],
 };
-
-async function loadPackageOptions() {
-  packageOptions.value = await menuPackageApi.list({ appCode: 'internal-admin', status: 1 });
-}
-
-async function loadPackageMenuTree() {
-  packageMenuTree.value = await menuApi.getMenuTree({ appCode: 'internal-admin', fmt: 'tree' });
-}
-
-async function applyPackagePreview(packageId?: ApiId) {
-  await nextTick();
-  packageTreeRef.value?.setCheckedKeys([], false);
-  if (!packageId) return;
-  const detail = await menuPackageApi.detail(packageId);
-  packageTreeRef.value?.setCheckedKeys(detail.menuIds || [], false);
-}
 
 async function loadData() {
   loading.value = true;
@@ -249,13 +192,11 @@ function handleAdd() {
   form.tenantName = '';
   form.tenantCode = '';
   form.institutionType = 'ENTERPRISE';
-  form.packageId = packageOptions.value[0]?.packageId;
   form.contactName = '';
   form.contactPhone = '';
   form.contactEmail = '';
   form.status = 1;
   dialogVisible.value = true;
-  applyPackagePreview(form.packageId);
 }
 
 async function handleEdit(row: SysTenant) {
@@ -263,11 +204,6 @@ async function handleEdit(row: SysTenant) {
     ...row,
   });
   dialogVisible.value = true;
-  await applyPackagePreview(row.packageId);
-}
-
-async function handlePackageChange(packageId?: ApiId) {
-  await applyPackagePreview(packageId);
 }
 
 async function handleSubmit() {
@@ -341,8 +277,6 @@ function statusTagType(status?: number) {
 }
 
 onMounted(() => {
-  loadPackageOptions();
-  loadPackageMenuTree();
   loadData();
 });
 </script>
@@ -354,14 +288,5 @@ onMounted(() => {
 
 .empty-text {
   color: var(--el-text-color-placeholder);
-}
-
-.package-tree {
-  width: 100%;
-  max-height: 260px;
-  overflow: auto;
-  border: 1px solid var(--el-border-color-light);
-  border-radius: 8px;
-  padding: 12px;
 }
 </style>

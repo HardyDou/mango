@@ -32,10 +32,6 @@
                 "type": "INT",
                 "value": 6
               },
-              "packageCodes": {
-                "type": "LIST",
-                "value": []
-              },
               "roleCodes": {
                 "type": "LIST",
                 "value": []
@@ -52,10 +48,7 @@
                     "sort": 6,
                     "redirect": "/integration/definition",
                     "remark": "外部系统连接器定义与连接实例",
-                    "parentCode": "data",
-                    "packageCodes": [
-                      "platform_admin"
-                    ]
+                    "parentCode": "data"
                   },
                   {
                     "menuType": 2,
@@ -67,9 +60,6 @@
                     "sort": 1,
                     "remark": "连接器定义：配置规范、认证规范、能力清单",
                     "parentCode": "integration",
-                    "packageCodes": [
-                      "platform_admin"
-                    ],
                     "apiCodes": [
                       "integration:connector:list",
                       "integration:connector:query",
@@ -87,9 +77,6 @@
                     "sort": 2,
                     "remark": "连接实例：配置值、凭证、能力授权与回调路径",
                     "parentCode": "integration",
-                    "packageCodes": [
-                      "platform_admin"
-                    ],
                     "apiCodes": [
                       "integration:instance:list",
                       "integration:instance:query",

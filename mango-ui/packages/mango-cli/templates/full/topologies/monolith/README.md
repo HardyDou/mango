@@ -107,7 +107,7 @@ mango module add order --aggregate sales-order --project-dir .
 单体模式共用一个数据库连接。业务模块如果需要独立库或独立 schema，应按微服务或独立部署重新设计。
 
 ## 9. 管理入口
-| 菜单 / 页面 | component key | 权限码 | 入库来源 | 默认套餐 / 角色 | 后端校验入口 |
+| 菜单 / 页面 | component key | 权限码 | 入库来源 | 默认角色      | 后端校验入口 |
 |-------------|---------------|--------|----------|-----------------|--------------|
 | 平台页面 | Mango 平台包登记 | 平台模块定义 | 平台 migration 或 resource manifest | 平台模块或 seed 定义 | 平台 Controller / Service |
 | 业务页面 | `<module>/<aggregate>/index` | `<module>:<aggregate>:create`、`view`、`update`、`delete` | 业务 resource manifest | 业务授权流程定义 | 业务 Controller / Service |

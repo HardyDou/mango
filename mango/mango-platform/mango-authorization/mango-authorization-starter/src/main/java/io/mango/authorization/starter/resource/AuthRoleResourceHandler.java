@@ -10,8 +10,6 @@ import io.mango.resource.api.enums.ResourceSyncMode;
 import io.mango.resource.support.model.ResourceDeclaration;
 import io.mango.resource.support.model.ResourceHandlerSpec;
 import io.mango.resource.support.model.ResourceSyncResult;
-import io.mango.system.api.tenant.TenantPackageBindingHandler;
-import io.mango.system.api.tenant.TenantPackageBindingProvider;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
@@ -31,8 +29,6 @@ public class AuthRoleResourceHandler implements ResourceHandler {
     private static final String DEFAULT_ACTOR_TYPE = "INTERNAL_USER";
 
     private final RoleMapper roleMapper;
-    private final ObjectProvider<TenantPackageBindingProvider> tenantPackageBindingProviders;
-    private final ObjectProvider<TenantPackageBindingHandler> tenantPackageBindingHandlers;
     private final ResourceFieldReader fields = new ResourceFieldReader(ResourceTypes.AUTH_ROLE);
 
     @Override
@@ -105,25 +101,8 @@ public class AuthRoleResourceHandler implements ResourceHandler {
         } else {
             roleMapper.updateById(role);
         }
-        refreshTenantAdminPackageBinding(role, tenantId);
         return ResourceSyncResult.of(role.getRoleId(), TARGET_TABLE,
                 "Auth role synced: " + role.getAppCode() + "/" + role.getRoleCode());
-    }
-
-    private void refreshTenantAdminPackageBinding(RoleEntity role, Long tenantId) {
-        if (!"ROLE_ADMIN".equals(role.getRoleCode()) || !Integer.valueOf(1).equals(role.getStatus())) {
-            return;
-        }
-        Long packageId = tenantPackageBindingProviders.orderedStream()
-                .map(provider -> provider.findPackageIdByTenantId(tenantId))
-                .filter(java.util.Objects::nonNull)
-                .findFirst()
-                .orElse(null);
-        if (packageId == null) {
-            return;
-        }
-        tenantPackageBindingHandlers.orderedStream()
-                .forEach(handler -> handler.bindPackage(tenantId, packageId));
     }
 
     @Override

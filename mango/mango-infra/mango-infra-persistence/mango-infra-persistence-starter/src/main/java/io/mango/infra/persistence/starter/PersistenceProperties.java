@@ -122,7 +122,7 @@ public class PersistenceProperties {
                         "resource_*",
                         "sys_tenant", "sys_config", "sys_dict_type", "sys_dict_data", "sys_area",
                         "authorization_api_resource", "authorization_permission",
-                        "authorization_menu", "authorization_menu_package", "authorization_menu_package_item",
+                        "authorization_menu",
                         "authorization_app", "authorization_app_login_context",
                         "authorization_app_module", "authorization_frontend_app_registry", "frontend_menu_runtime_config",
                         "authorization_frontend_module_runtime_strategy",

@@ -2,7 +2,7 @@
 
 ## 1. 概览
 
-`@mango/rbac` 是 Mango 管理后台的授权管理前端包，提供应用、菜单、菜单包、角色、用户、组织、岗位和权限资源页面，并导出对应 API 封装。
+`@mango/rbac` 是 Mango 管理后台的授权管理前端包，提供应用、菜单、角色、用户、组织、岗位和权限资源页面，并导出对应 API 封装。
 
 集成形态：
 
@@ -23,7 +23,6 @@
 | 集成应用                      | `IntegrationApplicationView`、`integrationModel` | `mango-authorization`                                |
 | 应用模块绑定和运行策略        | `appModuleApi`                                   | `mango-authorization`、`@mango/app-runtime`          |
 | 菜单和按钮资源                | `MenuView`、`menuApi`                            | `mango-authorization`                                |
-| 菜单包                        | `MenuPackageView`、`menuPackageApi`              | `mango-authorization`                                |
 | 角色、菜单/按钮授权和数据权限 | `RoleView`、`roleApi`                            | `mango-authorization`                                |
 | 用户管理                      | `UserView`、`userApi`                            | `mango-identity`、`mango-org`、`mango-authorization` |
 | 成员批量角色管理              | `UserView`、`roleApi`                            | `mango-authorization`、`mango-identity`              |
@@ -99,7 +98,6 @@ const users = await userApi.page({ pageNum: 1, pageSize: 20 });
 | `IntegrationApplicationView` | `integration/application/index`  | 集成应用：选择连接器、按配置规范动态渲染、填写凭证、授权能力、启停；敏感字段只写不读。   |
 
 | `MenuView` | `system/menu/index` | 菜单和按钮资源管理。 |
-| `MenuPackageView` | `system/menu-package/index` | 菜单包管理。 |
 | `RoleView` | `system/role/index` | 角色和菜单/按钮授权。 |
 | `UserView` | `system/user/index` | 默认查看全部成员；区分移出当前部门与移出租户成员；新增时识别可恢复原账号，展示脱敏候选并支持恢复原成员或改用新登录账号；支持选择多个成员批量添加或删除一个角色。 |
 | `OrgView` | `system/org/index` | 组织树和组织成员。 |
@@ -116,7 +114,6 @@ const users = await userApi.page({ pageNum: 1, pageSize: 20 });
 | `appModuleApi`              | `/authorization/app-modules`                                                       | 应用模块绑定、同步菜单、运行策略。                                                                                    |
 | `menuApi`                   | `/authorization/menus`                                                             | 用户菜单、菜单树、详情、创建、更新、删除。                                                                            |
 | `apiResourceApi`            | `/authorization/api-resources`                                                     | 权限标识分页、模块与领域筛选维度，区分固定声明、Controller 扫描和人工登记。                                           |
-| `menuPackageApi`            | `/authorization/menu-packages`                                                     | 菜单包 CRUD。                                                                                                         |
 | `roleApi`                   | `/authorization/roles`、`/authorization/data-scopes`、`/authorization/roles/batch` | 角色 CRUD、角色菜单、可分配菜单、主体角色绑定、成员直接角色批量摘要、租户范围批量角色预览/添加/删除和角色数据权限。   |
 | `userApi`                   | `/identity/users/page`、`/identity/users/account-availability`                     | 用户分页、账号三态查询、租户成员软移出、重置密码、企微同步和外部身份绑定。                                            |
 | `orgApi`                    | `/org/tree`、`/org/members`、`/org/member-accounts`                                | 组织树、当前部门关系移除、组织内原子开户、原成员恢复和负责人查询。                                                    |
@@ -153,7 +150,6 @@ const users = await userApi.page({ pageNum: 1, pageSize: 20 });
 | ---------- | -------------------------------------------- | -------------------------------------------- |
 | 应用       | `mango-authorization`                        | 应用管理、登录授权边界。                     |
 | 菜单和按钮 | authorization resource manifest 或初始化脚本 | 菜单管理、Shell 菜单、按钮权限。             |
-| 菜单包     | `mango-authorization`                        | 租户授权和菜单套餐。                         |
 | 角色和授权 | `mango-authorization`                        | 角色管理、角色菜单、主体角色、角色数据权限。 |
 | 用户和身份 | `mango-identity`                             | 用户管理、登录、外部身份绑定。               |
 | 组织和岗位 | `mango-org`                                  | 组织管理、岗位管理、用户组织关系。           |
