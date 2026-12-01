@@ -126,8 +126,12 @@ npm --prefix frontend run build
 | `.mango/dev-workspace.env` | `MANGO_DB_USERNAME` | `root` | 数据库用户名 | 注入 datasource | Mango CLI |
 | `.mango/dev-workspace.env` | `MANGO_DB_PASSWORD` | 空字符串 | 数据库密码 | 注入 datasource | Mango CLI |
 | `.mango/dev-workspace.env` | `MANGO_DB_AUTO_CREATE` | `true` | 数据库自动创建开关 | `mango dev start` 启动 Spring Boot app 前调用本机 `mysql` 创建 `mango_dev_*` 工作区数据库 | Mango CLI |
-| `.mango/dev-workspace.env` | `MANGO_OFFICE_PLUGIN_ENABLED` | `false` | 预览引擎 Office 插件开关 | 注入引擎的 `office.plugin.enabled`；不再控制 fileproc 的 LibreOffice 转 PDF | Mango CLI |
+| `.mango/dev-workspace.env` | `KK_OFFICE_PLUGIN_ENABLED` | `false` | kk 预览引擎 Office 插件开关 | 注入引擎的 `office.plugin.enabled`；fileproc 转换用 `MANGO_FILEPROC_CONVERT_*`，两者不串用 | Mango CLI |
 | `.mango/dev-workspace.env` | `MANGO_BACKEND_ADDITIONAL_ARGS` | 空字符串 | 后端额外参数 | 追加到 Spring Boot args | Mango CLI |
+
+> 升级提示：`MANGO_OFFICE_PLUGIN_ENABLED` 是旧名，CLI 在 `mango dev start` / `mango workspace init` 时会自动把它迁移成 `KK_OFFICE_PLUGIN_ENABLED`（打印 `Migrated local env keys: ...`，两个键同时存在时以新键为准），无需手工改名；值的 `true`/`false` 语义不变。
+>
+> 后端模板把 `office.plugin.enabled` 固定成 `${KK_OFFICE_PLUGIN_ENABLED:false}`：键缺失会让引擎按 `matchIfMissing = true` 默认启用，没有 LibreOffice 的机器启动即失败；默认 `true` 又会和 fileproc 抢 `2001`/`2002` 端口。
 
 ### 6.2 后端 application.yml
 
@@ -246,7 +250,7 @@ full preset 会启用授权、身份、组织、系统等平台模块的 migrati
 | 首次补回 `module.properties` 后历史问题全部变成新增 | 模块身份扩大了门禁可见范围，但尚未完成受控首次纳管 | 不在业务 PR 抬高预算；按 `business-pmo/README.md` 建立独立纳管 PR，使用完整 inventory 写入并由 CI 复验 |
 | 后端 health 卡住且 `mango_dev_*` 数据库不存在 | `MANGO_DB_AUTO_CREATE` 未启用、本机缺少 `mysql` 命令，或 `.mango/dev-workspace.env` 中 MySQL 连接配置不可用 | 查 `command -v mysql`、`MANGO_DB_AUTO_CREATE`、`MANGO_DB_HOST`、`MANGO_DB_PORT`、`MANGO_DB_USERNAME`、`MANGO_DB_PASSWORD` 和 `.mango/run/logs/{{projectKebab}}-service.log`；如果 CLI 没有输出 `ensured database` 或 `failed to auto-create database`，按 Mango issue runbook 登记 |
 | 文件上传大小不符合预期 | multipart 上限仍是模板默认值 | 修改 `spring.servlet.multipart.max-file-size` 和 `max-request-size`；模板默认均为 10GB |
-| Office 预览不可用 | `MANGO_OFFICE_PLUGIN_ENABLED=false` | 安装并确认 Office 插件后再启用 |
+| Office 预览不可用 | kk 引擎 `KK_OFFICE_PLUGIN_ENABLED=false`，或平台 `mango.fileproc.convert.office-to-pdf-enabled=false` | 二选一启用：kk 引擎设置 `KK_OFFICE_PLUGIN_ENABLED=true` 并配置 `KK_OFFICE_HOME`；平台侧启用 `MANGO_FILEPROC_CONVERT_OFFICE_TO_PDF_ENABLED=true`；启动日志会 WARN 点名仍不可转换的扩展名 |
 | 菜单没有初始化 | 对应模块 migration 或资源同步未执行 | 查 Flyway history、资源同步日志和授权模块配置 |
 | 系统事件菜单请求 404 | 已有项目未启用领域事件 Outbox，或 KV Outbox 存储未就绪 | 确认 `mango.event.outbox.enabled=true`、`mango.kv.store.type=jdbc` 和 Outbox 表已由当前 Bootstrap/Flyway 链初始化 |
 | 浏览器请求 `/favicon.ico` 返回 404 | 旧项目的 `frontend/public` 没有该静态资产 | 从新版 full 模板同步真实 `favicon.ico`，或由业务品牌资产替换 |

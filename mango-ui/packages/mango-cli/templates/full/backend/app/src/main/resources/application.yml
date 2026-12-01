@@ -160,6 +160,8 @@ mango:
       root-path: ${MANGO_FILE_ROOT:./data/files}
   fileproc:
     convert:
+      # 平台 fileproc 转换链路（LibreOffice/JODConverter，端口 2001-2002）。
+      # 注意：kk 预览引擎的 Office 插件由 KK_OFFICE_PLUGIN_ENABLED 控制，不要用本项替代。
       # Office 文档转 PDF 默认优先使用本地 LibreOffice；只有显式关闭时才回退 Aspose。
       office-to-pdf-enabled: true
   workflow:
@@ -194,9 +196,12 @@ logging:
   level:
     io.mango: INFO
 
+# kk 预览引擎的 Office 插件开关。默认 false：没有 LibreOffice 的部署不会在启动期
+# 因找不到 office.home 直接失败，也不会与 fileproc 的 JODConverter 抢 2001/2002 端口。
+# 变量名必须用 KK_*；fileproc 转换链路用 MANGO_FILEPROC_CONVERT_*，两者不得串用。
 office:
   plugin:
-    enabled: ${MANGO_OFFICE_PLUGIN_ENABLED:false}
+    enabled: ${KK_OFFICE_PLUGIN_ENABLED:false}
 
 springdoc:
   swagger-ui:

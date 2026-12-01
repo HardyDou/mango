@@ -260,6 +260,17 @@ cache:
   type: redis # 多实例独立引擎使用 redis；单体可使用 jdk/default
 ```
 
+### 6.1 Office 转换开关归属与启动自检
+
+平台里存在两条互相独立的 Office 转换链路，环境变量不得串用：
+
+- kk 预览引擎的 Office 插件：`office.plugin.enabled`，由 `KK_OFFICE_PLUGIN_ENABLED` / `KK_OFFICE_HOME` 控制。full 模板固定写成 `office.plugin.enabled: ${KK_OFFICE_PLUGIN_ENABLED:false}`，两个原因：键缺失时引擎按 `matchIfMissing = true` 视为启用，没有 LibreOffice 的部署会在 `OfficePluginManager` 的 `@PostConstruct` 里直接抛异常启动失败；显式 `true` 默认值又会和 fileproc 抢 `2001`/`2002`。该属性必须引用 `KK_*`，写成 `MANGO_*` 就等于把开关串到 fileproc 上。
+- 平台 fileproc/JODConverter：`mango.fileproc.convert.office-to-pdf-enabled`（由 `MANGO_FILEPROC_CONVERT_OFFICE_TO_PDF_ENABLED` 等 `MANGO_FILEPROC_CONVERT_*` 控制）。
+
+两条链路默认都占用 `2001`/`2002` 端口，同时启用会互抢端口。
+
+`FilePreviewOfficeConversionSelfCheck` 在启动期自检：kk 插件开启时不做任何提示；关闭时逐个 `PDF_CONVERSION` 扩展名（doc/docx/ppt/pptx/odt/ods/odp）询问 `ConvertApi` 能否转 PDF，只要仍有不可转换的扩展名就 `WARN` 一次，并指名具体扩展名、两族开关和端口冲突，避免用户点开文件才看到「未启用 Office 转换」。
+
 ## 7. YAML 配置字段
 
 | 配置项 | 默认值 | 含义 |
@@ -515,6 +526,14 @@ mvn -f mango/pom.xml -pl :mango-file-preview-app -am \
   -Dtest=MangoFilePreviewAppFlowTest \
   -Dsurefire.failIfNoSpecifiedTests=false test
 ```
+
+单模块验证的坑：`-pl :mango-file-preview-starter` 单独跑会拿 `~/.m2` 里上一次安装的 `mango-file-preview-core` 快照 jar，core 新增的 API 在 starter 编译期会报 `cannot find symbol`，看起来像代码错其实是没有一起编译。验证 starter 连带改动时始终带上 core：
+
+```bash
+mvn -o -B -pl :mango-file-preview-core,:mango-file-preview-starter verify
+```
+
+要验证 starter 与 app 装配，先 `mvn -o -B -pl :mango-file-preview-core,:mango-file-preview-engine,:mango-file-preview-starter install -DskipTests` 再跑 app 模块的 `MangoFilePreviewAppFlowTest`，否则 app 用的仍是旧快照 jar。
 
 正式验收还必须使用全新 MySQL 启动单体，并在浏览器执行真实上传、创建预览链接、打开预览页和下载；微服务形态应分别启动文件能力与预览能力，确认 Feign 服务路由保留 `/file/files` 基础路径、上下文透传和源文件正文；独立引擎形态还需验证 `mango.file-preview.remote.enabled=true` 下七类格式（doc/docx、ppt/pptx、xls/xlsx、pdf、图片、mp4、zip）的端到端预览。
 

@@ -25,6 +25,10 @@
             <version>${project.version}</version>
         </dependency>
         <dependency>
+            <groupId>io.mango.infra.fileproc</groupId>
+            <artifactId>mango-infra-fileproc-api</artifactId>
+        </dependency>
+        <dependency>
             <groupId>io.mango.infra.web</groupId>
             <artifactId>mango-infra-web-starter</artifactId>
         </dependency>

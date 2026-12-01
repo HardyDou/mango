@@ -1,5 +1,5 @@
 {
-  "version": 32,
+  "version": 33,
   "always": [
     {
       "path": "rules/00-dev-flow.md",
@@ -61,7 +61,7 @@
     },
     "process.devEnvironment": {
       "path": "rules/02-dev-environment.md",
-      "reason": "开发环境、本地启动、Maven Reactor clean 源码运行与非 install 边界、worktree 项目产出隔离、Mango CLI 项目内锁定版本及 workspace/dev start/frontend 入口规范"
+      "reason": "开发环境、本地启动、Maven Reactor clean 源码运行与非 install 边界、worktree 项目产出隔离、Mango CLI 项目内锁定版本及 workspace/dev start/frontend 入口规范、预览引擎与 fileproc 转换的环境变量归属（KK_* / MANGO_FILEPROC_CONVERT_*）"
     },
     "process.aiCodingRedlines": {
       "path": "rules/03-ai-coding-redlines.md",

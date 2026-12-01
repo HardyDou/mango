@@ -172,7 +172,7 @@ Mango 各层默认单文件上限已统一为 10GB：Spring `spring.servlet.mult
 业务方把文件交给**没有 Mango 登录态**的第三方（对账单回传、外部存档、嵌入式页面）时，用文件记录里的 `publicUrl`：
 
 - `publicUrl` 是短期（默认 900 秒）、无状态、只读地址，形如 `{base-url}/file/files/public-download?token=...`；令牌内已含文件标识，**URL 里不要再拼 `fileId`**。
-- 只有部署方开启 `mango.file.public-url.enabled` 并配置 `secret` 时才生成，否则该字段为 `null`；业务侧必须按「可能为空」处理，为空时走原有登录态下载。
+- 只有部署方开启 `mango.file.public-url.enabled` 并配置 `secret` 时才生成，否则该字段为 `null`；业务侧需要按「可能为空」处理，为空时走原有登录态下载。
 - 令牌过期、被篡改、文件不存在统一返回 `3404`，业务侧不要把 3404 当成「文件已删除」以外的语义使用。
 - `publicUrl` 只用于即时渲染/下载，**不要落库或长期缓存**；每次需要时重新调用文件查询接口获取。
 - 文件替换内容后旧令牌仍指向同一个 `fileId`，无需为业务表新增字段或迁移。
@@ -308,5 +308,7 @@ pnpm -F @mango/file test
 - 业务侧无需改动：一如既往通过 `GET /file-preview/page?fileId=…` 拿到预览页，票据由平台签发与续期。
 
 > Issue #1363 影响说明（文案与告警）：预览组件的弃用提示与 `renderMode` 文档表述按「业务只给 `fileId`」收敛——`MangoFilePreviewDialog` 自身也会对地址类 props 输出弃用提示，`renderMode` 表不再暗示业务需提供预览地址。无影响：组件入参、`renderMode` 取值与后端契约均不变，业务只需继续传 `fileId`。
+> Office 转换开关归属说明（无影响）：kk 预览引擎的 Office 插件由 `KK_OFFICE_PLUGIN_ENABLED`（`office.plugin.enabled`，缺省 `true`）控制，平台 fileproc/JODConverter 由 `MANGO_FILEPROC_CONVERT_OFFICE_TO_PDF_ENABLED` 控制，两族变量不再串用；CLI 模板不再显式写 `office.plugin.enabled`，脚手架生成的 dev manifest 改用 `KK_OFFICE_PLUGIN_ENABLED`。本场景的上传接口、`fileId` 契约、预览页地址与验收点均不变，仅排障时按上述归属定位开关。
+
 > 预览基地址与表格渲染变化说明：引擎页面里的脚本、样式与 `/preview-file/**` 子资源按代理转发头（`X-Forwarded-Host`/`X-Forwarded-Proto`/`X-Forwarded-Prefix`）解析出的基地址拼装，经前端 dev server 或 Nginx 代理访问时不再指向代理自身地址；同时 `fileId` 通道下的 `xlsx`/`csv` 恢复引擎表格页面，`renderMode` 由 `CONVERTING` 改为 `PAGE`。业务影响：调用契约不变，业务仍只保存和透传 `fileId`；若前端按 `renderMode` 分派渲染器，`PAGE` 走内嵌页面（iframe）分支即可，无需新增判断。代理部署需要把上述转发头透传给应用与引擎，否则压缩包目录、图片与视频子资源会在浏览器侧 404。
 > Issue #1380 影响说明：独立部署（应用与预览引擎分进程）时，图片/音视频/压缩包等由引擎出页，预览跳转带 `mango.file-preview.engine-public-base-url` 配置的引擎 origin；PDF 与 Office 转换产物仍由应用出页（`preview-artifact`），引擎不参与。内嵌部署（不配置该 key）行为不变。
