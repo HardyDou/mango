@@ -124,11 +124,10 @@ function generateEffectivePom() {
 function installReactorParentImports() {
   const bomPomFile = path.join(repositoryRoot, 'mango/mango-bom/pom.xml');
   if (!fs.existsSync(bomPomFile)) return;
-  const result = spawnSync(
-    'mvn',
-    ['-q', '-f', bomPomFile, '-N', '-DskipTests', 'install'],
-    { cwd: repositoryRoot, encoding: 'utf8' },
-  );
+  const result = spawnSync('mvn', ['-q', '-f', bomPomFile, '-N', '-DskipTests', 'install'], {
+    cwd: repositoryRoot,
+    encoding: 'utf8',
+  });
   if (result.status !== 0) {
     throw new Error(
       `Maven install of reactor BOM failed:\n${[result.stdout, result.stderr].filter(Boolean).join('\n')}`,
@@ -141,11 +140,10 @@ function mergeStandaloneParentPom(reactorEffectivePomFile) {
   if (!fs.existsSync(parentPomFile)) return reactorEffectivePomFile;
   installReactorParentImports();
   const standaloneFile = path.join(runtimeRoot, 'mango-parent-effective-pom.xml');
-  const result = spawnSync(
-    'mvn',
-    ['-q', '-f', parentPomFile, 'help:effective-pom', `-Doutput=${standaloneFile}`],
-    { cwd: repositoryRoot, encoding: 'utf8' },
-  );
+  const result = spawnSync('mvn', ['-q', '-f', parentPomFile, 'help:effective-pom', `-Doutput=${standaloneFile}`], {
+    cwd: repositoryRoot,
+    encoding: 'utf8',
+  });
   if (result.status !== 0) {
     throw new Error(
       `Maven Effective Model export failed for mango-parent:\n${[result.stdout, result.stderr].filter(Boolean).join('\n')}`,
