@@ -17,8 +17,8 @@ function namedDialog(page: import('@playwright/test').Page, title: string) {
   return page.locator('.el-dialog').filter({ hasText: title }).last();
 }
 
-test.describe('逻辑应用保存联调', () => {
-  test('@p0 @authorization 编辑逻辑应用保存使用真实接口并保持登录态', async ({ page }) => {
+test.describe('终端应用保存联调', () => {
+  test('@p0 @authorization 编辑终端应用保存使用真实接口并保持登录态', async ({ page }) => {
     const appListResponsePromise = page.waitForResponse(
       (response) =>
         response.url().includes('/api/authorization/apps') &&
@@ -64,7 +64,7 @@ test.describe('逻辑应用保存联调', () => {
     await expect(page.locator('text=/401|未登录|未授权|登录已过期|请重新登录|应用入口不存在/')).toHaveCount(0);
   });
 
-  test('新增、选择图标、编辑、删除逻辑应用主流程正常', async ({ page }) => {
+  test('新增、编辑、删除终端应用主流程正常', async ({ page }) => {
     await login(page);
 
     const suffix = Date.now();

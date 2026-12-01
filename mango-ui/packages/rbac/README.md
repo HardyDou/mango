@@ -17,7 +17,7 @@
 
 | 能力                          | 使用入口                                         | 后端依赖                                             |
 | ----------------------------- | ------------------------------------------------ | ---------------------------------------------------- |
-| 逻辑应用                      | `AppView`、`appApi`                              | `mango-authorization`                                |
+| 终端应用                      | `AppView`、`appApi`                              | `mango-authorization`                                |
 | 应用定义                      | `IntegrationConnectorView`                       | `mango-authorization`                                |
 | 集成应用                      | `IntegrationApplicationView`、`integrationModel` | `mango-authorization`                                |
 | 应用模块绑定                  | `appModuleApi`                                   | `mango-authorization`                                |
@@ -91,7 +91,7 @@ const users = await userApi.page({ pageNum: 1, pageSize: 20 });
 
 | 导出                         | 默认页面 key                    | 管理能力                                                                               |
 | ---------------------------- | ------------------------------- | -------------------------------------------------------------------------------------- |
-| `AppView`                    | `system/app/index`              | 逻辑应用：应用基本信息、登录上下文、图标和模块绑定。                                   |
+| `AppView`                    | `system/app/index`              | 终端应用：应用基本信息、登录上下文、登录方式与令牌有效期。                             |
 | `IntegrationConnectorView`   | `integration/definition/index`  | 应用定义：连接器只读清单与规范查看，租户不可编辑。                                     |
 | `IntegrationApplicationView` | `integration/application/index` | 集成应用：选择连接器、按配置规范动态渲染、填写凭证、授权能力、启停；敏感字段只写不读。 |
 
@@ -107,7 +107,7 @@ const users = await userApi.page({ pageNum: 1, pageSize: 20 });
 
 | API                         | 主要接口                                                                           | 能力                                                                                                                  |
 | --------------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `appApi`                    | `/authorization/apps`                                                              | 逻辑应用列表、详情、创建、更新、删除、运行时应用。                                                                    |
+| `appApi`                    | `/authorization/apps`                                                              | 终端应用列表、详情、创建、更新、删除、运行时应用。                                                                    |
 | `integrationApplicationApi` | `/integration/instances`                                                           | 集成应用分页、详情、创建、更新、启停、入站密钥轮换、出站凭证更新和连接测试；入站密钥只在创建/轮换成功响应中返回一次。 |
 | `appModuleApi`              | `/authorization/app-modules`                                                       | 应用模块绑定、同步菜单。                                                                                              |
 | `menuApi`                   | `/authorization/menus`                                                             | 用户菜单、菜单树、详情、创建、更新、删除。                                                                            |

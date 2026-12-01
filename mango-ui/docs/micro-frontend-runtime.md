@@ -2,7 +2,7 @@
 
 ## 模型
 
-`internal-admin` 是逻辑应用和授权边界。菜单、权限、租户、后端接口不因为部署形态变化而变化。
+`internal-admin` 是终端应用和授权边界。菜单、权限、租户、后端接口不因为部署形态变化而变化。
 
 前端部署形态只由 `mango-admin-shell/public/runtime-config.json` 决定：
 
@@ -39,10 +39,10 @@ Shell 负责登录态、菜单树、权限上下文、主题、TagsView、错误
 - 不读取全局后台菜单，不渲染主导航，不维护 TagsView。
 - 不直接决定业务模块是否可见，模块可见性由后端菜单/权限和 Shell 统一控制。
 
-不要把“逻辑应用”“能力模块”“前端运行单元”混成一个概念：
+不要把“终端应用”“能力模块”“前端运行单元”混成一个概念：
 
 ```text
-internal-admin      # 逻辑应用，授权边界
+internal-admin      # 终端应用，授权边界
 mango-authorization # 能力模块，贡献 RBAC 菜单和页面
 mango-admin-rbac-app # 前端运行单元，承载 RBAC 页面远程运行
 ```
@@ -326,7 +326,7 @@ PLAYWRIGHT_USE_EXTERNAL_WEBSERVER=true pnpm -C mango-ui test:micro --project=chr
 
 ## 常见误区
 
-- 不要把每个能力模块都建成后端逻辑应用。默认是 `internal-admin` 集成多个能力模块。
+- 不要把每个能力模块都建成后端终端应用。默认是 `internal-admin` 集成多个能力模块。
 - 不要通过改数据库菜单切换单体/微前端。部署形态由前端 runtime config 控制。
 - 不要让子应用拥有主菜单。菜单由 Shell 统一管理。
 - 不要把业务接口拆成每个子应用一套跨域策略。正式业务接口由 Shell 统一代理。
