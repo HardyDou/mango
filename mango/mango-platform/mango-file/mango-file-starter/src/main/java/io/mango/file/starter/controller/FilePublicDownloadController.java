@@ -33,7 +33,7 @@ import java.nio.charset.StandardCharsets;
 @RequestMapping("/file/files")
 @RequiredArgsConstructor
 @Validated
-@Tag(name = "文件公开下载")
+@Tag(name = "文件公开下载", description = "面向无登录态第三方的文件公开下载接口")
 public class FilePublicDownloadController {
 
     private final IFileService fileService;
