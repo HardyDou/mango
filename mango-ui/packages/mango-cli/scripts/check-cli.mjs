@@ -666,6 +666,11 @@ try {
       'full backend application.yml must use current mango.crypto.sm4.secret-key env config without a public default',
     );
   }
+  if (!/^office:\s*\n\s+plugin:\s*\n\s+enabled:\s*\$\{KK_OFFICE_PLUGIN_ENABLED:false\}\s*$/mu.test(applicationYml)) {
+    throw new Error(
+      'full backend application.yml must pin office.plugin.enabled to ${KK_OFFICE_PLUGIN_ENABLED:false}; a missing key means the engine default (true) takes over and deployments without LibreOffice fail at startup, while a true default collides with fileproc on ports 2001/2002',
+    );
+  }
   assertYamlFlywayModuleEnabled(applicationYml, 'domain');
   assertYamlFlywayModuleEnabled(applicationYml, 'auth');
   assertYamlFlywayModuleEnabled(applicationYml, 'workflow');
@@ -697,6 +702,9 @@ try {
       '${env.MANGO_CRYPTO_SM4_SECRET_KEY}' ||
     devManifest.apps['mango-full-acceptance-service'].processMode !== 'runtime' ||
     devManifest.apps['mango-full-acceptance-service'].args?.[0] !== '--server.port=${port}' ||
+    !devManifest.apps['mango-full-acceptance-service'].args?.includes(
+      '--office.plugin.enabled=${env.KK_OFFICE_PLUGIN_ENABLED}',
+    ) ||
     devManifest.apps['mango-full-acceptance-admin'].dependsOn[0] !== 'mango-full-acceptance-service'
   ) {
     throw new Error(

@@ -1134,6 +1134,7 @@ function loadDevWorkspaceContext({ allowMissingManifest }) {
   }
   const manifestPath = join(root, 'mango.dev.json');
   const env = readEnvFile(join(root, '.mango/dev-workspace.env'));
+  warnLegacyOfficePluginEnv(env);
   const localConfigPath = join(root, '.mango/dev-workspace.local.json');
   const localConfig = existsSync(localConfigPath) ? readJsonFile(localConfigPath) : {};
   const manifest = mergeDevWorkspaceManifest(readJsonFile(manifestPath), localConfig);
@@ -1151,6 +1152,19 @@ function loadDevWorkspaceContext({ allowMissingManifest }) {
     logDir: join(root, '.mango/run/logs'),
     statePath: join(root, '.mango/run/state.json'),
   };
+}
+
+function warnLegacyOfficePluginEnv(env) {
+  if (!Object.prototype.hasOwnProperty.call(env, 'MANGO_OFFICE_PLUGIN_ENABLED')) {
+    return;
+  }
+  // 旧版工作区把 kk 引擎的 Office 插件开关写成 MANGO_OFFICE_PLUGIN_ENABLED，与 fileproc
+  // 转换开关同名串用。变量已改名，旧键不再读取，这里显式提示一次，避免升级后静默失效。
+  process.stderr.write(
+    '[mango] .mango/dev-workspace.env 中的 MANGO_OFFICE_PLUGIN_ENABLED 已不再生效：' +
+      'kk 引擎 Office 插件改用 KK_OFFICE_PLUGIN_ENABLED，' +
+      'fileproc 转换用 MANGO_FILEPROC_CONVERT_OFFICE_TO_PDF_ENABLED。请改名后重试。\n',
+  );
 }
 
 function findUpFile(startDir, fileName) {
@@ -1332,7 +1346,7 @@ function defaultDevWorkspaceEnv(root, workspace = ensureWorkspaceConfig(root)) {
     'MANGO_DB_USERNAME=root',
     "MANGO_DB_PASSWORD=''",
     'MANGO_DB_AUTO_CREATE=true',
-    'MANGO_OFFICE_PLUGIN_ENABLED=false',
+    'KK_OFFICE_PLUGIN_ENABLED=false',
     "MANGO_BACKEND_ADDITIONAL_ARGS=''",
     '',
   ].join('\n');
@@ -1589,7 +1603,7 @@ function defaultBusinessDevManifest(projectName) {
           '--spring.datasource.url=jdbc:mysql://${env.MANGO_DB_HOST}:${env.MANGO_DB_PORT}/${env.MANGO_DB_NAME}?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai',
           '--spring.datasource.username=${env.MANGO_DB_USERNAME}',
           '--spring.datasource.password=${env.MANGO_DB_PASSWORD}',
-          '--office.plugin.enabled=${env.MANGO_OFFICE_PLUGIN_ENABLED}',
+          '--office.plugin.enabled=${env.KK_OFFICE_PLUGIN_ENABLED}',
           '${env.MANGO_BACKEND_ADDITIONAL_ARGS}',
         ],
       },
@@ -1785,7 +1799,7 @@ function buildSpringBootDevApp(cwd, index) {
       '--spring.datasource.url=jdbc:mysql://${env.MANGO_DB_HOST}:${env.MANGO_DB_PORT}/${env.MANGO_DB_NAME}?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai',
       '--spring.datasource.username=${env.MANGO_DB_USERNAME}',
       '--spring.datasource.password=${env.MANGO_DB_PASSWORD}',
-      '--office.plugin.enabled=${env.MANGO_OFFICE_PLUGIN_ENABLED}',
+      '--office.plugin.enabled=${env.KK_OFFICE_PLUGIN_ENABLED}',
       '${env.MANGO_BACKEND_ADDITIONAL_ARGS}',
     ],
   };
@@ -2149,6 +2163,40 @@ async function startDevWorkspace(context, targets) {
   }
 }
 
+// 改名过的本地环境变量：老工作区里仍是旧键时，把值搬到新键并删掉旧行，
+// 避免升级 CLI 后 manifest 里的 ${env.<新键>} 解析为空串。
+const RENAMED_LOCAL_ENV_KEYS = [['MANGO_OFFICE_PLUGIN_ENABLED', 'KK_OFFICE_PLUGIN_ENABLED']];
+
+function migrateRenamedLocalEnvKeys(envPath, env) {
+  const pending = [];
+  for (const [legacy, current] of RENAMED_LOCAL_ENV_KEYS) {
+    if (!Object.prototype.hasOwnProperty.call(env, legacy)) {
+      continue;
+    }
+    const hasCurrent = Object.prototype.hasOwnProperty.call(env, current);
+    pending.push({ legacy, current, value: hasCurrent ? env[current] : env[legacy], writeCurrent: !hasCurrent });
+  }
+  if (pending.length === 0) {
+    return;
+  }
+  const legacyKeys = new Set(pending.map((entry) => entry.legacy));
+  const kept = readFileSync(envPath, 'utf8')
+    .split(/\r?\n/u)
+    .filter((line) => {
+      const match = line.match(/^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=/u);
+      return !(match && legacyKeys.has(match[1]));
+    });
+  for (const entry of pending) {
+    if (entry.writeCurrent) {
+      kept.push(`${entry.current}=${entry.value}`);
+    }
+  }
+  writeFileSync(envPath, `${kept.join('\n').replace(/\n+$/u, '')}\n`);
+  process.stdout.write(
+    `Migrated local env keys: ${pending.map((entry) => `${entry.legacy} -> ${entry.current}`).join(', ')}\n`,
+  );
+}
+
 function ensureDevWorkspaceEnv(context) {
   const envPath = join(context.root, '.mango/dev-workspace.env');
   if (!existsSync(envPath)) {
@@ -2156,6 +2204,7 @@ function ensureDevWorkspaceEnv(context) {
     return;
   }
   const env = readEnvFile(envPath);
+  migrateRenamedLocalEnvKeys(envPath, env);
   const workspace = ensureWorkspaceConfig(context.root);
   if (!env.MANGO_CRYPTO_SM4_SECRET_KEY) {
     appendFileSync(envPath, `\nMANGO_CRYPTO_SM4_SECRET_KEY=${randomBytes(16).toString('hex')}\n`);

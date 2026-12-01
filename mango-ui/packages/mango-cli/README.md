@@ -262,9 +262,11 @@ CLI 从当前目录向上查找 `mango.dev.json`。本地工作区分配事实�
 | `.mango/dev-workspace.env`        | `MANGO_DB_USERNAME`              | `root`                                        | 数据库用户名                | 注入 Spring datasource                                                                    | `defaultDevWorkspaceEnv`                               |
 | `.mango/dev-workspace.env`        | `MANGO_DB_PASSWORD`              | 空字符串                                      | 数据库密码                  | 注入 Spring datasource                                                                    | `defaultDevWorkspaceEnv`                               |
 | `.mango/dev-workspace.env`        | `MANGO_DB_AUTO_CREATE`           | `true`                                        | 数据库自动创建开关          | `mango dev start` 启动 Spring Boot app 前调用本机 `mysql` 创建 `mango_dev_*` 工作区数据库 | `defaultDevWorkspaceEnv`、`ensureWorkspaceDatabase`    |
-| `.mango/dev-workspace.env`        | `MANGO_OFFICE_PLUGIN_ENABLED`    | `false`                                       | Office 插件开关             | 注入 `office.plugin.enabled`                                                              | `defaultDevWorkspaceEnv`                               |
+| `.mango/dev-workspace.env`        | `KK_OFFICE_PLUGIN_ENABLED`       | `false`                                       | kk 引擎 Office 插件开关     | 注入 `office.plugin.enabled`；fileproc 转换不受此项控制，改用 `MANGO_FILEPROC_CONVERT_*`    | `defaultDevWorkspaceEnv`                               |
 | `.mango/dev-workspace.env`        | `MANGO_BACKEND_ADDITIONAL_ARGS`  | 空字符串                                      | 后端额外启动参数            | 追加到 Spring Boot args                                                                   | `defaultDevWorkspaceEnv`                               |
 | `.mango/dev-workspace.local.json` | `groups`、`apps`                 | 空                                            | 本机覆盖 manifest           | 与 `mango.dev.json` 深合并                                                                | `mergeDevWorkspaceManifest`                            |
+
+> 升级提示：早期工作区把 kk 引擎的 Office 插件开关写成 `MANGO_OFFICE_PLUGIN_ENABLED`。该键已改名，CLI 在 `mango dev start` / `mango workspace init` 时**自动迁移**：把值写到 `KK_OFFICE_PLUGIN_ENABLED` 并删除旧行（两个键同时存在时以新键为准），同时在 stdout 打印 `Migrated local env keys: ...`。无需手工改名；若环境文件不可写，CLI 会在 stderr 提示旧键不再生效、请手动改名为 `KK_OFFICE_PLUGIN_ENABLED`（值的语义不变：`true`/`false`）。
 
 示例：项目目录名为 `business-system` 且分配到 `slot=7` 时，后端端口为 `18007`，前端主端口为 `30007`，子前端按 `31007`、`32007`、`33007` 递增，数据库名为 `mango_dev_business_system_007`。
 

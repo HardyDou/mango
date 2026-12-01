@@ -4,6 +4,7 @@ import cn.keking.ServerMain;
 import io.mango.authorization.api.ApiResourceApi;
 import io.mango.file.preview.core.config.FilePreviewProperties;
 import io.mango.file.preview.core.service.IFilePreviewService;
+import io.mango.infra.fileproc.convert.ConvertApi;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfigureAfter;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
@@ -11,12 +12,14 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.FilterType;
 import org.springframework.context.annotation.PropertySource;
 import org.springframework.core.Ordered;
+import org.springframework.core.env.Environment;
 import org.springframework.core.annotation.Order;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -60,6 +63,13 @@ public class FilePreviewAutoConfiguration {
     @ConditionalOnMissingBean
     public FilePreviewEngineDownloader filePreviewEngineDownloader(IFilePreviewService filePreviewService) {
         return new FilePreviewEngineDownloader(filePreviewService);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    public FilePreviewOfficeConversionSelfCheck filePreviewOfficeConversionSelfCheck(
+            Environment environment, ObjectProvider<ConvertApi> convertApiProvider) {
+        return new FilePreviewOfficeConversionSelfCheck(environment, convertApiProvider);
     }
 
     @Bean

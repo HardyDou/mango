@@ -56,6 +56,17 @@ public enum FilePreviewMode {
     }
 
     /**
+     * 需要平台转换为 PDF 的扩展名。
+     *
+     * <p>供启动自检等需要枚举转换链路的场景复用同一份声明，避免各处重复维护扩展名清单。</p>
+     *
+     * @return 不可变扩展名集合，元素为小写扩展名
+     */
+    public static Set<String> pdfConversionExtensions() {
+        return PDF_CONVERSION_EXTENSIONS;
+    }
+
+    /**
      * 解析文件扩展名。文件记录上的扩展名优先，缺失时回退到文件名。
      *
      * @param fileExtension 文件记录中的扩展名。

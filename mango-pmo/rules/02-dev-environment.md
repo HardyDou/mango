@@ -69,7 +69,9 @@
 - `MANGO_DB_PORT`：数据库端口。
 - `MANGO_DB_USERNAME`：数据库用户名。
 - `MANGO_DB_PASSWORD`：数据库密码。
-- `MANGO_OFFICE_PLUGIN_ENABLED`：是否启用本地 Office 转换插件，开发默认 `false`。
+- `KK_OFFICE_PLUGIN_ENABLED`：kk 预览引擎 Office 插件开关，开发默认 `false`；只注入引擎的 `office.plugin.enabled`，不控制平台 fileproc 转换。
+
+Office 转换有两条独立链路，环境变量不得串用：kk 预览引擎用 `KK_*`（`KK_OFFICE_PLUGIN_ENABLED`、`KK_OFFICE_HOME`），平台 fileproc/JODConverter 用 `MANGO_FILEPROC_CONVERT_*`（如 `MANGO_FILEPROC_CONVERT_OFFICE_TO_PDF_ENABLED`）。两条链路默认都占用 2001/2002 端口，同时启用会互抢端口。full 模板必须把该项固定成 `office.plugin.enabled: ${KK_OFFICE_PLUGIN_ENABLED:false}`：键缺失会让引擎按 `matchIfMissing = true` 默认启用并可能启动失败，默认 `true` 又会与 fileproc 抢端口；该属性只能引用 `KK_*`。旧工作区里的 `MANGO_OFFICE_PLUGIN_ENABLED` 是改名前的写法，由 Mango CLI 在 `dev start` / `workspace init` 时自动迁移成 `KK_OFFICE_PLUGIN_ENABLED`，不保留读取旧键的分支。
 
 ## 4. 启动规则
 
@@ -84,7 +86,7 @@
 - Mango CLI 解析每个 `spring-boot-maven` app 时，必须从对应 reactor 根 POM 读取基础 revision 和唯一 artifactId，使用根 POM 执行 `-pl :<app-artifactId> -am -DskipTests clean compile org.springframework.boot:spring-boot-maven-plugin:<version>:run`，并注入 workspace qualifier 形成的最终 `-Drevision`；每次后端启动或重启先清理 Reactor 构建输出，防止已删除的 class 和资源残留，同一 workspace 重复初始化必须保持限定符不变。
 - Reactor 根或 parent 的 Spring Boot Maven Plugin 默认必须配置 `<skip>true</skip>`，目标 app 显式配置 `<skip>false</skip>`；非目标模块不得在 `-am` 编译期间执行 Boot goal。
 - CLI 不得手工展开或拼接运行时 classpath；classpath 由 Spring Boot Maven Plugin 管理。只有复现真实平台命令长度失败后，才可单独引入 Java `@argfile` 兜底。
-- 开发环境默认关闭 Office 转换插件；需要本地调试文件预览转换时，显式将 `MANGO_OFFICE_PLUGIN_ENABLED=true` 并配置本机 Office 组件。
+- 开发环境默认关闭 kk 预览引擎的 Office 插件；需要本地调试引擎侧 Office 预览时，显式将 `KK_OFFICE_PLUGIN_ENABLED=true` 并配置本机 Office 组件（`KK_OFFICE_HOME`）。平台 fileproc 转换走 `MANGO_FILEPROC_CONVERT_*`，与前者互不影响。
 - Mango CLI 必须在启动前检查端口占用和工作区归属。
 - 端口冲突时必须失败并提示占用进程或 owner worktree，禁止静默随机换端口。
 - 前端 Vite 端口必须由 Mango CLI 注入；前端 app 不得在 `dev` 脚本中写死本地端口。

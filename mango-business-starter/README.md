@@ -296,6 +296,7 @@ Controller 使用 `BaseCrudController`，类级路径由 module 和 aggregate �
 - v2026.07.18 CLI 热修将项目生成版本更新到 `@mango/cli@1.0.81`，为新项目补齐 pnpm 11 所需的前端 workspace 构建白名单；Mango Maven `1.0.22`、`@mango/pmo@1.3.0`、菜单、权限、租户和运行时业务逻辑不变。
 - v2026.07.18 将业务锁对齐到 `@mango/admin@1.0.49`、`@mango/cli@1.0.80`、`@mango/pmo@1.3.0` 和 Mango Maven `1.0.22`。Maven `1.0.22` 不兼容地以 `ResourceDeclarationApi` 替换 `ResourceRegistryApi`，业务代码需自行迁移，并使用 `mango-resource-sync-starter` 承接资源同步。
 - v2026.07.14 将管理端锁对齐到 `@mango/admin@1.0.46`，并配套 `@mango/cli@1.0.78`、`@mango/pmo@1.2.6` 和 Mango Maven `1.0.21`；模板结构、模块生成协议、菜单权限初始化方式和运行时业务逻辑不变。
+- v2026.12 候选同步 PMO 规则 `02-dev-environment` 的环境变量归属说明（kk 预览引擎用 `KK_*`，平台 fileproc 转换用 `MANGO_FILEPROC_CONVERT_*`），并随 canonical 包重建业务 baseline（`@mango/pmo@1.6.4`）。业务影响：无 —— 业务仓只读取 baseline 里的规则文本，公开 API、菜单、权限、租户、页面、启动方式与运行时行为不变。
 - [业务 PMO 说明](./business-pmo/README.md)
 - [业务 baseline](./business-pmo/mango-baseline/README.md)
 - [单体拓扑说明](./topologies/monolith/README.md)
