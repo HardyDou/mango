@@ -89,7 +89,8 @@ public class DownloadUtils {
         if (fileAttribute.isCompressFile()) {
             // 条目已由 FileHandlerService 按解包目录解析好路径，这里不再按 file-dir 重拼。
             String entryPath = fileAttribute.getOriginFilePath();
-            if (!KkFileUtils.isExist(entryPath)) {
+            // originFilePath 可能为空（上游未拿到 kkCompressfilepath 等），KkFileUtils.isExist 会对 null 抛 NPE。
+            if (entryPath == null || entryPath.isEmpty() || !KkFileUtils.isExist(entryPath)) {
                 response.setCode(1);
                 response.setContent(null);
                 response.setMsg(COMPRESS_ENTRY_UNAVAILABLE_MSG);

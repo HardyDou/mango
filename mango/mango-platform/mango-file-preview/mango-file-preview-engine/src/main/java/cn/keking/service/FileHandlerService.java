@@ -360,6 +360,8 @@ public class FileHandlerService {
         String cacheFileName = this.getCacheFileName(type, originFileName, cacheFilePrefixName, isHtmlView, isCompressFile);
         outFilePath = fileDir + cacheFileName;
         // 压缩包条目落在解包目录（file-dir 之外），按 file-dir 拼路径必然取不到文件。
+        // compressFileKey 来自请求参数 kkCompressfileKey，originFileName 是条目在解包目录里的相对路径，
+        // 两者都由 CompressFileEntryService 统一解析，不要在这里再拼 fileDir。
         originFilePath = isCompressFile
                 ? CompressFileEntryService.resolveEntryFilePath(compressFileKey, originFileName).toString()
                 : fileDir + originFileName;

@@ -187,6 +187,28 @@ public class TrustHostFilterTests {
     }
 
     @Test
+    void shouldRejectEntryUrlWhosePathEscapesItsCompressFileKeyAtFilter() throws Exception {
+        // kkCompressfileKey 与 kkCompressfilepath 不一致时不能因为「带了 kk 参数」就绕过站点校验，
+        // 否则任意 host 只要拼一对不匹配的参数就能让引擎代取文件。
+        ConfigConstants.setTrustHostValue("preview.internal");
+        String forgedUrl = "http://evil.example.com/api/compressed-file"
+                + "?kkCompressfileKey=mango-preview-e2e.zip_"
+                + "&kkCompressfilepath=other-archive.zip_%2Fdocs%2Fsecret.pdf";
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/getCorsFile");
+        request.setParameter("url", Base64.getEncoder().encodeToString(forgedUrl.getBytes(StandardCharsets.UTF_8)));
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        AtomicBoolean chainInvoked = new AtomicBoolean();
+
+        TrustHostFilter filter = new TrustHostFilter();
+        filter.init(null);
+        filter.doFilter(request, response, (servletRequest, servletResponse) -> chainInvoked.set(true));
+
+        assertFalse(chainInvoked.get(), "条目路径不属于该 key 时必须按外部站点处理并拒绝");
+        assertEquals(403, response.getStatus());
+        assertTrue(response.getContentAsString(StandardCharsets.UTF_8).contains("未授信"));
+    }
+
+    @Test
     void shouldRejectPlainLocalhostUrlAsInternalCompressEntryUrl() {
         String url = "http://127.0.0.1:5173/api/file-preview/files/download/1";
 
