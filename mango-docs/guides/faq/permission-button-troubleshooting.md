@@ -73,6 +73,10 @@ pnpm -F @mango/admin-shell build
 - [RBAC Frontend 验证方式](../../../mango-ui/packages/rbac/README.md)
 - [Admin Shell 验证方式](../../../mango-ui/packages/admin-shell/README.md)
 
+### 账户类型字典与菜单套餐清理的影响说明
+
+`V6__purge_deprecated_account_type_dicts.sql`（`mango-system`）会物理删除 `auth_actor_type` 中已弃用的 `TENANT_USER`/`PARTNER_USER`/`FINANCIAL_USER`，以及随登录域下线而失效的 `auth_realm` 字典。该清理不改变本页描述的行为：账户类型只影响「终端应用允许哪些主体登录」与角色/权限过滤，不影响菜单渲染与按钮权限判定；若库中仍有角色或成员引用被删除的类型值，登录时按「允许类型不匹配」拒绝（`1425`），需在应用管理的登录上下文里改回 `INTERNAL_USER`/`CUSTOMER_USER`。
+
 ## 7. 关联规则
 
 - [能力说明维护规范](../../../mango-pmo/rules/08-capability-docs.md)

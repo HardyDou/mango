@@ -315,6 +315,9 @@ token claim 会写入 `username`、`actorType`、`partyType`、`partyId`、`memb
 | 资源类型 | 目标模块 | 声明入口 | 内容 |
 |----------|----------|----------|------|
 | `MESSAGE_TEMPLATE` | `notice` | `AuthMessageTemplateResourceProvider` | `auth.login.locked` |
+| `SYSTEM_DICT` | `system` | `META-INF/mango/resources/auth-common-dict.yml` | `auth_actor_type`（账户类型） |
+
+`auth_actor_type` 预置两组：`INTERNAL_USER`（内部用户）、`CUSTOMER_USER`（客户用户），对应终端应用「允许哪些账户类型登录」的可选值。该声明使用 `sync-mode: SYNC_ONCE`：清单只保证字典存在，之后不再覆盖既有数据，因此业务可以按需通过界面增补账户类型而不会被下次 bootstrap 关掉；从清单移除条目也不会自动清理历史行，需要单独的数据迁移（见 `mango-system` 的 `V6__purge_deprecated_account_type_dicts.sql`）。
 
 通知模板通过 Java `ResourceProvider` 声明，字段契约以 `mango-notice` 的 `MESSAGE_TEMPLATE` 说明为准。密码登录成功不发布通知；失败次数达到限制时仍发布 `auth.login.locked` 安全通知。该事件由 notice 本地或远程 starter 在事务提交后发送，通知失败只记录日志，不阻断认证主流程。
 
