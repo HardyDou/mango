@@ -1,0 +1,6 @@
+interface:
+  display_name: 'Mango Task Wrap-Up'
+  short_description: 'Close out the current task workspace on the explicit command 收尾'
+  default_prompt: 'Use $mango-wrap-up to close out the current task workspace and report the final state.'
+policy:
+  allow_implicit_invocation: true
