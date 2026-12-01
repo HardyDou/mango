@@ -171,8 +171,8 @@ function signOut() {
   margin: 0 auto 96px;
   padding: 28px;
   border-radius: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgb(255 255 255 / 8%);
+  background: rgb(255 255 255 / 3%);
 }
 
 .account-tabs {
@@ -185,15 +185,15 @@ function signOut() {
   flex: 1;
   padding: 10px 0;
   border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgb(255 255 255 / 10%);
   background: transparent;
   color: inherit;
   cursor: pointer;
 }
 
 .account-tab.active {
-  border-color: rgba(0, 212, 255, 0.6);
-  background: rgba(0, 212, 255, 0.12);
+  border-color: rgb(0 212 255 / 60%);
+  background: rgb(0 212 255 / 12%);
 }
 
 .account-form {
@@ -216,14 +216,14 @@ function signOut() {
 .account-input {
   padding: 10px 12px;
   border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid rgb(255 255 255 / 12%);
+  background: rgb(0 0 0 / 25%);
   color: inherit;
   outline: none;
 }
 
 .account-input:focus {
-  border-color: rgba(0, 212, 255, 0.6);
+  border-color: rgb(0 212 255 / 60%);
 }
 
 .account-submit {
@@ -262,7 +262,7 @@ function signOut() {
 .account-session {
   margin-top: 20px;
   padding-top: 16px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid rgb(255 255 255 / 8%);
   font-size: 13px;
 }
 
@@ -304,7 +304,7 @@ function signOut() {
   margin-top: 14px;
   padding: 8px 14px;
   border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid rgb(255 255 255 / 16%);
   background: transparent;
   color: inherit;
   cursor: pointer;
