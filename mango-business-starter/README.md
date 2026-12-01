@@ -57,6 +57,8 @@ Issue #1297 更新了 PMO 门禁中对 workflow 公开契约哨兵的约定，�
 
 Issue #1434 新增迁移重复建表检查 `check-migration-duplicates.mjs`，同一迁移模块内两个文件创建同名表会被判为失败；已存在的历史重复登记在 `mango-pmo/baselines/migration-create-table-duplicates.txt`。本次同步刷新 `business-pmo/mango-baseline` 投影（`baseline.json`、`tools/check-migration-duplicates.mjs`）；该检查面向 Mango 源仓的迁移目录结构，业务项目不受影响，API、配置、菜单、权限、租户、页面与启动行为不变。
 
+新增「收尾」Skill（`skills/mango-wrap-up`）把工作区结项流程固化为可执行步骤：取事实、停当前 workspace 服务、退 worktree、删已合并分支、关 Issue、清临时产物、证明主仓干净且 `HEAD == origin/main`，并对其他 worktree、端口、分支、库与 Issue 设为需单独确认的 STOP 条件。本次同步刷新 `business-pmo/mango-baseline` 投影（`baseline.json`、`rules/index.json`、`skills/mango-wrap-up/**`）；业务项目升级后只是多一个可调用的 Skill，API、配置、菜单、权限、租户、页面与启动行为不变。
+
 `business-pmo/mango-baseline` 是 canonical `mango-pmo` 的构建投影，维护边界遵循
 [文档资产规范](../mango-pmo/rules/06-document-assets.md)。更新 PMO 后执行：
 

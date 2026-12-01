@@ -1061,6 +1061,36 @@
         "process.capabilityDocs"
       ]
     },
+    "workspaceWrapUp": {
+      "roles": [
+        "dev",
+        "qa",
+        "pmo"
+      ],
+      "phases": [
+        "verify",
+        "release",
+        "governance"
+      ],
+      "paths": [
+        "mango-pmo/skills/mango-wrap-up/**"
+      ],
+      "keywords": [
+        "收尾",
+        "wrap up",
+        "wrap-up",
+        "释放工作区",
+        "释放 workspace",
+        "移除 worktree",
+        "删除任务分支",
+        "关闭 Issue",
+        "清理临时产物"
+      ],
+      "include": [
+        "process.devEnvironment",
+        "process.aiDeliveryQuality"
+      ]
+    },
     "deliveryRetro": {
       "roles": [
         "dev",

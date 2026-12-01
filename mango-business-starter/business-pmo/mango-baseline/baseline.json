@@ -3,8 +3,8 @@
   "packageVersion": "1.6.4",
   "schemaVersion": 2,
   "source": "mango-pmo",
-  "sourceCommit": "c1fbe4639082db1b364e2c814395d23033626b5c",
-  "bundleSha256": "74f23a18682998d300201d0ae33a2c02b76269423e8e6b08ad38c47ed4710d97",
+  "sourceCommit": "a5963b78f8476e0ba009e30fc1c6f165568a4a42",
+  "bundleSha256": "2ce20173757efd32e6774afd86305f9c160c9d937a8ca1cd5b9198acaade16c5",
   "contracts": [
     {
       "contractId": "business-requirements",
@@ -49,7 +49,7 @@
   ],
   "plugin": {
     "path": "package-root",
-    "sha256": "24e1780a5a3a1d9ebc310df26192d4899cef7a3bbfa956d9671cc124e2fedcd8",
+    "sha256": "376e87d1bfab5ed0f31f47b18ffe6a8ce9e691e7ab09b603153597770aeeb947",
     "files": [
       {
         "path": ".codex-plugin/plugin.json",
@@ -330,14 +330,28 @@
         "size": 1842,
         "kind": "plugin",
         "mode": "0644"
+      },
+      {
+        "path": "skills/mango-wrap-up/SKILL.md",
+        "sha256": "6e897bc81186397de2f7988b16e15e23c436e6318aa5070281ee49317096a6d6",
+        "size": 5389,
+        "kind": "plugin",
+        "mode": "0644"
+      },
+      {
+        "path": "skills/mango-wrap-up/agents/openai.yaml",
+        "sha256": "8f83a7d60c2cad7886946f8ac4b656d9a2b1e9ab401abf20a0482f5fc3bfee77",
+        "size": 288,
+        "kind": "plugin",
+        "mode": "0644"
       }
     ]
   },
   "files": [
     {
       "path": "README.md",
-      "sha256": "797185186c5f744231da52c8e9d29d3cb10c1003c20f7d0c9979b19b862207ab",
-      "size": 29737,
+      "sha256": "a39fe9114cddde3edf0faf465ddbd3a415f00885b96e15dd41b1853dff45e61a",
+      "size": 30202,
       "kind": "documentation",
       "mode": "0644"
     },
@@ -728,8 +742,8 @@
     },
     {
       "path": "rules/index.json",
-      "sha256": "24f13ccd8ebd6112ca856b144b00ea79588d5b0fe4f17bf817d6f68892e37534",
-      "size": 37936,
+      "sha256": "626debce05faab21d2e481eae0f7ddb061b910cefc8d1965268b49410f0a83bd",
+      "size": 38539,
       "kind": "rule",
       "mode": "0644"
     },
@@ -1059,6 +1073,20 @@
       "path": "skills/mango-workflow/references/source-map.md",
       "sha256": "a79854438ecb514e6a1fd4858696ac7d498eac755db47165e29474cbfc884920",
       "size": 1842,
+      "kind": "skill",
+      "mode": "0644"
+    },
+    {
+      "path": "skills/mango-wrap-up/SKILL.md",
+      "sha256": "6e897bc81186397de2f7988b16e15e23c436e6318aa5070281ee49317096a6d6",
+      "size": 5389,
+      "kind": "skill",
+      "mode": "0644"
+    },
+    {
+      "path": "skills/mango-wrap-up/agents/openai.yaml",
+      "sha256": "8f83a7d60c2cad7886946f8ac4b656d9a2b1e9ab401abf20a0482f5fc3bfee77",
+      "size": 288,
       "kind": "skill",
       "mode": "0644"
     },
