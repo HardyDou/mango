@@ -10,7 +10,6 @@ import io.mango.authorization.core.mapper.MenuMapper;
 import io.mango.common.exception.BizException;
 import io.mango.common.exception.DependencyNotReadyException;
 import io.mango.infra.persistence.starter.PersistenceMybatisPlusAutoConfiguration;
-import io.mango.system.api.tenant.TenantPackageBindingProvider;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -26,7 +25,6 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.TestPropertySource;
 
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -62,13 +60,9 @@ class AppModuleServiceImplIntegrationTest {
     @Autowired
     private AppModuleService service;
 
-    @Autowired
-    private TestTenantMenuPackageBindingHandler bindingHandler;
-
     @BeforeEach
     void setUp() {
         resetSchema();
-        bindingHandler.clear();
     }
 
     @Test
@@ -93,36 +87,16 @@ class AppModuleServiceImplIntegrationTest {
     }
 
     @Test
-    @DisplayName("registerResourceManifest should assign menus to packages and default roles through real mappers")
-    void registerResourceManifestAssignsPackagesAndRolesThroughRealMappers() {
-        seedPackage(1L, "internal-admin-default");
+    @DisplayName("registerResourceManifest should assign menus to default roles through real mappers")
+    void registerResourceManifestAssignsDefaultRolesThroughRealMappers() {
         seedRole(10L, 1L, "ROLE_ADMIN");
         AppModuleResourceManifestCommand manifest = createManifest();
-        manifest.setPackageCodes(List.of("internal-admin-default"));
         manifest.setRoleCodes(List.of("ROLE_ADMIN"));
 
         int registered = service.registerResourceManifest(manifest);
 
         assertThat(registered).isEqualTo(2);
-        assertThat(menuPackageItemMenuIds()).containsExactlyElementsOf(menuIds());
         assertThat(roleMenuIds()).containsExactlyElementsOf(menuIds());
-        assertThat(bindingHandler.calls()).containsExactlyInAnyOrder("1:1", "2:1");
-    }
-
-    @Test
-    @DisplayName("registerResourceManifest should fail and roll back when a menu package is not ready")
-    void registerResourceManifestFailsAndRollsBackWhenMenuPackageIsMissing() {
-        AppModuleResourceManifestCommand manifest = createManifest();
-        manifest.setPackageCodes(List.of("internal-admin-default"));
-
-        assertThatThrownBy(() -> service.registerResourceManifest(manifest))
-                .isInstanceOf(DependencyNotReadyException.class)
-                .hasMessageContaining("internal-admin-default");
-
-        assertThat(countRows("authorization_app_module")).isZero();
-        assertThat(countRows("authorization_menu")).isZero();
-        assertThat(countRows("frontend_menu_runtime_config")).isZero();
-        assertThat(countRows("authorization_menu_package_item")).isZero();
     }
 
     @Test
@@ -232,10 +206,8 @@ class AppModuleServiceImplIntegrationTest {
     @Test
     @DisplayName("disable should disable module menus and clear derived bindings through real mappers")
     void disableDisablesMenusAndClearsDerivedBindingsThroughRealMappers() {
-        seedPackage(1L, "internal-admin-default");
         seedRole(10L, 1L, "ROLE_ADMIN");
         AppModuleResourceManifestCommand manifest = createManifest();
-        manifest.setPackageCodes(List.of("internal-admin-default"));
         manifest.setRoleCodes(List.of("ROLE_ADMIN"));
         service.registerResourceManifest(manifest);
 
@@ -245,14 +217,11 @@ class AppModuleServiceImplIntegrationTest {
         assertThat(enabledMenuCount()).isZero();
         assertThat(activeModuleCount()).isZero();
         assertThat(countRows("frontend_menu_runtime_config")).isZero();
-        assertThat(countRows("authorization_menu_package_item")).isZero();
         assertThat(countRows("authorization_role_menu")).isZero();
     }
 
     private void resetSchema() {
         jdbcTemplate.execute("drop table if exists frontend_menu_runtime_config");
-        jdbcTemplate.execute("drop table if exists authorization_menu_package_item");
-        jdbcTemplate.execute("drop table if exists authorization_menu_package");
         jdbcTemplate.execute("drop table if exists authorization_role_menu");
         jdbcTemplate.execute("drop table if exists authorization_role");
         jdbcTemplate.execute("drop table if exists authorization_menu");
@@ -314,32 +283,6 @@ class AppModuleServiceImplIntegrationTest {
                 )
                 """);
         jdbcTemplate.execute("""
-                create table authorization_menu_package (
-                    id bigint primary key,
-                    package_name varchar(100) not null,
-                    package_code varchar(100) not null,
-                    app_code varchar(64) not null default 'internal-admin',
-                    status tinyint not null default 1,
-                    sort int not null default 0,
-                    remark varchar(500),
-                    create_by varchar(64),
-                    update_by varchar(64),
-                    create_time timestamp default current_timestamp,
-                    update_time timestamp default current_timestamp,
-                    del_flag tinyint not null default 0
-                    ,tenant_id bigint not null default 1
-                )
-                """);
-        jdbcTemplate.execute("""
-                create table authorization_menu_package_item (
-                    id bigint primary key,
-                    package_id bigint not null,
-                    menu_id bigint not null,
-                    sort int not null default 0,
-                    tenant_id bigint not null
-                )
-                """);
-        jdbcTemplate.execute("""
                 create table authorization_role (
                     id bigint primary key,
                     tenant_id bigint,
@@ -392,15 +335,6 @@ class AppModuleServiceImplIntegrationTest {
         return manifest;
     }
 
-    private void seedPackage(Long packageId, String packageCode) {
-        jdbcTemplate.update("""
-                        insert into authorization_menu_package
-                        (id, package_name, package_code, app_code, status)
-                        values (?, ?, ?, 'internal-admin', 1)
-                        """,
-                packageId, packageCode, packageCode);
-    }
-
     private void seedRole(Long roleId, Long tenantId, String roleCode) {
         jdbcTemplate.update("""
                         insert into authorization_role
@@ -420,10 +354,8 @@ class AppModuleServiceImplIntegrationTest {
     }
 
     private Map<String, List<Long>> replayManifestAndReadIds() {
-        seedPackage(1L, "internal-admin-default");
         seedRole(10L, 1L, "ROLE_ADMIN");
         AppModuleResourceManifestCommand manifest = createManifest();
-        manifest.setPackageCodes(List.of("internal-admin-default"));
         manifest.setRoleCodes(List.of("ROLE_ADMIN"));
 
         service.registerResourceManifest(manifest);
@@ -432,7 +364,6 @@ class AppModuleServiceImplIntegrationTest {
         ids.put("authorization_app_module", tableIds("authorization_app_module"));
         ids.put("authorization_menu", tableIds("authorization_menu"));
         ids.put("frontend_menu_runtime_config", tableIds("frontend_menu_runtime_config"));
-        ids.put("authorization_menu_package_item", tableIds("authorization_menu_package_item"));
         ids.put("authorization_role_menu", tableIds("authorization_role_menu"));
         return ids;
     }
@@ -467,12 +398,6 @@ class AppModuleServiceImplIntegrationTest {
                 String.class);
     }
 
-    private List<Long> menuPackageItemMenuIds() {
-        return jdbcTemplate.queryForList(
-                "select menu_id from authorization_menu_package_item order by menu_id",
-                Long.class);
-    }
-
     private List<Long> roleMenuIds() {
         return jdbcTemplate.queryForList(
                 "select menu_id from authorization_role_menu order by menu_id",
@@ -500,36 +425,6 @@ class AppModuleServiceImplIntegrationTest {
     @Import(AppModuleService.class)
     static class TestConfig {
 
-        @Bean
-        TenantPackageBindingProvider tenantPackageBindingProvider() {
-            return packageId -> packageId == null ? List.of() : List.of(1L, 2L);
-        }
-
-        @Bean
-        TestTenantMenuPackageBindingHandler tenantMenuPackageBindingHandler() {
-            return new TestTenantMenuPackageBindingHandler();
-        }
     }
 
-    static class TestTenantMenuPackageBindingHandler extends TenantMenuPackageBindingHandler {
-
-        private final List<String> calls = new ArrayList<>();
-
-        TestTenantMenuPackageBindingHandler() {
-            super(null, null, null, null);
-        }
-
-        @Override
-        public void bindPackage(Long tenantId, Long packageId) {
-            calls.add(tenantId + ":" + packageId);
-        }
-
-        List<String> calls() {
-            return calls;
-        }
-
-        void clear() {
-            calls.clear();
-        }
-    }
 }

@@ -23,7 +23,6 @@ async function loginToken(request: APIRequestContext) {
       password: 'admin123',
       tenantId: '1',
       tenantCode: 'default',
-      realm: 'INTERNAL',
       actorType: 'INTERNAL_USER',
       partyType: 'INTERNAL_ORG',
       appCode: 'internal-admin',

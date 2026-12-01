@@ -15,7 +15,6 @@ type LoginData = {
   tenantId?: string | number;
   tenantCode?: string;
   tenantName?: string;
-  realm?: string;
   actorType?: string;
   partyType?: string;
   partyId?: string | number;
@@ -177,7 +176,6 @@ async function login(page: Page) {
         password: 'admin123',
         tenantId: '1',
         tenantCode: 'default',
-        realm: 'INTERNAL',
         actorType: 'INTERNAL_USER',
         partyType: 'INTERNAL_ORG',
         appCode: 'internal-admin',
@@ -196,7 +194,6 @@ async function login(page: Page) {
       tenantId: data.tenantId || '1',
       tenantCode: data.tenantCode || 'default',
       tenantName: data.tenantName || '芒果集团',
-      realm: data.realm || 'INTERNAL',
       actorType: data.actorType || 'INTERNAL_USER',
       partyType: data.partyType || 'INTERNAL_ORG',
       partyId: data.partyId || '1',

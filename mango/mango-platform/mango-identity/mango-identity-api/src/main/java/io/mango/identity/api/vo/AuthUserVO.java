@@ -24,10 +24,6 @@ public class AuthUserVO {
     @Schema(description = "昵称")
     private String nickname;
 
-    /** 登录域。 */
-    @Schema(description = "登录域，例如 INTERNAL、CUSTOMER、FINANCIAL")
-    private String realm;
-
     /** 操作者类型。 */
     @Schema(description = "操作者类型，例如 INTERNAL_USER、CUSTOMER_USER、FINANCIAL_USER")
     private String actorType;

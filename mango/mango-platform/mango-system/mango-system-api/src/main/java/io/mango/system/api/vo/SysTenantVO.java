@@ -15,8 +15,6 @@ public class SysTenantVO {
     private String institutionType;
     @Schema(description = "能力编码")
     private String capabilityCodes;
-    @Schema(description = "菜单套餐 ID")
-    private Long packageId;
     @Schema(description = "状态")
     private Integer status;
     @Schema(description = "联系人")

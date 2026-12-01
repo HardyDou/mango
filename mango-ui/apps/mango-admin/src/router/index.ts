@@ -89,7 +89,6 @@ function routeContextKey(userInfo: any): string {
     userInfo?.userId ?? '',
     userInfo?.tenantId ?? '',
     userInfo?.appCode ?? '',
-    userInfo?.realm ?? '',
     userInfo?.actorType ?? '',
     userInfo?.partyType ?? '',
     userInfo?.partyId ?? '',

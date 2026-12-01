@@ -56,7 +56,6 @@ export interface UserInfosState {
     tenantId: string;
     tenantCode?: string;
     tenantName: string;
-    realm: string;
     actorType: string;
     partyType: string;
     partyId: string | number;

@@ -35,11 +35,19 @@ export interface MangoHttpClientOptions {
    */
   getUserId?: () => MaybePromise<ContextValue>;
   getTenantId?: () => MaybePromise<ContextValue>;
+  /**
+   * 当前所在应用编码，注入 `X-Mango-App-Code`。
+   *
+   * <p>令牌不再绑定单一应用，服务端据此确认「本次请求属于哪个应用」；未提供时服务端回落到令牌内的登录应用。</p>
+   */
+  getAppCode?: () => MaybePromise<ContextValue>;
   getTraceId?: () => MaybePromise<ContextValue>;
   refreshAccessToken?: (signal: AbortSignal) => Promise<ContextValue>;
   onUnauthorized?: (error: HttpError) => MaybePromise<void>;
   tenantHeaderNames?: readonly string[];
   traceHeaderName?: string;
+  /** 应用编码请求头名，默认 `X-Mango-App-Code`。 */
+  appCodeHeaderName?: string;
   maxRetries?: number;
   retryDelayMs?: number;
   authExpiredCodes?: readonly (number | string)[];
@@ -347,6 +355,8 @@ class AxiosMangoHttpClient implements MangoHttpClient {
         headers[name] = tenantId;
       }
     }
+    const appCode = await this.#options.getAppCode?.();
+    if (appCode) headers[this.#options.appCodeHeaderName ?? 'X-Mango-App-Code'] = appCode;
     if (traceId) headers[this.#options.traceHeaderName ?? 'X-Trace-Id'] = traceId;
     // 下载类请求（stream）不携带 Grant：它们不参与「列表 → 详情」接力，也不能被数据权限头误伤。
     if (request.responseType === 'stream') return { headers };

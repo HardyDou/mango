@@ -63,7 +63,6 @@ class PaymentRefundApprovalWorkflowDefinitionInitializerTest {
         initializer.setSystemTenantId(99L);
         initializer.setSystemUserId(8801L);
         initializer.setPrincipalName("payment-workflow");
-        initializer.setRealm("INTERNAL");
         initializer.setActorType("INTERNAL_USER");
         initializer.setPartyType("INTERNAL_ORG");
         initializer.setPartyId(8801L);

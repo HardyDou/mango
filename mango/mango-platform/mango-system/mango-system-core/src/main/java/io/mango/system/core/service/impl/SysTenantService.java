@@ -12,8 +12,6 @@ import io.mango.system.api.enums.SystemCode;
 import io.mango.system.api.command.SaveSysTenantCommand;
 import io.mango.system.api.enums.InstitutionStatus;
 import io.mango.system.api.tenant.TenantDependencyChecker;
-import io.mango.system.api.tenant.TenantPackageBindingHandler;
-import io.mango.system.api.tenant.TenantPackageBindingProvider;
 import io.mango.system.api.tenant.TenantProvisionCommand;
 import io.mango.system.api.tenant.TenantProvisioner;
 import io.mango.system.api.vo.LoginTenantOptionVO;
@@ -31,13 +29,12 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
-public class SysTenantService implements ISysTenantService, LoginTenantProvider, TenantPackageBindingProvider {
+public class SysTenantService implements ISysTenantService, LoginTenantProvider {
 
     private final SysTenantMapper sysTenantMapper;
     private final TenantMemberProvider tenantMemberProvider;
     private final ObjectProvider<TenantProvisioner> tenantProvisioners;
     private final ObjectProvider<TenantDependencyChecker> tenantDependencyCheckers;
-    private final ObjectProvider<TenantPackageBindingHandler> tenantPackageBindingHandlers;
 
     @Override
     public List<SysTenantVO> list() {
@@ -57,7 +54,6 @@ public class SysTenantService implements ISysTenantService, LoginTenantProvider,
         copy(command, entity);
         sysTenantMapper.insert(entity);
         provisionTenant(entity);
-        bindTenantPackage(entity.getId(), entity.getPackageId());
         return entity.getId();
     }
 
@@ -70,11 +66,7 @@ public class SysTenantService implements ISysTenantService, LoginTenantProvider,
         SysTenantEntity entity = new SysTenantEntity();
         entity.setId(command.getId());
         copy(command, entity);
-        boolean updated = sysTenantMapper.updateById(entity) > 0;
-        if (updated) {
-            bindTenantPackage(entity.getId(), entity.getPackageId());
-        }
-        return updated;
+        return sysTenantMapper.updateById(entity) > 0;
     }
 
     @Override
@@ -104,30 +96,6 @@ public class SysTenantService implements ISysTenantService, LoginTenantProvider,
         return enabledTenants().stream()
                 .map(tenant -> new LoginTenantOptionVO(String.valueOf(tenant.getId()), tenant.getTenantCode(), tenant.getTenantName()))
                 .toList();
-    }
-
-    @Override
-    public Long findPackageIdByTenantId(Long tenantId) {
-        if (tenantId == null) {
-            return null;
-        }
-        SysTenantEntity tenant = sysTenantMapper.selectById(tenantId);
-        if (tenant == null) {
-            return null;
-        }
-        return tenant.getPackageId();
-    }
-
-    @Override
-    public List<Long> listTenantIdsByPackage(Long packageId) {
-        if (packageId == null) {
-            return List.of();
-        }
-        return sysTenantMapper.selectList(new LambdaQueryWrapper<SysTenantEntity>()
-                        .eq(SysTenantEntity::getPackageId, packageId)
-                        .eq(SysTenantEntity::getStatus, InstitutionStatus.ENABLED.value())
-                        .orderByAsc(SysTenantEntity::getId))
-                .stream().map(SysTenantEntity::getId).toList();
     }
 
     @Override
@@ -196,7 +164,6 @@ public class SysTenantService implements ISysTenantService, LoginTenantProvider,
         entity.setTenantCode(command.getTenantCode());
         entity.setInstitutionType(firstText(command.getInstitutionType(), "ENTERPRISE"));
         entity.setCapabilityCodes(normalizeCodes(command.getCapabilityCodes()));
-        entity.setPackageId(command.getPackageId());
         entity.setStatus(requireValidStatus(command.getStatus()));
         entity.setContact(command.getContact());
         entity.setMobile(command.getMobile());
@@ -211,7 +178,6 @@ public class SysTenantService implements ISysTenantService, LoginTenantProvider,
         vo.setTenantCode(entity.getTenantCode());
         vo.setInstitutionType(firstText(entity.getInstitutionType(), "ENTERPRISE"));
         vo.setCapabilityCodes(entity.getCapabilityCodes());
-        vo.setPackageId(entity.getPackageId());
         vo.setStatus(entity.getStatus());
         vo.setContact(entity.getContact());
         vo.setMobile(entity.getMobile());
@@ -237,10 +203,6 @@ public class SysTenantService implements ISysTenantService, LoginTenantProvider,
         } finally {
             MangoContextHolder.set(original);
         }
-    }
-
-    private void bindTenantPackage(Long tenantId, Long packageId) {
-        tenantPackageBindingHandlers.orderedStream().forEach(handler -> handler.bindPackage(tenantId, packageId));
     }
 
     private LoginTenantVO attachMember(Long userId, LoginTenantVO tenant) {

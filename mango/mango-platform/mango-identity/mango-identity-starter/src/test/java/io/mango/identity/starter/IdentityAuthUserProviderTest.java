@@ -22,21 +22,19 @@ class IdentityAuthUserProviderTest {
         user.setUsername("admin");
         user.setPassword("{bcrypt}hash");
         user.setNickname("管理员");
-        user.setRealm("INTERNAL");
         user.setActorType("INTERNAL_USER");
         user.setPartyType("COMPANY");
         user.setPartyId(9001L);
         user.setStatus(1);
-        when(identityUserService.getByUsername("admin", "INTERNAL")).thenReturn(user);
+        when(identityUserService.getByUsername("admin", "INTERNAL_USER")).thenReturn(user);
 
         IdentityAuthUserProvider provider = new IdentityAuthUserProvider(identityUserService);
-        AuthUserVO authUser = provider.getByUsernameForAuth("admin", "INTERNAL");
+        AuthUserVO authUser = provider.getByUsernameForAuth("admin", "INTERNAL_USER");
 
         assertEquals(1001L, authUser.getUserId());
         assertEquals("admin", authUser.getUsername());
         assertEquals("{bcrypt}hash", authUser.getPassword());
         assertEquals("管理员", authUser.getNickname());
-        assertEquals("INTERNAL", authUser.getRealm());
         assertEquals("INTERNAL_USER", authUser.getActorType());
         assertEquals("COMPANY", authUser.getPartyType());
         assertEquals(9001L, authUser.getPartyId());

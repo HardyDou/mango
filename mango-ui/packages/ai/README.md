@@ -58,13 +58,13 @@ API Key 只在供应商保存时提交；编辑留空保留原密钥，页面不
 
 ## 7. 管理入口
 
-| 菜单 / 页面   | component key           | 主要权限                               | 入库来源       | 默认套餐         | 后端校验入口                                           |
-| ------------- | ----------------------- | -------------------------------------- | -------------- | ---------------- | ------------------------------------------------------ |
-| 模型管理      | `ai/models/index`       | `ai:model:list`                        | `ai-menu.json` | `platform_admin` | `AiModelManagementController`                          |
-| 提示词配置    | `ai/prompts/index`      | `ai:prompt:list`                       | `ai-menu.json` | `platform_admin` | `AiConfigurationController`                            |
-| Skill 与工具  | `ai/skills/index`       | `ai:skill:list`、`ai:tool:list`        | `ai-menu.json` | `platform_admin` | `AiConfigurationController`                            |
-| AI 服务       | `ai/services/index`     | `ai:service:list`、`ai:service:invoke` | `ai-menu.json` | `platform_admin` | `AiConfigurationController`、`AiServiceChatController` |
-| AI 服务运行台 | `ai/services/run/index` | `ai:service:invoke`                    | 前端隐藏路由   | 随 AI 服务权限   | `AiServiceChatController`                              |
+| 菜单 / 页面   | component key           | 主要权限                               | 入库来源       | 默认角色       | 后端校验入口                                           |
+| ------------- | ----------------------- | -------------------------------------- | -------------- | -------------- | ------------------------------------------------------ |
+| 模型管理      | `ai/models/index`       | `ai:model:list`                        | `ai-menu.json` | 无默认角色     | `AiModelManagementController`                          |
+| 提示词配置    | `ai/prompts/index`      | `ai:prompt:list`                       | `ai-menu.json` | 无默认角色     | `AiConfigurationController`                            |
+| Skill 与工具  | `ai/skills/index`       | `ai:skill:list`、`ai:tool:list`        | `ai-menu.json` | 无默认角色     | `AiConfigurationController`                            |
+| AI 服务       | `ai/services/index`     | `ai:service:list`、`ai:service:invoke` | `ai-menu.json` | 无默认角色     | `AiConfigurationController`、`AiServiceChatController` |
+| AI 服务运行台 | `ai/services/run/index` | `ai:service:invoke`                    | 前端隐藏路由   | 随 AI 服务权限 | `AiServiceChatController`                              |
 
 菜单路径为“平台能力 → AI 管理”。数据按当前登录租户和用户隔离，客户端页面不提交可覆盖租户边界的字段。
 

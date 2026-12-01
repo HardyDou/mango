@@ -20,7 +20,7 @@ class FeignRequestInterceptorTest {
     void apply_fullRuntimeContext_propagatesEverySupportedHeader() {
         MangoContextHolder.set(new MangoContextSnapshot(
                 "request-1", "trace-1", "tenant-1", 101L, 202L,
-                "principal-1", "admin", "USER", "TENANT", 303L,
+                "principal-1", "USER", "TENANT", 303L,
                 "admin-app", "127.0.0.1"));
         MangoContextHolder.setToken("Bearer token-1");
         RequestTemplate template = new RequestTemplate();
@@ -34,7 +34,6 @@ class FeignRequestInterceptorTest {
         assertThat(firstHeader(template, MangoContextHeaders.USER_ID)).isEqualTo("101");
         assertThat(firstHeader(template, MangoContextHeaders.MEMBER_ID)).isEqualTo("202");
         assertThat(firstHeader(template, MangoContextHeaders.PRINCIPAL_NAME)).isEqualTo("principal-1");
-        assertThat(firstHeader(template, MangoContextHeaders.REALM)).isEqualTo("admin");
         assertThat(firstHeader(template, MangoContextHeaders.ACTOR_TYPE)).isEqualTo("USER");
         assertThat(firstHeader(template, MangoContextHeaders.PARTY_TYPE)).isEqualTo("TENANT");
         assertThat(firstHeader(template, MangoContextHeaders.PARTY_ID)).isEqualTo("303");

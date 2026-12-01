@@ -50,7 +50,6 @@ class AuthMenuResourceHandlerTest {
         assertThat(command.getModuleCode()).isEqualTo("mango-workflow");
         assertThat(command.getModuleName()).isEqualTo("工作流");
         assertThat(command.getSort()).isEqualTo(6);
-        assertThat(command.getPackageCodes()).containsExactly("internal-admin-default");
         assertThat(command.getRoleCodes()).containsExactly("ROLE_ADMIN");
         assertThat(command.getMenus()).hasSize(1);
         assertThat(command.getMenus().get(0).getMenuCode()).isEqualTo("workflow");
@@ -64,7 +63,6 @@ class AuthMenuResourceHandlerTest {
     void authMenuDependsOnRequiredAuthorizationMasterData() {
         assertThat(handler.dependsOnResourceTypes()).containsExactly(
                 ResourceTypes.AUTH_APP,
-                ResourceTypes.AUTH_MENU_PACKAGE,
                 ResourceTypes.AUTH_ROLE);
     }
 
@@ -285,7 +283,6 @@ class AuthMenuResourceHandlerTest {
         put(resource, "moduleCode", ResourceFieldType.STRING, moduleCode);
         put(resource, "moduleName", ResourceFieldType.STRING, "工作流");
         put(resource, "sort", ResourceFieldType.INT, 6);
-        put(resource, "packageCodes", ResourceFieldType.LIST, List.of("internal-admin-default"));
         put(resource, "roleCodes", ResourceFieldType.LIST, List.of("ROLE_ADMIN"));
         put(resource, "menus", ResourceFieldType.LIST, menus);
         return resource;

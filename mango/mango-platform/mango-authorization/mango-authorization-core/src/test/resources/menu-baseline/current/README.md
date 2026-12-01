@@ -14,7 +14,6 @@ This directory records the menu data baseline before migrating default menus fro
 
 - `authorization-menu.tsv`: stable fields from `authorization_menu`
 - `frontend-menu-runtime-config.tsv`: stable fields from `frontend_menu_runtime_config`
-- `authorization-menu-package-item.tsv`: stable package-to-menu bindings
 - `authorization-role-menu.tsv`: stable role-to-menu bindings
 - `orphan-menus.tsv`: orphan menu records after resource manifest migration; data rows must stay empty
 

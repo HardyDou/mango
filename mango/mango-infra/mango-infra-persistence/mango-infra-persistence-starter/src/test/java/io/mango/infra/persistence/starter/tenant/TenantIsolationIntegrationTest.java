@@ -71,7 +71,7 @@ class TenantIsolationIntegrationTest {
                   (2001, 'alpha-other', 1, 'tenant-b', 1, CURRENT_TIMESTAMP, 1, CURRENT_TIMESTAMP, 9009)
                 """);
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(9001L, "tenant-a", "tester", "default", "USER", "org", 3003L, "test"));
+                .withSecurity(9001L, "tenant-a", "tester", "USER", "org", 3003L, "test"));
     }
 
     @AfterEach

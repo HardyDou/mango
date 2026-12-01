@@ -3,9 +3,7 @@ package io.mango.authorization.starter.remote;
 import io.mango.authorization.api.AppModuleApi;
 import io.mango.authorization.api.command.AppModuleCommand;
 import io.mango.authorization.api.command.AppModuleResourceManifestCommand;
-import io.mango.authorization.api.command.FrontendModuleRuntimeStrategyCommand;
 import io.mango.authorization.api.vo.AppModuleVO;
-import io.mango.authorization.api.vo.FrontendModuleRuntimeStrategyVO;
 import io.mango.common.result.R;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -47,14 +45,4 @@ public interface AppModuleFeignClient extends AppModuleApi {
     @Override
     @PostMapping("/app-modules/resource-manifests/register")
     R<Integer> registerResourceManifest(@RequestBody AppModuleResourceManifestCommand command);
-
-    @Override
-    @GetMapping("/app-modules/runtime-strategies")
-    R<List<FrontendModuleRuntimeStrategyVO>> listRuntimeStrategies(
-            @RequestParam(name = "appCode", required = false) String appCode,
-            @RequestParam(name = "deployProfile", required = false) String deployProfile);
-
-    @Override
-    @PostMapping("/app-modules/runtime-strategies")
-    R<Long> saveRuntimeStrategy(@RequestBody FrontendModuleRuntimeStrategyCommand command);
 }

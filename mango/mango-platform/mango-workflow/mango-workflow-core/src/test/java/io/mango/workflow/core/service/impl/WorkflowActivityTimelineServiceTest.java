@@ -49,7 +49,7 @@ class WorkflowActivityTimelineServiceTest {
         service = new WorkflowActivityTimelineService(historyService, businessApplyMapper, properties);
         MangoContextHolder.clear();
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(1001L, "1", "alice", "default", "USER", "ORG", 1001L, "token"));
+                .withSecurity(1001L, "1", "alice", "USER", "ORG", 1001L, "token"));
     }
 
     @AfterEach

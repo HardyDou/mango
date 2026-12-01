@@ -24,7 +24,7 @@ class RealtimeWebSocketHandshakeInterceptorTest {
     void issuedTicketRestoresTrustedIdentityInsteadOfRequestIdentity() {
         RealtimeConnectionTicketService ticketService = new RealtimeConnectionTicketService();
         RealtimeConnectionTicket ticket = ticketService.issue(
-                "trusted-tenant", 1001L, "trusted-client", Map.of("realm", "admin"));
+                "trusted-tenant", 1001L, "trusted-client", Map.of("actorType", "INTERNAL_USER"));
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setParameter("rtTicket", ticket.value());
         request.setParameter("tenantId", "spoofed-tenant");
@@ -37,7 +37,7 @@ class RealtimeWebSocketHandshakeInterceptorTest {
                 .containsEntry(RealtimeWebSocketHandshakeInterceptor.TENANT_ID_ATTR, "trusted-tenant")
                 .containsEntry(RealtimeWebSocketHandshakeInterceptor.USER_ID_ATTR, 1001L)
                 .containsEntry(RealtimeWebSocketHandshakeInterceptor.CLIENT_ID_ATTR, "trusted-client")
-                .containsEntry(RealtimeWebSocketHandshakeInterceptor.PROFILE_ATTR, Map.of("realm", "admin"));
+                .containsEntry(RealtimeWebSocketHandshakeInterceptor.PROFILE_ATTR, Map.of("actorType", "INTERNAL_USER"));
     }
 
     @Test

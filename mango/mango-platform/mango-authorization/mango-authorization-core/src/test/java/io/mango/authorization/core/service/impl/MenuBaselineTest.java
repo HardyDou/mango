@@ -38,9 +38,8 @@ class MenuBaselineTest {
     @Test
     @DisplayName("current baseline should record stable menu data counts")
     void currentBaseline_counts_matchRecordedData() throws IOException {
-        assertDataRows("authorization-menu.tsv", 336);
+        assertDataRows("authorization-menu.tsv", 330);
         assertDataRows("frontend-menu-runtime-config.tsv", 210);
-        assertDataRows("authorization-menu-package-item.tsv", 283);
         assertDataRows("authorization-role-menu.tsv", 915);
     }
 

@@ -38,11 +38,11 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.util.List;
 
@@ -150,6 +150,15 @@ public class AuthController implements AuthApi {
     public R<List<LoginTenantVO>> loginInstitutions(@RequestBody LoginTenantOptionsCommand command) {
         return R.ok(authService.listLoginTenants(command));
     }
+    @PostMapping("/register")
+    @ApiAccess(mode = ApiResourceAccessMode.PUBLIC, desc = "客户自助注册并登录")
+    @Operation(summary = "客户自助注册", description = "终端应用演示用：验证码固定为 123456，注册成功后直接返回登录令牌。")
+    public R<LoginVO> registerCustomer(
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "注册命令", required = true)
+            @RequestBody io.mango.auth.api.command.RegisterCustomerCommand command) {
+        return R.ok(authService.registerCustomer(command));
+    }
+
 
     @Override
     @PostMapping("/wecom/login")
@@ -165,8 +174,10 @@ public class AuthController implements AuthApi {
     @Operation(summary = "查询企业微信扫码登录配置", description = "按机构读取启用的企业微信扫码登录公开配置")
     public R<WecomLoginConfigVO> wecomLoginConfig(
             @Parameter(description = "机构ID", required = true)
-            @RequestParam("tenantId") String tenantId) {
-        return R.ok(authService.getWecomLoginConfig(tenantId));
+            @RequestParam("tenantId") String tenantId,
+            @Parameter(description = "应用编码", required = true)
+            @RequestParam("appCode") String appCode) {
+        return R.ok(authService.getWecomLoginConfig(tenantId, appCode));
     }
 
     @Override

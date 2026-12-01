@@ -54,7 +54,7 @@ class SysOrgServiceTest {
         sysOrgService = new SysOrgService(postMapper, tenantMemberProvider);
         ReflectionTestUtils.setField(sysOrgService, "baseMapper", orgMapper);
         MangoContextHolder.set(MangoContextSnapshot.empty().withSecurity(
-                9001L, "1", "admin", "INTERNAL", "INTERNAL_USER", "INTERNAL_ORG", 1L, "internal-admin"));
+                9001L, "1", "admin", "INTERNAL_USER", "INTERNAL_ORG", 1L, "internal-admin"));
     }
 
     @AfterEach
@@ -205,7 +205,6 @@ class SysOrgServiceTest {
         RestoreOrgMemberAccountCommand command = new RestoreOrgMemberAccountCommand();
         command.setOrgId(3L);
         command.setUsername("former-user");
-        command.setRealm("INTERNAL");
 
         assertThat(sysOrgService.restoreMemberAccount(command)).isEqualTo(1002L);
         ArgumentCaptor<RestoreTenantMemberInOrgCommand> captor =

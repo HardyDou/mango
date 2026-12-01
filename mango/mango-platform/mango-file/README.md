@@ -60,13 +60,13 @@
 | 查询返回的预览/下载链接 | 存储安全签名 | `previewUrl`、`downloadUrl` 可直接使用并支持跨域，默认有效期 24 小时。 |
 | 跨系统匿名下载 | `PUBLIC` + 票据 | 不需要配置权限码或角色。链接由文件信息查询签发，票据自带有效期，见 3.3。 |
 | 文件运行时配置读取 | `LOGIN` | 不需要。上传/预览组件可读取当前租户限制和策略。 |
-| 文件列表、归档、删除 | `PERMISSION` | 需要。按菜单、按钮、套餐和角色授权。 |
+| 文件列表、归档、删除 | `PERMISSION` | 需要。按菜单、按钮和角色授权。 |
 | 编辑文件信息、替换文件内容 | `PERMISSION` | 需要。分别使用 `file:files:edit` 和 `file:files:replace`。 |
 | 存储配置、文件配置保存、目录维护 | `PERMISSION` | 需要。只给文件管理员或平台管理员。 |
 
 `LOGIN` 只表示登录用户可以进入文件基础接口，不表示可以读取任意文件。`mango-file` 在 `FileApi.get()`、`preview()`、`download()` 和预览链路中继续按当前 `tenantId` 查询可见文件，归档、删除或跨租户文件不会返回。
 
-`file:files:edit` 和 `file:files:replace` 随文件管理菜单的 `apiCodes` 声明，平台管理员套餐默认获得；已有环境升级后需要通过资源声明同步（菜单版本 3）刷新权限码，未授予该菜单的角色仍不会看到编辑入口。
+`file:files:edit` 和 `file:files:replace` 随文件管理菜单的 `apiCodes` 声明，平台管理员角色默认获得；已有环境升级后需要通过资源声明同步（菜单版本 3）刷新权限码，未授予该菜单的角色仍不会看到编辑入口。
 
 业务使用时不需要给每个角色、每个用户配置 `file:files:query`、`file:files:upload`、`file:files:download` 或 `file:settings:query`。文件分页、详情、上传结果和预览查询都会直接返回可使用的 `previewUrl`、`downloadUrl`；DIRECT 模式沿用存储适配器的跨域安全签名策略，默认有效期 86400 秒，过期后重新查询即可获得新链接。归档、删除文件以及管理配置仍需要对应权限码。
 
@@ -973,4 +973,4 @@ Flyway 路径：`mango-file-core/src/main/resources/db/migration/file`。
 
 ## 15. 升级与兼容
 
-- 下一批次（Issue #1207）：新增 `PUT /file/files` 文件信息编辑、`POST /file/files/replace` 内容替换、分片会话 `replaceFileId`、菜单权限码 `file:files:edit` 和 `file:files:replace`，以及 `file_upload_session.replace_file_id` 迁移。文件 ID、业务引用和既有上传、预览、下载接口保持兼容；平台管理员套餐默认获得新权限码，其它角色需要升级后授权。升级后执行资源声明同步刷新菜单版本 3 和 Flyway `V7`，验证小文件替换、大文件分片替换和预览重新生成；回滚时恢复上一版本应用，`V7` 新增列可由旧版本忽略。
+- 下一批次（Issue #1207）：新增 `PUT /file/files` 文件信息编辑、`POST /file/files/replace` 内容替换、分片会话 `replaceFileId`、菜单权限码 `file:files:edit` 和 `file:files:replace`，以及 `file_upload_session.replace_file_id` 迁移。文件 ID、业务引用和既有上传、预览、下载接口保持兼容；平台管理员角色默认获得新权限码，其它角色需要升级后授权。升级后执行资源声明同步刷新菜单版本 3 和 Flyway `V7`，验证小文件替换、大文件分片替换和预览重新生成；回滚时恢复上一版本应用，`V7` 新增列可由旧版本忽略。

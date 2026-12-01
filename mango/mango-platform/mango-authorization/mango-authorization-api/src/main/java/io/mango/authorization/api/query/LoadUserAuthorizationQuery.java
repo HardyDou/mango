@@ -30,10 +30,6 @@ public class LoadUserAuthorizationQuery implements Serializable {
     @Size(max = 64)
     private String systemCode;
 
-    @Schema(description = "登录域")
-    @Size(max = 32)
-    private String realm;
-
     @Schema(description = "操作者类型")
     @Size(max = 32)
     private String actorType;

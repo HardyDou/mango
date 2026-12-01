@@ -27,7 +27,6 @@ export function registerDefaultAdminPages(options: RegisterDefaultAdminPagesOpti
       pages: {
         'profile/index': () => import('@mango/auth').then((m) => m.ProfileView),
         'password/index': () => import('@mango/auth').then((m) => m.PasswordView),
-        'system/menu-package/index': () => import('@mango/rbac').then((m) => m.MenuPackageView),
         'system/menu/index': () => import('@mango/rbac').then((m) => m.MenuView),
         'system/role/index': () => import('@mango/rbac').then((m) => m.RoleView),
         'system/user/index': () => import('@mango/rbac').then((m) => m.UserView),
@@ -36,7 +35,6 @@ export function registerDefaultAdminPages(options: RegisterDefaultAdminPagesOpti
         'system/app/index': () => import('@mango/rbac').then((m) => m.AppView),
         'integration/application/index': () => import('@mango/rbac').then((m) => m.IntegrationApplicationView),
         'integration/definition/index': () => import('@mango/rbac').then((m) => m.IntegrationConnectorView),
-        'system/micro-application/index': () => import('@mango/rbac').then((m) => m.MicroApplicationView),
         'system/permission/index': () => import('@mango/rbac').then((m) => m.PermissionView),
         'system/api-resource/index': () => import('@mango/rbac').then((m) => m.ApiResourceView),
       },

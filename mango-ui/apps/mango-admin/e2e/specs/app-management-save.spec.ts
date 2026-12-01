@@ -99,7 +99,6 @@ test.describe('逻辑应用保存联调', () => {
     expect(createBody.success || createBody.code === 200).toBeTruthy();
     expect(createRequestBody.appCode).toBe(appCode);
     expect(createRequestBody.icon).toBe('Home');
-    expect(createRequestBody.loginContexts?.[0]?.realm).toBe('INTERNAL');
     expect(createRequestBody.loginContexts?.[0]?.actorType).toBe('INTERNAL_USER');
     await expect(page.getByText('新增成功')).toBeVisible({ timeout: 10000 });
     await expect(page.getByText(appName).first()).toBeVisible({ timeout: 10000 });

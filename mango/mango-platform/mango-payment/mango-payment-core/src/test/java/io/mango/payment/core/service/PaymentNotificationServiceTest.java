@@ -136,7 +136,7 @@ class PaymentNotificationDispatcherTest {
     @DisplayName("deliverDueNotificationRecords should post due payload and mark success on ACK")
     void deliverDueNotificationRecords_duePayload_marksSuccess() throws Exception {
         MangoContextHolder.set(MangoContextSnapshot.empty().withSecurity(
-                1001L, "1", "admin", "INTERNAL", "INTERNAL_USER", "INTERNAL_ORG", 1L, "internal-admin"));
+                1001L, "1", "admin", "INTERNAL_USER", "INTERNAL_ORG", 1L, "internal-admin"));
         CapturedServer server = startServer(200, "SUCCESS");
         try {
             PaymentOpenNotificationVO payload = new PaymentOpenNotificationVO();
@@ -184,7 +184,7 @@ class PaymentNotificationDispatcherTest {
     @DisplayName("deliverDueNotificationRecords should use next retry policy slot after failed ACK")
     void deliverDueNotificationRecords_failedAck_usesNextRetryPolicySlot() throws Exception {
         MangoContextHolder.set(MangoContextSnapshot.empty().withSecurity(
-                1001L, "1", "admin", "INTERNAL", "INTERNAL_USER", "INTERNAL_ORG", 1L, "internal-admin"));
+                1001L, "1", "admin", "INTERNAL_USER", "INTERNAL_ORG", 1L, "internal-admin"));
         CapturedServer server = startServer(200, "WAIT");
         try {
             PaymentOpenNotificationVO payload = duePayload("NT202606060002", "PO202606060002");
@@ -215,7 +215,7 @@ class PaymentNotificationDispatcherTest {
     @DisplayName("deliverDueNotificationRecords should stop automatic retry when policy is exhausted")
     void deliverDueNotificationRecords_failedAck_policyExhaustedStopsAutomaticRetry() throws Exception {
         MangoContextHolder.set(MangoContextSnapshot.empty().withSecurity(
-                1001L, "1", "admin", "INTERNAL", "INTERNAL_USER", "INTERNAL_ORG", 1L, "internal-admin"));
+                1001L, "1", "admin", "INTERNAL_USER", "INTERNAL_ORG", 1L, "internal-admin"));
         CapturedServer server = startServer(200, "WAIT");
         try {
             PaymentOpenNotificationVO payload = duePayload("NT202606060003", "PO202606060003");

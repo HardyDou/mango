@@ -75,7 +75,6 @@ public class AuthGlobalFilter implements GlobalFilter, Ordered {
             headers.remove(MangoContextHeaders.USER_ID);
             headers.remove(MangoContextHeaders.MEMBER_ID);
             headers.remove(MangoContextHeaders.PRINCIPAL_NAME);
-            headers.remove(MangoContextHeaders.REALM);
             headers.remove(MangoContextHeaders.ACTOR_TYPE);
             headers.remove(MangoContextHeaders.PARTY_TYPE);
             headers.remove(MangoContextHeaders.PARTY_ID);
@@ -124,7 +123,6 @@ public class AuthGlobalFilter implements GlobalFilter, Ordered {
         put(builder, MangoContextHeaders.MEMBER_ID, principal.memberId());
         put(builder, MangoContextHeaders.PRINCIPAL_NAME, principal.username());
         put(builder, MangoContextHeaders.TENANT_ID, principal.tenantId());
-        put(builder, MangoContextHeaders.REALM, principal.realm());
         put(builder, MangoContextHeaders.ACTOR_TYPE, principal.actorType());
         put(builder, MangoContextHeaders.PARTY_TYPE, principal.partyType());
         put(builder, MangoContextHeaders.PARTY_ID, principal.partyId());

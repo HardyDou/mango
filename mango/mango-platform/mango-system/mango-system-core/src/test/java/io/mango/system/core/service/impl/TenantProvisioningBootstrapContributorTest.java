@@ -5,7 +5,6 @@ import io.mango.infra.bootstrap.api.BootstrapPhase;
 import io.mango.infra.bootstrap.api.BootstrapStep;
 import io.mango.infra.context.api.MangoContextHolder;
 import io.mango.infra.context.api.MangoContextSnapshot;
-import io.mango.system.api.tenant.TenantPackageBindingHandler;
 import io.mango.system.api.tenant.TenantProvisioner;
 import io.mango.system.core.entity.SysTenantEntity;
 import io.mango.system.core.mapper.SysTenantMapper;
@@ -34,7 +33,6 @@ class TenantProvisioningBootstrapContributorTest {
         tenant.setId(2L);
         tenant.setTenantCode("tenant-2");
         tenant.setTenantName("Tenant 2");
-        tenant.setPackageId(20L);
         tenant.setStatus(1);
         SysTenantMapper mapper = mock(SysTenantMapper.class);
         when(mapper.selectList(any())).thenReturn(List.of(tenant));
@@ -43,12 +41,9 @@ class TenantProvisioningBootstrapContributorTest {
         DefaultListableBeanFactory beans = new DefaultListableBeanFactory();
         beans.registerSingleton("tenantProvisioner", (TenantProvisioner) command ->
                 calls.add("provision:" + command.getTenantId() + ":" + MangoContextHolder.tenantId()));
-        beans.registerSingleton("packageBindingHandler", (TenantPackageBindingHandler) (tenantId, packageId) ->
-                calls.add("bind:" + tenantId + ":" + packageId + ":" + MangoContextHolder.tenantId()));
         TenantProvisioningBootstrapContributor contributor = new TenantProvisioningBootstrapContributor(
                 mapper,
-                beans.getBeanProvider(TenantProvisioner.class),
-                beans.getBeanProvider(TenantPackageBindingHandler.class));
+                beans.getBeanProvider(TenantProvisioner.class));
         MangoContextHolder.set(MangoContextSnapshot.empty().withTenantId("1"));
 
         List<BootstrapStep> steps = contributor.contributeSteps();
@@ -62,9 +57,7 @@ class TenantProvisioningBootstrapContributorTest {
         steps.get(0).execute(context());
         steps.get(1).execute(context());
 
-        assertThat(calls).containsExactly(
-                "provision:2:2", "bind:2:20:1",
-                "provision:2:2", "bind:2:20:1");
+        assertThat(calls).containsExactly("provision:2:2", "provision:2:2");
         assertThat(MangoContextHolder.tenantId()).isEqualTo("1");
     }
 

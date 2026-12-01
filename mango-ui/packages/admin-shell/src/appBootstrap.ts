@@ -107,7 +107,6 @@ export function installShellApp(app: VueApp, options: MangoAdminShellOptions = g
       },
       defaults: {
         tenantCode: 'default',
-        realm: 'INTERNAL',
         actorType: 'INTERNAL_USER',
         partyType: 'INTERNAL_ORG',
         appCode: 'internal-admin',

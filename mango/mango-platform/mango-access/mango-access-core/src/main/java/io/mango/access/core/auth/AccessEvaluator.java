@@ -17,7 +17,10 @@ import io.mango.authorization.api.vo.AuthorizationSnapshotVO;
 import io.mango.common.result.R;
 import lombok.extern.slf4j.Slf4j;
 
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
+import java.util.Objects;
 
 /** 边界入口访问决策器。 */
 @Slf4j
@@ -53,6 +56,16 @@ public class AccessEvaluator {
     }
 
     public AccessResultVO check(String httpMethod, String path, String credential, String clientIp) {
+        return check(httpMethod, path, credential, clientIp, null);
+    }
+
+    /**
+     * 校验访问策略。
+     *
+     * @param requestedAppCode 请求头声明的当前应用；为空时沿用令牌内的登录应用
+     */
+    public AccessResultVO check(String httpMethod, String path, String credential, String clientIp,
+                                String requestedAppCode) {
         if (!properties.isAuthEnabled()) {
             return AccessResultVO.disabled();
         }
@@ -76,7 +89,8 @@ public class AccessEvaluator {
         if (credential == null || !credential.startsWith(ITokenProvider.BEARER_PREFIX)) {
             return AccessResultVO.unauthorized("缺少或非法的 Authorization 请求头");
         }
-        return authorizeAuthenticated(new AccessCheck(httpMethod, path, credential, accessMode, decision));
+        return authorizeAuthenticated(new AccessCheck(httpMethod, path, credential, accessMode, decision,
+                normalizeAppCode(requestedAppCode)));
     }
 
     private AccessResultVO authorizeAuthenticated(AccessCheck check) {
@@ -88,7 +102,10 @@ public class AccessEvaluator {
             if (!ITokenProvider.TOKEN_TYPE_ACCESS.equals(tokenProvider.getTokenType(token))) {
                 return AccessResultVO.unauthorized("Token 类型非法，访问入口只接受 access token");
             }
-            AccessPrincipalVO principal = resolvePrincipal(token);
+            AccessPrincipalVO principal = resolvePrincipal(token, check.requestedAppCode());
+            if (principal == null) {
+                return AccessResultVO.forbidden("当前令牌无权访问该应用");
+            }
             AccessResultVO contextResult = validateContext(principal);
             if (contextResult != null) {
                 return contextResult;
@@ -122,7 +139,8 @@ public class AccessEvaluator {
                                String path,
                                String credential,
                                ApiResourceAccessMode accessMode,
-                               ApiResourceAccessDecisionVO decision) {
+                               ApiResourceAccessDecisionVO decision,
+                               String requestedAppCode) {
     }
 
     private AccessResultVO validateContext(AccessPrincipalVO principal) {
@@ -210,17 +228,59 @@ public class AccessEvaluator {
         return "/".equals(normalized) ? null : normalized;
     }
 
-    private AccessPrincipalVO resolvePrincipal(String token) {
+    /**
+     * 解析登录主体。
+     * <p>请求头声明了应用时，令牌的可用应用列表必须包含该应用；未声明时沿用令牌内的登录应用。</p>
+     *
+     * @return 主体；请求声明的应用不在可用应用列表内时返回 null
+     */
+    private AccessPrincipalVO resolvePrincipal(String token, String requestedAppCode) {
+        List<String> accessibleAppCodes = accessibleAppCodes(token);
+        String appCode;
+        if (requestedAppCode == null || accessibleAppCodes.isEmpty()) {
+            // 未声明应用，或令牌未携带可用应用列表（存量令牌）：一律沿用令牌内的登录应用。
+            appCode = tokenProvider.getClaim(token, "appCode");
+        } else if (accessibleAppCodes.contains(requestedAppCode)) {
+            appCode = requestedAppCode;
+        } else {
+            return null;
+        }
         return new AccessPrincipalVO(
                 tokenProvider.getUserId(token),
                 parseLong(tokenProvider.getClaim(token, "memberId")),
                 tokenProvider.getUsername(token),
                 tokenProvider.getClaim(token, "tenantId"),
-                tokenProvider.getClaim(token, "realm"),
                 tokenProvider.getClaim(token, "actorType"),
                 tokenProvider.getClaim(token, "partyType"),
                 parseLong(tokenProvider.getClaim(token, "partyId")),
-                tokenProvider.getClaim(token, "appCode"));
+                appCode);
+    }
+
+    private List<String> accessibleAppCodes(String token) {
+        Object value = tokenProvider.getClaim(token, "apps");
+        if (value instanceof Collection<?> collection) {
+            return collection.stream()
+                    .filter(Objects::nonNull)
+                    .map(String::valueOf)
+                    .toList();
+        }
+        if (value instanceof String text && !text.isBlank()) {
+            // 令牌声明以字符串透出时可能是 "[a, b]" 形式，逐项去掉括号与引号。
+            String normalized = text.trim();
+            if (normalized.startsWith("[") && normalized.endsWith("]")) {
+                normalized = normalized.substring(1, normalized.length() - 1);
+            }
+            return Arrays.stream(normalized.split(","))
+                    .map(String::trim)
+                    .map(item -> item.replace("\"", "").replace("'", "").trim())
+                    .filter(item -> !item.isEmpty())
+                    .toList();
+        }
+        return List.of();
+    }
+
+    private String normalizeAppCode(String appCode) {
+        return appCode == null || appCode.isBlank() ? null : appCode.trim();
     }
 
     private Long parseLong(String value) {
@@ -246,7 +306,6 @@ public class AccessEvaluator {
             AuthorizationQuery query = AuthorizationQuery.member(principal.memberId())
                     .withTenantId(principal.tenantId())
                     .withSystemCode(principal.appCode())
-                    .withRealm(principal.realm())
                     .withActorType(principal.actorType())
                     .withParty(principal.partyType(), principal.partyId());
             AuthorizationSnapshotVO snapshot = authorizationProvider.load(query);

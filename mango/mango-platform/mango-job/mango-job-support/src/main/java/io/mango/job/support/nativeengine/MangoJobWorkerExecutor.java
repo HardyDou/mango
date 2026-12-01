@@ -70,8 +70,7 @@ public class MangoJobWorkerExecutor implements IMangoJobWorkerExecutor {
             MangoContextHolder.set(MangoContextSnapshot.empty()
                     .withRequest(command.getTraceId(), command.getTraceId(), command.getTenantId(),
                             command.getAppCode(), workerAddress)
-                    .withSecurity(command.getOperatorId(), command.getTenantId(), "job-system",
-                            "SYSTEM", "JOB", "SYSTEM", command.getOperatorId(), command.getAppCode()));
+                    .withSecurity(command.getOperatorId(), command.getTenantId(), "job-system", "JOB", "SYSTEM", command.getOperatorId(), command.getAppCode()));
             System.setOut(new MangoJobTeePrintStream(originalOut, buffer.stdoutStream()));
             System.setErr(new MangoJobTeePrintStream(originalErr, buffer.stderrStream()));
             MangoJobHandleResult result = handler.handle(toHandleContext(command));

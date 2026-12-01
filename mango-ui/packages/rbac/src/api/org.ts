@@ -72,7 +72,6 @@ export interface RestoreOrgMemberAccountCommand {
   orgId: ApiId;
   postId?: ApiId;
   username: string;
-  realm?: string;
 }
 
 export interface OrgTreeParams {

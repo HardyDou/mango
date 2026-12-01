@@ -46,7 +46,7 @@ public class AuthMenuResourceHandler implements ResourceHandler {
 
     @Override
     public List<String> dependsOnResourceTypes() {
-        return List.of(ResourceTypes.AUTH_APP, ResourceTypes.AUTH_MENU_PACKAGE, ResourceTypes.AUTH_ROLE);
+        return List.of(ResourceTypes.AUTH_APP, ResourceTypes.AUTH_ROLE);
     }
 
     @Override
@@ -64,10 +64,8 @@ public class AuthMenuResourceHandler implements ResourceHandler {
                 .fieldDescription("moduleCode", "能力模块编码，默认取资源声明 module-code。")
                 .fieldDescription("moduleName", "能力模块名称，默认取资源声明 module-name。")
                 .fieldDescription("sort", "能力模块排序号。")
-                .fieldDescription("packageCodes", "菜单同步到的既有套餐编码列表。")
                 .fieldDescription("roleCodes", "菜单默认授权到的既有角色编码列表。")
                 .fieldDescription("menus", "菜单树，结构与 AppModuleMenuRequest 一致。")
-                .fieldDescription("menus.packageCodes", "当前菜单同步到的既有套餐编码列表；未配置时继承父菜单或清单级 packageCodes。")
                 .fieldDescription("menus.roleCodes", "当前菜单默认授权到的既有角色编码列表；未配置时继承父菜单或清单级 roleCodes。")
                 .fieldDescription("menus.apiCodes", "当前菜单携带的接口/动作权限码；角色获得该菜单后自动获得这些权限码。")
                 .build();
@@ -168,7 +166,6 @@ public class AuthMenuResourceHandler implements ResourceHandler {
         command.setModuleName(defaultString(stringField(resource, "moduleName"), resource.getModuleName()));
         command.setStatus(intField(resource, "status"));
         command.setSort(intField(resource, "sort"));
-        command.setPackageCodes(listField(resource, "packageCodes", String.class));
         command.setRoleCodes(listField(resource, "roleCodes", String.class));
         command.setMenus(menuListField(resource));
         return command;

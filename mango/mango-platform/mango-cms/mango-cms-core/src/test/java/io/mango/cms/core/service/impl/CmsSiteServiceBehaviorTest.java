@@ -189,7 +189,7 @@ class CmsSiteServiceBehaviorTest {
     @Test
     void publicFile_allowsSiteLogoAndRestoresCallerTenantContext() {
         MangoContextHolder.set(MangoContextSnapshot.empty().withSecurity(
-                1L, 2L, "caller-tenant", "caller", "ADMIN", "user", "org", 3L, "admin"));
+                1L, 2L, "caller-tenant", "caller", "user", "org", 3L, "admin"));
         CmsSiteEntity site = site(10L, "site-tenant", "main", "www.example.test");
         site.setLogoFileId("99");
         when(siteMapper.selectList(any())).thenReturn(List.of(site));

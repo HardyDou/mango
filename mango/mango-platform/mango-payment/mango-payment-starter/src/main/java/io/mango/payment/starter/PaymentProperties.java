@@ -57,8 +57,6 @@ public class PaymentProperties {
 
         private String principalName;
 
-        private String realm = "INTERNAL";
-
         private String actorType = "INTERNAL_USER";
 
         private String partyType = "INTERNAL_ORG";

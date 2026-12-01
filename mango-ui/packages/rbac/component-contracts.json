@@ -55,37 +55,12 @@
         "requiredSections": ["概览", "接入方式", "API 与扩展", "问题排查"]
       },
       "testEvidence": ["../../apps/mango-admin/e2e/specs/integration-application-management.spec.ts"]
-    },
-    {
-      "name": "MicroApplicationView",
-      "exportKey": ".",
-      "exportName": "MicroApplicationView",
-      "level": "C4",
-      "hostProfile": "mango-runtime",
-      "environmentProfile": "browser-only",
-      "distribution": ["npm"],
-      "deploymentModes": ["monolith", "microfrontend"],
-      "stability": "stable",
-      "ownerRole": "Frontend Standards Owner",
-      "styleExportKeys": ["./style.css"],
-      "docs": {
-        "path": "README.md",
-        "requiredSections": ["概览", "接入方式", "API 与扩展", "问题排查"]
-      },
-      "testEvidence": ["../../apps/mango-admin/e2e/specs/micro-application.spec.ts"]
     }
   ],
   "legacyComponentExports": [
     {
       "exportKey": ".",
       "exportName": "AppView",
-      "ownerRole": "Frontend Standards Owner",
-      "targetPhase": "PR-2H-N",
-      "exitCriteria": "Classify as C1-C4, satisfy the target level contract, and remove this exact legacy identity."
-    },
-    {
-      "exportKey": ".",
-      "exportName": "MenuPackageView",
       "ownerRole": "Frontend Standards Owner",
       "targetPhase": "PR-2H-N",
       "exitCriteria": "Classify as C1-C4, satisfy the target level contract, and remove this exact legacy identity."

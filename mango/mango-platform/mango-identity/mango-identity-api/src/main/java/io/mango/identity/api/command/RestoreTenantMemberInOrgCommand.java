@@ -35,10 +35,6 @@ public class RestoreTenantMemberInOrgCommand implements Serializable {
     @Schema(description = "登录用户名", requiredMode = Schema.RequiredMode.REQUIRED)
     private String username;
 
-    @Size(max = 32, message = "登录域最多32个字符")
-    @Schema(description = "登录域")
-    private String realm;
-
     @NotNull(message = "操作用户ID不能为空")
     @Positive(message = "操作用户ID必须大于0")
     @Schema(description = "操作用户ID", requiredMode = Schema.RequiredMode.REQUIRED)

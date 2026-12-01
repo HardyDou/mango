@@ -24,7 +24,6 @@ mango:
             displayName: { type: STRING, value: 芒果集团管理员 }
             memberNo: { type: STRING, value: ADMIN-default }
             memberType: { type: STRING, value: INSTITUTION_ADMIN }
-            realm: { type: STRING, value: INTERNAL }
             actorType: { type: STRING, value: INTERNAL_USER }
             partyType: { type: STRING, value: INTERNAL_ORG }
             partyId: { type: LONG, value: 1 }

@@ -26,6 +26,15 @@ public class RecordLoginLogCommand {
     @Schema(description = "登录类型")
     @Size(max = 20, message = "登录类型长度不正确")
     private String loginType;
+    @Schema(description = "应用编码")
+    @Size(max = 64, message = "应用编码长度不正确")
+    private String appCode;
+    @Schema(description = "拒绝码")
+    @Size(max = 64, message = "拒绝码长度不正确")
+    private String rejectCode;
+    @Schema(description = "拒绝明细")
+    @Size(max = 512, message = "拒绝明细长度不正确")
+    private String detailMsg;
     @Schema(description = "IP 地址")
     @Size(max = 128, message = "IP 地址长度不正确")
     private String ip;

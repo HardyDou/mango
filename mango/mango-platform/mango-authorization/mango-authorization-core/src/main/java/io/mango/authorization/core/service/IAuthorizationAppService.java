@@ -4,7 +4,6 @@ import io.mango.authorization.api.AuthorizationQuery;
 import io.mango.authorization.api.command.AppCommand;
 import io.mango.authorization.api.vo.AppRuntimeDescriptorVO;
 import io.mango.authorization.api.vo.AppVO;
-import io.mango.authorization.core.entity.FrontendAppRegistryEntity;
 
 import java.util.List;
 
@@ -23,6 +22,11 @@ public interface IAuthorizationAppService {
 
     AppVO getByAppCode(String appCode);
 
+    /**
+     * 列出指定账户类型可用的应用编码（启用的应用 + 启用的同类型登录上下文）。
+     */
+    List<String> listAccessibleAppCodes(String actorType);
+
     AppVO getRuntimeApp(AuthorizationQuery query, String appCode);
 
     /**
@@ -36,9 +40,6 @@ public interface IAuthorizationAppService {
 
     Boolean delete(Long appId);
 
-    Long saveFrontendAppRegistry(FrontendAppRegistryEntity registry);
 
-    Boolean deleteFrontendAppRegistry(Long registryId);
 
-    Boolean deleteFrontendAppRegistry(String appCode);
 }

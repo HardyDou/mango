@@ -63,7 +63,7 @@ public class MangoEmbeddedWorkerRegistrar {
         String traceId = "job-worker-heartbeat-" + UUID.randomUUID();
         return MangoContextSnapshot.empty()
                 .withRequest(traceId, traceId, tenantId, "mango-job", "embedded-worker")
-                .withSecurity(0L, tenantId, "job-system", "SYSTEM", "JOB", "SYSTEM", 0L, "mango-job");
+                .withSecurity(0L, tenantId, "job-system", "SYSTEM", "JOB", 0L, "mango-job");
     }
 
     private String schedulerTenantId() {

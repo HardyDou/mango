@@ -23,15 +23,14 @@ public class PasswordResetTicketStore {
     private static final String KEY_PREFIX = "auth:password-reset-ticket:";
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
     private static final int TICKET_RANDOM_BYTES = 32;
-    private static final int PAYLOAD_PART_COUNT = 8;
+    private static final int PAYLOAD_PART_COUNT = 7;
     private static final int USER_ID_INDEX = 0;
     private static final int TENANT_ID_INDEX = 1;
     private static final int TENANT_CODE_INDEX = 2;
     private static final int APP_CODE_INDEX = 3;
-    private static final int REALM_INDEX = 4;
-    private static final int ACTOR_TYPE_INDEX = 5;
-    private static final int PARTY_TYPE_INDEX = 6;
-    private static final int PARTY_ID_INDEX = 7;
+    private static final int ACTOR_TYPE_INDEX = 4;
+    private static final int PARTY_TYPE_INDEX = 5;
+    private static final int PARTY_ID_INDEX = 6;
 
     private final IKvStore kvStore;
 
@@ -98,7 +97,6 @@ public class PasswordResetTicketStore {
                                 String tenantId,
                                 String tenantCode,
                                 String appCode,
-                                String realm,
                                 String actorType,
                                 String partyType,
                                 Long partyId) {
@@ -108,7 +106,6 @@ public class PasswordResetTicketStore {
                     + "|" + value(tenantId)
                     + "|" + value(tenantCode)
                     + "|" + value(appCode)
-                    + "|" + value(realm)
                     + "|" + value(actorType)
                     + "|" + value(partyType)
                     + "|" + value(partyId);
@@ -127,7 +124,6 @@ public class PasswordResetTicketStore {
                     emptyToNull(parts[TENANT_ID_INDEX]),
                     emptyToNull(parts[TENANT_CODE_INDEX]),
                     emptyToNull(parts[APP_CODE_INDEX]),
-                    emptyToNull(parts[REALM_INDEX]),
                     emptyToNull(parts[ACTOR_TYPE_INDEX]),
                     emptyToNull(parts[PARTY_TYPE_INDEX]),
                     parseNullableLong(parts[PARTY_ID_INDEX]));

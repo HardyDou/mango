@@ -25,7 +25,6 @@ async function loginTokenAsCompanyA(request: APIRequestContext) {
       password: 'admin123',
       tenantId: '2',
       tenantCode: 'company_a',
-      realm: 'INTERNAL',
       actorType: 'INTERNAL_USER',
       partyType: 'INTERNAL_ORG',
       appCode: 'internal-admin',
@@ -76,7 +75,6 @@ async function createRole(request: APIRequestContext, token: string, roleCode: s
     headers: { Authorization: `Bearer ${token}` },
     data: {
       appCode: 'internal-admin',
-      realm: 'INTERNAL',
       actorType: 'INTERNAL_USER',
       roleCode,
       roleName,

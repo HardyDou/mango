@@ -218,7 +218,7 @@ class NoticeServiceIntegrationTest {
         MangoContextHolder.set(
                 MangoContextSnapshot.empty()
                         .withSecurity(
-                                1L, "default", "notice-test", null, null, null, null, "test"));
+                                1L, "default", "notice-test", null, null, null, "test"));
         resetSchema();
         outboxStore.clear();
         realtimeApi.clear();
@@ -453,7 +453,7 @@ class NoticeServiceIntegrationTest {
         MangoContextHolder.set(
                 MangoContextSnapshot.empty()
                         .withSecurity(
-                                8L, "default", "notice-test", null, null, null, null, "test"));
+                                8L, "default", "notice-test", null, null, null, "test"));
         insertSiteMessage(100L, 8L, NoticeReadStatus.UNREAD, NoticeDeleteStatus.NORMAL);
         insertSiteMessage(101L, 9L, NoticeReadStatus.UNREAD, NoticeDeleteStatus.NORMAL);
 
@@ -477,7 +477,7 @@ class NoticeServiceIntegrationTest {
         MangoContextHolder.set(
                 MangoContextSnapshot.empty()
                         .withSecurity(
-                                8L, "default", "notice-test", null, null, null, null, "test"));
+                                8L, "default", "notice-test", null, null, null, "test"));
         jdbcTemplate.update(
                 """
                 insert into notice_receive_preference
@@ -523,7 +523,7 @@ class NoticeServiceIntegrationTest {
         MangoContextHolder.set(
                 MangoContextSnapshot.empty()
                         .withSecurity(
-                                8L, "default", "notice-test", null, null, null, null, "test"));
+                                8L, "default", "notice-test", null, null, null, "test"));
         insertBusinessType(11L, "workflow.task.assigned", "WORKFLOW");
         insertBusinessType(12L, "identity.password.expired", "IDENTITY");
         insertBusinessType(13L, "order.paid", "ORDER");
@@ -972,7 +972,7 @@ class NoticeServiceIntegrationTest {
         MangoContextHolder.set(
                 MangoContextSnapshot.empty()
                         .withSecurity(
-                                1L, tenantId, "notice-test", null, null, null, null, "test"));
+                                1L, tenantId, "notice-test", null, null, null, "test"));
     }
 
     private SendNoticeCommand sendCommand() {

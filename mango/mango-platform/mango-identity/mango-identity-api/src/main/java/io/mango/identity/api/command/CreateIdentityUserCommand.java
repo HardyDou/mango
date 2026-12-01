@@ -28,10 +28,6 @@ public class CreateIdentityUserCommand {
     @Size(max = 100, message = "昵称最多100个字符")
     private String nickname;
 
-    @Schema(description = "登录域，例如 INTERNAL")
-    @Size(max = 32, message = "登录域最多32个字符")
-    private String realm;
-
     @Schema(description = "操作者类型，例如 INTERNAL_USER")
     @Size(max = 32, message = "操作者类型最多32个字符")
     private String actorType;
@@ -39,6 +35,12 @@ public class CreateIdentityUserCommand {
     @Schema(description = "归属主体类型，例如 INTERNAL_ORG")
     @Size(max = 64, message = "归属主体类型最多64个字符")
     private String partyType;
+
+    @Schema(description = "是否要求首次登录修改密码；不传时按安全策略计算，客户自助注册传 false")
+    private Boolean passwordResetRequired;
+
+    @Schema(description = "是否同时创建机构成员（客户账号等无机构归属的账号传 false），默认 true")
+    private Boolean withTenantMember;
 
     @Schema(description = "归属主体ID")
     @Positive(message = "归属主体ID必须大于0")

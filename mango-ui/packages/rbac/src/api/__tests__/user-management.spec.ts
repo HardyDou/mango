@@ -56,13 +56,13 @@ describe('user management API contracts', () => {
   it('checks account availability and restores through explicit lifecycle endpoints', async () => {
     vi.mocked(get).mockResolvedValue({ status: 'RECOVERABLE' });
     vi.mocked(post).mockResolvedValue('1001');
-    const restoreCommand = { orgId: '101', username: 'former-user', realm: 'INTERNAL' };
+    const restoreCommand = { orgId: '101', username: 'former-user' };
 
     await userApi.accountAvailability('former-user');
     await orgApi.restoreMemberAccount(restoreCommand);
 
     expect(get).toHaveBeenCalledWith('/identity/users/account-availability', {
-      params: { username: 'former-user', realm: 'INTERNAL' },
+      params: { username: 'former-user' },
     });
     expect(post).toHaveBeenCalledWith('/org/member-accounts/restore', restoreCommand);
   });

@@ -53,7 +53,6 @@ public class AuthorizationSensitiveRawAccessProvider implements ISensitiveRawAcc
         }
         return query.withTenantId(context.tenantId())
                 .withSystemCode(context.appCode())
-                .withRealm(context.realm())
                 .withActorType(context.actorType())
                 .withParty(context.partyType(), context.partyId());
     }

@@ -157,12 +157,11 @@ const no = await numgenApi.nextValue({
 
 本包不创建数据库表，也不初始化菜单权限。它依赖后端完成以下初始化：
 
-| 数据             | 初始化来源                      | 前端用途                                            |
-| ---------------- | ------------------------------- | --------------------------------------------------- |
-| 编号生成表       | `mango-numgen` migration        | 展示和维护生成器、规则、片段、序列和历史。          |
-| 支付域默认编号   | `mango-numgen` migration        | 支付模块开箱使用支付编号规则。                      |
-| 菜单与权限       | `mango-authorization` migration | 提供 `/data/numgen` 菜单和 `numgen:manage:*` 权限。 |
-| 前端模块运行策略 | `mango-authorization` migration | 让管理后台知道 `mango-numgen` 的前端页面来源。      |
+| 数据           | 初始化来源                      | 前端用途                                            |
+| -------------- | ------------------------------- | --------------------------------------------------- |
+| 编号生成表     | `mango-numgen` migration        | 展示和维护生成器、规则、片段、序列和历史。          |
+| 支付域默认编号 | `mango-numgen` migration        | 支付模块开箱使用支付编号规则。                      |
+| 菜单与权限     | `mango-authorization` migration | 提供 `/data/numgen` 菜单和 `numgen:manage:*` 权限。 |
 
 ## 9. 管理入口
 

@@ -10,7 +10,6 @@ export interface UserQuery {
   phone?: string;
   email?: string;
   status?: number;
-  realm?: string;
   actorType?: string;
   partyType?: string;
   partyId?: ApiId;
@@ -27,7 +26,6 @@ export interface IdentityUserVO {
   username: string;
   password?: string;
   nickname?: string;
-  realm?: string;
   actorType?: string;
   partyType?: string;
   partyId?: ApiId;
@@ -135,7 +133,6 @@ type CreateUserCommand = Pick<
   | 'username'
   | 'password'
   | 'nickname'
-  | 'realm'
   | 'actorType'
   | 'partyType'
   | 'partyId'
@@ -170,9 +167,9 @@ export const userApi = {
   },
   detail: (userId: ApiId) => get<IdentityUserVO>('/identity/users/detail', { params: { userId } }),
   create: (data: IdentityUserVO) => post<ApiId>('/identity/users', toCreateCommand(data)),
-  accountAvailability: (username: string, realm = 'INTERNAL') =>
+  accountAvailability: (username: string) =>
     get<IdentityAccountAvailabilityVO>('/identity/users/account-availability', {
-      params: { username, realm },
+      params: { username },
     }),
   update: (data: IdentityUserVO) => put<boolean>('/identity/users', toUpdateCommand(data)),
   delete: (userId: ApiId) => del<boolean>('/identity/users', { params: { userId } }),
@@ -201,7 +198,6 @@ function toBackendQuery(params?: UserQuery) {
     phone: params?.phone,
     email: params?.email,
     status: params?.status,
-    realm: params?.realm,
     actorType: params?.actorType,
     partyType: params?.partyType,
     partyId: params?.partyId,
@@ -216,7 +212,6 @@ function toCreateCommand(data: IdentityUserVO): CreateUserCommand {
     username: data.username,
     password: data.password,
     nickname: data.nickname,
-    realm: data.realm,
     actorType: data.actorType,
     partyType: data.partyType,
     partyId: data.partyId,

@@ -31,7 +31,6 @@ import java.util.Objects;
 public class IdentityUserResourceHandler implements ResourceHandler {
 
     private static final String TARGET_TABLE = "identity_user";
-    private static final String DEFAULT_REALM = "INTERNAL";
     private static final String DEFAULT_ACTOR_TYPE = "INTERNAL_USER";
     private static final String DEFAULT_PARTY_TYPE = "INTERNAL_ORG";
     private static final String DEFAULT_MEMBER_TYPE = "EMPLOYEE";
@@ -84,7 +83,6 @@ public class IdentityUserResourceHandler implements ResourceHandler {
             user = new IdentityUserEntity();
             user.setUserId(fields.longField(resource, "targetId"));
             user.setUsername(fields.requiredString(resource, "username"));
-            user.setRealm(fields.stringField(resource, "realm", DEFAULT_REALM));
             user.setActorType(fields.stringField(resource, "actorType", DEFAULT_ACTOR_TYPE));
             user.setCreateTime(initializationTime);
             user.setCreatedAt(initializationTime);
@@ -238,7 +236,6 @@ public class IdentityUserResourceHandler implements ResourceHandler {
     private IdentityUserEntity findByBusinessKey(ResourceDeclaration resource) {
         return userMapper.selectOne(new LambdaQueryWrapper<IdentityUserEntity>()
                 .eq(IdentityUserEntity::getUsername, fields.requiredString(resource, "username"))
-                .eq(IdentityUserEntity::getRealm, fields.stringField(resource, "realm", DEFAULT_REALM))
                 .eq(IdentityUserEntity::getActorType, fields.stringField(resource, "actorType", DEFAULT_ACTOR_TYPE))
                 .last("LIMIT 1"));
     }

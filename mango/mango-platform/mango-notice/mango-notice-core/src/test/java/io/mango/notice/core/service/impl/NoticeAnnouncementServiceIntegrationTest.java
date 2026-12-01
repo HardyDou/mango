@@ -89,7 +89,7 @@ class NoticeAnnouncementServiceIntegrationTest {
     @BeforeEach
     void setUp() {
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(8L, "default", "notice-test", null, null, null, null, "test"));
+                .withSecurity(8L, "default", "notice-test", null, null, null, "test"));
         resetSchema();
         recipientResolver.clear();
         reset(noticeService);

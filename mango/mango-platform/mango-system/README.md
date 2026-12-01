@@ -19,13 +19,13 @@
 | 字典 | 维护字典类型、字典数据，给表单下拉、筛选项、标签展示提供选项；字典项支持分组标记，消费方按组取子集 | `DictApi`、`/system/dict`、`dictTypeApi`、`dictDataApi` |
 | 系统配置 | 维护运行时配置键值和业务域配置控制面板，例如安全开关、业务开关、上传/邮件/短信分组参数 | `SysConfigApi`、`/system/config`、`configApi`、`SystemConfigPanel` |
 | 网站配置 | 维护 Admin 登录页、后台框架展开 Logo、折叠 Logo、浏览器标题、favicon 和页脚展示信息 | `/system/admin-branding`、`AdminBrandingView`、`adminBrandingApi` |
-| 机构 | 维护机构空间、机构类型、机构状态、机构套餐绑定，登录页读取启用机构选项 | `SysTenantApi`、`/system/tenant`、`tenantApi` |
+| 机构 | 维护机构空间、机构类型、机构状态，登录页读取启用机构选项 | `SysTenantApi`、`/system/tenant`、`tenantApi` |
 | 行政区划 | 查询省市区树、子级区划、adcode 详情和启用区划 | `SysAreaApi`、`/system/area`、`areaApi` |
 | 国际化 | 读取公开语言包、语言列表和指定国际化条目 | `SysI18nApi`、`/system/i18n` |
 | 登录日志 | 管理端查询、统计、清理登录日志；个人中心查询当前账号记录；日期-only 范围由前端补齐整日边界 | `SysLoginLogApi`、`/system/log/login/*`、`loginLogApi` |
 | 操作日志 | 查询、清理操作日志 | `SysOperationLogApi`、`/system/log/operation/*`、`operationLogApi` |
 | 个人参数配置 | 按当前租户、当前用户保存页面偏好、筛选条件、提醒配置等个人配置 | `PersonalConfigApi`、`/system/personal-configs` |
-| 机构初始化扩展 | 新建机构后触发各模块写入默认数据，删除机构前汇总依赖阻断原因 | `TenantProvisioner`、`TenantDependencyChecker`、`TenantPackageBindingHandler` |
+| 机构初始化扩展 | 新建机构后触发各模块写入默认数据，删除机构前汇总依赖阻断原因 | `TenantProvisioner`、`TenantDependencyChecker` |
 | 机构基线对账 | Resource Registry 初次同步因内置角色等前置数据缺失时，先重放一次不标记完成的幂等前置基线并触发 Resource 立即重试；资源成功后再执行最终对账，对账自身失败时定时重试 | `TenantProvisioningReconciliationRunner` |
 
 ## 3. 后端接入
@@ -67,7 +67,6 @@
 |--------|--------------|
 | `TenantProvisioner` | 模块需要在新机构创建后初始化自己的默认数据。 |
 | `TenantDependencyChecker` | 模块有机构内业务数据，删除机构前需要阻止误删。 |
-| `TenantPackageBindingHandler` | 机构绑定套餐后，需要同步默认角色、菜单或授权关系。 |
 
 ## 4. 前端接入
 
@@ -110,7 +109,7 @@ import '@mango/system/style.css';
 3. 字典类字段先在 `sys_dict_type` 登记类型，再在 `sys_dict_data` 登记选项；未声明 `shape` 的旧字典按 `FLAT` 处理。字典项可用 `groups` 声明所属分组（可多个），不配置时保持全量语义。平铺业务通过 `DictApi.getOptions(typeCode)` 或 `GET /system/dict/data/options` 读取；页面同时渲染多个平铺字典时改用 `DictApi.getOptionsBatch(DictOptionsBatchQuery)` 或 `GET /system/dict/data/options/batch?typeCodes=a,b`，一次查询取回全部编码（最多 24 个），返回 `List<DictOptionGroupVO>`（每组带 `typeCode` 与 `options`），不存在的字典返回空选项而不是报错。树形消费者显式使用 `DictApi.getTreeOptions(typeCode)` 或 `GET /system/dict/data/tree`。
 4. 运行时开关、阈值、文案等放入 `sys_config`，业务通过 `SysConfigApi.getValue(configKey)` 读取；需要后台控制面板展示时补充 `domainCode`、`valueType`、`optionSource`、`dictType`、`options`、`editable` 等元数据。
 5. 管理后台接入 `@mango/system` 页面或 API 封装，并在菜单资源中绑定对应页面和权限码。
-6. 新建机构时必须选择 `packageId`，系统会触发机构初始化扩展点，并把机构绑定到套餐。
+6. 新建机构不再选择套餐；系统会触发机构初始化扩展点，为机构管理员角色授予内置默认菜单集合，并复制平台租户（tenant 1）同名内置角色的菜单授权。
 7. 平台默认菜单和按钮权限来自 `system-common-menu.json` 的 `AUTH_MENU` 声明，不再通过 Flyway 菜单 DML 初始化。
 8. 应用启动时会在 Resource Registry 同步成功后对启用机构执行一次幂等基线对账；初次同步失败时不会提前执行最终对账，后续同步成功事件会自动触发，对账失败则按配置间隔重试。Resource 与机构对账全部完成前 readiness 保持拒绝流量，完成后转为接收流量；扩展点实现必须可安全重复执行。
 9. 个人中心“登录日志”使用 `GET /system/log/login/my/list`，只要求登录态，服务端固定按当前租户和当前账号过滤，不接受前端传入用户 ID。
@@ -186,7 +185,7 @@ mango-system-starter/src/main/resources/META-INF/mango/resources/system-common-i
 mango-system-starter/src/main/resources/META-INF/mango/resources/system-common-menu.json
 ```
 
-`system-common-menu.json` 声明系统管理菜单、行政区划菜单和 `system:area:*` 等按钮权限。按钮权限未显式配置 `packageCodes` 时会继承父菜单套餐；显式空数组表示不加入任何套餐。
+`system-common-menu.json` 声明系统管理菜单、行政区划菜单和 `system:area:*` 等按钮权限。按钮权限的默认授权通过 `roleCodes` 声明，未配置时继承父菜单。
 
 ### 7.1 SYSTEM_DICT
 
@@ -259,7 +258,7 @@ mango-system-starter/src/main/resources/META-INF/mango/resources/system-common-m
 
 `SYSTEM_TENANT` 落库到 `sys_tenant`。正式资源只登记平台默认租户“芒果集团”，demo 不再追加第二租户；租户管理能力与内部 `tenant_id` 隔离边界仍保留。
 
-关键字段包括 `tenantId`、`tenantCode`、`tenantName`、`institutionType`、`packageId`、`status` 和联系人信息。资源处理器写入的 `tenant_id` 使用运行时租户主键 `1`，不能使用租户编码 `default`。
+关键字段包括 `tenantId`、`tenantCode`、`tenantName`、`institutionType`、`status` 和联系人信息。资源处理器写入的 `tenant_id` 使用运行时租户主键 `1`，不能使用租户编码 `default`。
 
 ### 7.5 SYSTEM_AREA
 
@@ -338,7 +337,7 @@ mango-system-starter/src/main/resources/META-INF/mango/resources/system-common-m
 | `DictOptionVO` | 无 | `label`、`value` |
 | `SysConfigPo` | `configKey`、`configValue`、`configName`、`type` | `id`、`configKey`、`configValue`、`configName`、`type`、`domainCode`、`valueType`、`options`、`editable`、`status` |
 | `AdminBrandingVO` | 无 | `enabled`、`title`、`shortTitle`、`subtitle`、`loginTitle`、`loginSubtitle`、`logoFile`、`logoIconFile`、`faviconFile`、`loginImageFile`、`footerCopyright`、`icp`、`contact` |
-| `SysTenantPo` | `tenantName`、`tenantCode`、`packageId`、`status` | `id`、`tenantName`、`tenantCode`、`institutionType`、`packageId`、`capabilityCodes`、`status` |
+| `SysTenantPo` | `tenantName`、`tenantCode`、`status` | `id`、`tenantName`、`tenantCode`、`institutionType`、`capabilityCodes`、`status` |
 | `SysArea` | 新增时传 `pid`、`name` | `id`、`pid`、`name`、`letter`、`adcode`、`location`、`areaSort`、`areaStatus`、`areaType`、`hot`、`cityCode`、`tenantId` |
 | `SysI18n` | 无 | `id`、`name`、`zhCn`、`en`、`description` |
 | `SavePersonalConfigCommand` | `groupCode`、`bizType`、`configKey`、`configValue` | `id`、`tenantId`、`userId`、`groupCode`、`bizType`、`configKey`、`configValue`、`valueType` |
@@ -358,7 +357,7 @@ Flyway 路径：`mango-system-core/src/main/resources/db/migration/system`。
 | `sys_dict_type` | 字典类型，包含 `dict_type`、`dict_name`、`shape`、`domain_code`、`status`。`shape` 未声明时按 `FLAT` 处理。 |
 | `sys_dict_data` | 字典数据，包含 `dict_type`、`dict_label`、`dict_value`、`parent_value`、`sort`、`status`。 |
 | `sys_config` | 系统配置，包含 `config_key`、`config_value`、`config_name`、`type`、`domain_code`、`value_type`、`options`、`editable`、`status`。 |
-| `sys_tenant` | 机构，包含机构编码、名称、类型、套餐、能力编码、状态和联系人信息。 |
+| `sys_tenant` | 机构，包含机构编码、名称、类型、能力编码、状态和联系人信息。 |
 | `sys_login_log` | 登录日志。 |
 | `sys_operation_log` | 操作日志。 |
 | `sys_area` | 行政区划。 |
@@ -388,7 +387,7 @@ module-path=/system
 
 机构初始化发生在新增机构接口成功写入 `sys_tenant` 后。系统模块会设置当前机构上下文，然后调用所有已注册的 `TenantProvisioner`；删除机构前会调用所有 `TenantDependencyChecker`，任一模块返回阻断原因都会禁止删除。
 
-应用启动且 Resource Registry 完成正式资源同步后，`TenantProvisioningReconciliationRunner` 会遍历启用机构，幂等重放 `TenantProvisioner` 和 `TenantPackageBindingHandler`，用于补齐资源创建机构或存量机构缺少的模块基线。如果首次资源同步因 `AUTH_ROLE` 等机构前置数据尚未创建而延后，Runner 会先执行一次不设置最终完成态的幂等前置基线，再通知 Resource 立即重试；资源成功事件触发第二次最终对账。扩展实现必须幂等，不得依赖仅执行一次。
+应用启动且 Resource Registry 完成正式资源同步后，`TenantProvisioningReconciliationRunner` 会遍历启用机构，幂等重放 `TenantProvisioner`，用于补齐资源创建机构或存量机构缺少的模块基线。如果首次资源同步因 `AUTH_ROLE` 等机构前置数据尚未创建而延后，Runner 会先执行一次不设置最终完成态的幂等前置基线，再通知 Resource 立即重试；资源成功事件触发第二次最终对账。扩展实现必须幂等，不得依赖仅执行一次。
 
 ## 10. 管理入口
 
@@ -426,8 +425,8 @@ module-path=/system
 
 - 字典选项为空：先查 `sys_dict_type` 是否存在对应 `dict_type`，再查 `sys_dict_data` 是否有启用数据；如果按业务域过滤，还要确认 `domain_code`。
 - 系统配置读不到：确认 `sys_config.config_key` 是否存在且状态启用；业务侧读取时不要把 YAML 配置和数据库运行时配置混用。
-- 新建机构失败：检查 `tenantName`、`tenantCode`、`packageId`、`status` 是否传入；`status` 必须符合 `institution_status`。
-- 新建机构后菜单或默认数据不完整：确认对应模块是否实现 `TenantProvisioner`，机构套餐是否能被 `TenantPackageBindingHandler` 正常绑定。
+- 新建机构失败：检查 `tenantName`、`tenantCode`、`status` 是否传入；`status` 必须符合 `institution_status`。
+- 新建机构后菜单或默认数据不完整：确认对应模块是否实现 `TenantProvisioner`，以及平台租户同名内置角色的菜单授权是否已就绪（`grantTemplateRoleMenus` 会复制它）。
 - 删除机构被阻止：查看返回消息中的阻断原因；这些原因来自各模块的 `TenantDependencyChecker`。
 - 登录页没有机构选项：确认机构状态为启用，并检查 `GET /system/tenant/login-options` 是否可访问。
 - 行政区划树层级不对：检查 `GET /system/area/tree` 的 `type` 参数，默认只返回省级。

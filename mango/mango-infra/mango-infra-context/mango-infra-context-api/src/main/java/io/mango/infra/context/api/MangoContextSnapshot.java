@@ -20,7 +20,6 @@ public record MangoContextSnapshot(
         Long userId,
         Long memberId,
         String principalName,
-        String realm,
         String actorType,
         String partyType,
         Long partyId,
@@ -33,7 +32,6 @@ public record MangoContextSnapshot(
         traceId = normalize(traceId);
         tenantId = normalize(tenantId);
         principalName = normalize(principalName);
-        realm = normalize(realm);
         actorType = normalize(actorType);
         partyType = normalize(partyType);
         appCode = normalize(appCode);
@@ -41,7 +39,7 @@ public record MangoContextSnapshot(
     }
 
     public static MangoContextSnapshot empty() {
-        return new MangoContextSnapshot(null, null, null, null, null, null, null, null, null, null, null, null);
+        return new MangoContextSnapshot(null, null, null, null, null, null, null, null, null, null, null);
     }
 
     public static MangoContextSnapshot request(String requestId,
@@ -54,7 +52,7 @@ public record MangoContextSnapshot(
 
     public boolean isEmpty() {
         return Stream.of(requestId, traceId, tenantId, userId, memberId, principalName,
-                        realm, actorType, partyType, partyId, appCode, clientIp)
+                        actorType, partyType, partyId, appCode, clientIp)
                 .allMatch(Objects::isNull);
     }
 
@@ -70,7 +68,6 @@ public record MangoContextSnapshot(
                 userId,
                 memberId,
                 principalName,
-                realm,
                 actorType,
                 partyType,
                 partyId,
@@ -83,7 +80,6 @@ public record MangoContextSnapshot(
                                              Long memberId,
                                              String tenantId,
                                              String principalName,
-                                             String realm,
                                              String actorType,
                                              String partyType,
                                              Long partyId,
@@ -95,7 +91,6 @@ public record MangoContextSnapshot(
                 firstValue(userId, this.userId),
                 firstValue(memberId, this.memberId),
                 firstText(principalName, this.principalName),
-                firstText(realm, this.realm),
                 firstText(actorType, this.actorType),
                 firstText(partyType, this.partyType),
                 firstValue(partyId, this.partyId),
@@ -107,12 +102,11 @@ public record MangoContextSnapshot(
     public MangoContextSnapshot withSecurity(Long userId,
                                              String tenantId,
                                              String principalName,
-                                             String realm,
                                              String actorType,
                                              String partyType,
                                              Long partyId,
                                              String appCode) {
-        return withSecurity(userId, null, tenantId, principalName, realm, actorType, partyType, partyId, appCode);
+        return withSecurity(userId, null, tenantId, principalName, actorType, partyType, partyId, appCode);
     }
 
     public MangoContextSnapshot withTenantId(String tenantId) {
@@ -123,7 +117,6 @@ public record MangoContextSnapshot(
                 userId,
                 memberId,
                 principalName,
-                realm,
                 actorType,
                 partyType,
                 partyId,

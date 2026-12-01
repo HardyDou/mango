@@ -112,7 +112,6 @@ class AuthorizationDataScopeProviderTest {
                 1001L,
                 "2",
                 "admin",
-                "INTERNAL",
                 "INTERNAL_USER",
                 "INTERNAL_ORG",
                 2L,

@@ -44,6 +44,12 @@ public enum AuthCode implements BizCode {
     WECOM_PROFILE_SYNC_FAILED(1505, "企业微信资料同步失败"),
     EXTERNAL_BINDING_CONFLICT(1420, "该第三方账号已绑定其他 Mango 账号"),
     EXTERNAL_BIND_TICKET_INVALID(1421, "第三方账号绑定凭据无效或已过期"),
+    AUTH_APP_NOT_FOUND(1422, "登录应用不存在"),
+    AUTH_APP_DISABLED(1423, "登录应用已停用"),
+    AUTH_APP_NOT_CONFIGURED(1424, "登录应用未配置任何账户类型"),
+    AUTH_SUBJECT_TYPE_NOT_ALLOWED(1425, "当前账户类型不允许登录该应用"),
+    AUTH_LOGIN_METHOD_NOT_ALLOWED(1427, "当前登录方式不允许登录该应用"),
+    AUTH_APP_NOT_ALLOWED(1426, "当前令牌无权访问该应用"),
     AUTH_REQUEST_INVALID(400, "认证请求参数非法");
 
     private final int code;

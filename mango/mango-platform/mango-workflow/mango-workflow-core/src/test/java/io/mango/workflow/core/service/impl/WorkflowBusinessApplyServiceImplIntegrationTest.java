@@ -10,6 +10,7 @@ import io.mango.workflow.api.command.CreateWorkflowBusinessApplyCommand;
 import io.mango.workflow.api.command.UpdateWorkflowBusinessApplyFilterAttributesCommand;
 import io.mango.workflow.api.enums.WorkflowCode;
 import io.mango.workflow.api.enums.WorkflowTaskAssigneeSource;
+import io.mango.workflow.api.query.WorkflowBusinessApplyPageQuery;
 import io.mango.workflow.core.identity.WorkflowAssigneeIdentityService;
 import io.mango.workflow.core.mapper.WorkflowBusinessApplyMapper;
 import io.mango.workflow.core.support.WorkflowTaskAssigneeSourceResolver;
@@ -88,7 +89,7 @@ class WorkflowBusinessApplyServiceImplIntegrationTest {
     @Test
     void createPersistsAffinityKeyAndKeepsAppliesWithoutItEmpty() {
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(1001L, "1", "admin", "default", "USER", "USER", 1L, "internal-admin"));
+                .withSecurity(1001L, "1", "admin", "USER", "USER", 1L, "internal-admin"));
 
         CreateWorkflowBusinessApplyCommand scoped = new CreateWorkflowBusinessApplyCommand();
         scoped.setBusinessType("BAOHAN_RC_PROJECT_REVIEW");
@@ -115,7 +116,7 @@ class WorkflowBusinessApplyServiceImplIntegrationTest {
     @Test
     void createPersistsFilterAttributesAsOneRowPerKey() {
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(1001L, "1", "admin", "default", "USER", "USER", 1L, "internal-admin"));
+                .withSecurity(1001L, "1", "admin", "USER", "USER", 1L, "internal-admin"));
         CreateWorkflowBusinessApplyCommand command = new CreateWorkflowBusinessApplyCommand();
         command.setBusinessType("BAOHAN_RC_PROJECT_REVIEW");
         command.setBusinessKey("BIZ-A1");
@@ -141,7 +142,7 @@ class WorkflowBusinessApplyServiceImplIntegrationTest {
     @Test
     void createWithoutFilterAttributesWritesNoAttributeRow() {
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(1001L, "1", "admin", "default", "USER", "USER", 1L, "internal-admin"));
+                .withSecurity(1001L, "1", "admin", "USER", "USER", 1L, "internal-admin"));
         CreateWorkflowBusinessApplyCommand command = new CreateWorkflowBusinessApplyCommand();
         command.setBusinessType("BAOHAN_RC_PROJECT_REVIEW");
         command.setBusinessKey("BIZ-A2");
@@ -157,7 +158,7 @@ class WorkflowBusinessApplyServiceImplIntegrationTest {
     @Test
     void updateFilterAttributesReplacesAllValuesAndClearsOnEmptyMap() {
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(1001L, "1", "admin", "default", "USER", "USER", 1L, "internal-admin"));
+                .withSecurity(1001L, "1", "admin", "USER", "USER", 1L, "internal-admin"));
         CreateWorkflowBusinessApplyCommand command = new CreateWorkflowBusinessApplyCommand();
         command.setBusinessType("BAOHAN_RC_PROJECT_REVIEW");
         command.setBusinessKey("BIZ-A3");
@@ -186,7 +187,7 @@ class WorkflowBusinessApplyServiceImplIntegrationTest {
     @Test
     void updateFilterAttributesRejectsInvalidKeyAndMissingApply() {
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(1001L, "1", "admin", "default", "USER", "USER", 1L, "internal-admin"));
+                .withSecurity(1001L, "1", "admin", "USER", "USER", 1L, "internal-admin"));
 
         assertThatThrownBy(() -> service.updateFilterAttributes(
                 updateCommand(999L, attribute("guaranteeTypeCode", "PERF"))))
@@ -209,7 +210,7 @@ class WorkflowBusinessApplyServiceImplIntegrationTest {
     @Test
     void updateFilterAttributesRejectsDuplicateKeysAfterTrimming() {
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(1001L, "1", "admin", "default", "USER", "USER", 1L, "internal-admin"));
+                .withSecurity(1001L, "1", "admin", "USER", "USER", 1L, "internal-admin"));
         insertApply(2L, 1001L, "IN_APPROVAL");
         assertThatThrownBy(() -> service.updateFilterAttributes(updateCommand(2L,
                 attribute("beneficiary", "中铁三局"),
@@ -221,7 +222,7 @@ class WorkflowBusinessApplyServiceImplIntegrationTest {
     @Test
     void mySummaryCountsCurrentUserBusinessApplyStatusesThroughRealMapper() {
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(1001L, "1", "admin", "default", "USER", "USER", 1L, "internal-admin"));
+                .withSecurity(1001L, "1", "admin", "USER", "USER", 1L, "internal-admin"));
         insertApply(1L, 1001L, "SUBMITTED");
         insertApply(2L, 1001L, "IN_APPROVAL");
         insertApply(3L, 1001L, "IN_APPROVAL");
@@ -254,7 +255,7 @@ class WorkflowBusinessApplyServiceImplIntegrationTest {
     @Test
     void detailDerivesCustomViewPathFromFormSnapshot() {
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(1001L, "1", "applicant", "default", "USER", "USER", 1L, "internal-admin"));
+                .withSecurity(1001L, "1", "applicant", "USER", "USER", 1L, "internal-admin"));
         insertApply(10L, 1001L, "APPROVED");
         jdbcTemplate.update("""
                 update workflow_business_apply
@@ -270,7 +271,7 @@ class WorkflowBusinessApplyServiceImplIntegrationTest {
     @Test
     void detailDerivesCustomViewQueryAndActionLabelFromFormSnapshot() {
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(1001L, "1", "applicant", "default", "USER", "USER", 1L, "internal-admin"));
+                .withSecurity(1001L, "1", "applicant", "USER", "USER", 1L, "internal-admin"));
         insertApply(12L, 1001L, "APPROVED");
         jdbcTemplate.update("""
                 update workflow_business_apply
@@ -294,7 +295,7 @@ class WorkflowBusinessApplyServiceImplIntegrationTest {
     @Test
     void detailDerivesViewActionSwitchFromFormSnapshot() {
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(1001L, "1", "applicant", "default", "USER", "USER", 1L, "internal-admin"));
+                .withSecurity(1001L, "1", "applicant", "USER", "USER", 1L, "internal-admin"));
         insertApply(14L, 1001L, "IN_APPROVAL");
         insertApply(15L, 1001L, "IN_APPROVAL");
         jdbcTemplate.update("update workflow_business_apply set form_json_snapshot = ? where id = ?",
@@ -309,7 +310,7 @@ class WorkflowBusinessApplyServiceImplIntegrationTest {
     @Test
     void detailIgnoresUnusableViewActionLabel() {
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(1001L, "1", "applicant", "default", "USER", "USER", 1L, "internal-admin"));
+                .withSecurity(1001L, "1", "applicant", "USER", "USER", 1L, "internal-admin"));
         insertApply(13L, 1001L, "APPROVED");
         jdbcTemplate.update("""
                 update workflow_business_apply
@@ -326,7 +327,7 @@ class WorkflowBusinessApplyServiceImplIntegrationTest {
     @Test
     void internalProcessLookupDoesNotApplyUserPermissionWhileUserLookupRemainsProtected() {
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(1002L, "1", "operator", "default", "USER", "USER", 1L, "internal-admin"));
+                .withSecurity(1002L, "1", "operator", "USER", "USER", 1L, "internal-admin"));
         insertApply(11L, 1001L, "IN_APPROVAL");
         jdbcTemplate.update("""
                 update workflow_business_apply
@@ -346,7 +347,7 @@ class WorkflowBusinessApplyServiceImplIntegrationTest {
     @Test
     void refreshCurrentTasksPreservesRawFlowableAssigneeKey() {
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(1001L, "1", "admin", "default", "USER", "USER", 1L, "internal-admin"));
+                .withSecurity(1001L, "1", "admin", "USER", "USER", 1L, "internal-admin"));
         insertApply(15L, 1001L, "IN_APPROVAL");
         jdbcTemplate.update("""
                 update workflow_business_apply
@@ -381,7 +382,7 @@ class WorkflowBusinessApplyServiceImplIntegrationTest {
     @Test
     void refreshCurrentTasksPersistsUnclaimedCandidateTaskWhenAssigneeIsNull() {
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(1001L, "1", "admin", "default", "USER", "USER", 1L, "internal-admin"));
+                .withSecurity(1001L, "1", "admin", "USER", "USER", 1L, "internal-admin"));
         insertApply(16L, 1001L, "IN_APPROVAL");
         jdbcTemplate.update("""
                 update workflow_business_apply
@@ -427,7 +428,7 @@ class WorkflowBusinessApplyServiceImplIntegrationTest {
     @Test
     void refreshCurrentTasksPersistsReleaseEligibilityForSelfClaimedTask() {
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(1001L, "1", "admin", "default", "USER", "USER", 1L, "internal-admin"));
+                .withSecurity(1001L, "1", "admin", "USER", "USER", 1L, "internal-admin"));
         insertApply(17L, 1002L, "IN_APPROVAL");
         jdbcTemplate.update("""
                 update workflow_business_apply
@@ -472,7 +473,7 @@ class WorkflowBusinessApplyServiceImplIntegrationTest {
     @Test
     void refreshCurrentTasksKeepsCurrentTaskUnreleasableWhenSourceOrAssigneeDoesNotAllowRelease() {
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(1001L, "1", "admin", "default", "USER", "USER", 1L, "internal-admin"));
+                .withSecurity(1001L, "1", "admin", "USER", "USER", 1L, "internal-admin"));
         insertApply(18L, 1002L, "IN_APPROVAL");
         jdbcTemplate.update("""
                 update workflow_business_apply
@@ -526,7 +527,7 @@ class WorkflowBusinessApplyServiceImplIntegrationTest {
     @Test
     void markWithdrawnPersistsTerminalStateClearsTasksAndWritesAuditLogThroughRealMappers() {
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(1001L, "1", "applicant", "default", "USER", "USER", 1L, "internal-admin"));
+                .withSecurity(1001L, "1", "applicant", "USER", "USER", 1L, "internal-admin"));
         insertApply(20L, 1001L, "IN_APPROVAL");
         jdbcTemplate.update("""
                 update workflow_business_apply
@@ -711,6 +712,77 @@ class WorkflowBusinessApplyServiceImplIntegrationTest {
 
     private java.util.Date toDate(LocalDateTime time) {
         return java.util.Date.from(time.atZone(java.time.ZoneId.systemDefault()).toInstant());
+    }
+
+    @Test
+    void pageFiltersByApplicantDeptIdsSnapshot() {
+        MangoContextHolder.set(MangoContextSnapshot.empty()
+                .withSecurity(1001L, "1", "admin", "USER", "USER", 1L, "internal-admin"));
+        insertApplyWithDept(1L, 1001L, 20L, "IN_APPROVAL");
+        insertApplyWithDept(2L, 1002L, 21L, "IN_APPROVAL");
+        insertApplyWithDept(3L, 1003L, 30L, "IN_APPROVAL");
+        insertApplyWithDept(4L, 1004L, null, "IN_APPROVAL");
+
+        WorkflowBusinessApplyPageQuery single = new WorkflowBusinessApplyPageQuery();
+        single.setApplicantDeptIds(List.of(20L));
+
+        assertThat(service.page(single).getList()).extracting(io.mango.workflow.api.vo.WorkflowBusinessApplyVO::getId)
+                .containsExactly(1L);
+
+        WorkflowBusinessApplyPageQuery multiple = new WorkflowBusinessApplyPageQuery();
+        multiple.setApplicantDeptIds(List.of(21L, 30L));
+
+        assertThat(service.page(multiple).getList()).extracting(io.mango.workflow.api.vo.WorkflowBusinessApplyVO::getId)
+                .containsExactlyInAnyOrder(2L, 3L);
+
+        WorkflowBusinessApplyPageQuery absent = new WorkflowBusinessApplyPageQuery();
+
+        assertThat(service.page(absent).getList()).extracting(io.mango.workflow.api.vo.WorkflowBusinessApplyVO::getId)
+                .containsExactlyInAnyOrder(1L, 2L, 3L, 4L);
+    }
+
+    @Test
+    void pageIntersectsApplicantIdWithApplicantDeptIds() {
+        MangoContextHolder.set(MangoContextSnapshot.empty()
+                .withSecurity(1001L, "1", "admin", "USER", "USER", 1L, "internal-admin"));
+        insertApplyWithDept(1L, 1001L, 20L, "IN_APPROVAL");
+        insertApplyWithDept(2L, 1001L, 21L, "IN_APPROVAL");
+        insertApplyWithDept(3L, 1002L, 20L, "IN_APPROVAL");
+
+        WorkflowBusinessApplyPageQuery hit = new WorkflowBusinessApplyPageQuery();
+        hit.setApplicantId(1001L);
+        hit.setApplicantDeptIds(List.of(20L));
+
+        assertThat(service.page(hit).getList()).extracting(io.mango.workflow.api.vo.WorkflowBusinessApplyVO::getId).containsExactly(1L);
+
+        WorkflowBusinessApplyPageQuery miss = new WorkflowBusinessApplyPageQuery();
+        miss.setApplicantId(1001L);
+        miss.setApplicantDeptIds(List.of(30L, 31L));
+
+        assertThat(service.page(miss).getList()).isEmpty();
+    }
+
+    @Test
+    void pageTreatsApplicantDeptIdsWithoutValueAsNoMatch() {
+        MangoContextHolder.set(MangoContextSnapshot.empty()
+                .withSecurity(1001L, "1", "admin", "USER", "USER", 1L, "internal-admin"));
+        insertApplyWithDept(1L, 1001L, 20L, "IN_APPROVAL");
+
+        WorkflowBusinessApplyPageQuery query = new WorkflowBusinessApplyPageQuery();
+        query.setApplicantDeptIds(java.util.Collections.singletonList(null));
+
+        assertThat(service.page(query).getList()).isEmpty();
+    }
+
+    private void insertApplyWithDept(Long id, Long applicantId, Long applicantDeptId, String status) {
+        jdbcTemplate.update("""
+                insert into workflow_business_apply (
+                    id, tenant_id, apply_code, business_type, business_key, apply_title,
+                    applicant_id, applicant_dept_id, applicant_name, apply_status, latest_flag,
+                    created_at, updated_at
+                ) values (?, 1, ?, 'RESOURCE', ?, '资源申请', ?, ?, '测试申请人', ?, true, ?, ?)
+                """, id, "APPLY-" + id, "BIZ-" + id, applicantId, applicantDeptId, status,
+                LocalDateTime.now(), LocalDateTime.now());
     }
 
     private void insertApply(Long id, Long applicantId, String status) {

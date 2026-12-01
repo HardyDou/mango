@@ -364,7 +364,7 @@ mango-payment-starter/src/main/resources/META-INF/mango/demo/
 
 支付管理后台菜单由 `mango-payment-starter` 随 jar 提供 Resource Registry 声明
 `META-INF/mango/resources/payment-common-menu.json` 注入，资源类型为 `AUTH_MENU`。该资源负责登记
-`internal-admin` 下挂载在“平台能力”菜单中的支付管理菜单树、页面运行配置、按钮权限和菜单套餐明细。默认角色授权由租户 seed 或菜单套餐绑定同步完成。
+`internal-admin` 下挂载在“平台能力”菜单中的支付管理菜单树、页面运行配置和按钮权限。默认角色授权由租户 seed 或平台租户同名角色的模板菜单复制同步完成。
 
 前端页面 key 由支付管理页面注册函数 `registerMangoPaymentAdminPages` 注册：
 

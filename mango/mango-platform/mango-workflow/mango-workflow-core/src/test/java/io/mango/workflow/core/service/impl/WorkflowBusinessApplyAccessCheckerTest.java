@@ -37,7 +37,7 @@ class WorkflowBusinessApplyAccessCheckerTest {
                 .thenReturn(false);
         WorkflowBusinessApplyEntity apply = apply("GUARANTEE", "B-1", 1L, 1001L);
         MangoContextHolder.set(MangoContextSnapshot.empty().withSecurity(
-                1001L, "1", "user", "default", "USER", "USER", 1L, "app"));
+                1001L, "1", "user", "USER", "USER", 1L, "app"));
 
         assertThatThrownBy(() -> checker.check(apply))
                 .isInstanceOf(BizException.class)
@@ -49,7 +49,7 @@ class WorkflowBusinessApplyAccessCheckerTest {
         when(providers.orderedStream()).thenAnswer(invocation -> Stream.empty());
         WorkflowBusinessApplyEntity apply = apply("RESOURCE", "B-2", 1L, 1001L);
         MangoContextHolder.set(MangoContextSnapshot.empty().withSecurity(
-                1001L, "1", "user", "default", "USER", "USER", 1L, "app"));
+                1001L, "1", "user", "USER", "USER", 1L, "app"));
 
         checker.check(apply);
         MangoContextHolder.clear();

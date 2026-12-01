@@ -199,7 +199,6 @@ mango:
           system-tenant-id: 1
           system-user-id: 1
           principal-name: payment-workflow
-          realm: INTERNAL
           actor-type: INTERNAL_USER
           party-type: INTERNAL_ORG
           party-id: 1

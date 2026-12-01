@@ -32,7 +32,6 @@ import java.util.Set;
 public class AuthorizationTenantProvisioner implements TenantProvisioner, TenantDependencyChecker {
 
     public static final String DEFAULT_APP_CODE = "internal-admin";
-    public static final String DEFAULT_REALM = "INTERNAL";
     public static final String DEFAULT_ACTOR_TYPE = "INTERNAL_USER";
     public static final String TENANT_ADMIN_ROLE = "ROLE_ADMIN";
     public static final String LOGIN_ROLE = "ROLE_LOGIN";
@@ -40,15 +39,6 @@ public class AuthorizationTenantProvisioner implements TenantProvisioner, Tenant
     private static final Long PLATFORM_TENANT_ID = 1L;
     private static final int LOGIN_ROLE_SORT = 2;
     private static final int ANONYMOUS_ROLE_SORT = 3;
-    private static final Set<Long> TENANT_ADMIN_DEFAULT_MENU_IDS = Set.of(
-            1L, 2L, 3L, 8L, 9L, 10L, 15L, 17L, 18L, 20L,
-            1500L, 1501L, 1502L, 1503L, 1504L,
-            1700L, 1701L, 1702L, 1703L, 1704L,
-            2000L, 2001L, 2002L, 2003L, 2004L, 2005L, 2006L, 2007L,
-            3000L, 3001L, 3002L, 3003L, 3004L, 3005L,
-            9002L, 9003L, 9004L, 10002L, 10003L, 10004L
-    );
-
     private final RoleMapper roleMapper;
     private final MenuMapper menuMapper;
     private final RoleMenuMapper roleMenuMapper;
@@ -62,7 +52,7 @@ public class AuthorizationTenantProvisioner implements TenantProvisioner, Tenant
                 "所有已登录用户自动获得的内置默认角色");
         RoleEntity anonymousRole = ensureBuiltInRole(context, ANONYMOUS_ROLE, "匿名用户", ANONYMOUS_ROLE_SORT,
                 "未登录访问主体自动获得的内置默认角色");
-        grantTenantAdminDefaultMenus(context.getTenantId(), adminRole.getRoleId());
+        grantTemplateRoleMenus(context.getTenantId(), adminRole);
         grantTemplateRoleMenus(context.getTenantId(), loginRole);
         grantTemplateRoleMenus(context.getTenantId(), anonymousRole);
     }
@@ -94,7 +84,6 @@ public class AuthorizationTenantProvisioner implements TenantProvisioner, Tenant
         role = new RoleEntity();
         role.setTenantId(context.getTenantId());
         role.setAppCode(DEFAULT_APP_CODE);
-        role.setRealm(DEFAULT_REALM);
         role.setActorType(DEFAULT_ACTOR_TYPE);
         role.setRoleCode(TENANT_ADMIN_ROLE);
         role.setRoleName("机构管理员");
@@ -121,7 +110,6 @@ public class AuthorizationTenantProvisioner implements TenantProvisioner, Tenant
         role = new RoleEntity();
         role.setTenantId(context.getTenantId());
         role.setAppCode(DEFAULT_APP_CODE);
-        role.setRealm(DEFAULT_REALM);
         role.setActorType(DEFAULT_ACTOR_TYPE);
         role.setRoleCode(roleCode);
         role.setRoleName(roleName);
@@ -137,10 +125,30 @@ public class AuthorizationTenantProvisioner implements TenantProvisioner, Tenant
 
     private void grantTemplateRoleMenus(Long tenantId, RoleEntity role) {
         if (PLATFORM_TENANT_ID.equals(tenantId)) {
+            if (TENANT_ADMIN_ROLE.equals(role.getRoleCode())) {
+                allEnabledMenuIds().forEach(menuId -> ensureRoleMenu(tenantId, role.getRoleId(), menuId));
+            }
             return;
         }
-        templateRoleMenuIds(role.getRoleCode())
-                .forEach(menuId -> ensureRoleMenu(tenantId, role.getRoleId(), menuId));
+        Set<Long> menuIds = templateRoleMenuIds(role.getRoleCode());
+        if (menuIds.isEmpty() && TENANT_ADMIN_ROLE.equals(role.getRoleCode())) {
+            menuIds = allEnabledMenuIds();
+        }
+        menuIds.forEach(menuId -> ensureRoleMenu(tenantId, role.getRoleId(), menuId));
+    }
+
+    /**
+     * 平台租户管理员角色承担“管理员菜单模板”：菜单不再通过套餐下发，
+     * 因此这里直接授予当前应用全部启用菜单，供其它租户开通时复制。
+     */
+    private Set<Long> allEnabledMenuIds() {
+        return menuMapper.selectList(new LambdaQueryWrapper<MenuEntity>()
+                        .eq(MenuEntity::getAppCode, DEFAULT_APP_CODE)
+                        .eq(MenuEntity::getStatus, 1)
+                        .eq(MenuEntity::getDelFlag, 0))
+                .stream()
+                .map(MenuEntity::getMenuId)
+                .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new));
     }
 
     private Set<Long> templateRoleMenuIds(String roleCode) {
@@ -164,15 +172,6 @@ public class AuthorizationTenantProvisioner implements TenantProvisioner, Tenant
         } finally {
             MangoContextHolder.set(original);
         }
-    }
-
-    private void grantTenantAdminDefaultMenus(Long tenantId, Long roleId) {
-        menuMapper.selectList(new LambdaQueryWrapper<MenuEntity>()
-                        .eq(MenuEntity::getAppCode, DEFAULT_APP_CODE)
-                        .eq(MenuEntity::getStatus, 1)
-                        .eq(MenuEntity::getDelFlag, 0)
-                        .in(MenuEntity::getId, TENANT_ADMIN_DEFAULT_MENU_IDS))
-                .forEach(menu -> ensureRoleMenu(tenantId, roleId, menu.getMenuId()));
     }
 
     private void ensureRoleMenu(Long tenantId, Long roleId, Long menuId) {

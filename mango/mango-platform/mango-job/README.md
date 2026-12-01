@@ -382,8 +382,7 @@ mango-job-starter/src/main/resources/META-INF/mango/resources/job-common-menu.js
 | `appCode` | `internal-admin` |
 | `moduleCode` | `mango-job` |
 | `moduleName` | `任务调度模块` |
-| `packageCodes` | `platform_admin`、`institution_collaboration` |
-| `roleCodes` | 空；角色授权由租户套餐绑定同步 |
+| `roleCodes` | 空；角色授权由平台租户同名内置角色的模板菜单复制同步 |
 | 顶级菜单 | `任务管理`，挂到 `parentCode = data`，路径 `/job` |
 
 后台菜单：
@@ -510,7 +509,7 @@ mango-job-starter/src/main/resources/META-INF/mango/demo/job-demo-definition.yml
 
 | 现象 | 排查点 |
 |------|--------|
-| 后台没有任务菜单 | 检查 Resource Registry `AUTH_MENU` 同步、`platform_admin/institution_collaboration` 套餐绑定、当前角色权限和前端页面注册 |
+| 后台没有任务菜单 | 检查 Resource Registry `AUTH_MENU` 同步、内置默认菜单授权、当前角色权限和前端页面注册 |
 | `/job/handlers` 为空 | 检查业务 handler 是否是 Spring Bean，是否实现 `MangoJobHandler`，组件扫描是否覆盖 |
 | Worker 页面为空 | 单体检查 `embedded-worker-enabled`；远程 Worker 检查 `job-center-address`、`worker-address` 和心跳 |
 | 触发失败：未找到 Worker 能力 | 对齐任务定义的 `appCode`、`ownerService`、`workerGroup`、`handlerName`、`jobCode` 和 handler 上报能力 |

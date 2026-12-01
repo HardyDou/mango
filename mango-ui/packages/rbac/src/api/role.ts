@@ -6,7 +6,6 @@ export interface RoleVO {
   roleId?: ApiId;
   tenantId?: ApiId;
   appCode: string;
-  realm: string;
   actorType?: string;
   roleCode: string;
   roleName: string;
@@ -101,7 +100,6 @@ export const roleApi = {
   assignSubjectRoles: (data: {
     subjectId: ApiId;
     appCode?: string;
-    realm?: string;
     actorType?: string;
     partyType?: string;
     partyId?: ApiId;

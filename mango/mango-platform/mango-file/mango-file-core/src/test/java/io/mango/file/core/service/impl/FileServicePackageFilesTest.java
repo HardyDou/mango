@@ -80,7 +80,7 @@ class FileServicePackageFilesTest {
     void setUp() {
         TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), FileObjectEntity.class);
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(USER_ID, String.valueOf(TENANT_ID), "tester", "admin", "USER", "USER", USER_ID, "test"));
+                .withSecurity(USER_ID, String.valueOf(TENANT_ID), "tester", "USER", "USER", USER_ID, "test"));
         fileRecordMapper = mock(FileRecordMapper.class);
         fileObjectMapper = mock(FileObjectMapper.class);
         FileStorageRouter fileStorageRouter = mock(FileStorageRouter.class);

@@ -25,8 +25,4 @@ public class RestoreOrgMemberAccountCommand {
     @Size(max = 100, message = "用户名最多100个字符")
     @Schema(description = "登录用户名", requiredMode = Schema.RequiredMode.REQUIRED)
     private String username;
-
-    @Size(max = 32, message = "登录域最多32个字符")
-    @Schema(description = "登录域")
-    private String realm;
 }

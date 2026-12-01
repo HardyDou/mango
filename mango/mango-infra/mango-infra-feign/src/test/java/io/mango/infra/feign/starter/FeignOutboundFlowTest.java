@@ -58,7 +58,7 @@ class FeignOutboundFlowTest {
         ReflectionTestUtils.setField(internalCall, "sharedSecret", SECRET);
         MangoContextHolder.set(new MangoContextSnapshot(
                 "request-flow", "trace-flow", "tenant-flow", 11L, 22L,
-                "principal-flow", "admin", "USER", "TENANT", 33L,
+                "principal-flow", "USER", "TENANT", 33L,
                 "admin-app", "127.0.0.1"));
         MangoContextHolder.setToken("Bearer flow-token");
         ProbeClient client = Feign.builder()

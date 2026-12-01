@@ -5,7 +5,6 @@ import io.mango.authorization.api.vo.AuthorizationSnapshotVO;
 import io.mango.authorization.api.IAuthorizationProvider;
 import io.mango.authorization.api.ITokenProvider;
 import io.mango.authorization.api.query.LoadUserAuthorizationQuery;
-import io.mango.authorization.api.vo.AuthorizationSnapshotVO;
 import io.mango.authorization.support.token.JjwtTokenProvider;
 import io.mango.common.result.R;
 import io.mango.infra.kv.api.IKvStore;
@@ -42,7 +41,6 @@ public class AuthorizationRemoteAutoConfiguration {
             remoteQuery.setSubjectId(query.subjectId());
             remoteQuery.setTenantId(query.tenantId());
             remoteQuery.setSystemCode(query.systemCode());
-            remoteQuery.setRealm(query.realm());
             remoteQuery.setActorType(query.actorType());
             remoteQuery.setPartyType(query.partyType());
             remoteQuery.setPartyId(query.partyId());

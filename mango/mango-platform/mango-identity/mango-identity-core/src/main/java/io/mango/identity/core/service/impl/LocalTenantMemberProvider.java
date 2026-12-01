@@ -42,7 +42,7 @@ import java.time.LocalDateTime;
 public class LocalTenantMemberProvider implements TenantMemberProvider {
 
     private static final int STATUS_ENABLED = 1;
-    private static final String DEFAULT_REALM = "INTERNAL";
+    private static final String DEFAULT_ACTOR_TYPE = "INTERNAL_USER";
     private static final String EVENT_REMOVED = "REMOVED";
     private static final String EVENT_RESTORED = "RESTORED";
 
@@ -97,9 +97,7 @@ public class LocalTenantMemberProvider implements TenantMemberProvider {
         Require.isTrue(tenantId.equals(command.getTenantId()), IdentityCode.VALIDATION_ERROR,
                 "只能在当前机构内恢复成员");
         Require.notBlank(command.getUsername(), IdentityCode.VALIDATION_ERROR, "用户名不能为空");
-        String realm = command.getRealm() == null || command.getRealm().isBlank()
-                ? DEFAULT_REALM : command.getRealm().trim();
-        IdentityUserEntity user = identityUserService.getByUsername(command.getUsername().trim(), realm);
+        IdentityUserEntity user = identityUserService.getByUsername(command.getUsername().trim(), DEFAULT_ACTOR_TYPE);
         Require.notNull(user, IdentityCode.ACCOUNT_UNAVAILABLE);
         Require.isTrue(Integer.valueOf(STATUS_ENABLED).equals(user.getStatus()), IdentityCode.ACCOUNT_UNAVAILABLE);
         TenantMemberEntity member = tenantMemberMapper.selectOne(new LambdaQueryWrapper<TenantMemberEntity>()

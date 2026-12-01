@@ -5,6 +5,7 @@ import io.mango.access.api.vo.AccessPrincipalVO;
 import io.mango.access.api.vo.AccessResultVO;
 import io.mango.access.core.auth.AccessEvaluator;
 import io.mango.authorization.api.ITokenProvider;
+import io.mango.infra.context.api.MangoContextHeaders;
 import io.mango.infra.context.api.MangoContextHolder;
 import io.mango.infra.context.api.MangoContextSnapshot;
 import jakarta.servlet.Filter;
@@ -56,7 +57,8 @@ public class AuthFilter implements Filter {
                 request.getMethod(),
                 path,
                 credential,
-                request.getRemoteAddr());
+                request.getRemoteAddr(),
+                request.getHeader(MangoContextHeaders.APP_CODE));
 
         if (result.status() == AccessResultVO.Status.FORBIDDEN) {
             clearUntrustedSecurityContext();
@@ -96,7 +98,6 @@ public class AuthFilter implements Filter {
                     parseLong(tokenProvider.getClaim(token, "memberId")),
                     tokenProvider.getUsername(token),
                     tokenProvider.getClaim(token, "tenantId"),
-                    tokenProvider.getClaim(token, "realm"),
                     tokenProvider.getClaim(token, "actorType"),
                     tokenProvider.getClaim(token, "partyType"),
                     parseLong(tokenProvider.getClaim(token, "partyId")),
@@ -165,7 +166,6 @@ public class AuthFilter implements Filter {
                 principal.userId(),
                 principal.memberId(),
                 principal.username(),
-                principal.realm(),
                 principal.actorType(),
                 principal.partyType(),
                 principal.partyId(),
@@ -187,7 +187,7 @@ public class AuthFilter implements Filter {
         MangoContextSnapshot current = MangoContextHolder.get();
         MangoContextHolder.set(new MangoContextSnapshot(
                 current.requestId(), current.traceId(), null, null, null, null,
-                null, null, null, null, null, current.clientIp()));
+                null, null, null, null, current.clientIp()));
     }
 
     /**

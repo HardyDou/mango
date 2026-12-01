@@ -168,7 +168,6 @@ public class ApiResourceAuthorizationManager implements AuthorizationManager<Req
         AuthorizationQuery query = AuthorizationQuery.member(principal.memberId())
                 .withTenantId(principal.tenantId())
                 .withSystemCode(principal.appCode())
-                .withRealm(principal.realm())
                 .withActorType(principal.actorType())
                 .withParty(principal.partyType(), principal.partyId());
         return authorizationProvider.load(query).permissionCodes().stream()

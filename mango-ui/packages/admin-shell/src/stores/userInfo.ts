@@ -17,7 +17,6 @@ export const useUserInfo = defineStore('userInfo', {
       tenantId: '',
       tenantCode: '',
       tenantName: '',
-      realm: '',
       actorType: '',
       partyType: '',
       partyId: '',
@@ -54,7 +53,6 @@ export const useUserInfo = defineStore('userInfo', {
         tenantId: '',
         tenantCode: '',
         tenantName: '',
-        realm: '',
         actorType: '',
         partyType: '',
         partyId: '',
@@ -85,7 +83,6 @@ export interface UserInfosState {
     orgName?: string;
     companyName?: string;
     departmentNames?: string[];
-    realm: string;
     actorType: string;
     partyType: string;
     partyId: string | number;

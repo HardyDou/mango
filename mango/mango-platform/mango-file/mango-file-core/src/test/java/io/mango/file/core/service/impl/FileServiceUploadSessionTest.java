@@ -51,7 +51,7 @@ class FileServiceUploadSessionTest {
     @BeforeEach
     void setUp() {
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(2001L, "1001", "tester", "admin", "USER", "USER", 2001L, "test"));
+                .withSecurity(2001L, "1001", "tester", "USER", "USER", 2001L, "test"));
 
         storageRouter = mock(FileStorageRouter.class);
         IFileStorageConfigService storageConfigService = mock(IFileStorageConfigService.class);

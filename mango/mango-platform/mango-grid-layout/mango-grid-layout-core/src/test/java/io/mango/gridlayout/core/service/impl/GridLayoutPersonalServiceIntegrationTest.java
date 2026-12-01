@@ -139,7 +139,7 @@ class GridLayoutPersonalServiceIntegrationTest {
 
     private void setContext(String tenantId, Long userId, Long orgId) {
         MangoContextHolder.set(MangoContextSnapshot.empty().withSecurity(
-                userId, tenantId, "grid-layout-it", "INTERNAL", "INTERNAL_USER", "ORG", orgId,
+                userId, tenantId, "grid-layout-it", "INTERNAL_USER", "ORG", orgId,
                 "internal-admin"));
     }
 

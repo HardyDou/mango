@@ -129,7 +129,7 @@ class WorkflowProcessServiceImplIntegrationTest {
     void setUp() {
         MangoContextHolder.clear();
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(9001L, "1", "admin", "default", "USER", "ORG", 100L, "admin"));
+                .withSecurity(9001L, "1", "admin", "USER", "ORG", 100L, "admin"));
         reset(runtimeService, taskService);
         businessApplyService.clear();
         taskRuntimeService.clear();

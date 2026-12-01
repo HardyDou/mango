@@ -158,7 +158,7 @@ class FileServiceConcurrentSaveIntegrationTest {
         assertThat(longValue("file_hash_mapping", "status")).isEqualTo(1L);
         assertThat(fileStorage.objectCount()).isOne();
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(USER_ID, String.valueOf(TENANT_ID), "IT_683", "admin",
+                .withSecurity(USER_ID, String.valueOf(TENANT_ID), "IT_683",
                         "USER", "USER", USER_ID, "IT_683"));
         try (InputStream inputStream = fileService.downloadForService(first.getId()).inputStream()) {
             assertThat(inputStream.readAllBytes())
@@ -187,7 +187,7 @@ class FileServiceConcurrentSaveIntegrationTest {
     private FileRecordVO saveGenerated(CountDownLatch start, byte[] content, int fileIndex) throws Exception {
         start.await(10, TimeUnit.SECONDS);
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(USER_ID, String.valueOf(TENANT_ID), "IT_453", "admin",
+                .withSecurity(USER_ID, String.valueOf(TENANT_ID), "IT_453",
                         "USER", "USER", USER_ID, "IT_453"));
         try {
             SaveFileCommand command = new SaveFileCommand();
@@ -204,7 +204,7 @@ class FileServiceConcurrentSaveIntegrationTest {
 
     private FileRecordVO saveNow(byte[] content, int fileIndex) {
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(USER_ID, String.valueOf(TENANT_ID), "IT_683", "admin",
+                .withSecurity(USER_ID, String.valueOf(TENANT_ID), "IT_683",
                         "USER", "USER", USER_ID, "IT_683"));
         try {
             SaveFileCommand command = new SaveFileCommand();

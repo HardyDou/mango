@@ -8,7 +8,6 @@ import io.mango.authorization.api.command.AppModuleResourceManifestCommand;
 import io.mango.authorization.api.vo.MenuVO;
 import io.mango.authorization.core.mapper.AuthorizationAppModuleMapper;
 import io.mango.infra.persistence.starter.PersistenceMybatisPlusAutoConfiguration;
-import io.mango.system.api.tenant.TenantPackageBindingProvider;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -138,7 +137,6 @@ class MenuApiCodesBusinessScenarioIntegrationTest {
                 "discount:basic-login", "/discount/basic-login", null);
         loginBasic.setVisible(0);
         loginBasic.setRoleCodes(List.of(SubjectAuthorityService.ROLE_LOGIN));
-        loginBasic.setPackageCodes(List.of());
         loginBasic.setApiCodes(List.of("notice:site:view", "notice:receive-setting:view"));
 
         root.setChildren(List.of(approval, loginBasic));
@@ -153,7 +151,6 @@ class MenuApiCodesBusinessScenarioIntegrationTest {
                 "file:basic-anonymous", "/file/basic-anonymous", null);
         anonymousBasic.setVisible(0);
         anonymousBasic.setRoleCodes(List.of(SubjectAuthorityService.ROLE_ANONYMOUS));
-        anonymousBasic.setPackageCodes(List.of());
         anonymousBasic.setApiCodes(List.of("file:files:query",
                 "file:files:upload",
                 "file:files:download",
@@ -169,7 +166,6 @@ class MenuApiCodesBusinessScenarioIntegrationTest {
         manifest.setModuleCode(moduleCode);
         manifest.setModuleName(moduleName);
         manifest.setRoleCodes(roleCodes);
-        manifest.setPackageCodes(List.of());
         return manifest;
     }
 
@@ -192,7 +188,6 @@ class MenuApiCodesBusinessScenarioIntegrationTest {
         return AuthorizationQuery.member(subjectId)
                 .withTenantId("1")
                 .withSystemCode("internal-admin")
-                .withRealm("INTERNAL")
                 .withActorType("INTERNAL_USER")
                 .withParty("INTERNAL_ORG", 1L);
     }
@@ -233,8 +228,6 @@ class MenuApiCodesBusinessScenarioIntegrationTest {
 
     private void resetSchema() {
         jdbcTemplate.execute("drop table if exists frontend_menu_runtime_config");
-        jdbcTemplate.execute("drop table if exists authorization_menu_package_item");
-        jdbcTemplate.execute("drop table if exists authorization_menu_package");
         jdbcTemplate.execute("drop table if exists authorization_subject_role");
         jdbcTemplate.execute("drop table if exists authorization_role_menu");
         jdbcTemplate.execute("drop table if exists authorization_role");
@@ -295,28 +288,6 @@ class MenuApiCodesBusinessScenarioIntegrationTest {
                 )
                 """);
         jdbcTemplate.execute("""
-                create table authorization_menu_package (
-                    id bigint primary key,
-                    package_name varchar(100) not null,
-                    package_code varchar(100) not null,
-                    app_code varchar(64) not null default 'internal-admin',
-                    status tinyint not null default 1,
-                    sort int not null default 0,
-                    remark varchar(500),
-                    create_time timestamp default current_timestamp,
-                    update_time timestamp default current_timestamp,
-                    del_flag tinyint not null default 0
-                )
-                """);
-        jdbcTemplate.execute("""
-                create table authorization_menu_package_item (
-                    id bigint primary key,
-                    package_id bigint not null,
-                    menu_id bigint not null,
-                    sort int not null default 0
-                )
-                """);
-        jdbcTemplate.execute("""
                 create table authorization_role (
                     id bigint primary key,
                     tenant_id bigint,
@@ -363,14 +334,5 @@ class MenuApiCodesBusinessScenarioIntegrationTest {
     @Import({AppModuleService.class, MenuService.class, SubjectAuthorityService.class})
     static class TestConfig {
 
-        @Bean
-        TenantPackageBindingProvider tenantPackageBindingProvider() {
-            return packageId -> List.of();
-        }
-
-        @Bean
-        TenantMenuPackageBindingHandler tenantMenuPackageBindingHandler() {
-            return new TenantMenuPackageBindingHandler(null, null, null, null);
-        }
     }
 }

@@ -9,7 +9,6 @@ test.describe('当前用户信息 E2E', () => {
         password: 'admin123',
         tenantId: '1',
         tenantCode: 'default',
-        realm: 'INTERNAL',
         actorType: 'INTERNAL_USER',
         partyType: 'INTERNAL_ORG',
         appCode: 'internal-admin',

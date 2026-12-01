@@ -88,7 +88,7 @@ class FileServiceReplaceContentTest {
     @BeforeEach
     void setUp() throws Exception {
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(2001L, "1001", "tester", "admin", "USER", "USER", 2001L, "test"));
+                .withSecurity(2001L, "1001", "tester", "USER", "USER", 2001L, "test"));
 
         storageRouter = mock(FileStorageRouter.class);
         storageConfigService = mock(IFileStorageConfigService.class);

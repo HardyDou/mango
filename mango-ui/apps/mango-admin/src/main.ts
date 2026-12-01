@@ -90,10 +90,9 @@ installMangoAuth(app, {
     },
     defaults: {
       tenantCode: 'default',
-      realm: 'INTERNAL',
       actorType: 'INTERNAL_USER',
       partyType: 'INTERNAL_ORG',
-      appCode: 'internal-admin',
+      appCode: (import.meta.env.VITE_APP_CODE as string | undefined)?.trim() || 'internal-admin',
       redirectPath: '/home',
     },
   },

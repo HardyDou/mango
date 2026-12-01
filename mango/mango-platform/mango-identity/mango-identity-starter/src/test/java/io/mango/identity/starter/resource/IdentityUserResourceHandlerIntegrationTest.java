@@ -97,7 +97,6 @@ class IdentityUserResourceHandlerIntegrationTest {
         assertThat(user.getUsername()).isEqualTo("demo.admin");
         assertThat(passwordEncoder.matches("demo123", user.getPassword())).isTrue();
         assertThat(user.getTenantId()).isEqualTo("1");
-        assertThat(user.getRealm()).isEqualTo("INTERNAL");
         assertThat(user.getActorType()).isEqualTo("INTERNAL_USER");
         assertThat(user.getPartyType()).isEqualTo("INTERNAL_ORG");
         assertThat(user.getStatus()).isEqualTo(1);

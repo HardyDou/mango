@@ -44,6 +44,10 @@
 
       <el-table v-loading="loading" :data="tableData" stripe>
         <el-table-column prop="username" label="用户名" width="120" />
+        <el-table-column prop="appCode" label="应用" width="140" show-overflow-tooltip />
+        <el-table-column prop="loginType" label="账户类型" width="120">
+          <template #default="{ row }">{{ actorTypeLabel(row.loginType) }}</template>
+        </el-table-column>
         <el-table-column prop="ip" label="IP地址" width="140" />
         <el-table-column prop="location" label="登录地点" />
         <el-table-column prop="userAgent" label="浏览器" show-overflow-tooltip />
@@ -52,6 +56,7 @@
             <DictTag dict-code="sys_login_status" :value="row.status" size="small" />
           </template>
         </el-table-column>
+        <el-table-column prop="rejectCode" label="拒绝码" width="200" show-overflow-tooltip />
         <el-table-column prop="msg" label="消息" show-overflow-tooltip />
         <el-table-column prop="loginTime" label="登录时间" width="180" />
       </el-table>
@@ -98,6 +103,17 @@ const query = reactive({
   startTime: '',
   endTime: '',
 });
+
+const ACTOR_TYPE_LABELS: Record<string, string> = {
+  INTERNAL_USER: '内部用户',
+  CUSTOMER_USER: '客户用户',
+  PASSWORD: '密码登录',
+};
+
+function actorTypeLabel(value?: string) {
+  if (!value) return '-';
+  return ACTOR_TYPE_LABELS[value] ?? value;
+}
 
 async function loadData() {
   loading.value = true;

@@ -77,7 +77,7 @@ class ExternalAuthorizationServiceTest {
         when(configService.requireAvailable(providerSelection()))
                 .thenReturn(config());
         when(securityContextProvider.currentContext()).thenReturn(new SecurityContextVO(
-                7L, null, "tenant-a", true, "alice", null, null, null, null, "admin-app"));
+                7L, null, "tenant-a", true, "alice", null, null, null, "admin-app"));
         when(authorizationStore.issueState(any())).thenReturn("state");
         when(authorizationStore.stateTtlSeconds()).thenReturn(300L);
         when(adapter.buildAuthorizationUrl(any(), eq("https://admin.example.com/provider-callback"), eq("state")))
@@ -100,7 +100,7 @@ class ExternalAuthorizationServiceTest {
         when(configService.requireAvailable(providerSelection()))
                 .thenReturn(config());
         when(securityContextProvider.currentContext()).thenReturn(new SecurityContextVO(
-                7L, null, "tenant-b", true, "alice", null, null, null, null, "other-app"));
+                7L, null, "tenant-b", true, "alice", null, null, null, "other-app"));
 
         assertThatThrownBy(() -> service.start(command)).isInstanceOf(BizException.class);
 
@@ -287,7 +287,7 @@ class ExternalAuthorizationServiceTest {
     void manualProfileRefreshDeletesImportedAvatarWhenSnapshotUpdateHasRuntimeFailure() {
         ExternalIdentityBindingVO existing = profileBinding(7L, "旧昵称", 11L);
         when(securityContextProvider.currentContext()).thenReturn(new SecurityContextVO(
-                7L, null, "tenant-a", true, "alice", null, null, null, null, "admin-app"));
+                7L, null, "tenant-a", true, "alice", null, null, null, "admin-app"));
         when(configService.requireAvailable(providerSelection())).thenReturn(config());
         when(identityUserApi.findExternalIdentity(any())).thenReturn(R.ok(existing));
         when(wecomLoginClient.getUserProfile("corp-a", "secret", "external-a"))
@@ -310,7 +310,7 @@ class ExternalAuthorizationServiceTest {
     void manualProfileRefreshOverwritesSnapshotAndDeletesOldAvatar() {
         ExternalIdentityBindingVO existing = profileBinding(7L, "旧昵称", 11L);
         when(securityContextProvider.currentContext()).thenReturn(new SecurityContextVO(
-                7L, null, "tenant-a", true, "alice", null, null, null, null, "admin-app"));
+                7L, null, "tenant-a", true, "alice", null, null, null, "admin-app"));
         when(configService.requireAvailable(providerSelection())).thenReturn(config());
         when(identityUserApi.findExternalIdentity(any())).thenReturn(R.ok(existing));
         when(wecomLoginClient.getUserProfile("corp-a", "secret", "external-a"))
@@ -336,7 +336,7 @@ class ExternalAuthorizationServiceTest {
     void manualProfileRefreshFailurePreservesExistingSnapshot() {
         ExternalIdentityBindingVO existing = profileBinding(7L, "旧昵称", 11L);
         when(securityContextProvider.currentContext()).thenReturn(new SecurityContextVO(
-                7L, null, "tenant-a", true, "alice", null, null, null, null, "admin-app"));
+                7L, null, "tenant-a", true, "alice", null, null, null, "admin-app"));
         when(configService.requireAvailable(providerSelection())).thenReturn(config());
         when(identityUserApi.findExternalIdentity(any())).thenReturn(R.ok(existing));
         when(wecomLoginClient.getUserProfile("corp-a", "secret", "external-a"))

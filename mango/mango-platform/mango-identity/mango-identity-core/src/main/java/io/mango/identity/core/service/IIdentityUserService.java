@@ -119,9 +119,9 @@ public interface IIdentityUserService extends MangoTypedCrudService<
     IdentityUserEntity getByUsername(String username);
 
     /**
-     * 按登录域和用户名查询用户实体。
+     * 按操作者类型和用户名查询用户实体。
      */
-    IdentityUserEntity getByUsername(String username, String realm);
+    IdentityUserEntity getByUsername(String username, String actorType);
 
     /**
      * 按用户 ID 查询用户实体。

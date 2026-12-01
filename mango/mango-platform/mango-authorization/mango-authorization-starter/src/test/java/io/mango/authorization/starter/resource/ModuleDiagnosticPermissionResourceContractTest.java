@@ -24,7 +24,6 @@ class ModuleDiagnosticPermissionResourceContractTest {
             assertThat(item).isNotNull();
             assertThat(item.path("menuType").asInt()).isEqualTo(3);
             assertThat(textValues(item.path("apiCodes"))).containsExactly("diagnostic:read");
-            assertThat(textValues(item.path("packageCodes"))).containsExactly("platform_admin");
             assertThat(item.hasNonNull("path")).isFalse();
             assertThat(item.hasNonNull("component")).isFalse();
         }

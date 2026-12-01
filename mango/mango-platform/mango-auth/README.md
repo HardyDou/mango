@@ -65,7 +65,7 @@
 
 | 依赖能力 | 用途 |
 |----------|------|
-| `AuthUserProvider` | 按 `realm + username` 或 userId 读取认证用户、密码哈希、状态和主体信息 |
+| `AuthUserProvider` | 按 `actorType + username` 或 userId 读取认证用户、密码哈希、状态和主体信息 |
 | `LoginTenantProvider` | 返回用户可登录机构，登录时解析 `memberId`、`tenantId`、`tenantCode`、`tenantName` |
 | `IdentityUserApi` | `/auth/info`、企业微信登录和单账号资料刷新读取用户资料、外部身份绑定 |
 | `FileImportApi` / `FileApi` | 将企业微信头像导入 Mango 文件中心，快照更新失败时清理新文件，成功替换后清理旧文件 |
@@ -90,7 +90,6 @@ import '@mango/auth/style.css';
 
 | 字段 | 默认行为 |
 |------|----------|
-| `realm` | 登录页默认使用 `INTERNAL` |
 | `actorType` | 登录页默认使用 `INTERNAL_USER` |
 | `partyType` | 登录页默认使用 `INTERNAL_ORG` |
 | `appCode` | 登录页默认使用 `internal-admin` |
@@ -101,7 +100,7 @@ import '@mango/auth/style.css';
 
 ## 5. 快速开始
 
-1. 准备 identity 用户，确认 `realm + username` 可读取到密码哈希、状态和主体信息。
+1. 准备 identity 用户，确认 `actorType + username` 可读取到密码哈希、状态和主体信息。
 2. 准备用户机构成员，确认 `LoginTenantProvider` 能返回启用的 `tenantId`、`tenantCode` 和 `memberId`。
 3. 准备 authorization 应用、角色、菜单权限和成员角色绑定。
 4. 部署认证服务时接入 `mango-auth-starter`，并配置 `mango.security.jwt.secret`。
@@ -197,7 +196,6 @@ HTTP 接口前缀是 `/auth`。
 | `password` | 是 | 密码 |
 | `tenantId` | 与 `tenantCode` 二选一 | 机构 ID |
 | `tenantCode` | 与 `tenantId` 二选一 | 机构编码 |
-| `realm` | 否 | 登录域，例如 `INTERNAL`、`CUSTOMER` |
 | `actorType` | 否 | 操作者类型，例如 `INTERNAL_USER` |
 | `partyType` | 否 | 归属主体类型，例如 `INTERNAL_ORG` |
 | `partyId` | 否 | 归属主体 ID |
@@ -205,7 +203,7 @@ HTTP 接口前缀是 `/auth`。
 | `captchaCode` | 否 | 验证码。当前登录验证码拦截器主要读取请求头 |
 | `captchaKey` | 否 | 验证码键。当前登录验证码拦截器主要读取请求头 |
 
-`realm=INTERNAL`、`actorType=INTERNAL_USER`、`partyType=INTERNAL_ORG` 的登录上下文以当前数值 `tenantId` 作为有效 `partyId`，并据此精确匹配主体角色。用户主部门属于 Identity/Org 成员关系，不作为 Auth 的主体 ID；历史账号缺少显式 `partyId` 时 Auth 仍按当前租户回退解析。
+`actorType=INTERNAL_USER`、`partyType=INTERNAL_ORG` 的登录上下文以当前数值 `tenantId` 作为有效 `partyId`，并据此精确匹配主体角色。用户主部门属于 Identity/Org 成员关系，不作为 Auth 的主体 ID；历史账号缺少显式 `partyId` 时 Auth 仍按当前租户回退解析。
 
 需要验证码时，请求头使用：
 
@@ -248,7 +246,6 @@ R<LoginVO> response = authApi.login(command);
 | `memberId` | 当前机构成员 ID |
 | `username` | 用户名 |
 | `nickname` | 昵称 |
-| `realm` | 登录域 |
 | `actorType` | 操作者类型 |
 | `partyType` | 归属主体类型 |
 | `partyId` | 归属主体 ID |
@@ -311,7 +308,7 @@ R<LoginVO> response = authApi.login(command);
 | 登录日志 | `mango-system` | 可选，记录登录成功或失败 |
 | KV 数据 | `mango-infra-kv` | 可选，登录失败计数、token 撤销、防重放和幂等 |
 
-token claim 会写入 `username`、`realm`、`actorType`、`partyType`、`partyId`、`memberId`、`tenantId`、`tenantCode`、`tenantName`、`appCode`。后续 `mango-access` 和业务服务依赖这些 claim 建立请求上下文。
+token claim 会写入 `username`、`actorType`、`partyType`、`partyId`、`memberId`、`tenantId`、`tenantCode`、`tenantName`、`appCode`。后续 `mango-access` 和业务服务依赖这些 claim 建立请求上下文。
 
 资源注入：
 

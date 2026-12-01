@@ -20,7 +20,7 @@ public class AuthIdentityService implements IAuthIdentityService {
 
     @Override
     public AuthUserVO getByUsernameForAuth(AuthUsernameQuery query) {
-        return authUserProvider.getByUsernameForAuth(query.getUsername(), query.getRealm());
+        return authUserProvider.getByUsernameForAuth(query.getUsername(), query.getActorType());
     }
 
     @Override

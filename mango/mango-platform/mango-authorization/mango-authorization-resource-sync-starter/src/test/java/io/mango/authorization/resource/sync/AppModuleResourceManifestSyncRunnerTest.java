@@ -4,9 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import io.mango.authorization.api.AppModuleApi;
 import io.mango.authorization.api.command.AppModuleCommand;
 import io.mango.authorization.api.command.AppModuleResourceManifestCommand;
-import io.mango.authorization.api.command.FrontendModuleRuntimeStrategyCommand;
 import io.mango.authorization.api.vo.AppModuleVO;
-import io.mango.authorization.api.vo.FrontendModuleRuntimeStrategyVO;
 import io.mango.common.result.R;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -32,7 +30,6 @@ class AppModuleResourceManifestSyncRunnerTest {
         assertEquals(1, manifests.size());
         assertEquals("internal-admin", manifests.get(0).getAppCode());
         assertEquals("contract", manifests.get(0).getModuleCode());
-        assertEquals(List.of("internal-admin-default"), manifests.get(0).getPackageCodes());
         assertEquals(List.of("ROLE_ADMIN"), manifests.get(0).getRoleCodes());
         assertEquals(1, manifests.get(0).getMenus().size());
     }
@@ -109,16 +106,6 @@ class AppModuleResourceManifestSyncRunnerTest {
         public R<Integer> registerResourceManifest(AppModuleResourceManifestCommand command) {
             manifests.add(command);
             return R.ok(1);
-        }
-
-        @Override
-        public R<List<FrontendModuleRuntimeStrategyVO>> listRuntimeStrategies(String appCode, String deployProfile) {
-            return R.ok(List.of());
-        }
-
-        @Override
-        public R<Long> saveRuntimeStrategy(FrontendModuleRuntimeStrategyCommand command) {
-            return R.ok(1L);
         }
     }
 }

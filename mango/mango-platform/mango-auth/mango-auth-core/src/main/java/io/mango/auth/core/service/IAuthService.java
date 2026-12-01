@@ -14,11 +14,13 @@ import java.util.List;
 public interface IAuthService {
     LoginVO login(LoginCommand command);
 
+    LoginVO registerCustomer(io.mango.auth.api.command.RegisterCustomerCommand command);
+
     LoginVO changeRequiredPassword(ChangeRequiredPasswordCommand command);
 
     LoginVO loginByWecom(WecomLoginCommand command);
 
-    WecomLoginConfigVO getWecomLoginConfig(String tenantId);
+    WecomLoginConfigVO getWecomLoginConfig(String tenantId, String appCode);
 
     List<LoginTenantVO> listLoginTenants(LoginTenantOptionsCommand command);
 

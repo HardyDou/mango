@@ -208,7 +208,6 @@ public class RoleService implements IRoleService {
         Require.isTrue(currentTenantId == null || currentTenantId.equals(existing.getTenantIdAsLong()),
                 AuthorizationCode.AUTHORIZATION_FORBIDDEN, "无权修改该角色");
         existing.setAppCode(po.getAppCode());
-        existing.setRealm(po.getRealm());
         existing.setActorType(po.getActorType());
         existing.setRoleCode(po.getRoleCode());
         existing.setRoleName(po.getRoleName());
@@ -265,7 +264,6 @@ public class RoleService implements IRoleService {
         delWrapper.eq(SubjectRoleBindingEntity::getSubjectId, subjectId)
                 .eq(SubjectRoleBindingEntity::getSubjectType, AuthorizationQuery.SUBJECT_TYPE_TENANT_MEMBER)
                 .eq(hasText(command.getAppCode()), SubjectRoleBindingEntity::getAppCode, command.getAppCode())
-                .eq(hasText(command.getRealm()), SubjectRoleBindingEntity::getRealm, command.getRealm())
                 .eq(hasText(command.getActorType()), SubjectRoleBindingEntity::getActorType, command.getActorType())
                 .eq(hasText(command.getPartyType()), SubjectRoleBindingEntity::getPartyType, command.getPartyType())
                 .eq(command.getPartyId() != null, SubjectRoleBindingEntity::getPartyId, command.getPartyId());
@@ -277,7 +275,6 @@ public class RoleService implements IRoleService {
                 ur.setSubjectId(subjectId);
                 ur.setSubjectType(AuthorizationQuery.SUBJECT_TYPE_TENANT_MEMBER);
                 ur.setAppCode(command.getAppCode());
-                ur.setRealm(command.getRealm());
                 ur.setActorType(command.getActorType());
                 ur.setPartyType(command.getPartyType());
                 ur.setPartyId(command.getPartyId());
@@ -344,7 +341,6 @@ public class RoleService implements IRoleService {
                 createdBinding.setSubjectId(member.getMemberId());
                 createdBinding.setSubjectType(AuthorizationQuery.SUBJECT_TYPE_TENANT_MEMBER);
                 createdBinding.setAppCode(context.appCode());
-                createdBinding.setRealm(context.realm());
                 createdBinding.setActorType(context.actorType());
                 createdBinding.setPartyType(context.partyType());
                 createdBinding.setPartyId(context.partyId());
@@ -377,8 +373,6 @@ public class RoleService implements IRoleService {
         String currentApp = MangoContextHolder.appCode();
         Require.isTrue(!hasText(currentApp) || !hasText(command.getAppCode()) || currentApp.equals(command.getAppCode().trim()),
                 AuthorizationCode.AUTHORIZATION_FORBIDDEN, "不能跨应用执行批量角色绑定");
-        Require.isTrue(!hasText(command.getRealm()) || command.getRealm().trim().equals(MangoContextHolder.get().realm()),
-                AuthorizationCode.AUTHORIZATION_FORBIDDEN, "不能跨登录域执行批量角色绑定");
         Require.isTrue(!hasText(command.getActorType()) || command.getActorType().trim().equals(MangoContextHolder.get().actorType()),
                 AuthorizationCode.AUTHORIZATION_FORBIDDEN, "不能跨操作者类型执行批量角色绑定");
         Require.isTrue(!hasText(command.getPartyType()) || command.getPartyType().trim().equals(MangoContextHolder.get().partyType()),
@@ -386,7 +380,6 @@ public class RoleService implements IRoleService {
         Require.isTrue(command.getPartyId() == null
                         || java.util.Objects.equals(command.getPartyId(), MangoContextHolder.get().partyId()),
                 AuthorizationCode.AUTHORIZATION_FORBIDDEN, "不能跨归属主体执行批量角色绑定");
-        String realm = textOr(command.getRealm(), MangoContextHolder.get().realm());
         String actorType = textOr(command.getActorType(), MangoContextHolder.get().actorType());
         String partyType = textOr(command.getPartyType(), MangoContextHolder.get().partyType());
         Long partyId = command.getPartyId() != null ? command.getPartyId() : MangoContextHolder.get().partyId();
@@ -394,13 +387,12 @@ public class RoleService implements IRoleService {
                 .eq(RoleEntity::getTenantId, tenantId)
                 .eq(RoleEntity::getRoleCode, command.getRoleCode().trim())
                 .eq(hasText(appCode), RoleEntity::getAppCode, appCode)
-                .eq(hasText(realm), RoleEntity::getRealm, realm)
                 .eq(hasText(actorType), RoleEntity::getActorType, actorType)
                 .eq(RoleEntity::getStatus, 1)
                 .last("LIMIT 1");
         RoleEntity role = roleMapper.selectOne(roleWrapper);
         Require.notNull(role, AuthorizationCode.AUTHORIZATION_NOT_FOUND, "目标角色不存在或已停用");
-        return new BatchRoleContext(tenantId, appCode, realm, actorType, partyType, partyId, role);
+        return new BatchRoleContext(tenantId, appCode, actorType, partyType, partyId, role);
     }
 
     private List<TenantMemberVO> resolveBatchMembers(BatchRoleAssignmentCommand command) {
@@ -448,7 +440,6 @@ public class RoleService implements IRoleService {
                 .eq(SubjectRoleBindingEntity::getSubjectId, subjectId)
                 .eq(SubjectRoleBindingEntity::getSubjectType, AuthorizationQuery.SUBJECT_TYPE_TENANT_MEMBER)
                 .eq(hasText(context.appCode()), SubjectRoleBindingEntity::getAppCode, context.appCode())
-                .eq(hasText(context.realm()), SubjectRoleBindingEntity::getRealm, context.realm())
                 .eq(hasText(context.actorType()), SubjectRoleBindingEntity::getActorType, context.actorType())
                 .eq(hasText(context.partyType()), SubjectRoleBindingEntity::getPartyType, context.partyType())
                 .eq(context.partyId() != null, SubjectRoleBindingEntity::getPartyId, context.partyId())
@@ -469,7 +460,7 @@ public class RoleService implements IRoleService {
         return hasText(value) ? value.trim() : fallback;
     }
 
-    private record BatchRoleContext(Long tenantId, String appCode, String realm, String actorType,
+    private record BatchRoleContext(Long tenantId, String appCode, String actorType,
                                     String partyType, Long partyId, RoleEntity role) {
     }
 
@@ -484,7 +475,6 @@ public class RoleService implements IRoleService {
         LambdaQueryWrapper<RoleEntity> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(query.getTenantId() != null, RoleEntity::getTenantId, query.getTenantId())
                 .eq(hasText(query.getAppCode()), RoleEntity::getAppCode, query.getAppCode())
-                .eq(hasText(query.getRealm()), RoleEntity::getRealm, query.getRealm())
                 .eq(hasText(query.getActorType()), RoleEntity::getActorType, query.getActorType())
                 .eq(hasText(query.getRoleCode()), RoleEntity::getRoleCode, query.getRoleCode())
                 .last("LIMIT 1");
@@ -507,7 +497,6 @@ public class RoleService implements IRoleService {
                 .eq(SubjectRoleBindingEntity::getSubjectId, command.getSubjectId())
                 .eq(SubjectRoleBindingEntity::getRoleId, command.getRoleId())
                 .eq(hasText(command.getAppCode()), SubjectRoleBindingEntity::getAppCode, command.getAppCode())
-                .eq(hasText(command.getRealm()), SubjectRoleBindingEntity::getRealm, command.getRealm())
                 .eq(hasText(command.getActorType()), SubjectRoleBindingEntity::getActorType, command.getActorType())
                 .eq(hasText(command.getPartyType()), SubjectRoleBindingEntity::getPartyType, command.getPartyType())
                 .eq(command.getPartyId() != null, SubjectRoleBindingEntity::getPartyId, command.getPartyId());
@@ -520,7 +509,6 @@ public class RoleService implements IRoleService {
         binding.setSubjectId(command.getSubjectId());
         binding.setSubjectType(command.getSubjectType());
         binding.setAppCode(command.getAppCode());
-        binding.setRealm(command.getRealm());
         binding.setActorType(command.getActorType());
         binding.setPartyType(command.getPartyType());
         binding.setPartyId(command.getPartyId());
@@ -555,7 +543,6 @@ public class RoleService implements IRoleService {
                 .eq(SubjectRoleBindingEntity::getSubjectType, query.getSubjectType())
                 .eq(SubjectRoleBindingEntity::getRoleId, query.getRoleId())
                 .eq(hasText(query.getAppCode()), SubjectRoleBindingEntity::getAppCode, query.getAppCode())
-                .eq(hasText(query.getRealm()), SubjectRoleBindingEntity::getRealm, query.getRealm())
                 .eq(hasText(query.getActorType()), SubjectRoleBindingEntity::getActorType, query.getActorType())
                 .eq(hasText(query.getPartyType()), SubjectRoleBindingEntity::getPartyType, query.getPartyType())
                 .eq(query.getPartyId() != null, SubjectRoleBindingEntity::getPartyId, query.getPartyId());
@@ -689,7 +676,6 @@ public class RoleService implements IRoleService {
         return AuthorizationQuery.member(MangoContextHolder.memberId())
                 .withTenantId(MangoContextHolder.tenantId())
                 .withSystemCode(appCode)
-                .withRealm(MangoContextHolder.get().realm())
                 .withActorType(MangoContextHolder.get().actorType())
                 .withParty(MangoContextHolder.get().partyType(), MangoContextHolder.get().partyId());
     }
@@ -700,7 +686,6 @@ public class RoleService implements IRoleService {
                 .eq(SubjectRoleBindingEntity::getSubjectId, MangoContextHolder.memberId())
                 .eq(StringUtils.hasText(MangoContextHolder.tenantId()), SubjectRoleBindingEntity::getTenantId, getTenantIdLong())
                 .eq(StringUtils.hasText(appCode), SubjectRoleBindingEntity::getAppCode, appCode)
-                .eq(StringUtils.hasText(MangoContextHolder.get().realm()), SubjectRoleBindingEntity::getRealm, MangoContextHolder.get().realm())
                 .eq(StringUtils.hasText(MangoContextHolder.get().actorType()), SubjectRoleBindingEntity::getActorType, MangoContextHolder.get().actorType())
                 .eq(StringUtils.hasText(MangoContextHolder.get().partyType()), SubjectRoleBindingEntity::getPartyType, MangoContextHolder.get().partyType())
                 .eq(MangoContextHolder.get().partyId() != null, SubjectRoleBindingEntity::getPartyId, MangoContextHolder.get().partyId());
@@ -736,7 +721,6 @@ public class RoleService implements IRoleService {
         vo.setRoleId(role.getRoleId());
         vo.setTenantId(role.getTenantIdAsLong());
         vo.setAppCode(role.getAppCode());
-        vo.setRealm(role.getRealm());
         vo.setActorType(role.getActorType());
         vo.setRoleCode(role.getRoleCode());
         vo.setRoleName(role.getRoleName());
@@ -753,7 +737,6 @@ public class RoleService implements IRoleService {
         RoleEntity role = new RoleEntity();
         role.setRoleId(po.getRoleId());
         role.setAppCode(po.getAppCode());
-        role.setRealm(po.getRealm());
         role.setActorType(po.getActorType());
         role.setRoleCode(po.getRoleCode());
         role.setRoleName(po.getRoleName());
