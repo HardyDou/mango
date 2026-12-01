@@ -225,8 +225,11 @@ class NoticeInboundReceiverFileIntegrationTest {
                                       FileUploadSessionMapper session, FileUploadPartMapper part,
                                       FileDirectoryMapper directories, FileProperties properties) {
             return new FileService(router, storage, settings, directory, record, object, hash, session, part,
-                    directories, new ObjectMapper(), new FileAccessUrlAssembler(properties), List.of(), List.of(),
-                    List.of(), new FilePackageSizeControlProcessor(List.of()));
+                    directories, new ObjectMapper(), new FileAccessUrlAssembler(properties),
+                    new io.mango.file.core.service.impl.FilePublicUrlTokenCodec(properties),
+                    List.<io.mango.infra.fileproc.compress.FileCompressApi>of(),
+                    List.<io.mango.infra.fileproc.convert.ConvertApi>of(),
+                    List.<io.mango.infra.fileproc.render.RenderApi>of(), new FilePackageSizeControlProcessor(List.of()));
         }
         @Bean RecordingEventPublisher eventPublisher() { return new RecordingEventPublisher(); }
         @Bean PlatformTransactionManager transactionManager(DataSource dataSource) { return new DataSourceTransactionManager(dataSource); }
