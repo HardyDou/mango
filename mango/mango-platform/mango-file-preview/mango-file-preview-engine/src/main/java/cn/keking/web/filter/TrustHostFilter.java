@@ -91,10 +91,7 @@ public class TrustHostFilter implements Filter {
             }
             String compressFileKey = components.getQueryParams().getFirst("kkCompressfileKey");
             String compressFilePath = components.getQueryParams().getFirst("kkCompressfilepath");
-            String fullFileName = components.getQueryParams().getFirst("fullfilename");
-            if (!StringUtils.hasText(compressFileKey)
-                    || !StringUtils.hasText(compressFilePath)
-                    || !StringUtils.hasText(fullFileName)) {
+            if (!StringUtils.hasText(compressFileKey) || !StringUtils.hasText(compressFilePath)) {
                 return false;
             }
             String decodedPath = URLDecoder.decode(path, StandardCharsets.UTF_8);

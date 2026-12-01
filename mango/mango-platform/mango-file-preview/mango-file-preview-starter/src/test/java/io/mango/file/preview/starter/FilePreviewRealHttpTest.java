@@ -116,6 +116,47 @@ class FilePreviewRealHttpTest {
         assertThat(response.body()).doesNotContain("textData=");
     }
 
+    @Test
+    void onlinePreview_压缩包条目按解包目录读取而不回源授信站点() throws Exception {
+        java.nio.file.Path decompressDir = java.nio.file.Files.createTempDirectory("mango-starter-compress-entry-");
+        String originalDecompressDir = cn.keking.config.ConfigConstants.getDecompressDir();
+        String entryRelativePath = "bundle.zip_/docs/secret.md";
+        java.nio.file.Path entry = decompressDir.resolve(entryRelativePath);
+        java.nio.file.Files.createDirectories(entry.getParent());
+        java.nio.file.Files.writeString(entry, "entry-content-1477", StandardCharsets.UTF_8);
+        cn.keking.config.ConfigConstants.setDecompressDirValue(decompressDir.toString());
+        try {
+            // 站点不在白名单里（source-base-url 指向不可达端口、trust.host 为空），
+            // 条目仍然必须由引擎本地解包目录直接读取。
+            String entryUrl = "http://untrusted.example.com/api/compressed-file"
+                    + "?kkCompressfileKey=bundle.zip_"
+                    + "&kkCompressfilepath=" + java.net.URLEncoder.encode(entryRelativePath, StandardCharsets.UTF_8)
+                    + "&fullfilename=secret.md";
+            String encodedUrl = java.util.Base64.getEncoder()
+                    .encodeToString(entryUrl.getBytes(StandardCharsets.UTF_8));
+
+            HttpResult response = get("/onlinePreview?url="
+                    + java.net.URLEncoder.encode(encodedUrl, StandardCharsets.UTF_8)
+                    + "&fullfilename=secret.md");
+
+            assertThat(response.status()).isEqualTo(200);
+            assertThat(response.body()).startsWith("view=txt");
+            assertThat(response.body()).doesNotContain("文件不存在或者已经被删除了");
+            String textData = response.body().lines()
+                    .filter(line -> line.startsWith("textData="))
+                    .map(line -> line.substring("textData=".length()))
+                    .findFirst()
+                    .orElseThrow();
+            assertThat(new String(java.util.Base64.getDecoder().decode(textData), StandardCharsets.UTF_8))
+                    .isEqualTo("entry-content-1477\r\n");
+        } finally {
+            cn.keking.config.ConfigConstants.setDecompressDirValue(originalDecompressDir);
+            try (java.util.stream.Stream<java.nio.file.Path> paths = java.nio.file.Files.walk(decompressDir)) {
+                paths.sorted(java.util.Comparator.reverseOrder()).forEach(path -> path.toFile().delete());
+            }
+        }
+    }
+
     @SpringBootConfiguration
     @ImportAutoConfiguration({
         org.springframework.boot.autoconfigure.web.embedded.EmbeddedWebServerFactoryCustomizerAutoConfiguration.class,

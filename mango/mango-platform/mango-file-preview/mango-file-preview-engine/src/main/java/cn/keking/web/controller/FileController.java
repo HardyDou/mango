@@ -47,7 +47,6 @@ import static cn.keking.utils.CaptchaUtil.CAPTCHA_GENERATE_TIME;
 public class FileController {
 
     private final Logger logger = LoggerFactory.getLogger(FileController.class);
-    private final CompressFileEntryService compressFileEntryService;
 
     private final String fileDir = ConfigConstants.getFileDir();
     private final String demoDir = "demo";
@@ -62,11 +61,6 @@ public class FileController {
     private static final String DEFAULT_ORDER = "desc";
     private static final boolean ENABLE_PERFORMANCE_LOG = true;
     private static final int PERFORMANCE_LOG_THRESHOLD = 1000; // 超过1000个文件记录性能日志
-
-    public FileController(CompressFileEntryService compressFileEntryService) {
-        this.compressFileEntryService = compressFileEntryService;
-    }
-
     // 内部类，用于高效存储文件信息
     private static class FileInfoWrapper implements Comparable<FileInfoWrapper> {
         private final String name;
@@ -765,8 +759,8 @@ public class FileController {
                                @RequestParam(value = "fullfilename", required = false) String fullFileName,
                                HttpServletResponse response) throws IOException {
         try {
-            Path entryPath = compressFileEntryService.resolveEntryPath(compressFileKey, compressFilePath);
-            String contentType = compressFileEntryService.contentType(fullFileName, compressFilePath);
+            Path entryPath = CompressFileEntryService.resolveEntryPath(compressFileKey, compressFilePath);
+            String contentType = CompressFileEntryService.contentType(fullFileName, compressFilePath);
             if (contentType != null) {
                 response.setContentType(contentType);
             }

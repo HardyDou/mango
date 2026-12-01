@@ -54,7 +54,7 @@ public class SimTextFilePreviewImpl implements FilePreview {
                 fileHandlerService.addConvertedFile(fileName, filePath);  //加入缓存
             }
             try {
-                String  fileData = HtmlUtils.htmlEscape(textData(filePath,fileName));
+                String  fileData = HtmlUtils.htmlEscape(textData(filePath,fileName,fileAttribute.isCompressFile()));
                 model.addAttribute("textData", Base64.encodeBase64String(fileData.getBytes(StandardCharsets.UTF_8)));
             } catch (IOException e) {
                 return otherFilePreview.notSupportedFile(model, fileAttribute, e.getLocalizedMessage());
@@ -63,7 +63,7 @@ public class SimTextFilePreviewImpl implements FilePreview {
         }
         String  fileData = null;
         try {
-            fileData = HtmlUtils.htmlEscape(textData(filePath,fileName));
+            fileData = HtmlUtils.htmlEscape(textData(filePath,fileName,fileAttribute.isCompressFile()));
         } catch (IOException e) {
             LOGGER.error("读取文本文件失败: {}", filePath, e);
         }
@@ -71,13 +71,14 @@ public class SimTextFilePreviewImpl implements FilePreview {
         return TXT_FILE_PREVIEW_PAGE;
     }
 
-    private String textData(String filePath,String fileName) throws IOException {
+    private String textData(String filePath,String fileName,boolean compressEntry) throws IOException {
         File file = new File(filePath);
         if (KkFileUtils.isIllegalFileName(fileName)) {
             return null;
         }
         if (!file.exists() || file.length() == 0) {
-            return "KK提醒您：文件不存在或者已经被删除了!";
+            // 压缩包条目取不到时不能报「文件不存在」，它可能是被清理或被白名单拦下。
+            return compressEntry ? DownloadUtils.COMPRESS_ENTRY_UNAVAILABLE_MSG : "KK提醒您：文件不存在或者已经被删除了!";
         } else {
             String charset = EncodingDetects.getJavaEncode(filePath);
             if ("ASCII".equals(charset)) {

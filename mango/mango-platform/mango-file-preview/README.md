@@ -168,7 +168,19 @@
 `mango.kv.capability.token-store=true`，并通过 `mango.kv.store.type` 选择 Memory、Redis、JDBC 或自动探测。
 缺少 `ITokenStore` 或 `ILeaseLocker` 时应用会在启动期失败，避免多实例部署时把入口 token 或转换协调状态静默保存在单个 JVM 中。
 
-`FileSettingsApi` 和 `ConvertApi` 是可选协作能力。缺少文件设置服务时，Office 预览大小限制使用 200 MiB 默认值；缺少格式转换服务时，直接预览仍可用，Office 转换任务返回 `FAILED`，提示“当前未启用文件格式转换能力，请下载原文件查看”；这是部署能力缺失，不是格式问题。格式本身不支持在线预览时返回 `NOT_SUPPORTED`，提示“该格式不支持在线预览，请下载原文件查看”，不要把两类结果混用 `FAILED`，否则运维会把路由问题当成转换引擎问题。
+`FileSettingsApi` 和 `ConvertApi` 是可选协作能力。缺少文件设置服务时，Office 预览大小限制使用 200 MiB 默认值；缺少格式转换服务时，直接预览仍可用，Office 转换任务返回 `FAILED`，提示“未启用 Office 转换，可下载查看”；这是部署能力缺失，不是格式问题。格式本身不支持在线预览时返回 `NOT_SUPPORTED`，提示“该类型暂不支持在线预览，可下载查看”，不要把两类结果混用 `FAILED`，否则运维会把路由问题当成转换引擎问题。压缩包条目取不到内容时，引擎提示“预览服务取不到该文件（可能已被清理），请重新打开压缩包或下载原文件”，不能统一兜底成“文件不存在或者已经被删除”。
+
+### 3.1 部署侧注意：压缩包条目与代理转发头
+
+压缩包内文件由引擎**本地解包目录**直接读取，不回源业务站点：条目地址形如
+`/compressed-file?kkCompressfileKey=<key>&kkCompressfilepath=<key/相对路径>&fullfilename=<名字>`，
+`TrustHostFilter` 只按这三个参数是否自洽判定内部条目（信封里的 host 不参与授信），因此**不需要**把业务站点加入 `trust.host`。
+
+但条目、图片、视频等子资源的基础地址来自 `BaseUrlFilter`：它优先使用 `X-Forwarded-Host`/`X-Forwarded-Proto`/`X-Forwarded-Prefix`，缺失时才回落到请求自身 host。也就是说：
+
+- 业务 Nginx 反代若设置了 `proxy_set_header X-Forwarded-Host $host`，引擎拼出的地址会带**业务域名**；这在条目参数自洽前会被信任门拦下，修好条目判定后虽然能通，但地址可读性差、排查时容易误判。
+- 反代还应把 `/api/*` 一并转给预览应用，否则条目地址与预览页不在同一来源下。
+- 结论：同一份配置在不同部署下表现不同，先看反代是否改写了转发头，再怀疑白名单配置。
 
 单体应用通过 `mango-file-preview-starter` 把预览引擎组件装配到宿主 Spring 上下文，复用宿主端口，
 不会注册 kkFileView 的独立 `ServerMain`，也不会通过 engine JAR 覆盖宿主应用 Banner。

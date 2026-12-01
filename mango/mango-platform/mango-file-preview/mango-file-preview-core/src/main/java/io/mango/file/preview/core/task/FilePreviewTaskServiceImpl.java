@@ -56,7 +56,11 @@ public class FilePreviewTaskServiceImpl implements IFilePreviewTaskService {
     private static final long TASK_RETENTION_SECONDS = 30L * 24 * 60 * 60;
     private static final String OFFICE_PREVIEW_CONFIRM_MESSAGE = "文件太大，预览需要较长时间，建议下载查看";
     /** 格式本身不支持在线预览：与「转换引擎失败」区分开，不提示「转换为 PDF」。 */
-    private static final String NOT_SUPPORTED_MESSAGE = "该格式不支持在线预览，请下载原文件查看";
+    /** 类型本身不支持在线预览时的文案，必须与「未启用转换」「取不到文件」区分。 */
+    private static final String NOT_SUPPORTED_MESSAGE = "该类型暂不支持在线预览，可下载查看";
+
+    /** PDF 转换链路未启用时的文案：明确指向 Office 转换开关，并给出可下载的出路。 */
+    private static final String CONVERSION_DISABLED_MESSAGE = "未启用 Office 转换，可下载查看";
     private static final String TASK_PREFIX = "file-preview:task:";
     private static final int PROGRESS_PENDING = 5;
     private static final int PROGRESS_CONVERTING = 15;
@@ -231,7 +235,7 @@ public class FilePreviewTaskServiceImpl implements IFilePreviewTaskService {
             }
             if (convertApi == null) {
                 update(task, FilePreviewTaskStatus.FAILED, PROGRESS_COMPLETE,
-                        "当前未启用文件格式转换能力，请下载原文件查看");
+                        CONVERSION_DISABLED_MESSAGE);
                 return;
             }
             ConvertFormat source = parsedFormat.get();

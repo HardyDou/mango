@@ -182,6 +182,27 @@
     let loadingBar = document.getElementById("loading-bar");
     let errorMessage = document.getElementById("error-message");
 
+    // LuckyExcel 内部同步 XHR 在 403/404 等失败场景不会回调，必须自带看门狗，
+    // 否则页面会永远停在「正在加载Excel文件...」。
+    const LOAD_TIMEOUT_MS = 20000;
+    let loadTimer = null;
+
+    function startLoadWatchdog() {
+        clearLoadWatchdog();
+        loadTimer = setTimeout(function () {
+            loadTimer = null;
+            isLoading = false;
+            showError('预览服务取不到该表格文件（可能未授权、已被清理或网络不可达），请重试或下载原文件查看');
+        }, LOAD_TIMEOUT_MS);
+    }
+
+    function clearLoadWatchdog() {
+        if (loadTimer) {
+            clearTimeout(loadTimer);
+            loadTimer = null;
+        }
+    }
+
     // 更新加载进度
     function updateProgress(percent) {
         if (loadingBar) {
@@ -198,6 +219,7 @@
 
     // 隐藏加载动画
     function hideLoading() {
+        clearLoadWatchdog();
         if (loadingOverlay) {
             loadingOverlay.style.opacity = '0';
             setTimeout(() => {
@@ -223,6 +245,7 @@
         
         isLoading = true;
         updateProgress(10);
+        startLoadWatchdog();
         
         try {
             initWaterMark();
