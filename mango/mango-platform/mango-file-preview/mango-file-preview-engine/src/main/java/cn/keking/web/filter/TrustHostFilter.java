@@ -97,6 +97,10 @@ public class TrustHostFilter implements Filter {
             String decodedPath = URLDecoder.decode(path, StandardCharsets.UTF_8);
             String decodedCompressFileKey = URLDecoder.decode(compressFileKey, StandardCharsets.UTF_8);
             String decodedCompressFilePath = URLDecoder.decode(compressFilePath, StandardCharsets.UTF_8);
+            if (containsParentTraversal(decodedCompressFileKey)
+                    || containsParentTraversal(decodedCompressFilePath)) {
+                return false;
+            }
             if (!decodedCompressFilePath.startsWith(decodedCompressFileKey + "/")) {
                 return false;
             }
@@ -105,6 +109,24 @@ public class TrustHostFilter implements Filter {
         } catch (IllegalArgumentException e) {
             return false;
         }
+    }
+
+    /**
+     * 判断路径里是否出现 {@code ..} 段。
+     *
+     * <p>解包条目永远位于 {@code <解包键>/} 之下，合法的条目路径不需要 {@code ..}；
+     * 提前拒绝可以让越界输入在过滤器阶段就 403，不必等到解析路径时才报错。</p>
+     *
+     * @param path 已解码的相对路径
+     * @return 含 {@code ..} 段返回 true
+     */
+    private boolean containsParentTraversal(String path) {
+        for (String segment : path.split("[/\\\\]")) {
+            if ("..".equals(segment)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public boolean isNotTrustHost(String host) {

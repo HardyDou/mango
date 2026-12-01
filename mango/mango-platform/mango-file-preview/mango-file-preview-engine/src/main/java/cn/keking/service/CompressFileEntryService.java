@@ -22,7 +22,28 @@ import java.nio.file.Paths;
  */
 public final class CompressFileEntryService {
 
+    /**
+     * 条目路径被拒绝时下发的占位文件名。
+     *
+     * <p>占位路径固定落在解包根目录下，而真实条目总是位于 {@code <解包键>/} 子目录内，
+     * 因此占位路径不可能命中任何真实条目：后续读盘必然失败，从而走「取不到该文件」的分级文案，
+     * 而不是把越界输入暴露成 500。</p>
+     */
+    public static final String REJECTED_ENTRY_FILE_NAME = "__rejected_entry__";
+
     private CompressFileEntryService() {
+    }
+
+    /**
+     * 越界或非法条目的占位路径。
+     *
+     * <p>该路径永远不是真实条目，也不是「拒绝目录」，唯一用途是把「路径非法」的失败统一到既有的
+     * 「预览服务取不到该文件」文案上，避免在预览实现里再分支一次。</p>
+     *
+     * @return 解包根目录下的占位路径，保证不存在
+     */
+    public static String rejectedEntryPlaceholderPath() {
+        return Paths.get(ConfigConstants.getDecompressDir()).resolve(REJECTED_ENTRY_FILE_NAME).toString();
     }
 
     /**

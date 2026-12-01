@@ -363,7 +363,7 @@ public class FileHandlerService {
         // compressFileKey 来自请求参数 kkCompressfileKey，originFileName 是条目在解包目录里的相对路径，
         // 两者都由 CompressFileEntryService 统一解析，不要在这里再拼 fileDir。
         originFilePath = isCompressFile
-                ? CompressFileEntryService.resolveEntryFilePath(compressFileKey, originFileName).toString()
+                ? resolveCompressEntryFilePath(compressFileKey, originFileName)
                 : fileDir + originFileName;
         String cacheListName = cacheFilePrefixName + "ListName";  //文件列表缓存文件名
         attribute.setType(type);
@@ -377,6 +377,25 @@ public class FileHandlerService {
         attribute.setUrl(url);
         applyRequestOptions(attribute, req, compressFileKey, isCompressFile);
         return attribute;
+    }
+
+    /**
+     * 解析压缩包条目的本地路径；路径非法或越界时降级为占位路径。
+     *
+     * <p>条目参数来自请求，用户可构造 {@code ..} 等越界路径。此时不能把校验异常直接抛给容器，
+     * 否则变成一个 500；统一下发占位路径，让后续读盘失败并落到「取不到该文件」的分级文案。</p>
+     *
+     * @param compressFileKey 解包键
+     * @param entryPath       条目相对路径
+     * @return 条目绝对路径，或不可能命中的占位路径
+     */
+    private String resolveCompressEntryFilePath(String compressFileKey, String entryPath) {
+        try {
+            return CompressFileEntryService.resolveEntryFilePath(compressFileKey, entryPath).toString();
+        } catch (IllegalArgumentException | SecurityException e) {
+            logger.warn("压缩包条目路径不合法，按取不到内容降级：key={}, path={}", compressFileKey, entryPath, e);
+            return CompressFileEntryService.rejectedEntryPlaceholderPath();
+        }
     }
 
     /**
