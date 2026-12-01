@@ -34,7 +34,7 @@ public class DownloadUtils {
     private static final String URL_PARAM_FTP_PORT = "ftp.control.port";
 
     /**
-     * 压缩包条目取不到内容时的对外文案：不能龙统成「文件不存在」，否则会把回源、白名单、
+     * 压缩包条目取不到内容时的对外文案：不能笼统成「文件不存在」，否则会把回源、白名单、
      * 解包目录清理等不同原因坐实成同一种误报。
      */
     public static final String COMPRESS_ENTRY_UNAVAILABLE_MSG =
@@ -53,6 +53,23 @@ public class DownloadUtils {
             return delegated;
         }
         return downLoadDefault(fileAttribute, fileName);
+    }
+
+    /**
+     * 压缩包条目：路径已由 {@link cn.keking.service.FileHandlerService} 按解包目录解析，
+     * 这里只校验存在性，既不按 file-dir 重拼，也不回源。
+     *
+     * @param fileAttribute fileAttribute
+     * @param fileName      文件名
+     * @return 条目本地路径；条目已不存在时返回分级文案而不是「文件不存在」
+     */
+    private static ReturnResponse<String> resolveCompressEntry(FileAttribute fileAttribute, String fileName) {
+        String entryPath = fileAttribute.getOriginFilePath();
+        // originFilePath 可能为空（上游未拿到 kkCompressfilepath 等），KkFileUtils.isExist 会对 null 抛 NPE。
+        if (entryPath == null || entryPath.isEmpty() || !KkFileUtils.isExist(entryPath)) {
+            return new ReturnResponse<>(1, COMPRESS_ENTRY_UNAVAILABLE_MSG, null);
+        }
+        return new ReturnResponse<>(0, fileName, entryPath);
     }
 
     /**
@@ -87,18 +104,7 @@ public class DownloadUtils {
             return response;
         }
         if (fileAttribute.isCompressFile()) {
-            // 条目已由 FileHandlerService 按解包目录解析好路径，这里不再按 file-dir 重拼。
-            String entryPath = fileAttribute.getOriginFilePath();
-            // originFilePath 可能为空（上游未拿到 kkCompressfilepath 等），KkFileUtils.isExist 会对 null 抛 NPE。
-            if (entryPath == null || entryPath.isEmpty() || !KkFileUtils.isExist(entryPath)) {
-                response.setCode(1);
-                response.setContent(null);
-                response.setMsg(COMPRESS_ENTRY_UNAVAILABLE_MSG);
-                return response;
-            }
-            response.setContent(entryPath);
-            response.setMsg(fileName);
-            return response;
+            return resolveCompressEntry(fileAttribute, fileName);
         }
         if (KkFileUtils.isExist(realPath) && !fileAttribute.forceUpdatedCache()) {
             response.setContent(realPath);
