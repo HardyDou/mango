@@ -684,7 +684,7 @@ mango-authorization-core/src/main/resources/db/migration/authorization
 | 表 | 作用 |
 |----|------|
 | `authorization_api_resource` | API 方法、路径、访问模式、权限码 |
-| `authorization_app` | 应用入口 |
+| `authorization_app` | 应用入口（应用本身不记录账户类型；可登录的账户类型只由 `authorization_app_login_context` 表达） |
 | `authorization_app_login_context` | 应用登录上下文 |
 | `authorization_app_module` | 应用集成能力模块 |
 | `authorization_menu` | 菜单、页面、按钮权限 |

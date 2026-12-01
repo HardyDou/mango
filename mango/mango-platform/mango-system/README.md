@@ -445,4 +445,6 @@ module-path=/system
 
 ## 资源声明同步模式（#1098）
 
+字典的历史清理走数据迁移而不是靠清单：`V6__purge_deprecated_account_type_dicts.sql` 物理删除 `auth_actor_type` 中已弃用的 `TENANT_USER`/`PARTNER_USER`/`FINANCIAL_USER` 与随登录域下线的 `auth_realm` 字典。原因是 `auth_actor_type` 的声明改成了 `sync-mode: SYNC_ONCE`（清单只保证存在、不再覆盖既有数据，避免每次 bootstrap 把业务新增的账户类型关掉），从清单里移除条目不再触发自动清理。
+
 资源声明的 `sync-mode` 已收敛为 `SYNC_ALWAYS` 和 `SYNC_ONCE`：`AUTO` 映射为 `SYNC_ALWAYS`，`INIT_ONLY`、`MANUAL`、`LOCKED` 映射为 `SYNC_ONCE`。旧值仍可读取并会在启动时输出弃用告警，新声明只写新值。语义与迁移规则见 `mango-resource` README 的 `sync-mode` 章节。
