@@ -32,6 +32,7 @@ export { resolveRuntimeAppConfig, toRuntimeApps } from './runtimeIdentity';
 
 const shellRuntimeEventBus = createRuntimeEventBus();
 const runtimeHttpClients = new Map<string, MangoHttpClient>();
+const DEFAULT_REQUEST_APP_CODE = 'internal-admin';
 
 export interface RuntimeDecision {
   menuName?: string;
@@ -668,7 +669,9 @@ function createBaseRuntime(config: MangoRuntimeAppConfig): MangoAppRuntime {
       baseUrl: window.location.origin + '/api',
       getAccessToken: () => Session.getToken?.() || '',
       getTenantId: () => (Session.get('userInfo') || {}).tenantId,
-      getAppCode: () => config.appCode,
+      // 请求头声明的是「当前请求属于哪个终端应用（登录应用）」，不是模块运行码：
+      // 用模块运行码会被服务端的令牌可用应用列表拒绝（403），例如 shell 里的 mango-cms。
+      getAppCode: () => Session.get('userInfo')?.appCode || DEFAULT_REQUEST_APP_CODE,
       onUnauthorized: () => shellRuntimeEventBus.emit('unauthorized'),
     });
     runtimeHttpClients.set(instanceId, httpClient);
