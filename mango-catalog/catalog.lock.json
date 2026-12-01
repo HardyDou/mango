@@ -4,7 +4,7 @@
     "schemaVersion": 1,
     "workspaceCount": 43
   },
-  "catalogDigest": "8f0a88455fb71379eb907c4e147cce234aa2948b7e63529644e30dced19f84e8",
+  "catalogDigest": "afb438a5e41d2be65ddd65593912c913cb636e9edda95e44d29dcf49856d3d75",
   "maven": {
     "dependencyManagementSets": [
       {
@@ -5257,6 +5257,15 @@
         "artifactId": "mango-file-preview-starter",
         "classifier": null,
         "dependencies": [
+          {
+            "artifactId": "mango-infra-fileproc-api",
+            "classifier": null,
+            "groupId": "io.mango.infra.fileproc",
+            "optional": false,
+            "scope": "compile",
+            "type": "jar",
+            "version": "1.0.0-SNAPSHOT"
+          },
           {
             "artifactId": "mango-infra-web-starter",
             "classifier": null,
