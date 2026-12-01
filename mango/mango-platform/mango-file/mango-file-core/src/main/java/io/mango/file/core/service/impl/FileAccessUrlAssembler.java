@@ -21,6 +21,7 @@ import java.net.URI;
 public class FileAccessUrlAssembler {
 
     private static final String FILE_DOWNLOAD_PATH = "/file/files/download";
+    private static final String FILE_PUBLIC_DOWNLOAD_PATH = "/file/files/public-download";
     private static final String FILE_PREVIEW_CONTENT_PATH = "/file/files/preview-content";
 
     private final FileProperties properties;
@@ -31,6 +32,22 @@ public class FileAccessUrlAssembler {
 
     public String previewContentUrl(Long fileId) {
         return fileUrl(FILE_PREVIEW_CONTENT_PATH, fileId);
+    }
+
+    /** 组装公开下载地址；票据为空时返回 {@code null}。 */
+    public String publicUrl(String token) {
+        if (!StringUtils.hasText(token)) {
+            return null;
+        }
+        String externalBaseUrl = externalBaseUrl();
+        if (StringUtils.hasText(externalBaseUrl)) {
+            return UriComponentsBuilder.fromUriString(externalBaseUrl)
+                    .path(FILE_PUBLIC_DOWNLOAD_PATH)
+                    .queryParam("token", token)
+                    .build()
+                    .toUriString();
+        }
+        return FILE_PUBLIC_DOWNLOAD_PATH + "?token=" + token;
     }
 
     private String fileUrl(String path, Long fileId) {

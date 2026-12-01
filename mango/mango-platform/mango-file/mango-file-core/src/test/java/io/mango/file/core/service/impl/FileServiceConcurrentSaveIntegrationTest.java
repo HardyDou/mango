@@ -390,6 +390,7 @@ class FileServiceConcurrentSaveIntegrationTest {
                     fileDirectoryMapper,
                     new ObjectMapper(),
                     new FileAccessUrlAssembler(new FileProperties()),
+                    new FilePublicUrlTokenCodec(new FileProperties()),
                     List.of(),
                     List.of(),
                     List.of(),

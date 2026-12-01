@@ -34,6 +34,7 @@
 | 编辑文件信息 | 修改文件名、用途、访问级别、业务标记和逻辑目录，不改变文件内容 | `PUT /file/files` |
 | 替换文件内容 | 保留 `fileId` 和业务引用，用新上传内容替换当前物理文件并同步文件信息 | `POST /file/files/replace` |
 | 下载 | 按 `fileId` 下载当前账号有权访问的文件 | `GET /file/files/download`、`FileApi.download()` |
+| 跨系统匿名下载 | 把文件信息返回的 `publicUrl` 交给外部系统直接下载 | `GET /file/files/public-download` |
 | 预览元数据 | 获取原始内容预览地址、下载地址和存储公开访问元数据 | `GET /file/files/preview` |
 | 后端保存文件 | 后端生成 PDF、Excel、归档包后写入文件中心 | `FileApi.save(SaveFileCommand)` |
 | 后端打包文件 | 按目录结构清单把多个已存在文件打成 ZIP，并保存为新文件记录 | `POST /file/files/package`、`FileApi.packageFiles(FilePackageCommand)` |
@@ -57,6 +58,7 @@
 |------|----------|------------------------------|
 | 文件详情、预览元数据、下载、上传、批量、秒传、分片、打包、合并 | `LOGIN` | 不需要。所有已登录用户默认可调用。 |
 | 查询返回的预览/下载链接 | 存储安全签名 | `previewUrl`、`downloadUrl` 可直接使用并支持跨域，默认有效期 24 小时。 |
+| 跨系统匿名下载 | `PUBLIC` + 票据 | 不需要配置权限码或角色。链接由文件信息查询签发，票据自带有效期，见 3.3。 |
 | 文件运行时配置读取 | `LOGIN` | 不需要。上传/预览组件可读取当前租户限制和策略。 |
 | 文件列表、归档、删除 | `PERMISSION` | 需要。按菜单、按钮和角色授权。 |
 | 编辑文件信息、替换文件内容 | `PERMISSION` | 需要。分别使用 `file:files:edit` 和 `file:files:replace`。 |
@@ -297,6 +299,29 @@ GET /file/files/download?id=123&compression=MEDIUM&perFileTargetSizeBytes=500000
 ```
 
 `mango-file-starter-remote` 提供 `FileFeignClient`，服务名 `mango-file`，路径 `/file/files`。它覆盖文件记录、上传、详情、预览、下载和归档能力；存储配置、文件配置、目录管理是文件服务侧管理能力。
+
+### 3.3 跨系统匿名下载
+
+文件分页、详情、上传结果返回的每个 `FileRecordVO` 都带 `publicUrl`，用于把文件交给没有 Mango 登录态的第三方系统下载。地址形如：
+
+```
+{public-base-url}/file/files/public-download?token={票据}
+```
+
+票据是服务端用 `mango.file.public-url.secret` 派生的 AES-256-GCM 密文，载荷包含 `fileId`、`tenantId`、过期时间毫秒值与随机数。默认有效期 900 秒，可通过 `expire-seconds` 调整，上限 86400 秒；每次查询文件信息重新签发，因此链接会刷新，也不需要落库或清理。
+
+| 事实 | 说明 |
+|------|------|
+| 匿名访问 | 端点声明 `PUBLIC`，不需要登录态、权限码或 API Key。 |
+| 票据即凭据 | 票据不绑定用户，任何持有者在有效期内都能下载；因此地址等同于短期访问授权，只应下发给可信系统，不要贴到公开页面或日志里。 |
+| 不可篡改 | 密文中的 `fileId` 受认证标签保护，改一个字节即失效，无法把链接改成别的文件。 |
+| 不可读 | 外部系统拿到地址也读不出 `fileId` 与租户，不能据此枚举其它文件。 |
+| 失效统一 404 | 票据缺失、格式错误、版本或密钥标识不符、认证失败、过期、文件已归档/删除、租户不符，一律返回 `404` 与 `file.not.found`，不区分具体原因。 |
+| 可重放 | 有效期内可重复下载；需要一次性下载不属于本期范围。 |
+| 密钥管理 | `secret` 为 Base64 编码的 32 字节密钥，按环境独立配置；轮换后此前签发的链接立即失效。未配置 `secret` 时不签发地址（`publicUrl` 为 `null`），端点一律返回 404。 |
+| 日志 | 服务端不记录票据明文；出问题时用文件 `id` 和签发时间排查。 |
+| 限流 | 端点可被无凭据访问，应在网关按来源 IP 限流。 |
+| 响应头 | 下载响应带 `Content-Disposition: attachment` 与 `Cache-Control: no-store`。 |
 
 ## 4. 前端接入
 
@@ -571,6 +596,10 @@ mango:
       mode: PROXY
       token-enabled: false
       token-expire-seconds: 86400
+    public-url:
+      enabled: true
+      secret:
+      expire-seconds: 900
     preview:
       provider-url: /file-preview/files/preview
       expire-seconds: 86400
@@ -596,6 +625,9 @@ mango:
 | `access.mode` | `DIRECT` | YAML/代码兼容默认值；多前端部署推荐显式使用 `PROXY`。新平台资源会将首次运行时配置初始化为 `PROXY`。 |
 | `access.token-enabled` | `false` | 是否默认启用访问令牌。 |
 | `access.token-expire-seconds` | `86400` | 下载/访问签名有效期，默认 24 小时。 |
+| `public-url.enabled` | `true` | 是否签发文件信息的 `publicUrl`。 |
+| `public-url.secret` | 空 | 票据密钥，Base64 编码的 32 字节；为空时不签发地址。 |
+| `public-url.expire-seconds` | `900` | `publicUrl` 有效期，单位秒，最大 86400。 |
 | `preview.provider-url` | `/file-preview/files/preview` | 文档预览服务地址，支持相对地址、绝对地址和占位符。 |
 | `preview.expire-seconds` | `86400` | 预览地址有效期，默认 24 小时。 |
 | `preview.external-extensions` | 文档和压缩包扩展名 | 交给预览服务处理的扩展名。 |

@@ -179,6 +179,7 @@ class FileServiceMergeToPdfTest {
                 fileDirectoryMapper,
                 new com.fasterxml.jackson.databind.ObjectMapper(),
                 accessUrlAssembler,
+                new FilePublicUrlTokenCodec(new FileProperties()),
                 List.of(),
                 convertApis,
                 renderApis,

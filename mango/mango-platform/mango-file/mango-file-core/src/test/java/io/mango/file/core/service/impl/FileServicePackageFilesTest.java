@@ -142,6 +142,7 @@ class FileServicePackageFilesTest {
                 fileDirectoryMapper,
                 new com.fasterxml.jackson.databind.ObjectMapper(),
                 accessUrlAssembler,
+                new FilePublicUrlTokenCodec(new FileProperties()),
                 List.of(new StubFileCompressApi()),
                 List.of(),
                 List.of(),

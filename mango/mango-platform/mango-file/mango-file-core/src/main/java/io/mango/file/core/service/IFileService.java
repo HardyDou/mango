@@ -64,6 +64,14 @@ public interface IFileService {
 
     FileDownloadVO downloadForService(Long id);
 
+    /**
+     * 按公开下载票据校验并读取文件；票据不合法、过期或文件不可见时统一返回文件不存在。
+     *
+     * @param token 文件信息返回的 {@code publicUrl} 中的票据
+     * @return 文件下载流
+     */
+    FileDownloadVO downloadByPublicUrl(String token);
+
     Boolean archive(FileArchiveCommand command);
 
     Boolean delete(FileDeleteCommand command);

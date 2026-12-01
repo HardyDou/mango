@@ -17,6 +17,8 @@ import java.util.List;
 public class FileProperties {
 
     private static final long DEFAULT_ACCESS_EXPIRE_SECONDS = 86400L;
+    /** 公开下载地址默认有效期，单位秒。 */
+    public static final long DEFAULT_PUBLIC_URL_EXPIRE_SECONDS = 900L;
     private static final long DEFAULT_CONNECT_TIMEOUT_MILLIS = 3000L;
     private static final long DEFAULT_READ_TIMEOUT_MILLIS = 10000L;
     private static final long DEFAULT_UPLOAD_EXPIRE_SECONDS = 900L;
@@ -77,6 +79,13 @@ public class FileProperties {
             justification = "Nested Spring configuration is accepted during property binding"))
     private RemoteImport remoteImport = new RemoteImport();
 
+    /** 公开下载地址配置。 */
+    @Getter(onMethod_ = @SuppressFBWarnings(value = "EI_EXPOSE_REP",
+            justification = "Nested Spring configuration is exposed for property binding"))
+    @Setter(onMethod_ = @SuppressFBWarnings(value = "EI_EXPOSE_REP2",
+            justification = "Nested Spring configuration is accepted during property binding"))
+    private PublicUrl publicUrl = new PublicUrl();
+
     @Data
     public static class Local {
 
@@ -121,6 +130,19 @@ public class FileProperties {
 
         /** 直传 URL 有效期，单位秒。 */
         private long directUploadExpireSeconds = DEFAULT_UPLOAD_EXPIRE_SECONDS;
+    }
+
+    @Data
+    public static class PublicUrl {
+
+        /** 是否签发公开下载地址。 */
+        private boolean enabled = true;
+
+        /** 票据密钥，Base64 编码的 32 字节；为空时不签发。 */
+        private String secret;
+
+        /** 公开下载地址有效期，单位秒，最大 86400。 */
+        private long expireSeconds = DEFAULT_PUBLIC_URL_EXPIRE_SECONDS;
     }
 
     @Data

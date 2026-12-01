@@ -167,6 +167,16 @@ Mango 各层默认单文件上限已统一为 10GB：Spring `spring.servlet.mult
 
 本场景的业务表单、详情页回显、菜单和租户边界不变，业务方仍按 `fileId` 读取文件。
 
+### 5.3 外部系统下载：`publicUrl`
+
+业务方把文件交给**没有 Mango 登录态**的第三方（对账单回传、外部存档、嵌入式页面）时，用文件记录里的 `publicUrl`：
+
+- `publicUrl` 是短期（默认 900 秒）、无状态、只读地址，形如 `{base-url}/file/files/public-download?token=...`；令牌内已含文件标识，**URL 里不要再拼 `fileId`**。
+- 只有部署方开启 `mango.file.public-url.enabled` 并配置 `secret` 时才生成，否则该字段为 `null`；业务侧必须按「可能为空」处理，为空时走原有登录态下载。
+- 令牌过期、被篡改、文件不存在统一返回 `3404`，业务侧不要把 3404 当成「文件已删除」以外的语义使用。
+- `publicUrl` 只用于即时渲染/下载，**不要落库或长期缓存**；每次需要时重新调用文件查询接口获取。
+- 文件替换内容后旧令牌仍指向同一个 `fileId`，无需为业务表新增字段或迁移。
+
 ## 6. 最小闭环
 
 
@@ -240,6 +250,7 @@ FileRecordVO pdfFile = fileApi.mergeToPdf(command).getData();
 | 上传成功但业务保存后文件丢失 | 表单提交是否带 fileId，后端 Command/Request 是否接收并持久化                                                                                                            |
 | 下载 404                     | fileId 是否存在，存储配置是否指向正确 bucket、目录或本地路径                                                                                                            |
 | 预览失败                     | file-preview 依赖、转换配置、预览 token 和源文件读取权限                                                                                                                |
+| 外部系统下载 3404            | `publicUrl` 是否已过期（默认 900 秒）、部署是否开启 `mango.file.public-url.enabled` 并配置 `secret`，以及 `base-url` 是否指向外部可达域名 |
 | 多租户下看不到文件           | 文件记录 tenantId、业务数据 tenantId、当前登录上下文是否一致                                                                                                            |
 | 图片能下载但缩略图裂图       | 是否把受保护的 `previewUrl` 或 `downloadUrl` 直接交给 `<img>`；应升级并使用 `MUpload`，由组件按文件 ID 获取预览元数据或通过鉴权下载生成临时 `blob:` 地址                |
 | 图片能下载但不能在线预览     | 前端是否使用预览入口，后端 MIME 类型和预览类型是否匹配                                                                                                                  |

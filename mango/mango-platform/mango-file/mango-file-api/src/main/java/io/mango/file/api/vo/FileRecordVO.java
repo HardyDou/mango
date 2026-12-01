@@ -103,6 +103,9 @@ public class FileRecordVO implements Serializable {
     @Schema(description = "动态下载地址，不入库")
     private String downloadUrl;
 
+    @Schema(description = "匿名下载地址，含短期加密票据，不入库")
+    private String publicUrl;
+
     @JsonIgnore
     @Schema(description = "是否支持存储公开访问", hidden = true)
     private Boolean directAccess;

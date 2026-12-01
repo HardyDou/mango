@@ -34,6 +34,24 @@ class FileAccessUrlAssemblerTest {
     }
 
     @Test
+    void publicUrl_publicBaseUrlConfigured_usesPublicBaseUrlAndToken() {
+        FileProperties properties = new FileProperties();
+        properties.setPublicBaseUrl("https://files.example.com/api/");
+        FileAccessUrlAssembler assembler = new FileAccessUrlAssembler(properties);
+
+        assertThat(assembler.publicUrl("abc123"))
+                .isEqualTo("https://files.example.com/api/file/files/public-download?token=abc123");
+    }
+
+    @Test
+    void publicUrl_blankToken_returnsNull() {
+        FileAccessUrlAssembler assembler = new FileAccessUrlAssembler(new FileProperties());
+
+        assertThat(assembler.publicUrl(" ")).isNull();
+        assertThat(assembler.publicUrl(null)).isNull();
+    }
+
+    @Test
     void downloadUrl_forwardedHeadersPresent_usesExternalProxyAddress() {
         FileAccessUrlAssembler assembler = new FileAccessUrlAssembler(new FileProperties());
         TestHttpServletRequest request = new TestHttpServletRequest();
