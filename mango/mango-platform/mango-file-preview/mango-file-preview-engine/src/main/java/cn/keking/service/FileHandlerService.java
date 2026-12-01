@@ -359,7 +359,10 @@ public class FileHandlerService {
         }
         String cacheFileName = this.getCacheFileName(type, originFileName, cacheFilePrefixName, isHtmlView, isCompressFile);
         outFilePath = fileDir + cacheFileName;
-        originFilePath = fileDir + originFileName;
+        // 压缩包条目落在解包目录（file-dir 之外），按 file-dir 拼路径必然取不到文件。
+        originFilePath = isCompressFile
+                ? CompressFileEntryService.resolveEntryFilePath(compressFileKey, originFileName).toString()
+                : fileDir + originFileName;
         String cacheListName = cacheFilePrefixName + "ListName";  //文件列表缓存文件名
         attribute.setType(type);
         attribute.setName(originFileName);

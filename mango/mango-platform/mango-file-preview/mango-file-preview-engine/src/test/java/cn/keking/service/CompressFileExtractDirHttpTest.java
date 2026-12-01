@@ -258,13 +258,8 @@ class CompressFileExtractDirHttpTest {
         }
 
         @Bean
-        CompressFileEntryService compressFileEntryService() {
-            return new CompressFileEntryService();
-        }
-
-        @Bean
-        FileController fileController(CompressFileEntryService compressFileEntryService) {
-            return new FileController(compressFileEntryService);
+        FileController fileController() {
+            return new FileController();
         }
     }
 }

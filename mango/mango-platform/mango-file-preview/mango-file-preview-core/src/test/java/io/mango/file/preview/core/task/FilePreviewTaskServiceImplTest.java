@@ -55,7 +55,7 @@ class FilePreviewTaskServiceImplTest {
         FilePreviewTaskVO result = service.status(50L, false);
         assertThat(result.getStatus()).isEqualTo(FilePreviewTaskStatus.NOT_SUPPORTED);
         assertThat(result.getProgress()).isEqualTo(100);
-        assertThat(result.getMessage()).isEqualTo("该格式不支持在线预览，请下载原文件查看");
+        assertThat(result.getMessage()).isEqualTo("该类型暂不支持在线预览，可下载查看");
         assertThat(result.getMessage()).doesNotContain("转换为 PDF");
         assertThat(result.getPreviewFileId()).isNull();
         verify(convertApi, never()).convert(any());
@@ -301,7 +301,7 @@ class FilePreviewTaskServiceImplTest {
 
             FilePreviewTaskVO result = service.status(47L, false);
             assertThat(result.getProgress()).isEqualTo(100);
-            assertThat(result.getMessage()).isEqualTo("当前未启用文件格式转换能力，请下载原文件查看");
+            assertThat(result.getMessage()).isEqualTo("未启用 Office 转换，可下载查看");
             assertThat(result.getStatus()).isEqualTo(FilePreviewTaskStatus.FAILED);
             assertThat(result.getPreviewFileId()).isNull();
             verifyNoInteractions(contentProvider);

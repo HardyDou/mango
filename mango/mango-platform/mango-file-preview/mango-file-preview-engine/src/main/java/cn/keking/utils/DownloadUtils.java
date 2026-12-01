@@ -34,6 +34,13 @@ public class DownloadUtils {
     private static final String URL_PARAM_FTP_PORT = "ftp.control.port";
 
     /**
+     * 压缩包条目取不到内容时的对外文案：不能龙统成「文件不存在」，否则会把回源、白名单、
+     * 解包目录清理等不同原因坐实成同一种误报。
+     */
+    public static final String COMPRESS_ENTRY_UNAVAILABLE_MSG =
+            "预览服务取不到该文件（可能已被清理），请重新打开压缩包或下载原文件";
+
+    /**
      * 下载源文件：先交给已注册的 {@link cn.keking.spi.FileDownloader}，没有匹配实现时走引擎内置下载。
      *
      * @param fileAttribute fileAttribute
@@ -80,7 +87,15 @@ public class DownloadUtils {
             return response;
         }
         if (fileAttribute.isCompressFile()) {
-            response.setContent(FILE_DIR + fileName);
+            // 条目已由 FileHandlerService 按解包目录解析好路径，这里不再按 file-dir 重拼。
+            String entryPath = fileAttribute.getOriginFilePath();
+            if (!KkFileUtils.isExist(entryPath)) {
+                response.setCode(1);
+                response.setContent(null);
+                response.setMsg(COMPRESS_ENTRY_UNAVAILABLE_MSG);
+                return response;
+            }
+            response.setContent(entryPath);
             response.setMsg(fileName);
             return response;
         }

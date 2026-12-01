@@ -312,3 +312,5 @@ pnpm -F @mango/file test
 
 > 预览基地址与表格渲染变化说明：引擎页面里的脚本、样式与 `/preview-file/**` 子资源按代理转发头（`X-Forwarded-Host`/`X-Forwarded-Proto`/`X-Forwarded-Prefix`）解析出的基地址拼装，经前端 dev server 或 Nginx 代理访问时不再指向代理自身地址；同时 `fileId` 通道下的 `xlsx`/`csv` 恢复引擎表格页面，`renderMode` 由 `CONVERTING` 改为 `PAGE`。业务影响：调用契约不变，业务仍只保存和透传 `fileId`；若前端按 `renderMode` 分派渲染器，`PAGE` 走内嵌页面（iframe）分支即可，无需新增判断。代理部署需要把上述转发头透传给应用与引擎，否则压缩包目录、图片与视频子资源会在浏览器侧 404。
 > Issue #1380 影响说明：独立部署（应用与预览引擎分进程）时，图片/音视频/压缩包等由引擎出页，预览跳转带 `mango.file-preview.engine-public-base-url` 配置的引擎 origin；PDF 与 Office 转换产物仍由应用出页（`preview-artifact`），引擎不参与。内嵌部署（不配置该 key）行为不变。
+
+> 压缩包内文件预览说明（业务契约不变）：压缩包条目由预览引擎按自身解包目录读取，不再回源业务站点，因此业务无需把自身域名加入 `trust.host`，也无需为包内文件另建下载端点；条目取不到时提示「预览服务取不到该文件（可能已被清理），请重新打开压缩包或下载原文件」，转换未启用提示「未启用 Office 转换，可下载查看」，类型不支持提示「该类型暂不支持在线预览，可下载查看」——三类不再统一兜底成「文件不存在或已被删除」。上传接口、`fileId` 契约、预览页地址与验收点均不变；反代需透传 `X-Forwarded-*` 并把 `/api/*` 转给预览应用。

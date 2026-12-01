@@ -3,7 +3,14 @@ package cn.keking.web.filter;
 import cn.keking.config.ConfigConstants;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
 
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -121,6 +128,62 @@ public class TrustHostFilterTests {
                 + "&fullfilename=wKgoC2C5dB6AYzBLAA0nUxSwXjw727.pdf";
 
         assertTrue(trustHostFilter.isInternalCompressEntryUrl(url));
+    }
+
+    @Test
+    void shouldAllowInternalCompressedFileEndpointUrlWithoutFullfilename() {
+        // 压缩包内图片/PDF 的子资源请求不一定带 fullfilename，白名单不能因此把条目当外部站点拦下。
+        String url = "http://127.0.0.1:20680/api/compressed-file"
+                + "?kkCompressfileKey=mango-preview-e2e.zip_"
+                + "&kkCompressfilepath=mango-preview-e2e.zip_%2Fdocs%2Fpic.png";
+
+        assertTrue(trustHostFilter.isInternalCompressEntryUrl(url));
+    }
+
+    @Test
+    void shouldStillRejectNonEntryUrlWhenCompressParamsAreInconsistent() {
+        String url = "http://evil.example.com/api/compressed-file"
+                + "?kkCompressfileKey=mango-preview-e2e.zip_"
+                + "&kkCompressfilepath=other.zip_%2Fdocs%2Fpic.png";
+
+        assertFalse(trustHostFilter.isInternalCompressEntryUrl(url));
+    }
+
+    @Test
+    void shouldRejectNonEntryUrlFromUntrustedHostAtFilter() throws Exception {
+        ConfigConstants.setTrustHostValue("preview.internal");
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/getCorsFile");
+        request.setParameter("url", Base64.getEncoder().encodeToString(
+                "http://untrusted.example.com/api/file/files/download?id=1".getBytes(StandardCharsets.UTF_8)));
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        AtomicBoolean chainInvoked = new AtomicBoolean();
+
+        TrustHostFilter filter = new TrustHostFilter();
+        filter.init(null);
+        filter.doFilter(request, response, (servletRequest, servletResponse) -> chainInvoked.set(true));
+
+        assertFalse(chainInvoked.get(), "非条目地址且站点未授信时必须拒绝");
+        assertEquals(403, response.getStatus());
+        assertTrue(response.getContentAsString(StandardCharsets.UTF_8).contains("未授信"));
+    }
+
+    @Test
+    void shouldPassCompressEntryUrlWithoutFullfilenameAtFilter() throws Exception {
+        ConfigConstants.setTrustHostValue("preview.internal");
+        String entryUrl = "http://untrusted.example.com/api/compressed-file"
+                + "?kkCompressfileKey=mango-preview-e2e.zip_"
+                + "&kkCompressfilepath=mango-preview-e2e.zip_%2Fdocs%2Fpic.png";
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/getCorsFile");
+        request.setParameter("url", Base64.getEncoder().encodeToString(entryUrl.getBytes(StandardCharsets.UTF_8)));
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        AtomicBoolean chainInvoked = new AtomicBoolean();
+
+        TrustHostFilter filter = new TrustHostFilter();
+        filter.init(null);
+        filter.doFilter(request, response, (servletRequest, servletResponse) -> chainInvoked.set(true));
+
+        assertTrue(chainInvoked.get(), "压缩包条目地址走内部豁免，不校验站点");
+        assertEquals(200, response.getStatus());
     }
 
     @Test

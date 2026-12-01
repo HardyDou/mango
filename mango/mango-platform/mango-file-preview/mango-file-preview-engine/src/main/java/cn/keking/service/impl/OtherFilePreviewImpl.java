@@ -14,9 +14,14 @@ import org.springframework.ui.Model;
 public class OtherFilePreviewImpl implements FilePreview {
 
 
+    /**
+     * 类型不支持时的默认文案：明确告知「可下载查看」，不与取文件失败、转换未启用混用同一句话。
+     */
+    public static final String TYPE_NOT_SUPPORTED_MSG = "该类型暂不支持在线预览，可下载查看";
+
     @Override
     public String filePreviewHandle(String url, Model model, FileAttribute fileAttribute) {
-        return this.notSupportedFile(model, fileAttribute, "系统还不支持该格式文件的在线预览");
+        return this.notSupportedFile(model, fileAttribute, TYPE_NOT_SUPPORTED_MSG);
     }
 
     /**
