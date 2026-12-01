@@ -30,7 +30,7 @@
         <el-button type="primary" plain @click="handleAdd">新增应用</el-button>
       </template>
 
-      <el-table v-loading="loading" :data="filteredApps" stripe empty-text="暂无逻辑应用">
+      <el-table v-loading="loading" :data="filteredApps" stripe empty-text="暂无终端应用">
         <el-table-column prop="appName" label="应用名称" min-width="160" />
         <el-table-column prop="appCode" label="应用编码" min-width="160" />
         <el-table-column label="登录上下文" min-width="260">
