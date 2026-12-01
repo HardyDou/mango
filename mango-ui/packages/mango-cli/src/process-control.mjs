@@ -41,10 +41,7 @@ export function readProcessCommandLine(pid) {
   if (process.platform === 'linux') {
     try {
       // /proc/<pid>/cmdline 用 NUL 分隔参数；用字符串常量替换，避免正则里的控制字符。
-      const raw = readFileSync(`/proc/${numericPid}/cmdline`, 'utf8')
-        .split(NUL)
-        .join(' ')
-        .trim();
+      const raw = readFileSync(`/proc/${numericPid}/cmdline`, 'utf8').split(NUL).join(' ').trim();
       return raw || null;
     } catch {
       return null;
