@@ -187,6 +187,27 @@ public class TrustHostFilterTests {
     }
 
     @Test
+    void shouldRejectEntryUrlContainingParentTraversalEvenForTrustedHost() throws Exception {
+        // 带 .. 的条目路径不享受内部豁免：合法条目永远位于 <解包键>/ 之下，不需要 ..，
+        // 因此即便站点不可信，也必须按普通外部 URL 走白名单判定（此处被拒）。
+        ConfigConstants.setTrustHostValue("preview.internal");
+        String entryUrl = "http://untrusted.example.com/api/compressed-file"
+                + "?kkCompressfileKey=bundle.zip_"
+                + "&kkCompressfilepath=bundle.zip_%2F..%2F..%2Fetc%2Fpasswd";
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/getCorsFile");
+        request.setParameter("url", Base64.getEncoder().encodeToString(entryUrl.getBytes(StandardCharsets.UTF_8)));
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        AtomicBoolean chainInvoked = new AtomicBoolean();
+
+        TrustHostFilter filter = new TrustHostFilter();
+        filter.init(null);
+        filter.doFilter(request, response, (servletRequest, servletResponse) -> chainInvoked.set(true));
+
+        assertFalse(chainInvoked.get(), "带 .. 的条目路径必须在过滤器阶段拦截");
+        assertEquals(403, response.getStatus());
+    }
+
+    @Test
     void shouldRejectEntryUrlWhosePathEscapesItsCompressFileKeyAtFilter() throws Exception {
         // kkCompressfileKey 与 kkCompressfilepath 不一致时不能因为「带了 kk 参数」就绕过站点校验，
         // 否则任意 host 只要拼一对不匹配的参数就能让引擎代取文件。
