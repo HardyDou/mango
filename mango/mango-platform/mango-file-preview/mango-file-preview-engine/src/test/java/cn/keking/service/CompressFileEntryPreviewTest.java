@@ -19,6 +19,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -42,8 +45,14 @@ class CompressFileEntryPreviewTest {
 
     private static Path fileDir;
     private static Path decompressDir;
-    private static String originalFileDir;
-    private static String originalDecompressDir;
+    /**
+     * {@link ConfigConstants} 的目录与开关都是 JVM 级静态字段，{@code getDecompressDir()} 未配置时返回
+     * 由 file-dir 推导出的默认值。若按 getter 取快照再写回，会把「未配置」变成「显式配置」，污染后续用例，
+     * 因此这里按字段原值快照/还原。
+     */
+    private static final List<String> TOUCHED_FIELDS = List.of(
+            "fileDir", "decompressDir", "key", "cacheEnabled", "prohibit", "trustHostSet", "notTrustHostSet");
+    private static final Map<String, Object> ORIGINAL_STATE = new LinkedHashMap<>();
     private static FileHandlerService fileHandlerService;
     private static SimTextFilePreviewImpl textPreview;
 
@@ -55,8 +64,7 @@ class CompressFileEntryPreviewTest {
         Files.createDirectories(entry.getParent());
         Files.writeString(entry, SECRET_CONTENT, StandardCharsets.UTF_8);
 
-        originalFileDir = ConfigConstants.getFileDir();
-        originalDecompressDir = ConfigConstants.getDecompressDir();
+        TOUCHED_FIELDS.forEach(field -> ORIGINAL_STATE.put(field, ReflectionTestUtils.getField(ConfigConstants.class, field)));
         ConfigConstants.setFileDirValue(fileDir.toString());
         ConfigConstants.setDecompressDirValue(decompressDir.toString());
 
@@ -75,8 +83,7 @@ class CompressFileEntryPreviewTest {
 
     @AfterAll
     static void restore() throws IOException {
-        ConfigConstants.setFileDirValue(originalFileDir);
-        ConfigConstants.setDecompressDirValue(originalDecompressDir);
+        ORIGINAL_STATE.forEach((field, value) -> ReflectionTestUtils.setField(ConfigConstants.class, field, value));
         deleteRecursively(fileDir);
         deleteRecursively(decompressDir);
     }
