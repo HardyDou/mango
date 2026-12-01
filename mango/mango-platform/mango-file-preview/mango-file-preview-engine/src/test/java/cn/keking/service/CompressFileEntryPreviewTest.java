@@ -127,6 +127,23 @@ class CompressFileEntryPreviewTest {
         assertThat(message).doesNotContain("文件不存在或者已经被删除");
     }
 
+    @Test
+    void getFileAttribute_whenEntryPathEscapesItsCompressFileKey_degradesInsteadOfThrowing() {
+        // 条目参数来自请求：别的压缩包的路径必须被拒绝，但不能把校验异常抛成 500。
+        String foreignEntry = "other-archive.zip_/docs/secret.txt";
+        FileAttribute attribute = fileHandlerService.getFileAttribute(entryUrl(foreignEntry), entryRequest(foreignEntry));
+
+        assertThat(attribute.getOriginFilePath())
+                .isEqualTo(CompressFileEntryService.rejectedEntryPlaceholderPath());
+        assertThat(attribute.isCompressFile()).isTrue();
+
+        ExtendedModelMap model = new ExtendedModelMap();
+        String view = textPreview.filePreviewHandle(attribute.getUrl(), model, attribute);
+
+        assertThat(view).isEqualTo(FilePreview.NOT_SUPPORTED_FILE_PAGE);
+        assertThat((String) model.getAttribute("msg")).contains("预览服务取不到该文件");
+    }
+
     private static MockHttpServletRequest entryRequest(String compressFilePath) {
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setParameter("kkCompressfileKey", ARCHIVE_KEY);
