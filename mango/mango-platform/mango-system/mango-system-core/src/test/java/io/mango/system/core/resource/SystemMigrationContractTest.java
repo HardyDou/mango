@@ -21,7 +21,8 @@ class SystemMigrationContractTest {
             assertThat(files.filter(Files::isRegularFile).map(path -> path.getFileName().toString()).sorted().toList())
                     .containsExactly("V1__init_system.sql", "V2__dict_tree.sql", "V3__dict_data_groups.sql",
                             "V4__drop_tenant_package_id.sql",
-                            "V5__add_login_log_admission_columns.sql");
+                            "V5__add_login_log_admission_columns.sql",
+                            "V6__purge_deprecated_account_type_dicts.sql");
         }
         String sql = Files.readString(MIGRATION_ROOT.resolve("V1__init_system.sql"), StandardCharsets.UTF_8);
         String treePatch = Files.readString(MIGRATION_ROOT.resolve("V2__dict_tree.sql"), StandardCharsets.UTF_8);
