@@ -31,6 +31,8 @@ export function isProcessAlive(pid) {
  * @param {number} pid process id
  * @returns {string|null} command line, or null when it cannot be determined
  */
+const NUL = String.fromCharCode(0);
+
 export function readProcessCommandLine(pid) {
   const numericPid = positiveProcessId(pid);
   if (numericPid === null || process.platform === 'win32') {
@@ -38,8 +40,10 @@ export function readProcessCommandLine(pid) {
   }
   if (process.platform === 'linux') {
     try {
+      // /proc/<pid>/cmdline 用 NUL 分隔参数；用字符串常量替换，避免正则里的控制字符。
       const raw = readFileSync(`/proc/${numericPid}/cmdline`, 'utf8')
-        .replace(/\u0000/g, ' ')
+        .split(NUL)
+        .join(' ')
         .trim();
       return raw || null;
     } catch {
