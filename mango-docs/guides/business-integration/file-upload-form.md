@@ -131,6 +131,8 @@ const categories: MangoAttachmentUploadCategory[] = [
 
 预览宿主同时启用 KV `token-store` 和 `locker` 能力。缺少 `FileSettingsApi` 时，Office 大小限制使用 200 MiB 默认值；缺少 `ConvertApi` 时，直接预览仍可用，Office 转换任务返回 `FAILED` 和下载原文件提示。这不改变上传、下载 API、菜单、权限或租户边界，配置入口见 [File Preview README](../../../mango/mango-platform/mango-file-preview/README.md)。
 
+Office 转 PDF 的字体回退由 fileproc 的 Aspose 字体替换配置决定（`mango.fileproc.aspose.font-substitutions`、`default-font-name`）：缺字体时按相近字体替换而不是整页空白。该改动只影响转换产物外观，不改变上传、下载、预览 API、菜单、权限或租户边界，业务接入无需调整；部署机需安装替换候选字体，见 [File Preview README](../../../mango/mango-platform/mango-file-preview/README.md)。
+
 文件预览按扩展名选择渲染方式：PDF 和 Office 文档使用平台 PDF.js 页面，其中 `doc`、`docx`、`ppt`、`pptx` 先转换为 PDF 产物；压缩包、表格、图片、文本、媒体等其余格式直接交给预览引擎按类型渲染。iframe 内嵌预览依赖 `/file-preview/files/preview-artifact` 和 `/file-preview/files/preview-content` 保持 PUBLIC，二者只接受短期 token。
 
 ### 5.1 大文件和 HTTP IP 环境

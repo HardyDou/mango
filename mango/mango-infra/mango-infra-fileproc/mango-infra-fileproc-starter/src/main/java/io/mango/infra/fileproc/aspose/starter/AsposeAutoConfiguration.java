@@ -54,6 +54,17 @@ public class AsposeAutoConfiguration {
         return new AsposeFontFolderRegistrar(properties);
     }
 
+    /**
+     * 字体替换与字体目录注册同理：只要 Aspose 模块启用就注册，不受
+     * {@code mango.fileproc.convert.aspose-font-check-enabled} 影响。
+     */
+    @Bean
+    @ConditionalOnMissingBean
+    public AsposeFontSubstitutionInitializer asposeFontSubstitutionInitializer(AsposeProperties properties,
+                                                                              AsposeFontAvailability fontAvailability) {
+        return new AsposeFontSubstitutionInitializer(properties, fontAvailability);
+    }
+
     @Bean
     @ConditionalOnMissingBean
     public AsposeFontAvailability asposeFontAvailability() {

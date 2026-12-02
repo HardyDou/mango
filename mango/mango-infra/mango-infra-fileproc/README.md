@@ -224,6 +224,8 @@ PDF/DOCX 中的表格、图片、可见印章和已有签名外观会作为页�
 | `pdf-license-location` | 空 | Aspose.PDF license，空时回退到通用位置。 |
 | `imaging-license-location` | 空 | Aspose.Imaging license，空时回退到通用位置。 |
 | `fonts-folders` | 空 | 额外字体目录，追加到 Aspose.Words 现有字体来源之后（不替换系统字体来源）；注册不依赖自检开关。 |
+| `font-substitutions` | 中文常见字体映射 | 缺失字体 → 本机相近可用字体（按优先级）；候选按本机实际可用字体择一，全部不可用时只打 WARN 并继续转换。置为空 Map 即关闭替换。 |
+| `default-font-name` | 空 | 替换表也没命中时使用的默认字体；空表示不设置。配置的字体不可用时跳过并打 WARN。 |
 | `font-check-fatal` | `false` | 字体缺失时是否中断启动。默认 `false`（只打 ERROR），置 `true` 才 fail-fast。 |
 
 默认 license 文件位置是 `mango-infra-fileproc-core/src/main/resources/aspose/license.xml`。资源目录下还有单独 README 说明 license 资产。
@@ -232,6 +234,7 @@ PDF/DOCX 中的表格、图片、可见印章和已有签名外观会作为页�
 
 - 字体：期望 `SimSun`、`SimHei`、`KaiTi`、`FangSong`、`Microsoft YaHei` 可见。缺失时**默认只打 ERROR**（列出缺失清单与补救方式）并继续启动——缺字体是渲染质量问题，不该把「字体不好看」升级成「应用起不来」；需要启动期拦住时设 `mango.fileproc.aspose.font-check-fatal=true`。断言只用拉丁名：中文族名（如「宋体」）Aspose 本身不可见，由内置映射表解析到 `SimSun`，所以不要把中文族名写进配置或断言。
 - 字体目录：`fonts-folders` 只做追加（内部取现有 `FontSourceBase` 数组后加 `FolderFontSource` 再写回），不会调用 `setFontsFolders` 替换全部来源；按绝对路径去重，重复调用不会重复追加；留空时完全不触碰进程级 `FontSettings`，避免影响宿主应用里其他 Aspose 用法。注册由 `AsposeFontFolderRegistrar` 独立完成，**不受** `aspose-font-check-enabled` 影响——关掉自检止血时字体目录仍然生效。
+- 字体替换：`font-substitutions` 默认覆盖 `宋体/SimSun`、`新宋体/NSimSun`、`仿宋/FangSong`、`楷体/KaiTi`、`黑体/SimHei`、`微软雅黑/Microsoft YaHei`，候选是 Noto/Source Han/文泉驿系列的中文衬线与无衬线体；写入的是 `FontSettings#getSubstitutionSettings()` 的 `TableSubstitutionRule`，`default-font-name` 只作为替换表未命中时的兜底。候选全部不可用时打 WARN 并继续转换（不再输出整页空白，但缺少字形的字体仍可能退化）；`font-substitutions` 为空且未配 `default-font-name` 时完全不触碰进程级 `FontSettings`，行为与未接入替换时一致。注册由 `AsposeFontSubstitutionInitializer` 完成，同样**不受** `aspose-font-check-enabled` 影响。替换只影响渲染，不改变 `FontSourceBase` 顺序与系统字体来源语义。
 - 授权：对每个已启用的产品应用 License 并确认可加载，失败即启动失败（这是配置错误），信息里带产品名。「订阅期过期但在该版本发布日之后仍可用」的情况 Aspose 不抛异常，自检覆盖不到，因此依赖 20.3 版本锁定。
 - 只装配 license bean 而没有启用任何 Aspose 转换器的应用不会被校验；需要显式跳过时设 `mango.fileproc.convert.aspose-font-check-enabled=false`（字体目录注册不受影响）。
 
@@ -269,6 +272,7 @@ PDF/DOCX 中的表格、图片、可见印章和已有签名外观会作为页�
 
 - `AsposeFontInitializer`：字体与授权启动自检，字体缺失默认只告警，授权不可用即中断启动。
 - `AsposeFontFolderRegistrar`：把 `mango.fileproc.aspose.fonts-folders` 追加到现有字体来源，留空时不触碰进程级 `FontSettings`。
+- `AsposeFontSubstitutionInitializer`：把 `mango.fileproc.aspose.font-substitutions` 与 `default-font-name` 写入字体替换表，同样留空时不触碰进程级 `FontSettings`。
 
 模块元数据位于 `mango-infra-fileproc-starter/src/main/resources/META-INF/mango/module.properties`。
 
@@ -292,6 +296,7 @@ PDF/DOCX 中的表格、图片、可见印章和已有签名外观会作为页�
 ## 11. 问题排查
 - Office 转 PDF 失败：检查 `office-home`、`office-ports`、LibreOffice 安装路径和进程权限。
 - Aspose 输出有水印或限制：检查 `mango.fileproc.aspose.*-license-location` 和 license 是否匹配产品。
+- docx 转 PDF 出现整页空白：文档引用了本机没有的中文商业字体。看启动日志的 `Aspose 字体替换已生效` 与 `Aspose 字体替换：xxx 的候选字体 ... 都不可用` 两条：前者说明替换表已挂上，后者说明本机连候选字体都没有，需要安装候选字体或把 `mango.fileproc.aspose.font-substitutions` 指到本机实际安装的字体。
 - PDF/OFD 或 DOCX/OFD 失败：检查 `pdf-to-ofd-enabled`、`docx-to-ofd-enabled`，以及 DOCX 转 PDF 所需的 Aspose 或 LibreOffice 能力。
 - OFD 中印章可见但无法验签：当前转换只保留页面外观，不生成 OFD 数字签章。
 - PDF 操作提示不支持：检查 `mango.fileproc.render.pdf-operations-enabled` 和 `AsposeLicenseApi` 是否存在。
