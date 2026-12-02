@@ -11,6 +11,7 @@
 | 规划业务项目的镜像、测试、生产发布和回滚 | [CI/CD 发布实践](./ci-cd-release-practices.md) | Pipeline 阶段、制品、凭据、健康检查和回滚证据 |
 | 为 API 制品生成 cold baseline | [构建期 cold baseline](./build-time-cold-baseline.md) | 每模块 B、Resource manifest、文件 manifest 和可复现 JAR |
 | 区分 Flyway、Resource、Demo 和运行期数据 | [Resource 重置与增量发布](./resource-reset-incremental-release.md) | reset/incremental 发布选择和验收矩阵 |
+| 判断全新安装时的 DDL 警告 | [全新安装时的 5 条 DDL 警告](./fresh-install-ddl-warnings.md) | 现象、根因、无害判定和消失时机 |
 
 ### 升级与兼容
 

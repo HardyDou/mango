@@ -90,3 +90,71 @@ test('warns about stale baseline entries', () => {
   assert.equal(result.status, 0);
   assert.match(result.stderr, /no longer applies: demo:demo_gone/);
 });
+
+test('fails when one CREATE TABLE defines two indexes over the same columns', () => {
+  const root = createRoot({
+    [`${MODULE}/V1__init.sql`]: [
+      'CREATE TABLE `demo_order` (',
+      '  `tenant_id` varchar(64),',
+      '  `status` varchar(32),',
+      '  KEY `idx_demo_status` (`tenant_id`, `status`),',
+      '  KEY `idx_demo_status_audit` (`status`, `tenant_id`)',
+      ');',
+      '',
+    ].join('\n'),
+  });
+
+  const result = run(root, null);
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /demo\/demo_order 在同一个 CREATE TABLE 内定义重复索引/);
+  assert.match(result.stderr, /idx_demo_status（V1__init\.sql:4）与 idx_demo_status_audit（V1__init\.sql:5）/);
+});
+
+test('fails when a migration drops a table no migration ever creates', () => {
+  const root = createRoot({
+    [`${MODULE}/V1__init.sql`]: 'CREATE TABLE demo_order (`id` bigint);\n',
+    [`${MODULE}/V2__drop.sql`]: '-- 清理历史表\nDROP TABLE IF EXISTS `demo_gone`;\n',
+  });
+
+  const result = run(root, null);
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /demo\/demo_gone 被 DROP TABLE 但没有任何迁移创建过它: V2__drop\.sql:2/);
+});
+
+test('passes when the dropped table was created by another migration', () => {
+  const root = createRoot({
+    [`${MODULE}/V1__init.sql`]: 'CREATE TABLE demo_gone (`id` bigint);\n',
+    [`${MODULE}/V2__drop.sql`]: 'DROP TABLE IF EXISTS `demo_gone`;\n',
+  });
+
+  const result = run(root, null);
+
+  assert.equal(result.status, 0);
+  assert.match(result.stdout, /danglingDrops=0/);
+});
+
+test('passes when index and drop noise is registered in the baseline', () => {
+  const root = createRoot({
+    [`${MODULE}/V1__init.sql`]: [
+      'CREATE TABLE `demo_order` (',
+      '  `tenant_id` varchar(64),',
+      '  `status` varchar(32),',
+      '  KEY `idx_demo_status` (`tenant_id`, `status`),',
+      '  KEY `idx_demo_status_audit` (`tenant_id`, `status`)',
+      ');',
+    ].join('\n'),
+    [`${MODULE}/V2__drop.sql`]: 'DROP TABLE IF EXISTS `demo_gone`;\n',
+  });
+
+  const result = run(
+    root,
+    'demo:demo_order#index:idx_demo_status+idx_demo_status_audit -- 历史重复索引\n' +
+      'demo:demo_gone#drop -- 历史清理表\n',
+  );
+
+  assert.equal(result.status, 0);
+  assert.match(result.stdout, /indexDuplicates=1, danglingDrops=1/);
+  assert.match(result.stdout, /allowlisted=2/);
+});
