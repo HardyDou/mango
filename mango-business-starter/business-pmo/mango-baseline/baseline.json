@@ -3,8 +3,8 @@
   "packageVersion": "1.7.0",
   "schemaVersion": 2,
   "source": "mango-pmo",
-  "sourceCommit": "61c732eda493892760ec4ee2986fb4d763049833",
-  "bundleSha256": "6519e1c0c75bc6356c94f62fd774cc701b33bc51d93e420f64832b18a0d17d2a",
+  "sourceCommit": "32bb0b56aefb509455f9b907c4d9cce11a080792",
+  "bundleSha256": "ff80e3a05d4ba0b0d40641237df2166bc0bac515696878edb29eb55812889e7e",
   "contracts": [
     {
       "contractId": "business-requirements",
@@ -1344,8 +1344,8 @@
     },
     {
       "path": "tools/check-migration-duplicates.mjs",
-      "sha256": "c22521d26bae7da9c0b61cfdbd865f679ba032aa8f87c8b166a9d459330ecd0d",
-      "size": 5122,
+      "sha256": "5e37cb5cea5ebd48705f1aef48d18acdfda3d3a406514b89eb296dca17db4a8b",
+      "size": 8920,
       "kind": "tool",
       "mode": "0644"
     },

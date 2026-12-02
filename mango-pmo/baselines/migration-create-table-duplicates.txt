@@ -1,8 +1,16 @@
-# 迁移模块内重复创建同名表的登记清单。
+# 迁移脚本 DDL 噪音的登记清单（重复建表、重复索引、多余 DROP TABLE）。
 #
-# 格式：<迁移模块>:<表名> -- 原因
+# 格式：<迁移模块>:<表名>                 重复 CREATE TABLE
+#       <迁移模块>:<表名>#index:<索引A>+<索引B>  同一 CREATE TABLE 内列集合相同的两个索引（索引名按字母序）
+#       <迁移模块>:<表名>#drop            DROP TABLE 的目标表没有任何迁移创建过
+# 每行可跟 ` -- 说明`。
 #
-# 这里只登记「历史迁移已经造成、且受 Flyway checksum 约束无法直接修改」的重复；
-# 新增的重复一律由 mango-pmo/tools/check-migration-duplicates.mjs 阻断。
+# 这里只登记「历史迁移已经造成、且受 Flyway checksum 约束无法直接修改」的噪音；
+# 新增的噪音一律由 mango-pmo/tools/check-migration-duplicates.mjs 阻断。
 notice:notice_channel_route_tag -- V1__init_notice.sql 与 V2__notice_channel_resource_route_and_secret.sql 各建一次（DDL 相同）；V2 已在所有已部署环境执行，改动会触发 checksum mismatch
 notice:notice_channel_config_route_tag -- 同上，V1 与 V2 各建一次；未来可前向清理
+notice:notice_channel_config_route_tag#index:idx_notice_channel_route_tag_config+uk_notice_channel_config_route_tag -- V2 内 uk 与 idx 列集合相同（列顺序不同），非唯一索引冗余；历史迁移不可改
+payment:payment_order#index:idx_payment_order_cashier+idx_payment_order_cashier_audit_time -- V1 内两组 (tenant_id, cashier_config_id, created_at) 索引完全重复；历史迁移不可改
+payment:payment_order#index:idx_payment_order_tenant_status+idx_payment_order_tenant_status_audit_time -- V1 内两组 (tenant_id, status, created_at) 索引完全重复；历史迁移不可改
+payment:payment_virtual_channel_payment#index:idx_payment_virtual_pay_order+uk_payment_virtual_pay_order -- V1 内 uk 与 idx 列集合相同，非唯一索引冗余；历史迁移不可改
+mango-cms:cms_banner#drop -- V2__drop_cms_banner.sql 清理的表只存在于已发布库的历史版本，当前 V1 不再创建它；MySQL 对 IF EXISTS 仍回一条 note
