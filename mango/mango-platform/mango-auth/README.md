@@ -334,6 +334,7 @@ token claim 会写入 `username`、`actorType`、`partyType`、`partyId`、`memb
 | 企微登录提示未绑定 | 检查 identity 外部身份绑定是否存在 `WECOM + corpId + externalUserId` |
 | 企微配置为空 | 检查 notice 中当前机构是否有启用的企业微信登录渠道配置 |
 | 登录被验证码拦截返回 428 | 按 `X-Captcha-Key`、`X-Captcha-Code`、`X-Captcha-Type` 补齐请求头，或检查 `mango.captcha.required-paths` |
+| 启用验证码后登录页拿不到验证码（`/captcha/graphic` 返回 401） | 该接口没有 `authorization_api_resource` 登记行，未登录时按 `unmatched → LOGIN` 判定被拒。启用 `mango.captcha.required-paths` 前先为它补齐登记行 |
 | 防重放返回 401/409 | 检查客户端时间、nonce 是否重复、幂等键是否复用、签名密钥和算法是否匹配 |
 | 页面退出后 Cookie 仍存在 | 确认使用 Admin Shell 当前退出入口并实际调用了 `POST /auth/logout`；JavaScript 无法删除 HttpOnly Cookie |
 | 探针路径返回 401 | `/actuator/**` 不参与 API 资源声明同步，未放行的探针按 LOGIN 判定；把 `/actuator/health/**` 加入 `mango.auth.security.permit-paths` 或 `mango.access.ip-whitelist`，CIDR 写完整四段（见 [Mango Access](../mango-access/README.md) §7.1） |

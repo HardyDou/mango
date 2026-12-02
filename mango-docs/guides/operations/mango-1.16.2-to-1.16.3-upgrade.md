@@ -34,6 +34,7 @@
 3. 检查业务项目是否引用本批次删除或收紧的 API、配置、枚举、菜单或前端导出。
 4. 记录当前 Maven、npm、CLI、PMO 版本以及构建锁文件；不要混用不同发布批次。
 5. 先在预发布数据库执行只读检查，再进入维护窗口。
+6. 若本项目把 `mango.captcha.required-paths` 配成非空（默认 `[]`，`/login,/register` 需显式开启），先确认 `GET /captcha/graphic` 在 `authorization_api_resource` 有登记行；该接口当前没有登记行，未登录时按 `unmatched → LOGIN` 判定并返回 401，登录页拿不到验证码，登录会被卡死。
 
 ## 4. 依赖升级
 
