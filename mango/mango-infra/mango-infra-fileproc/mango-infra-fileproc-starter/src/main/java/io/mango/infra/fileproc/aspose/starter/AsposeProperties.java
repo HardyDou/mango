@@ -1,9 +1,12 @@
 package io.mango.infra.fileproc.aspose.starter;
 
+import io.mango.infra.fileproc.aspose.AsposeFontSubstitutionRegistrar;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Aspose 工具配置。
@@ -59,6 +62,19 @@ public class AsposeProperties {
      * 只有显式置为 {@code true} 时，自检发现缺字体才抛异常。
      */
     private boolean fontCheckFatal;
+
+    /**
+     * 缺失字体 → 相近可用字体（按优先级）。
+     *
+     * <p>默认值覆盖中文文档常见字体（宋体、仿宋、楷体、黑体、微软雅黑及其拉丁名）。
+     * 候选字体按本机实际可用字体择一，全部不可用时只告警并继续转换。置为空 Map 表示不做替换。</p>
+     */
+    private Map<String, List<String>> fontSubstitutions = AsposeFontSubstitutionRegistrar.defaultSubstitutes();
+
+    /**
+     * 替换表也没命中时使用的默认字体。默认空：不设置，行为与未接入替换表时一致。
+     */
+    private String defaultFontName;
 
     public boolean isEnabled() {
         return enabled;
@@ -130,6 +146,22 @@ public class AsposeProperties {
 
     public void setFontCheckFatal(boolean fontCheckFatal) {
         this.fontCheckFatal = fontCheckFatal;
+    }
+
+    public Map<String, List<String>> getFontSubstitutions() {
+        return fontSubstitutions;
+    }
+
+    public void setFontSubstitutions(Map<String, List<String>> fontSubstitutions) {
+        this.fontSubstitutions = fontSubstitutions == null ? new LinkedHashMap<>() : fontSubstitutions;
+    }
+
+    public String getDefaultFontName() {
+        return defaultFontName;
+    }
+
+    public void setDefaultFontName(String defaultFontName) {
+        this.defaultFontName = defaultFontName;
     }
 
 }
