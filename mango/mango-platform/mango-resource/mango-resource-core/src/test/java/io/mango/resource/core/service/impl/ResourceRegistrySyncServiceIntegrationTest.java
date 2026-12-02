@@ -945,6 +945,27 @@ class ResourceRegistrySyncServiceIntegrationTest {
     }
 
     @Test
+    void preservedResultAdoptsResourceWhenRegistryRowIsMissing() {
+        syncService.sync();
+        jdbcTemplate.update("delete from resource_registry");
+        handler.preserveNextUpsert();
+        provider.setDeclaration(activeDeclaration(2, "新声明值"));
+
+        syncService.sync();
+
+        ResourceRegistryEntity adopted = registryMapper.selectByResourceId("1900000000000000001");
+        assertThat(adopted).isNotNull();
+        assertThat(adopted.getTargetId()).isEqualTo(91001L);
+        assertThat(stringValue("message_template", "title")).isEqualTo("提交申请");
+        assertThat(jdbcTemplate.queryForObject(
+                "select change_type from resource_change_log order by id desc limit 1", String.class))
+                .isEqualTo("ADOPT");
+        assertThat(jdbcTemplate.queryForObject(
+                "select result from resource_sync_log order by id desc limit 1", String.class))
+                .isEqualTo("PRESERVED");
+    }
+
+    @Test
     void syncCreatesInitOnlyResourceOnFirstSync() {
         ResourceDeclaration declaration = activeDeclaration(1, "初始化标题");
         declaration.setSyncMode(ResourceSyncMode.SYNC_ONCE);

@@ -1294,8 +1294,15 @@ public class ResourceRegistryService implements IResourceRegistryService, SmartL
         ResourceSyncDisposition disposition = result.getDisposition() == null
                 ? ResourceSyncDisposition.APPLIED : result.getDisposition();
         if (disposition == ResourceSyncDisposition.PRESERVED || disposition == ResourceSyncDisposition.SKIPPED) {
-            Require.notNull(row, ResourceCode.RESOURCE_SYNC_FAILED,
-                    "新资源不能在未建立 Registry 记录时返回 " + disposition + ": " + declaration.getId());
+            if (row == null) {
+                // 跨引入点升级的老库：目标行是历史种子数据，Registry 里还没有这条记录。
+                // 按 PRESERVED 补建 Registry 行（不动目标数据），否则启动直接失败。
+                Long adoptedRowId = repository.insert(
+                        declaration, hash, result.getTargetId(), result.getTargetTable(), null);
+                repository.insertSyncLog(adoptedRowId, "ADOPT", disposition.name(), result.getMessage());
+                repository.insertChangeLog(adoptedRowId, "ADOPT", null, toJson(declaration));
+                return;
+            }
             repository.insertSyncLog(row.getId(), disposition.name(), disposition.name(), result.getMessage());
             return;
         }
