@@ -126,6 +126,9 @@ class ResourceRegistrySyncServiceIntegrationTest {
     private MutableResourceProvider provider;
 
     @Autowired
+    private RuntimeOnlyResourceProvider runtimeOnlyProvider;
+
+    @Autowired
     private TestMessageResourceHandler handler;
 
     @Autowired
@@ -167,6 +170,7 @@ class ResourceRegistrySyncServiceIntegrationTest {
         syncService.start();
         rebuildTables();
         provider.setDeclaration(activeDeclaration(1, "提交申请"));
+        runtimeOnlyProvider.clear();
         handler.resetBlocking();
         handler.resetUpsertCount();
         handler.resetPreservation();
@@ -1133,6 +1137,26 @@ class ResourceRegistrySyncServiceIntegrationTest {
     }
 
     @Test
+    void finalizeKeepsRuntimeEventualDeclarations() {
+        ResourceDeclaration runtime = activeDeclaration(
+                "1900000000000000091", 1, "guarantee.runtime.eventual", "运行时声明");
+        runtime.setExecutionPhase(ResourceExecutionPhase.RUNTIME_EVENTUAL);
+        runtimeOnlyProvider.setDeclarations(List.of(runtime));
+        assertThat(syncService.syncRemote("test-app", "test-service", List.of("guarantee"),
+                List.of(runtime), false)).isTrue();
+        assertThat(registryStatus(runtime.getId())).isEqualTo("ACTIVE");
+
+        ResourceDeclaration bootstrap = activeDeclaration(
+                "1900000000000000092", 1, "guarantee.bootstrap.only", "启动声明");
+        assertThat(syncService.registerDeclarations(moduleCommand(
+                ResourceApplyMode.FINALIZE, "guarantee", List.of(bootstrap)))).isTrue();
+
+        assertThat(registryStatus(runtime.getId())).isEqualTo("ACTIVE");
+        assertThat(disableLogCount(runtime.getId())).isZero();
+        assertThat(registryStatus(bootstrap.getId())).isEqualTo("ACTIVE");
+    }
+
+    @Test
     void syncDisablesMissingAutoResource() {
         syncService.sync();
         provider.clear();
@@ -2019,6 +2043,11 @@ class ResourceRegistrySyncServiceIntegrationTest {
         }
 
         @Bean
+        RuntimeOnlyResourceProvider runtimeOnlyResourceProvider() {
+            return new RuntimeOnlyResourceProvider();
+        }
+
+        @Bean
         TestMessageResourceHandler testMessageResourceHandler(TestMessageTemplateMapper messageTemplateMapper) {
             return new TestMessageResourceHandler(messageTemplateMapper);
         }
@@ -2306,6 +2335,34 @@ class ResourceRegistrySyncServiceIntegrationTest {
             if (exception != null) {
                 throw exception;
             }
+            return declarations.get();
+        }
+    }
+
+    static class RuntimeOnlyResourceProvider implements ResourceProvider {
+
+        private final AtomicReference<List<ResourceDeclaration>> declarations = new AtomicReference<>(List.of());
+
+        void setDeclarations(List<ResourceDeclaration> declarations) {
+            this.declarations.set(List.copyOf(declarations));
+        }
+
+        void clear() {
+            this.declarations.set(List.of());
+        }
+
+        @Override
+        public boolean participatesInBootstrap() {
+            return false;
+        }
+
+        @Override
+        public List<String> moduleCodes() {
+            return List.of("guarantee");
+        }
+
+        @Override
+        public List<ResourceDeclaration> provide() {
             return declarations.get();
         }
     }
