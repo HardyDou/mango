@@ -4,7 +4,7 @@
     "schemaVersion": 1,
     "workspaceCount": 43
   },
-  "catalogDigest": "afb438a5e41d2be65ddd65593912c913cb636e9edda95e44d29dcf49856d3d75",
+  "catalogDigest": "548f58d64110d09fc443292dcefc6cea43a12082b3964ecec814ac9cb6a9fc60",
   "maven": {
     "dependencyManagementSets": [
       {
@@ -10365,7 +10365,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "2.0.14"
+      "version": "2.0.15"
     },
     {
       "name": "@mango/admin-extension",
@@ -10420,7 +10420,7 @@
         }
       ],
       "publicResources": [],
-      "version": "1.1.10"
+      "version": "1.1.11"
     },
     {
       "name": "@mango/admin-pages",
@@ -10502,7 +10502,7 @@
         }
       ],
       "publicResources": [],
-      "version": "1.3.6"
+      "version": "1.3.7"
     },
     {
       "name": "@mango/admin-shell",
@@ -10674,7 +10674,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.1.12"
+      "version": "1.1.13"
     },
     {
       "name": "@mango/ai",
@@ -10719,7 +10719,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.2.10"
+      "version": "1.2.11"
     },
     {
       "name": "@mango/ai-api",
@@ -10857,7 +10857,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.0.47"
+      "version": "1.1.0"
     },
     {
       "name": "@mango/calendar",
@@ -10911,7 +10911,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.0.63"
+      "version": "1.0.64"
     },
     {
       "name": "@mango/cli",
@@ -10933,7 +10933,7 @@
       "path": "mango-ui/packages/mango-cli",
       "publicEntries": [],
       "publicResources": [],
-      "version": "1.4.20"
+      "version": "1.4.21"
     },
     {
       "name": "@mango/cms",
@@ -10978,7 +10978,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.1.8"
+      "version": "1.1.9"
     },
     {
       "name": "@mango/common",
@@ -11266,7 +11266,7 @@
           "subpath": "./theme/index.scss"
         }
       ],
-      "version": "2.4.0"
+      "version": "2.4.1"
     },
     {
       "name": "@mango/detail",
@@ -11302,7 +11302,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.1.16"
+      "version": "1.1.17"
     },
     {
       "name": "@mango/file",
@@ -11347,7 +11347,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.4.1"
+      "version": "1.4.2"
     },
     {
       "name": "@mango/grid-layout",
@@ -11383,7 +11383,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.0.36"
+      "version": "1.0.37"
     },
     {
       "name": "@mango/grid-widgets",
@@ -11419,7 +11419,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.0.42"
+      "version": "1.0.43"
     },
     {
       "name": "@mango/home",
@@ -11447,7 +11447,7 @@
         }
       ],
       "publicResources": [],
-      "version": "1.0.35"
+      "version": "1.0.36"
     },
     {
       "name": "@mango/http-client",
@@ -11475,7 +11475,7 @@
         }
       ],
       "publicResources": [],
-      "version": "1.1.0"
+      "version": "1.1.1"
     },
     {
       "name": "@mango/information",
@@ -11520,7 +11520,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.2.0"
+      "version": "1.2.1"
     },
     {
       "name": "@mango/job",
@@ -11565,7 +11565,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.0.56"
+      "version": "1.0.57"
     },
     {
       "name": "@mango/link",
@@ -11619,7 +11619,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.0.49"
+      "version": "1.0.50"
     },
     {
       "name": "@mango/link-openapi",
@@ -11683,7 +11683,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.0.10"
+      "version": "1.0.11"
     },
     {
       "name": "@mango/notice",
@@ -11791,7 +11791,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.0.69"
+      "version": "1.0.70"
     },
     {
       "name": "@mango/numgen",
@@ -11836,7 +11836,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.0.64"
+      "version": "1.0.65"
     },
     {
       "name": "@mango/payment",
@@ -11881,7 +11881,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.0.55"
+      "version": "1.0.56"
     },
     {
       "name": "@mango/pmo",
@@ -11937,7 +11937,7 @@
           "subpath": "./skills/*"
         }
       ],
-      "version": "1.6.4"
+      "version": "1.7.0"
     },
     {
       "name": "@mango/rbac",
@@ -11973,7 +11973,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.3.6"
+      "version": "1.3.7"
     },
     {
       "name": "@mango/site-shell",
@@ -12001,7 +12001,7 @@
         }
       ],
       "publicResources": [],
-      "version": "2.0.8"
+      "version": "2.0.9"
     },
     {
       "name": "@mango/system",
@@ -12064,7 +12064,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.1.8"
+      "version": "1.1.9"
     },
     {
       "name": "@mango/template",
@@ -12109,7 +12109,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.0.64"
+      "version": "1.0.65"
     },
     {
       "name": "@mango/workflow",
@@ -12181,7 +12181,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.4.0"
+      "version": "1.4.1"
     },
     {
       "name": "@mango/workflow-business-example",
@@ -12226,7 +12226,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.0.74"
+      "version": "1.0.75"
     }
   ],
   "projections": {

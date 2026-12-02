@@ -1,3 +1,188 @@
+## v2026.12.02-maven-1.16.2-rbac-button-menu-release - Mango Maven 1.16.2 角色按钮权限、终端应用登录准入与文件预览批次 - 2026-12-02
+
+Status: PENDING
+Plan digest: 8c2f034c92cde5e378740ea9d7894f8f14ad88f827a4e31c71ffa2b94539175a
+
+本批次自 `v2026.11.24-maven-1.16.1-preview-and-role-bootstrap-release` 之后累积 30 个已合并 PR：后端 203 个 Maven 坐标统一到 `1.16.2`，前端 30 个 npm 包随批次发布，其中 `@mango/auth` 与 `@mango/pmo` 为 minor，其余为 patch。
+
+### Pull Requests
+
+- #1474 Added - 终端应用登录准入、删除登录域、跨应用令牌与客户自助注册，登录链路改成按终端应用鉴权。Packages: `mango-auth`, `mango-authorization`, `mango-identity`, `mango-access`, `mango-system`, `@mango/auth`, `@mango/admin-shell`, `@mango/admin-pages`, `@mango/common`, `@mango/http-client`, `@mango/rbac`, `@mango/system`, `@mango/link`, `@mango/link-page`, `@mango/ai`, `@mango/numgen`. Business Adaptation: 自定义登录入口要补 `appCode`；已删除的登录域配置不再生效，需在终端应用下重新配置；跨应用访问要显式授予令牌范围。
+- #1494 Fixed - 角色「分配权限」保存不再清空按钮级菜单行，撤销父页面时才连带删除其按钮授权。Packages: `mango-authorization`, `@mango/rbac`. Business Adaptation: 升级前被清空的按钮行不会自动恢复，需按菜单声明回填一次；升级后保存页面授权不再丢行。
+- #1492 Added - 新增 `mango-wrap-up` 收尾 Skill，把工作区结项流程固化为可执行技能。Packages: `@mango/pmo`. Business Adaptation: 无，业务仓不消费该 Skill。
+- #1491 Changed - 账户类型字典收敛为两组并清理应用表死列，终端应用更名后的数据口径统一。Packages: `mango-auth`, `mango-authorization`, `mango-system`. Business Adaptation: 依赖旧账户类型字典值的业务配置需按两组重新映射。
+- #1490 Changed - 菜单「逻辑应用」更名为「终端应用」，界面与资源声明同步。Packages: `mango-authorization`, `@mango/rbac`. Business Adaptation: 自行扩展过菜单文案的业务需同步改名，数据与权限码不变。
+- #1476 Fixed - 全新库冷启动授予管理员全部启用菜单，避免首次登录菜单为空。Packages: `mango-authorization`. Business Adaptation: 无，仅影响全新初始化；已有租户数据不变。
+- #1478 Added - 文件信息返回 `publicUrl` 短期下载地址。Packages: `mango-file`. Business Adaptation: 需要外链下载的业务改用 `publicUrl`，原鉴权下载地址继续可用。
+- #1483 Fixed - 压缩包条目按解包目录读取，错误文案分级，`xlsx` 加载加超时。Packages: `mango-file-preview`. Business Adaptation: 无，客户端调用方式不变。
+- #1484 Fixed - 压缩包越界条目降级为取不到内容，过滤器提前拒绝 `..` 路径。Packages: `mango-file-preview`. Business Adaptation: 无，属安全加固。
+- #1481 Fixed - 模板不再覆盖 `office.plugin.enabled`，kk 与 fileproc 开关不再串用。Packages: `mango-file-preview`, `@mango/mango-cli`. Business Adaptation: 同时使用引擎与平台转换器的部署需分别配置两个开关。
+- #1465 Fixed - Windows native 包改为 optional，停止向 Linux 部署传递约 92MB 依赖。Packages: `mango-file-preview`. Business Adaptation: Windows 预览部署需显式引入 native 包，Linux 无需处理。
+- #1479 Fixed - `@mango/admin-shell` 请求头 `appCode` 取登录应用而不是模块运行码。Packages: `@mango/admin-shell`. Business Adaptation: 自定义模块运行码的微前端需确认请求头来源。
+- #1475 Fixed - 登录用例补 `appCode` 并修正格式化，恢复 main 前端门禁。Packages: `@mango/rbac`, `@mango/mango-cli`. Business Adaptation: 无，仅测试与生成模板。
+- #1458 Fixed - 分页入参兼容 `pageNum`/`pageSize` 别名。Packages: `mango-infra-persistence`. Business Adaptation: 存量前端无需改造，新旧字段名都可传。
+- #1471 Added - 业务申请分页支持按发起部门筛选。Packages: `mango-workflow`. Business Adaptation: 需要按部门筛选的列表前端补传部门参数。
+- #1480 Fixed - 修复 main 门禁：`notice-core` 构造器参数与 CLI 控制字符正则。Packages: `mango-notice`, `@mango/mango-cli`. Business Adaptation: 无。
+- #1452 Added - `dev start` 打印实际监听地址并提示前端回环限制。Packages: `@mango/mango-cli`. Business Adaptation: 无，仅本地开发体验。
+- #1454 Fixed - `dev start` 不再因依赖 app 端口被外部进程占用而整组失败。Packages: `@mango/mango-cli`. Business Adaptation: 无。
+- #1456 Changed - 补 Maven 单模块离线构建的报错判读与正确命令。Packages: `mango-docs`（文档站）. Business Adaptation: 无。
+- #1462 Changed - 明确 FileLength 2000 的豁免口径与拆分范式。Packages: `mango-docs`（文档站）. Business Adaptation: 无。
+- #1463 Changed - 补 SVC-010 多参数服务方法与 MODEL-001/002 官方范式。Packages: `@mango/pmo`（规则集）. Business Adaptation: 业务仓同步规则后，多参数服务方法检查会更严格。
+- #1467 Changed - 修正白名单配置键名并补探针实测对照。Packages: `mango-docs`（文档站）. Business Adaptation: 按新键名核对接入白名单配置。
+- #1470 Changed - 任务状态词表按端点区分，补 1.15→1.16 的 `DONE`/`CANCELED` 迁移说明。Packages: `mango-workflow`, `mango-docs`. Business Adaptation: 从 1.15 升级的业务仓需按说明迁移历史任务状态值。
+- #1472 Changed - 对齐 `dev start` 的 all-interfaces 文案与用例名。Packages: `@mango/mango-cli`. Business Adaptation: 无。
+- #1482 Changed - `process-control` 链式调用按 prettier 重排。Packages: `@mango/mango-cli`. Business Adaptation: 无。
+- #1485 Changed - 修复 CLI README 嵌套代码块导致的文档站构建失败。Packages: `@mango/mango-cli`. Business Adaptation: 无。
+- #1486 Changed - CLI README 表格按 prettier 对齐。Packages: `@mango/mango-cli`. Business Adaptation: 无。
+- #1487 Changed - 同步 `mango-file-preview-starter` 新增依赖后的 catalog 锁文件。Packages: `mango-catalog`. Business Adaptation: 无。
+- #1488 Changed - `compile-catalog.mjs` 按 prettier 重排。Packages: `mango-catalog`. Business Adaptation: 无。
+- #1489 Changed - `@mango/rbac` app 视图样式块补空行以满足 stylelint。Packages: `@mango/rbac`. Business Adaptation: 无。
+
+### Fixed
+
+#### #1494 角色分配权限保存不再清空按钮级菜单行
+
+- Packages: `mango-authorization`, `@mango/rbac`
+- Business Adaptation: 升级前丢失的按钮行需按菜单声明回填一次；升级后保存页面授权不再丢行。
+
+修复内容：`RoleService.assignMenus` 原来按 `role_id` 删除该角色全部 `authorization_role_menu` 行，而可分配菜单接口只返回目录与页面（`menu_type` 1/2），界面上既看不到也勾不回按钮行，于是每次保存都会静默清空按钮授权、接口 403。现在保存只替换本次授权范围内的目录/页面行，父页面仍在授权范围内的 `menu_type=3` 行原样保留；父页面被撤销或提交空集合时才随之删除，不留孤儿授权。前端保存失败时也会弹出错误提示，而不再只写控制台。
+
+#### #1474 终端应用登录准入与跨应用令牌
+
+- Packages: `mango-auth`, `mango-authorization`, `mango-identity`, `mango-access`, `@mango/auth`, `@mango/admin-shell`
+- Business Adaptation: 登录入口补 `appCode`；登录域配置改为终端应用维度；跨应用访问需显式授权。
+
+修复内容：登录链路改为按终端应用（原「逻辑应用」）校验准入，删除独立登录域概念，新增跨应用令牌签发与客户自助注册；前端 `@mango/auth` 与 `@mango/admin-shell` 同步新的登录契约与请求头取值。
+
+#### #1476 全新库冷启动授予管理员全部启用菜单
+
+- Packages: `mango-authorization`
+- Business Adaptation: 仅影响全新初始化。
+
+修复内容：租户初始化时给管理员模板角色授予全部启用菜单，避免全新库首次登录菜单为空。
+
+#### #1483 / #1484 文件预览压缩包与越界条目
+
+- Packages: `mango-file-preview`
+- Business Adaptation: 无，属行为纠正与安全加固。
+
+修复内容：压缩包内条目改为按解包目录读取并对错误文案分级，`xlsx` 加载加入超时；越界条目降级为取不到内容，过滤器提前拒绝 `..` 路径。
+
+#### #1481 / #1465 文件预览开关与依赖体积
+
+- Packages: `mango-file-preview`, `@mango/mango-cli`
+- Business Adaptation: 同时使用引擎与平台转换器的部署需分别配置两个开关；Windows 预览部署需显式引入 native 包。
+
+修复内容：模板不再覆盖 `office.plugin.enabled`，kk 引擎与 fileproc 转换器开关互不影响；Windows native 依赖改为 optional，Linux 分发包体积减少约 92MB。
+
+#### #1458 / #1480 / #1479 门禁与兼容修复
+
+- Packages: `mango-infra-persistence`, `mango-notice`, `@mango/admin-shell`, `@mango/mango-cli`
+- Business Adaptation: 无，仅恢复 main 门禁与兼容旧分页入参。
+
+修复内容：分页入参兼容 `pageNum`/`pageSize` 别名；修复 `notice-core` 构造器参数与 CLI 控制字符正则；`@mango/admin-shell` 的 `appCode` 请求头改取登录应用。
+
+### Added
+
+#### #1478 文件信息返回 `publicUrl`
+
+- Packages: `mango-file`
+- Business Adaptation: 需要外链下载的业务改用 `publicUrl`。
+
+新增短期有效的公开下载地址字段，原鉴权下载地址保持不变。
+
+#### #1471 业务申请分页按发起部门筛选
+
+- Packages: `mango-workflow`
+- Business Adaptation: 需要该能力的列表前端补传部门参数。
+
+#### #1452 `dev start` 打印实际监听地址
+
+- Packages: `@mango/mango-cli`
+- Business Adaptation: 无。
+
+本地启动时打印真实监听地址，并对前端仅回环可用的限制给出提示。
+
+#### #1492 `mango-wrap-up` 收尾 Skill
+
+- Packages: `@mango/pmo`
+- Business Adaptation: 无，业务仓不消费该 Skill。
+
+把工作区结项流程（停服务、释放 worktree、删已合并分支、关 Issue、清理临时产物）固化为可执行技能。
+
+### Changed
+
+#### 规则与文档收敛
+
+- Packages: `@mango/pmo`, `mango-docs`, `mango-catalog`
+- Business Adaptation: 业务仓同步规则后，多参数服务方法检查更严格；按新键名核对接入白名单配置。
+
+#1463 补 SVC-010 多参数服务方法与 MODEL-001/002 官方范式；#1462 明确 FileLength 2000 的豁免口径与拆分范式；#1467 修正白名单配置键名并补探针实测对照；#1456 补 Maven 单模块离线构建的报错判读与正确命令；#1470 任务状态词表按端点区分并补 1.15→1.16 的 `DONE`/`CANCELED` 迁移说明；#1472、#1482、#1485、#1486 为 CLI 文案与格式收敛；#1487、#1488 为 catalog 锁文件与编译脚本同步。
+
+#### 账户类型与菜单命名
+
+- Packages: `mango-auth`, `mango-authorization`, `mango-system`, `@mango/rbac`
+- Business Adaptation: 依赖旧账户类型字典值的业务配置需按两组重新映射；自行扩展过菜单文案的业务需同步「逻辑应用」→「终端应用」。
+
+#### 版本与制品
+
+- Maven 版本 `1.16.1` → `1.16.2`；
+- 前端 30 个 npm 包随批次发布，`@mango/auth`、`@mango/pmo` 为 minor，其余为 patch；
+- 本批次无数据库结构变更，无迁移脚本。
+
+### Versions
+
+- Maven: `1.16.1` → `1.16.2`
+- npm: `@mango/http-client@1.1.1`, `@mango/common@2.4.1`, `@mango/admin-extension@1.1.11`, `@mango/ai@1.2.11`, `@mango/auth@1.1.0`, `@mango/file@1.4.2`, `@mango/detail@1.1.17`, `@mango/grid-layout@1.0.37`, `@mango/grid-widgets@1.0.43`, `@mango/home@1.0.36`, `@mango/information@1.2.1`, `@mango/link-page@1.0.11`, `@mango/pmo@1.7.0`, `@mango/rbac@1.3.7`, `@mango/site-shell@2.0.9`, `@mango/system@1.1.9`, `@mango/admin-pages@1.3.7`, `@mango/calendar@1.0.64`, `@mango/cms@1.1.9`, `@mango/job@1.0.57`, `@mango/link@1.0.50`, `@mango/notice@1.0.70`, `@mango/numgen@1.0.65`, `@mango/payment@1.0.56`, `@mango/template@1.0.65`, `@mango/workflow@1.4.1`, `@mango/admin-shell@1.1.13`, `@mango/workflow-business-example@1.0.75`, `@mango/admin@2.0.15`, `@mango/cli@1.4.21`
+
+### Published Packages
+
+- Maven: 203 个坐标（`io.mango:*`，含 `mango-bom`、`mango-parent`、`mango-maven-plugin`、`mango-docs-bundle`）
+- npm: `@mango/http-client@1.1.1`, `@mango/common@2.4.1`, `@mango/admin-extension@1.1.11`, `@mango/ai@1.2.11`, `@mango/auth@1.1.0`, `@mango/file@1.4.2`, `@mango/detail@1.1.17`, `@mango/grid-layout@1.0.37`, `@mango/grid-widgets@1.0.43`, `@mango/home@1.0.36`, `@mango/information@1.2.1`, `@mango/link-page@1.0.11`, `@mango/pmo@1.7.0`, `@mango/rbac@1.3.7`, `@mango/site-shell@2.0.9`, `@mango/system@1.1.9`, `@mango/admin-pages@1.3.7`, `@mango/calendar@1.0.64`, `@mango/cms@1.1.9`, `@mango/job@1.0.57`, `@mango/link@1.0.50`, `@mango/notice@1.0.70`, `@mango/numgen@1.0.65`, `@mango/payment@1.0.56`, `@mango/template@1.0.65`, `@mango/workflow@1.4.1`, `@mango/admin-shell@1.1.13`, `@mango/workflow-business-example@1.0.75`, `@mango/admin@2.0.15`, `@mango/cli@1.4.21`
+
+### Business Impact
+
+- 角色分配权限不再静默清空按钮授权；升级后接口 403 的根因消失。升级前已丢失的按钮行需要按菜单声明回填。
+- 登录改为终端应用维度：自定义登录入口要补 `appCode`，独立登录域配置不再生效；跨应用访问需显式授权。
+- 全新库首次登录即有管理员菜单，不再需要手工补授权。
+- 文件预览在压缩包、`xlsx` 以及同时启用引擎与平台转换器的部署上行为更确定；Linux 分发包减少约 92MB。
+- 分页旧入参 `pageNum`/`pageSize` 继续可用。
+
+### Known Limitations
+
+- 全新库冷启动时 Flyway 仍会输出 5 条无害 DDL 警告（`notice_channel_route_tag`、`notice_channel_config_route_tag` 重复建表，`payment_order` 两个重复索引，`cms_banner` 的 `DROP TABLE IF EXISTS` note）。根因是已发布的历史迁移文件不可修改（会触发 `Migration checksum mismatch`），仅日志噪音，不影响功能，随下一次迁移压缩窗口一并消除。
+- 按钮级授权仍不可在界面直接授予：可分配菜单树只返回目录与页面，按钮权限由菜单声明与初始化写入。界面授予按钮需要同步改造前端回显，另行排期。
+
+### Upgrade Estimate
+
+- Audience: 使用 Mango 平台后端与 `@mango/admin` 后台的业务仓、以及自建镜像的部署方。
+- Engineering Effort: 后端升级以父版本号为主线，预计 0.5 人日；涉及自定义登录入口或压缩包预览的仓追加 0.5 人日。
+- Execution Window: 建议独立窗口执行，与前端 `@mango/admin` 2.0.15 同批升级。
+- Service Downtime: 无数据库结构变更，滚动重启即可，预计单实例 2 分钟内。
+- Rollback Effort: 回退父版本号与 npm 包版本即可，无需回滚数据；被清空的按钮行需重新回填。
+- Assumptions: 业务仓通过 `mango-parent` 或 `mango-bom` 统一管理版本；未自行 fork 平台迁移脚本。
+
+### Upgrade Notes
+
+- 后端：`mango-parent` / `mango-bom` 从 `1.16.1` 升到 `1.16.2`，契约无破坏性变更（`RoleApi.assignMenus`、`/authorization/roles/menus` 入参出参不变）。
+- 前端：`@mango/rbac`、`@mango/auth`、`@mango/admin@2.0.15` 等 30 个包同批升级；`@mango/auth` 为 minor，需按新登录契约补 `appCode`。
+- 数据：本批次无 Flyway 脚本；升级前被清空的 `authorization_role_menu` 按钮行按菜单声明回填一次（父页面仍在授权内 → 补 `menu_type=3` 子行）。
+- 配置：同时启用文件预览引擎与平台转换器的部署，分别确认 `office.plugin.enabled` 与 fileproc 转换开关；从 1.15 升级的 workflow 部署按文档迁移历史任务状态值。
+
+### Verification
+
+- 角色权限：保存页面授权后该角色既有 `menu_type=3` 行数量不变；撤销父页面时其按钮行随之删除；直接提交按钮 id 仍返回 403「无权分配该菜单权限」。
+- 登录：自定义登录入口补 `appCode` 后登录成功；跨应用令牌按授予范围生效。
+- 文件预览：压缩包内文件可预览，越界条目返回空内容而非报错；`xlsx` 走引擎页面渲染。
+- 全新库：冷启动迁移全部 applied，管理员首次登录菜单非空；已知 5 条 DDL 警告保持不变。
+- 制品：`catalog:check`、`release:plan:check`、`release:impact`、`release:check-notes` 全 PASS；Maven 203 坐标与 npm 30 包版本与计划一致。
+
+### Rollback
+
+- 后端回退 `mango-parent` / `mango-bom` 到 `1.16.1`，前端回退对应包版本，重启即可。
+- 无数据库结构变更，无需回滚 schema；回填过的按钮行保持有效，回退后保存页面授权会再次清空按钮行，需暂停该操作或重新回填。
+- 若登录改造引发准入问题，可临时在下游网关放行 `appCode` 校验，同时准备回退到 `1.16.1`。
+
 ## v2026.11.24-maven-1.16.1-preview-and-role-bootstrap-release - Mango Maven/docs 1.16.1 文件预览基地址、镜像字体与内建管理员角色补丁 - 2026-11-24
 
 Status: PUBLISHED_AND_VERIFIED - Maven 与 npm 已发布、消费端校验通过、Tag 与 GitHub Release 已生成（2026-11-24T10:34:59Z）
