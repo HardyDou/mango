@@ -1,3 +1,111 @@
+## v2026.12.02-maven-1.16.4-unmatched-strict-release - Mango Maven 1.16.4 运行时声明不再被误回收、未命中资源可严格拒绝批次 - 2026-12-02
+
+Status: PENDING
+
+Mango Maven 1.16.4 补丁批次：运行时声明不再被误回收、未命中已登记资源时可严格拒绝
+
+**`mango.access.deny-unmatched` 不显式置 `true` 就不生效，不要把它当成默认修复。** 本批次没有改变任何现网接口的默认访问行为：未命中 `authorization_api_resource` 的请求仍然按 `LOGIN` 放行（需登录态）。要收紧必须由部署方自己打开开关，打开后未命中的请求一律拒绝。
+
+自 `v2026.12.02-maven-1.16.3-legacy-registry-adoption-release` 之后累积 5 个已合并 PR（另有 1 个发布 Runbook 变更不计入发布内容）：后端 204 个 Maven 坐标统一到 `1.16.4`，`@mango/cli` 按发布矩阵 patch 到 `1.4.23`，其余前端包保持 `1.16.3` 批次版本不变。
+
+### Pull Requests
+
+- #1514 Fixed - 资源注册表缺失回收不再误删「仍在提供」的运行时声明：`disableMissing` 先把 `RUNTIME_EVENTUAL` 声明的资源 id 排除出回收集合，启动窗口期不再把正在服务的接口降级为「未登记」。Packages: `mango-resource`, `mango-docs`. Business Adaptation: 无需改造；升级后不再出现启动后数十秒内接口按 `unmatched → LOGIN` 判定的窗口。
+- #1516 Added - 新增默认关闭的严格拒绝开关 `mango.access.deny-unmatched`：为 `true` 时未命中已登记资源的请求按 `INTERNAL` 拒绝，不再回落到 `LOGIN`。Packages: `mango-authorization`. Business Adaptation: 不配置即保持现状；启用前必须先确认所有对外接口已在注册表登记，否则会拒绝本该可访问的请求。
+- #1519 Added - 资源清单同步时对「按钮 `roleCodes` 不包含在父页面 `roleCodes` 内」输出 WARN，日志带 `moduleName`/`bizKey`/`targetTable`/`menuCode`/`parentMenuCode`/`extraRoleCodes`。Packages: `mango-authorization`. Business Adaptation: 仅日志，写库行为不变；按 WARN 修正清单里的按钮角色声明。
+- #1518 Changed - 升级指南补充「启用 `mango.captcha.required-paths` 前必须先让 `GET /captcha/graphic` 在注册表有登记行」，`mango-auth` README 故障排查补一条。Packages: `mango-docs`. Business Adaptation: 启用验证码前先确认 `GET /captcha/graphic` 已登记，否则登录页拿不到验证码。
+- #1520 Changed - 修正同一处口径：`mango.captcha.required-paths` 的代码默认值是 `/login,/register`，是官方模板显式置 `[]` 关掉的；配置里缺该项时升级后会开始要求验证码。Packages: `mango-docs`. Business Adaptation: 检查本项目的 `mango.captcha.required-paths` 是否被显式设置。
+
+### Fixed
+
+#### #1514 启动窗口期不再误删运行时声明
+
+- Packages: `mango-resource`
+- Business Adaptation: 无需改造。
+
+原先 `disableMissing` 只按「本次 bootstrap 声明里出现过谁」判定缺失，而扫描型声明（`RUNTIME_EVENTUAL`，例如 MVC 注解扫描出的 API 资源）不参与 bootstrap，于是每次启动的 FINALIZE 阶段都会把它们当成「声明已消失」并软删/物理删，随后等 30 秒的 `ResourceEventualReconciliationWorker` 再复活。表现是每次启动后数十秒至数分钟内，这批接口按 `unmatched → LOGIN` 判定。
+
+现在清理前先取 `collector.collectRuntime()` 的 `RUNTIME_EVENTUAL` 声明 id 集合，命中的行直接跳过。取不到运行时声明时只记 WARN 并按「没有排除项」继续，不阻塞启动。
+
+### Added
+
+#### #1516 未命中已登记资源时的严格拒绝开关
+
+- Packages: `mango-authorization`
+- Business Adaptation: **默认关闭**。要收紧再设 `mango.access.deny-unmatched: true`。
+
+配置项 `mango.access.deny-unmatched`（`ApiResourceAccessProperties`，默认 `false`）。判定改为基于「是否命中登记行」：命中且行内 `access_mode` 非空 → 用行内值；未命中（远端与本地都返回 `unmatched`）→ `false` 时仍为 `LOGIN`，`true` 时为 `INTERNAL`（直接拒绝）。
+
+开启前请先核对：`select http_method, path_pattern, access_mode from authorization_api_resource where status = 1` 覆盖了你所有对外接口；未登记的接口在开启后会一律被拒（包括 `/captcha/graphic` 这类尚未登记的公开接口）。
+
+#### #1519 孤儿按钮角色声明告警
+
+- Packages: `mango-authorization`
+- Business Adaptation: 仅日志。
+
+按钮（`menu_type = 3`）在清单里声明的 `roleCodes` 必须是父页面 `roleCodes` 的子集——按钮授权挂在页面上，父页面角色不包含的角色拿不到该按钮。不满足时输出一条 WARN（不改变写库结果）：`Orphan button role declaration: moduleName=…, bizKey=…, targetTable=…, menuCode=…, parentMenuCode=…, extraRoleCodes=…`。
+
+### Changed
+
+#### 文档口径（升级前必读）
+
+- 启用 `mango.captcha.required-paths` 之前，先确认 `GET /captcha/graphic` 在 `authorization_api_resource` 有登记行；该接口当前没有登记行，未登录时按 `unmatched → LOGIN` 返回 401，登录页拿不到验证码会直接卡死登录（#1518）。
+- 该配置项的**代码默认值是 `/login,/register`**，官方模板与 CLI 模板显式写成 `[]` 关闭；若你的 `application.yml` 没有显式设置该项，升级后登录页会开始要求图形验证码（#1520）。
+
+### Versions
+
+- Maven：`1.16.3` → `1.16.4`（`io.mango.*` 共 204 个坐标，含 `mango-docs-bundle`）
+- `@mango/cli`：`1.4.22` → `1.4.23`（发布矩阵跟随）
+- 未变化（保持 `1.16.3` 批次版本）：`@mango/pmo` `1.7.1`、`@mango/admin` `2.0.15`、`@mango/rbac` `1.3.7`、`@mango/auth` `1.1.0`、`@mango/admin-shell` `2.0.6`、`@mango/common` `2.4.1` 等其余前端包
+
+### Published Packages
+
+- `io.mango.common:mango-common:1.16.4`、`io.mango.platform.*:*:1.16.4`、`io.mango.extension.*:*:1.16.4`、`io.mango.infra.*:*:1.16.4`（按 `mango-bom` 覆盖的 204 个坐标）
+- `@mango/cli@1.4.23`
+- 不发布：业务仓制品、`mango-app` 可执行包（仅随镜像构建）、其余前端包（本批次无变更）
+
+### Business Impact
+
+- 受影响：使用注解扫描类 API 资源声明的部署（启动窗口期的接口降级消失）；计划启用严格拒绝的部署（新开关）。
+- 不受影响：未配置 `mango.access.deny-unmatched` 的部署——默认行为与 `1.16.3` 完全一致。
+- API、菜单、权限码、租户边界无变化；无 schema 变化，无新增 Flyway 迁移。
+- 运维要求：启用严格开关前先核对注册表覆盖度；`#1519` 的 WARN 出现时按日志修正清单，不要靠重启绕过。
+
+### Upgrade Estimate
+
+- Audience: 平台运维、业务仓维护者
+- Engineering Effort: 低（仅版本号与依赖升级；严格开关需先做注册表覆盖度核对）
+- Execution Window: 建议业务低峰，单实例启动约 1-3 分钟
+- Service Downtime: 有（滚动重启窗口）
+- Rollback Effort: 低（回退到 `1.16.3` 制品即可，无数据迁移）
+- Assumptions: Nexus 可访问；数据库账号具备 DML 权限；未手工修改过 `resource_registry`
+
+### Upgrade Notes
+
+- 升级顺序：先升 Maven 坐标到 `1.16.4`，再决定是否启用 `mango.access.deny-unmatched`。
+- 严格开关启用步骤：① 现状导出未登记接口清单（`@ApiAccess` 声明与注册表行比对）；② 为必须对外暴露的接口补登记行；③ 预发布置 `true` 跑一轮关键路径；④ 生产置 `true` 后观察 403 数量。
+- 关闭方式：删掉该配置项或置 `false`，无需重启以外的其它操作。
+- `#1519` 的 WARN 只出现在资源清单同步日志里，按 `menuCode`/`parentMenuCode`/`extraRoleCodes` 修正清单中的按钮 `roleCodes`。
+- 启用验证码前先读本批次的两条文档变更（`/captcha/graphic` 登记 + `required-paths` 默认值）。
+
+### Verification
+
+- `mango-resource-core`：`Tests run: 90, Failures: 0, Errors: 0`，含新增 `finalizeKeepsRuntimeEventualDeclarations`；把 `ResourceRegistryService` 回退到修复前该用例失败（负向对照）。
+- `mango-authorization-resource-access-starter`：9 例通过，含 `unmatchedRequestShouldFollowConfiguredDefault`（默认关：匿名 false / 已登录 true；严格开：两者 false）。
+- `AppModuleServiceImplIntegrationTest`：12 例通过，含孤儿按钮告警与子集静默两例。
+- `checkstyle:check`：`mango-resource-core`、`mango-resource-support`、`resource-access-starter`、`authorization-core` 均 0 违规。
+- 消费端：`io.mango.platform.*:*:1.16.4` 在 Nexus `maven-public` 可解析；`@mango/cli@1.4.23` 在 `npm-hosted` 可解析。
+
+### Rollback
+
+- 回退制品：把依赖版本改回 `1.16.3` 即可，本批次无 schema 变化、无数据不可逆迁移。
+- 若已启用 `mango.access.deny-unmatched`：先置 `false` 再回退制品，避免旧版本读到未知配置项后仍按严格模式判断。
+- `#1514` 的回收逻辑回退后，启动窗口期的接口降级会重新出现（数据不损坏，只是短暂按未登记判定），属可接受回退面。
+
+### Audit History
+
+- #1511 发布 Runbook 补「范围闸门」（`ce89267e0`）：流程文档变更，不构成发布内容。
+
 ## v2026.12.02-maven-1.16.3-legacy-registry-adoption-release - Mango Maven 1.16.3 跨 1.16.1 升级启动失败修复与 Office 预览字体回退批次 - 2026-12-02
 
 Status: PUBLISHED_AND_VERIFIED - 204 个 Maven 坐标与 2 个 npm 包已发布并完成消费端验证（GitHub Release 2026-12-02T08:54:36Z）
