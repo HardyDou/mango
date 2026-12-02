@@ -22,6 +22,7 @@ import io.mango.authorization.core.support.AuthorizationResourceIds;
 import io.mango.common.exception.DependencyNotReadyException;
 import io.mango.common.result.Require;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -36,6 +37,7 @@ import java.util.stream.Collectors;
 /**
  * 逻辑应用集成模块服务实现。
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor(onConstructor_ = @SuppressFBWarnings(
         value = "EI_EXPOSE_REP2",
@@ -185,9 +187,36 @@ public class AppModuleService implements IAppModuleService {
                     context,
                     menu,
                     resolveManifestParentId(context, menu, 0L),
+                    null,
                     context.roleCodes()));
         }
         return context.count();
+    }
+
+    private void warnOrphanButtonRoles(
+            ManifestContext context,
+            AppModuleMenuRequest item,
+            List<String> roleCodes,
+            List<String> inheritedRoleCodes,
+            String parentMenuCode) {
+        if (!Integer.valueOf(BUTTON_MENU_TYPE).equals(item.getMenuType()) || item.getRoleCodes() == null) {
+            return;
+        }
+        List<String> extraRoleCodes = roleCodes.stream()
+                .filter(roleCode -> inheritedRoleCodes == null || !inheritedRoleCodes.contains(roleCode))
+                .toList();
+        if (extraRoleCodes.isEmpty()) {
+            return;
+        }
+        // 父页面不含该角色时按钮行既进不了分配界面，也会在下一次保存时被回收，只能在同步期暴露。
+        log.warn("Orphan button role declaration: moduleName={}, bizKey={}, targetTable={}, menuCode={}, "
+                        + "parentMenuCode={}, extraRoleCodes={}",
+                StringUtils.hasText(context.moduleCode()) ? context.moduleCode() : context.appCode(),
+                context.appCode() + "/" + item.getMenuCode(),
+                "authorization_role_menu",
+                item.getMenuCode(),
+                parentMenuCode,
+                extraRoleCodes);
     }
 
     private void validateManifestMenus(List<AppModuleMenuRequest> menus) {
@@ -265,6 +294,7 @@ public class AppModuleService implements IAppModuleService {
             ManifestContext context,
             AppModuleMenuRequest item,
             Long parentId,
+            String parentMenuCode,
             List<String> inheritedRoleCodes) {
         if (item == null) {
             return 0;
@@ -272,6 +302,7 @@ public class AppModuleService implements IAppModuleService {
         Require.notBlank(item.getMenuName(), AuthorizationCode.AUTHORIZATION_BUSINESS_ERROR, "菜单名称不能为空");
         Require.notBlank(item.getMenuCode(), AuthorizationCode.AUTHORIZATION_BUSINESS_ERROR, "菜单编码不能为空");
         List<String> roleCodes = context.resolveRoleCodes(item.getRoleCodes(), inheritedRoleCodes);
+        warnOrphanButtonRoles(context, item, roleCodes, inheritedRoleCodes, parentMenuCode);
         MenuEntity menu = findMenu(context.appCode(), context.moduleCode(), item.getMenuCode());
         boolean creating = menu == null;
         LocalDateTime now = LocalDateTime.now();
@@ -302,6 +333,7 @@ public class AppModuleService implements IAppModuleService {
                         context,
                         child,
                         resolveManifestParentId(context, child, menu.getMenuId()),
+                        item.getMenuCode(),
                         roleCodes);
             }
         }
