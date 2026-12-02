@@ -1304,9 +1304,16 @@ public class ResourceRegistryService implements IResourceRegistryService, SmartL
                             declaration, hash, result.getTargetId(), result.getTargetTable(), null);
                 } catch (DuplicateKeyException exception) {
                     // 启动同步由分布式租约串行化，这里是跨越租约失效的兜底：另一实例已补建。
+                    // 重读不到同一 resourceId 说明撞的是业务键唯一键，属真冲突，必须报出来。
                     ResourceRegistryRow adoptedRow = repository.findByResourceId(declaration.getId());
+                    ResourceRegistryRow bizKeyOwner = adoptedRow == null
+                            ? repository.findByTypeAndBizKey(
+                                    declaration.getResourceType(), declaration.getBizKey())
+                            : null;
                     Require.notNull(adoptedRow, ResourceCode.RESOURCE_SYNC_FAILED,
-                            "资源注册记录并发补建失败: " + declaration.getId());
+                            "资源注册记录唯一键冲突: resourceId=" + declaration.getId()
+                                    + "，bizKey " + declaration.getBizKey() + " 已被 resourceId="
+                                    + (bizKeyOwner == null ? "未知" : bizKeyOwner.getResourceId()) + " 占用");
                     repository.insertSyncLog(adoptedRow.getId(), disposition.name(), disposition.name(),
                             result.getMessage());
                     return;
