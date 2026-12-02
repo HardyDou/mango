@@ -41,6 +41,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.SmartLifecycle;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -1297,8 +1298,19 @@ public class ResourceRegistryService implements IResourceRegistryService, SmartL
             if (row == null) {
                 // 跨引入点升级的老库：目标行是历史种子数据，Registry 里还没有这条记录。
                 // 按 PRESERVED 补建 Registry 行（不动目标数据），否则启动直接失败。
-                Long adoptedRowId = repository.insert(
-                        declaration, hash, result.getTargetId(), result.getTargetTable(), null);
+                Long adoptedRowId;
+                try {
+                    adoptedRowId = repository.insert(
+                            declaration, hash, result.getTargetId(), result.getTargetTable(), null);
+                } catch (DuplicateKeyException exception) {
+                    // 启动同步由分布式租约串行化，这里是跨越租约失效的兜底：另一实例已补建。
+                    ResourceRegistryRow adoptedRow = repository.findByResourceId(declaration.getId());
+                    Require.notNull(adoptedRow, ResourceCode.RESOURCE_SYNC_FAILED,
+                            "资源注册记录并发补建失败: " + declaration.getId());
+                    repository.insertSyncLog(adoptedRow.getId(), disposition.name(), disposition.name(),
+                            result.getMessage());
+                    return;
+                }
                 repository.insertSyncLog(adoptedRowId, "ADOPT", disposition.name(), result.getMessage());
                 repository.insertChangeLog(adoptedRowId, "ADOPT", null, toJson(declaration));
                 return;
