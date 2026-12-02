@@ -1,7 +1,8 @@
 ## v2026.12.02-maven-1.16.2-rbac-button-menu-release - Mango Maven 1.16.2 角色按钮权限、终端应用登录准入与文件预览批次 - 2026-12-02
 
-Status: PENDING
+Status: PUBLISHED_AND_VERIFIED - 204 个 Maven 坐标与 30 个 npm 包已发布，消费端解析验证通过；Tag `v2026.12.02-maven-1.16.2-rbac-button-menu-release` 与 GitHub Release 已创建（2026-12-02T03:07:45Z）
 Plan digest: 8c2f034c92cde5e378740ea9d7894f8f14ad88f827a4e31c71ffa2b94539175a
+Prepared candidate: ed18a2db8a96c030998cdb6acbe7249aab929a772c40fe398ca24e5b4d8a1657
 
 本批次自 `v2026.11.24-maven-1.16.1-preview-and-role-bootstrap-release` 之后累积 30 个已合并 PR：后端 203 个 Maven 坐标统一到 `1.16.2`，前端 30 个 npm 包随批次发布，其中 `@mango/auth` 与 `@mango/pmo` 为 minor，其余为 patch。
 
