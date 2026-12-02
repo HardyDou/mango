@@ -1,3 +1,15 @@
+## 1.7.0 - 2026-12-02
+
+### Added
+
+- `skills/mango-wrap-up/SKILL.md`：把当前工作区的结项流程（停当前服务、释放并移除 worktree、删除已合并任务分支、关闭本任务已解决的 Issue、清理临时产物）固化为可执行技能，只作用于当前 `.mango/workspace.json` 登记的工作区。
+- 规则集补 SVC-010 多参数服务方法与 MODEL-001/002 官方范式，`mango-business-starter` 基线同步。
+
+### Changed
+
+- `check-migration-duplicates.mjs` 等规则的基线口径与任务状态词表文档对齐，workflow 任务状态按端点区分并补 1.15→1.16 的 `DONE`/`CANCELED` 迁移说明。
+- 文档：FileLength 2000 的豁免口径与拆分范式、接入白名单配置键名与探针实测对照。
+
 ## 1.6.4 - 2026-11-23
 
 ### Added

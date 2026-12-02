@@ -27,7 +27,7 @@
     ],
     "fixed": {
       "documentType": "system-requirements",
-      "pmoVersion": "1.6.4",
+      "pmoVersion": "1.7.0",
       "schemaRevision": "1"
     },
     "historicalPmoVersions": [
@@ -56,7 +56,8 @@
       "1.6.0",
       "1.6.1",
       "1.6.2",
-      "1.6.3"
+      "1.6.3",
+      "1.6.4"
     ]
   },
   "localPrefixes": [
