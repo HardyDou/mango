@@ -61,6 +61,21 @@
 
 升级本身不改变历史定义行为：转换只发生在部署时（`WorkflowDefinitionService.deployDefinition` 把 `designerJson` 转成 XML 交给 Flowable），已部署实例执行的是 Flowable 内的 XML 快照，本批次也没有任何迁移回写 `approvalMode`。需要修改存量流程的，单独提需求、单独评审后再部署。
 
+### 已知问题：从 1.1.4 及更早版本升级会启动失败
+
+用 1.1.4 及更早版本建的库，直接升级到 1.16.1 / 1.16.2 会在启动阶段失败：
+
+```
+io.mango.common.exception.BizException: 新资源不能在未建立 Registry 记录时返回 PRESERVED: 2026071509000000101
+  at ResourceRegistryService.saveActiveSyncResult(ResourceRegistryService.java:1297)
+```
+
+原因是 `AUTH_ROLE` 资源声明（`targetId: 1`、`sync-mode: SYNC_ONCE`、`roleCode: ROLE_ADMIN`）在 1.16.1 才引入，老库里该角色已存在但 `resource_registry` 没有对应记录，同步返回 `PRESERVED` 时被当作错误处理。
+
+- 受影响：`< 1.16.1` 建库 → 升级到 `1.16.1` / `1.16.2`。
+- 不受影响：全新部署；已在 `1.16.1` 或更晚版本建库/升级过的实例；从 `1.16.0` 升级到 `1.16.2`。
+- 处置：升级到包含修复的补丁版本（[#1505](https://github.com/HardyDou/mango/issues/1505)）；在那之前，这类实例不要直接升级到本批次。
+
 ## 3. 升级前检查
 
 1. 确认数据库备份可恢复，尤其是 Resource Registry、Flyway history、Bootstrap receipt 和业务目标表。

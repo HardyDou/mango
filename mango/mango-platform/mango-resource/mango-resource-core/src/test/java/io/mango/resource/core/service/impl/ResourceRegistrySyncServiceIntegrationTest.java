@@ -945,6 +945,46 @@ class ResourceRegistrySyncServiceIntegrationTest {
     }
 
     @Test
+    void preservedResultAdoptsResourceWhenRegistryRowIsMissing() {
+        syncService.sync();
+        jdbcTemplate.update("delete from resource_registry");
+        handler.preserveNextUpsert();
+        provider.setDeclaration(activeDeclaration(2, "新声明值"));
+
+        syncService.sync();
+
+        ResourceRegistryEntity adopted = registryMapper.selectByResourceId("1900000000000000001");
+        assertThat(adopted).isNotNull();
+        assertThat(adopted.getTargetId()).isEqualTo(91001L);
+        assertThat(stringValue("message_template", "title")).isEqualTo("提交申请");
+        assertThat(jdbcTemplate.queryForObject(
+                "select change_type from resource_change_log order by id desc limit 1", String.class))
+                .isEqualTo("ADOPT");
+        assertThat(jdbcTemplate.queryForObject(
+                "select result from resource_sync_log order by id desc limit 1", String.class))
+                .isEqualTo("PRESERVED");
+    }
+
+    @Test
+    void preservedResultToleratesConcurrentAdoption() {
+        syncService.sync();
+        ResourceRegistryEntity adoptedByOtherInstance = registryMapper.selectByResourceId("1900000000000000001");
+        jdbcTemplate.update("delete from resource_registry");
+        handler.preserveNextUpsert();
+        handler.beforeNextPreserve(() -> registryMapper.insert(adoptedByOtherInstance));
+        provider.setDeclaration(activeDeclaration(2, "新声明值"));
+
+        syncService.sync();
+
+        assertThat(registryMapper.selectByResourceId("1900000000000000001")).isNotNull();
+        assertThat(jdbcTemplate.queryForObject(
+                "select result from resource_sync_log order by id desc limit 1", String.class))
+                .isEqualTo("PRESERVED");
+        assertThat(jdbcTemplate.queryForObject(
+                "select count(*) from resource_change_log where change_type = 'ADOPT'", Long.class)).isZero();
+    }
+
+    @Test
     void syncCreatesInitOnlyResourceOnFirstSync() {
         ResourceDeclaration declaration = activeDeclaration(1, "初始化标题");
         declaration.setSyncMode(ResourceSyncMode.SYNC_ONCE);
@@ -2301,6 +2341,7 @@ class ResourceRegistrySyncServiceIntegrationTest {
         private final TestMessageTemplateMapper messageTemplateMapper;
         private final AtomicInteger upsertCount = new AtomicInteger();
         private final AtomicBoolean preserveNext = new AtomicBoolean();
+        private final AtomicReference<Runnable> beforePreserve = new AtomicReference<>();
         private final AtomicBoolean environmentRequired = new AtomicBoolean();
         private final AtomicReference<CountDownLatch> enteredUpsert = new AtomicReference<>();
         private final AtomicReference<CountDownLatch> releaseUpsert = new AtomicReference<>();
@@ -2351,6 +2392,10 @@ class ResourceRegistrySyncServiceIntegrationTest {
             if (!preserveNext.getAndSet(false)) {
                 return ResourceHandler.super.upsertBatchWithContext(
                         declarations, completeBatch, syncContexts);
+            }
+            Runnable hook = beforePreserve.getAndSet(null);
+            if (hook != null) {
+                hook.run();
             }
             Map<String, ResourceSyncResult> results = new LinkedHashMap<>();
             declarations.forEach(declaration -> results.put(
@@ -2419,6 +2464,10 @@ class ResourceRegistrySyncServiceIntegrationTest {
 
         void resetPreservation() {
             preserveNext.set(false);
+        }
+
+        void beforeNextPreserve(Runnable hook) {
+            beforePreserve.set(hook);
         }
 
         void setEnvironmentRequired(boolean value) {
