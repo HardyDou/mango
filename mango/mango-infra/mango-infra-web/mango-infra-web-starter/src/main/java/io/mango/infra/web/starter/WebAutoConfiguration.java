@@ -50,7 +50,7 @@ import java.util.TimeZone;
 /**
  * Mango Infra Web 自动配置。
  */
-@AutoConfiguration(before = JacksonAutoConfiguration.class)
+@AutoConfiguration(before = JacksonAutoConfiguration.class, afterName = "io.mango.infra.kv.starter.KvStoreAutoConfiguration")
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @EnableScheduling
 @EnableConfigurationProperties(MangoWebProperties.class)
