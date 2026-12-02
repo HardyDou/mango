@@ -33,6 +33,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest(classes = {
@@ -117,6 +118,23 @@ class AppModuleServiceImplIntegrationTest {
                 .contains("Orphan button role declaration")
                 .contains("contract:archive:create")
                 .contains("ROLE_B");
+        assertThat(roleMenuIds()).hasSize(3);
+    }
+
+    @Test
+    @DisplayName("orphan button role declaration should warn but never fail manifest registration")
+    void registerResourceManifestKeepsWorkingWhenOrphanButtonRolesDetected(CapturedOutput output) {
+        seedRole(10L, 1L, "ROLE_A");
+        seedRole(11L, 1L, "ROLE_B");
+        AppModuleResourceManifestCommand first = createManifestWithButton(
+                List.of("ROLE_A"), List.of("ROLE_A", "ROLE_B"));
+        AppModuleResourceManifestCommand replay = createManifestWithButton(
+                List.of("ROLE_A"), List.of("ROLE_A", "ROLE_B"));
+
+        service.registerResourceManifest(first);
+        assertThatCode(() -> service.registerResourceManifest(replay)).doesNotThrowAnyException();
+
+        assertThat(output).contains("Orphan button role declaration");
         assertThat(roleMenuIds()).hasSize(3);
     }
 
