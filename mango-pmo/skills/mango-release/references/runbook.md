@@ -56,7 +56,8 @@
 
 | 现象 | 根因 | 处置 | 预防 |
 |---|---|---|---|
-| `classify-release-pr` 报 `PMO plugin source version X != Y` | 在投影提交上重跑了 `release plan`，`source.commit` 漂移 | `git reset --soft <Changeset提交>` → 重跑 plan → 同步 `CHANGELOG` digest → 只做一次投影提交 | plan 只在 Changeset 提交上跑一次；投影后不再跑 plan |
+| `classify-release-pr` 报 `PMO plugin source version X != Y`，或 `CLI README current release version must contain exactly one source version <old>` | 在投影提交上重跑了 `release plan`，`source.commit` 指向已含投影的提交，工具读到的「源版本」已被改成本批次版本 | `git reset --hard origin/main` → 恢复手写物料 → 在**未投影**状态跑一次 plan → 只做一次投影提交 → 重新 `prepare` | 严格顺序：`plan`（未投影）→ 单次投影提交 → `prepare` 候选；投影后不再跑 plan |
+| `Error: pnpm lockfile update failed with exit code 1`，日志里是 `spawnSync pnpm ENOENT` | 未在项目要求的 Node 版本下 `corepack enable pnpm`，`release plan` 子进程找不到 `pnpm` | `nvm use 22.23.1` → `corepack enable pnpm`（在 `mango-ui/` 内解析为 11.14.0）后重跑 plan | 批次开始前先跑 `pnpm --version` 确认 11.14.0 |
 | `release notes check failed for @mango/<pkg>` | 说明没列出全部包名+目标版本 | 从 `release-plan.json` 生成包清单写进 `Versions` 与 `Published Packages` | 先写清单再跑 plan |
 | `Root CHANGELOG.md section ... does not mention <pkg>/<version>` | 章节用了 `##` 而非 `###`，解析被截断 | 章节降为 `###` 后重建该段 | 复制上一批次章节结构 |
 | 说明报 `unresolved placeholder` | 文本含 `<path>` 之类尖括号 | 改为自然语言描述 | 写完后 `rg '<[^>]+>'` 自查 |
