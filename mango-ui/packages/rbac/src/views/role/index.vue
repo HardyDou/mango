@@ -641,6 +641,7 @@ async function handleAssignSubmit() {
     assignDialogVisible.value = false;
   } catch (error) {
     console.error('分配角色权限失败:', error);
+    ElMessage.error(error instanceof Error ? error.message : '分配角色权限失败');
   } finally {
     assignSubmitLoading.value = false;
   }

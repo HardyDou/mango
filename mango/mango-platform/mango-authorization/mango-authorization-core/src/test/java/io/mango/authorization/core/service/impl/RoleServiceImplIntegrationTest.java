@@ -206,6 +206,52 @@ class RoleServiceImplIntegrationTest {
     }
 
     @Test
+    @DisplayName("assignMenus should keep existing button permission rows")
+    void assignMenusKeepsExistingButtonPermissionRows() {
+        seedRole(10L, 1L, "ROLE_MENU");
+        seedMenu(100L, 0L, "system:allowed", 2);
+        seedMenu(101L, 100L, "system:allowed:create", 3);
+        seedRoleMenu(1L, 1L, 10L, 100L);
+        seedRoleMenu(2L, 1L, 10L, 101L);
+
+        Boolean assigned = service.assignMenus(10L, List.of(100L));
+
+        assertThat(assigned).isTrue();
+        assertThat(roleMenuIds()).containsExactly(100L, 101L);
+    }
+
+    @Test
+    @DisplayName("assignMenus should drop button rows whose parent page is revoked")
+    void assignMenusDropsButtonRowsOfRevokedParent() {
+        seedRole(10L, 1L, "ROLE_MENU");
+        seedMenu(100L, 0L, "system:allowed", 2);
+        seedMenu(101L, 100L, "system:allowed:create", 3);
+        seedMenu(200L, 0L, "system:other", 2);
+        seedRoleMenu(1L, 1L, 10L, 100L);
+        seedRoleMenu(2L, 1L, 10L, 101L);
+
+        Boolean assigned = service.assignMenus(10L, List.of(200L));
+
+        assertThat(assigned).isTrue();
+        assertThat(roleMenuIds()).containsExactly(200L);
+    }
+
+    @Test
+    @DisplayName("assignMenus with empty menuIds should clear button rows too")
+    void assignMenusWithEmptyMenuIdsClearsButtonRows() {
+        seedRole(10L, 1L, "ROLE_MENU");
+        seedMenu(100L, 0L, "system:allowed", 2);
+        seedMenu(101L, 100L, "system:allowed:create", 3);
+        seedRoleMenu(1L, 1L, 10L, 100L);
+        seedRoleMenu(2L, 1L, 10L, 101L);
+
+        Boolean assigned = service.assignMenus(10L, List.of());
+
+        assertThat(assigned).isTrue();
+        assertThat(roleMenuIds()).isEmpty();
+    }
+
+    @Test
     @DisplayName("批量角色摘要只返回当前租户当前应用的启用直接角色")
     void getSubjectRolesBatchShouldIsolateTenantAppStatusAndSubjectType() {
         seedRole(10L, 1L, "internal-admin", "ROLE_ALLOWED", 1);

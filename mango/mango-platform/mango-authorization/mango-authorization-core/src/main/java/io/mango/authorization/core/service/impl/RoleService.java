@@ -7,6 +7,7 @@ import io.mango.authorization.api.AuthorizationQuery;
 import io.mango.authorization.api.command.AssignSubjectRolesCommand;
 import io.mango.authorization.api.command.BatchRoleAssignmentCommand;
 import io.mango.authorization.api.enums.BatchRoleTargetScope;
+import io.mango.authorization.api.enums.MenuTypeEnum;
 import io.mango.authorization.api.command.DeleteSubjectRoleBindingsCommand;
 import io.mango.authorization.api.command.RoleCommand;
 import io.mango.authorization.api.command.SubjectRoleBindingCommand;
@@ -580,9 +581,12 @@ public class RoleService implements IRoleService {
             }
         }
 
-        // 删除角色旧菜单关系。
+        // 按钮级行不在可分配集合里，界面既看不到也勾不回：父页面仍授权时原样保留，父页面被撤销时随之删除。
+        // shortcut: 按钮授权仍只能由菜单声明/初始化写入，界面不可授予；若要支持需同步改造前端回显。
+        Set<Long> buttonMenuIds = listRetainedButtonMenuIds(roleId, requestedMenuIds);
         LambdaQueryWrapper<RoleMenuEntity> delWrapper = new LambdaQueryWrapper<>();
-        delWrapper.eq(RoleMenuEntity::getRoleId, roleId);
+        delWrapper.eq(RoleMenuEntity::getRoleId, roleId)
+                .notIn(!buttonMenuIds.isEmpty(), RoleMenuEntity::getMenuId, buttonMenuIds);
         roleMenuMapper.delete(delWrapper);
         // 写入新的菜单关系。
         if (!requestedMenuIds.isEmpty()) {
@@ -622,6 +626,27 @@ public class RoleService implements IRoleService {
                 .collect(Collectors.toSet())
                 .size();
         return matchedCount == new HashSet<>(roleIds).size();
+    }
+
+    /**
+     * 角色已授权、且父页面仍在本轮授权范围内的按钮（menuType=3）菜单 id。
+     */
+    private Set<Long> listRetainedButtonMenuIds(Long roleId, Set<Long> requestedMenuIds) {
+        Set<Long> roleMenuIds = roleMenuMapper.selectList(new LambdaQueryWrapper<RoleMenuEntity>()
+                        .eq(RoleMenuEntity::getRoleId, roleId))
+                .stream()
+                .map(RoleMenuEntity::getMenuId)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        if (roleMenuIds.isEmpty() || requestedMenuIds.isEmpty()) {
+            return new LinkedHashSet<>();
+        }
+        return menuMapper.selectList(new LambdaQueryWrapper<MenuEntity>()
+                        .in(MenuEntity::getId, roleMenuIds)
+                        .eq(MenuEntity::getMenuType, MenuTypeEnum.BUTTON.getCode()))
+                .stream()
+                .filter(menu -> menu.getParentId() != null && requestedMenuIds.contains(menu.getParentId()))
+                .map(MenuEntity::getMenuId)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
     private List<MenuEntity> listAssignableMenuEntities(String appCode) {
