@@ -1,6 +1,10 @@
 ## v2026.12.02-maven-1.16.4-unmatched-strict-release - Mango Maven 1.16.4 运行时声明不再被误回收、未命中资源可严格拒绝批次 - 2026-12-02
 
-Status: PENDING
+Status: PUBLISHED_AND_VERIFIED - 204 个 Maven 坐标与 1 个 npm 包（@mango/cli@1.4.23）已发布并完成消费端验证（GitHub Release 2026-12-02T14:48:04Z）
+
+Plan digest: `a318e72a8dca1c213e4a9f2b94dca0e1630b905256513c92f696dbc4d4879268`
+Prepared candidate: `74730de74a9302f4972b31d98981c408c8bc80c5a5784df5aa4205bee8c704ea`
+Published tag: `v2026.12.02-maven-1.16.4-unmatched-strict-release`
 
 Mango Maven 1.16.4 补丁批次：运行时声明不再被误回收、未命中已登记资源时可严格拒绝
 
