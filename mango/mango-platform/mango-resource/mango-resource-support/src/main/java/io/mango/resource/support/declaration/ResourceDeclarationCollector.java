@@ -28,6 +28,13 @@ public class ResourceDeclarationCollector {
         return collectProviders(providers.orderedStream().filter(ResourceProvider::participatesInBootstrap).toList());
     }
 
+    /**
+     * 只汇总不参与 bootstrap 快照的提供者（运行时声明，如控制器扫描）
+     */
+    public List<ResourceDeclaration> collectRuntime() {
+        return collectProviders(providers.orderedStream().filter(provider -> !provider.participatesInBootstrap()).toList());
+    }
+
     private List<ResourceDeclaration> collectProviders(Iterable<ResourceProvider> source) {
         List<ResourceDeclaration> declarations = new ArrayList<>();
         for (ResourceProvider provider : source) {

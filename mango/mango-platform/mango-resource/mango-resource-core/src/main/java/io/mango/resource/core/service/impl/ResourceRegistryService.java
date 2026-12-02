@@ -1421,9 +1421,12 @@ public class ResourceRegistryService implements IResourceRegistryService, SmartL
                                 boolean physicalDelete, boolean failOnCleanupError) {
         List<String> managedModules = modules.stream().sorted().toList();
         Map<String, Long> unprovenByType = new LinkedHashMap<>();
+        Set<String> runtimeResourceIds = runtimeDeclaredResourceIds();
         for (ResourceRegistryRow row : repository.listBySourceAndModules(appCode, serviceCode, managedModules)) {
             assertOperationCanContinue();
-            if (seenResourceIds.contains(row.getResourceId()) || row.getSyncMode() != ResourceSyncMode.SYNC_ALWAYS) {
+            if (seenResourceIds.contains(row.getResourceId())
+                    || runtimeResourceIds.contains(row.getResourceId())
+                    || row.getSyncMode() != ResourceSyncMode.SYNC_ALWAYS) {
                 continue;
             }
             boolean unknownOwnership = row.getOwnership() == ResourceOwnership.UNKNOWN;
@@ -1449,6 +1452,29 @@ public class ResourceRegistryService implements IResourceRegistryService, SmartL
                             + "appCode={}, serviceCode={}, byType={}",
                     unproven, appCode, serviceCode, unprovenByType);
         }
+    }
+
+    /**
+     * 运行时声明与 bootstrap 快照共用模块域，缺失回收只看 bootstrap 快照，
+     * 会把手动扫描入库、仍由提供者持续关注的 RUNTIME_EVENTUAL 资源误判为缺失并反复软删。
+     */
+    private Set<String> runtimeDeclaredResourceIds() {
+        List<ResourceDeclaration> runtimeDeclarations;
+        try {
+            runtimeDeclarations = collector.collectRuntime();
+        } catch (RuntimeException exception) {
+            // shortcut: 扫描失败时回落为原语义（只按 bootstrap 快照回收），下次同步再修正。
+            log.warn("Mango resource runtime declaration exclusion skipped: reason={}", exception.getMessage());
+            return Set.of();
+        }
+        Set<String> resourceIds = new HashSet<>();
+        for (ResourceDeclaration declaration : runtimeDeclarations) {
+            if (declaration.getExecutionPhase() == ResourceExecutionPhase.RUNTIME_EVENTUAL
+                    && StringUtils.hasText(declaration.getId())) {
+                resourceIds.add(declaration.getId());
+            }
+        }
+        return resourceIds;
     }
 
     /**
