@@ -1,3 +1,113 @@
+## v2026.12.02-maven-1.16.3-legacy-registry-adoption-release - Mango Maven 1.16.3 跨 1.16.1 升级启动失败修复与 Office 预览字体回退批次 - 2026-12-02
+
+Status: PENDING - 待发布批次，`mango release prepare` 后更新为 PUBLISHED_AND_VERIFIED
+Plan digest: 待 prepare 生成
+
+Mango Maven 1.16.3 补丁批次：跨 1.16.1 升级启动失败修复、Office 预览字体回退与检查器收敛
+
+本批次自 `v2026.12.02-maven-1.16.2-rbac-button-menu-release` 之后累积 7 个已合并 PR（另有 1 个 closeout PR 不计入发布内容）：后端 204 个 Maven 坐标统一到 `1.16.3`，`@mango/pmo` 与 `@mango/cli` 为 patch，其余前端包保持 `1.16.2` 版本不变。
+
+### Pull Requests
+
+- #1506 Fixed - 修复「从 1.1.4 及更早版本建的库升级到 1.16.1/1.16.2 启动失败」：`PRESERVED`/`SKIPPED` 结果在 Registry 无记录时补建记录并落 `ADOPT` 审计，不再抛 `新资源不能在未建立 Registry 记录时返回 PRESERVED`。Packages: `mango-resource`, `mango-docs`. Business Adaptation: 老库升级不再需要手工插 `resource_registry`；Flyway 已全前向执行成功后直接重启即通。
+- #1507 Fixed - 业务键真冲突时报出占用方 `resourceId`：`DuplicateKeyException` 重读未命中 `resource_id` 唯一键时改查 `resource_type + biz_key`，抛 `RESOURCE_SYNC_FAILED` 并同时给出双方 id。Packages: `mango-resource`. Business Adaptation: 多模块声明同一业务键时错误信息可直接定位，不再表现为「并发补建失败」。
+- #1502 Changed - 1.16.2 升级指南补「重新部署存量流程定义」破坏性变更警示。Packages: `mango-docs`. Business Adaptation: 升级窗口内不要重新部署存量流程定义。
+- #1500 Changed - dev 实例归属与派单口径写入开发 Agent 规则。Packages: `@mango/pmo`. Business Adaptation: 业务仓同步规则后按新口径派单。
+- #1499 Fixed - 部署镜像补齐 Aspose 字体替换候选（`fonts-arphic-uming`、`fonts-wqy-microhei`），镜像验证脚本必装族从 4 个扩到 6 个。Packages: `mango-app`, `mango-docs`. Business Adaptation: 使用官方镜像的 Office 预览部署无需额外装字体；自建镜像需自行安装这六个字体族。
+- #1496 Fixed - DOCX 转 PDF 缺字体不再整页空白：Aspose 转换器新增字体替换表（宋体/仿宋/楷体/黑体/微软雅黑等内置候选），LibreOffice 仍只作兜底。Packages: `mango-infra-fileproc`, `mango-docs`. Business Adaptation: 需要自定义字体时配置 `mango.fileproc.aspose.font-substitutions` 与 `default-font-name`。
+- #1495 Fixed - 迁移检查器新增「同表重复索引」与「DROP 未创建的表」两类检查，历史基线从 2 条扩到 7 条。Packages: `@mango/pmo`. Business Adaptation: 新库冷启动 DDL 告警口径统一，历史迁移未改动。
+
+### Fixed
+
+#### #1506 跨 1.16.1 升级启动失败
+
+- Packages: `mango-resource`
+- Business Adaptation: 老库升级不再需要手工插 `resource_registry`；Flyway 已执行成功后重启即通。
+
+修复内容：`SYNC_ONCE` 声明（本次为 `AUTH_ROLE` 的管理员角色）在目标行已存在时返回 `PRESERVED`，而 `saveActiveSyncResult` 只接受「Registry 已有记录」的 `PRESERVED`，于是升级首启直接抛 `BizException` 中断启动。现在 Registry 无记录时按声明补建记录（`resource_version`/`source_hash` 取声明侧、`ownership=RESOURCE_MANAGED`、目标行与目标数据不动），并写 `ADOPT` 同步日志与变更日志，方便对账时排除这批记录。并发场景由分布式租约与 `DuplicateKeyException` 兜底双重保护。
+
+#### #1507 业务键冲突可定位
+
+- Packages: `mango-resource`
+- Business Adaptation: 无需改造。
+
+修复内容：`DuplicateKeyException` 重读仍是空时，原先只能抛「并发补建失败」，看不出是谁占了业务键。现在改查 `resource_type + biz_key` 定位占用方，错误消息同时给出当前与占用方的 `resourceId`。
+
+#### #1499 / #1496 Office 预览字体
+
+- Packages: `mango-app`, `mango-infra-fileproc`
+- Business Adaptation: 官方镜像无需额外装字体；自建镜像需装齐六个字体族或配置替换表。
+
+修复内容：Aspose 转换器缺字体时会整页空白且不报错。新增字体替换注册器（默认覆盖宋体、仿宋、楷体、黑体、微软雅黑等中文常用字体，候选缺失时按可用性过滤并告警），部署镜像同步补齐 `AR PL UMing CN` 与 `WenQuanYi Micro Hei`，镜像自检脚本把必装族从 4 个扩到 6 个。
+
+#### #1495 新库 DDL 告警检查器
+
+- Packages: `@mango/pmo`
+- Business Adaptation: 历史迁移未改动，checksum 不变。
+
+修复内容：检查器新增「同一 `CREATE TABLE` 内同列索引重复」与「`DROP` 从未创建的表」两类判定，历史存量以基线白名单固化（`groups=30, duplicates=2, allowlisted=7, indexDuplicates=4, danglingDrops=1`）。
+
+### Changed
+
+#### 升级行为口径（1.16.2 → 1.16.3 必读）
+
+- **既有资源的 `syncMode` 会按声明收敛为 `SYNC_ONCE`**：`auth.dict.actor-type`、4 条 `auth.message.auth-login-locked-*` 等声明明确写着 `sync-mode: SYNC_ONCE`，升级首启会把这些 Registry 记录从 `SYNC_ALWAYS` 改写为 `SYNC_ONCE`（`resource_change_log.change_type = UPDATE`）。这是声明侧设计意图——`SYNC_ONCE` 表示「只在首次创建时写入目标数据，之后不再随声明更新」，不是缺陷；但它是**静默**的行为变化：这些资源后续声明变更不会再自动生效，需要人工或平台侧维护。历史值 `INIT_ONLY`/`MANUAL`/`LOCKED` 读取时同样统一映射为 `SYNC_ONCE`。
+- **启动同步逐资源提交，失败会留下部分成功状态**：资源同步没有整批事务，每个资源独立提交（单个资源失败不回滚已成功的资源）。因此任何一次失败启动之后再原地重试，起点已经不是原库，报错可能完全不同。**升级失败必须先还原数据库快照再重试，不要原地重跑。**
+- **`ADOPT` 只补 Registry 记录，不动目标数据**，所以升级窗口内仍然禁止重新部署存量流程定义（#1502 的禁令与本批次修复无关，不会被放开）。
+- **`resource_version` 不能当数据新鲜度指标**：`SYNC_ONCE` 资源的登记行会被抬到声明版本（例如 `2` → `3`），但目标数据保持旧值。对账告警若要判断「目标数据是否最新」，必须比对目标行本身，不能用 `resource_version`。
+- **`SYNC_ALWAYS` → `SYNC_ONCE` 的静默收敛尚未输出 WARN**：登记行被声明改写时不写告警日志，只能从 `resource_change_log` 的 `UPDATE` 行看出。计划在后续补丁版本（1.16.4）为这条收敛加 WARN，本批次不含该改动。
+
+### Upgrade Notes
+
+- 老库（`1.1.4` 及更早建库）升级：先执行 Flyway（本批次无新增迁移，仅前向校验），启动失败时**先还原快照**再重试；`#1505` 修复后 `AUTH_ROLE` 等 `SYNC_ONCE` 声明会自动补建 Registry 记录。
+- 不要手工向 `resource_registry` 插行：唯一键为 `(tenant_id, resource_id)` 与 `(tenant_id, resource_type, biz_key)`，手工插入会让后续同步产生不可预期的 `RESOURCE_CONFLICT`。
+- 被收敛为 `SYNC_ONCE` 的资源（`auth.dict.actor-type`、4 条 `auth.message.auth-login-locked-*`、`system.tenant.default` 等）升级后不再随声明更新，如确需改其目标数据请走人工运维。
+- 升级窗口内禁止重新部署存量流程定义（见 `#1502`）。
+- `@mango/pmo` 1.7.1 带来新的迁移检查器基线：业务仓同步规则后 `check-migration-duplicates.mjs` 的输出会多出 `indexDuplicates` 与 `danglingDrops` 两项计数。
+- **业务仓必须同步 PMO 基线版本**：`@mango/pmo` 从 `1.7.0` 升到 `1.7.1` 后，业务仓 `business-pmo/mango-baseline/baseline.json` 的期望版本仍是 `1.7.0`，重跑 `sync-pmo-baseline.mjs --write` 之前 CI 会报基线漂移。请在升级依赖的同一次改动里重跑该脚本并提交基线更新。
+
+### Versions
+
+- Maven：`1.16.2` → `1.16.3`（`io.mango.*` 共 204 个坐标，含 `mango-docs-bundle`）
+- `@mango/pmo`：`1.7.0` → `1.7.1`
+- `@mango/cli`：`1.4.21` → `1.4.22`
+- 未变化（保持 `1.16.2` 批次版本）：`@mango/admin` `2.0.15`、`@mango/rbac` `1.3.7`、`@mango/auth` `1.1.0`、`@mango/admin-shell` `2.0.6`、`@mango/common` `2.4.1` 等其余前端包
+
+### Published Packages
+
+- `io.mango.common:mango-common:1.16.3`、`io.mango.platform.*:*:1.16.3`、`io.mango.extension.*:*:1.16.3`、`io.mango.infra.*:*:1.16.3`（按 `mango-bom` 覆盖的 204 个坐标）
+- `@mango/pmo@1.7.1`、`@mango/cli@1.4.22`
+- 不发布：业务仓制品、`mango-app` 可执行包（仅随镜像构建）
+
+### Business Impact
+
+- 受影响：从 `1.1.4` 及更早版本建库并升级到 `1.16.1`/`1.16.2` 的部署（本批次修复其启动失败）；使用 Office→PDF 预览的部署（缺字体场景）；自建镜像的部署（需补字体族）。
+- 不受影响：全新部署、已在 `1.16.1`+ 建库的部署、`1.16.0` → `1.16.3` 直连升级。
+- API、菜单、权限码、租户边界无变化；无 schema 变化，无新增 Flyway 迁移。
+- 运维要求：升级前备份；失败后还原快照再重试；升级窗口内不重新部署存量流程定义。
+
+### Upgrade Estimate
+
+- Audience: 平台运维、业务仓维护者
+- Engineering Effort: 低（仅版本号与依赖升级；老库升级需一次启动验证）
+- Execution Window: 建议业务低峰，单实例启动约 1-3 分钟
+- Service Downtime: 有（滚动重启窗口）
+- Rollback Effort: 低（回退到 `1.16.2` 制品；若已启动失败，必须还原升级前快照）
+- Assumptions: Nexus 可访问；数据库账号具备 DDL/DML 权限；未手工修改过 `resource_registry`
+
+### Verification
+
+- `mango-resource-core`：`Tests run: 89, Failures: 0, Errors: 0`（含 `preservedResultAdoptsResourceWhenRegistryRowIsMissing`、`preservedResultToleratesConcurrentAdoption`、`preservedResultReportsBizKeyConflictWithOtherResourceId`），`checkstyle:check` 0 违规。
+- `mango-infra-fileproc-core` 74 例、`mango-infra-fileproc-starter` 35 例、`mango-pmo/tests/migration-duplicates.test.mjs` 9 例全绿。
+- 真实栈：老库形态（Registry 缺行 + 目标行已存在）首启不再抛 `PRESERVED`，`resource_change_log` 出现 `ADOPT` 行且目标数据未变。
+- 消费端：`io.mango.platform.*:*:1.16.3` 在 Nexus `maven-public` 可解析；`@mango/pmo@1.7.1`、`@mango/cli@1.4.22` 在 `npm-hosted` 可解析。
+
+### Rollback
+
+- 回退制品：把依赖版本改回 `1.16.2`（Maven）即可，本批次无 schema 变化、无数据不可逆迁移。
+- 若升级启动曾失败并已留下部分同步状态：必须先还原升级前数据库快照，再回退到 `1.16.2`，不要在原地重试或回退。
+- `ADOPT` 记录无需清理：它只描述 Registry 补建，回退后旧版本不会因这些记录报错。
+
 ## v2026.12.02-maven-1.16.2-rbac-button-menu-release - Mango Maven 1.16.2 角色按钮权限、终端应用登录准入与文件预览批次 - 2026-12-02
 
 Status: PUBLISHED_AND_VERIFIED - 204 个 Maven 坐标与 30 个 npm 包已发布，消费端解析验证通过；Tag `v2026.12.02-maven-1.16.2-rbac-button-menu-release` 与 GitHub Release 已创建（2026-12-02T03:07:45Z）

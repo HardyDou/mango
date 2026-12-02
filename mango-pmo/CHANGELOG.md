@@ -1,3 +1,14 @@
+## 1.7.1 - 2026-12-02
+
+### Added
+
+- `agents/03-dev-agent.md` 新增「本项目 dev 实例」一节：`mango-dev-01` 归 pm 管理、默认不分配任务，派任务前必须先在 Issue 登记分派范围与验收口径。
+- `tools/check-migration-duplicates.mjs` 新增「同一 `CREATE TABLE` 内同列索引重复」与「`DROP` 从未创建的表」两类判定，历史基线白名单扩到 7 条。
+
+### Changed
+
+- `mango-business-starter/business-pmo/mango-baseline` 同步到 `@mango/pmo@1.7.1`。
+
 ## 1.7.0 - 2026-12-02
 
 ### Added
