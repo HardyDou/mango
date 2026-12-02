@@ -94,9 +94,9 @@ mvn -f mango/pom.xml -pl :mango-business-app -am spring-boot:run
 
 `scripts/docker/mango-app.Dockerfile` 在 root 阶段内置完整的中文字体覆盖，应用容器不再需要、也不允许在运行期安装字体：
 
-- 字体包：`fonts-noto-cjk`、`fonts-noto-cjk-extra`、`fonts-noto-color-emoji`、`fonts-liberation`、`fonts-crosextra-carlito`、`fonts-crosextra-caladea`、`fonts-arphic-ukai`（提供真实楷体 AR PL UKai CN，Noto 没有楷体等价字形），全部来自 Ubuntu jammy 官方仓库，安装后清理 `/var/lib/apt/lists/*`。
+- 字体包：`fonts-noto-cjk`、`fonts-noto-cjk-extra`、`fonts-noto-color-emoji`、`fonts-liberation`、`fonts-crosextra-carlito`、`fonts-crosextra-caladea`、`fonts-arphic-ukai`（提供真实楷体 AR PL UKai CN，Noto 没有楷体等价字形）、`fonts-arphic-uming`、`fonts-wqy-microhei`，全部来自 Ubuntu jammy 官方仓库，安装后清理 `/var/lib/apt/lists/*`。后两组是 fileproc Aspose 字体替换的次选候选：Aspose 直接读字体文件、不经过 fontconfig，候选字体缺失会让 docx 转 PDF 回退成空白页。
 - 族名映射：`scripts/docker/fonts/office-font-aliases.conf` 安装为 `/etc/fonts/conf.d/65-mango-office-font-aliases.conf`。宋体/仿宋/明体/思源宋体映射到 `Noto Serif CJK SC`；楷体映射到 `AR PL UKai CN`；黑体/微软雅黑/等线/苹方/思源黑体/文泉驿等族名映射到 `Noto Sans CJK SC`（不安装文泉驿本体：质量低于 Noto，永远排在 Noto 之后不会被选中）；小标宋系族名映射到 `Noto Serif CJK SC` 并强制 `weight=bold`；`Arial`/`Helvetica`/`Times New Roman`/`Courier New`/`Calibri`/`Cambria` 映射到 `Liberation`/`Carlito`/`Caladea`；无开源等价字体的华文艺术字显式降级到 `Noto Sans CJK SC`；未登记族名弱追加 Noto CJK 与 `Noto Color Emoji` 兜底。所有映射必须写成 `<match target="pattern">` + `mode="assign" binding="strong"`：`fc-match` 认 alias/prefer，LibreOffice 不认，alias 版会在导出 PDF 时静默回退到别的字体。
-- 构建期校验：`scripts/docker/fonts/verify-office-fonts.sh` 在 `USER mango` 之前执行，逐条断言登记族名的 `fc-match` 结果、字体文件可读性、族名 + `charset=9e64`（鹤）的汉字覆盖、小标宋字重大于常规字重、`AR PL UKai CN` 覆盖 U+6977（楷）。任一断言失败即镜像构建失败，避免交付 `fc-list :lang=zh` 为 0 的镜像。
+- 构建期校验：`scripts/docker/fonts/verify-office-fonts.sh` 在 `USER mango` 之前执行，除断言 Aspose 替换候选（`Noto Sans CJK SC`、`Noto Serif CJK SC`、`AR PL UKai CN`、`AR PL UMing CN`、`WenQuanYi Micro Hei`）必须存在外，逐条断言登记族名的 `fc-match` 结果、字体文件可读性、族名 + `charset=9e64`（鹤）的汉字覆盖、小标宋字重大于常规字重、`AR PL UKai CN` 覆盖 U+6977（楷）。任一断言失败即镜像构建失败，避免交付 `fc-list :lang=zh` 为 0 的镜像。
 - 运行期验证：`docker run --rm --entrypoint sh <image> -c 'fc-match 宋体 && fc-list :lang=zh | wc -l'` 可直接复查字体覆盖。
 
 业务代码使用 `Font("宋体")`、`Font("微软雅黑")`、`Font("方正小标宋简体")` 等族名即可，无需在应用侧判断字体是否存在。
