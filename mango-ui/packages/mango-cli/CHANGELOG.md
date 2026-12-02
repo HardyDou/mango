@@ -1,3 +1,10 @@
+## 1.4.22 - 2026-12-02
+
+### Changed
+
+- 把 CLI 的 Maven 版本矩阵锁定到 Maven `1.16.3` 与同批次的 204 个 Maven/docs 发布坐标（含老库 Registry 纳管修复与 Office 预览字体回退）。
+- 把 `@mango/pmo` 锁定到 `1.7.1`。
+
 ## 1.4.21 - 2026-12-02
 
 ### Changed
