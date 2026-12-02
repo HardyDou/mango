@@ -55,6 +55,12 @@
 
 - 详见 GitHub Release 与本批次各模块 README。
 
+### 破坏性变更：重新部署存量流程定义
+
+升级后若重新部署存量流程定义，带候选组（角色/岗位/组织）的节点会被转换为**全员会签且全员签完才通过**（`approvalMode` 缺省 `COUNTERSIGN`、`passRatio` 缺省 100）；1.16.2 不提供「共享候选任务池」语义，`OR_SIGN` 仍为每人一条待办。升级期间请勿重部署存量流程定义。
+
+升级本身不改变历史定义行为：转换只发生在部署时（`WorkflowDefinitionService.deployDefinition` 把 `designerJson` 转成 XML 交给 Flowable），已部署实例执行的是 Flowable 内的 XML 快照，本批次也没有任何迁移回写 `approvalMode`。需要修改存量流程的，单独提需求、单独评审后再部署。
+
 ## 3. 升级前检查
 
 1. 确认数据库备份可恢复，尤其是 Resource Registry、Flyway history、Bootstrap receipt 和业务目标表。
