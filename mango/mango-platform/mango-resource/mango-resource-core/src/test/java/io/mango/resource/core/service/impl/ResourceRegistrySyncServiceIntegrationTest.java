@@ -985,6 +985,24 @@ class ResourceRegistrySyncServiceIntegrationTest {
     }
 
     @Test
+    void preservedResultReportsBizKeyConflictWithOtherResourceId() {
+        syncService.sync();
+        jdbcTemplate.update("delete from resource_registry");
+        handler.preserveNextUpsert();
+        handler.beforeNextPreserve(() -> jdbcTemplate.update("""
+                insert into resource_registry (id, resource_id, resource_version, resource_type, module_code,
+                    biz_key, name, target_module, sync_mode, ownership, status)
+                values (99990001, '1900000000000000999', 1, 'MESSAGE_TEMPLATE', 'guarantee',
+                    'guarantee.apply.submit', '别的声明', 'notice', 'SYNC_ONCE', 'RESOURCE_MANAGED', 'ACTIVE')
+                """));
+        provider.setDeclaration(activeDeclaration(2, "新声明值"));
+
+        assertThatThrownBy(syncService::sync)
+                .isInstanceOf(BizException.class)
+                .hasMessageContaining("1900000000000000999");
+    }
+
+    @Test
     void syncCreatesInitOnlyResourceOnFirstSync() {
         ResourceDeclaration declaration = activeDeclaration(1, "初始化标题");
         declaration.setSyncMode(ResourceSyncMode.SYNC_ONCE);
