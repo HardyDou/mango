@@ -135,6 +135,32 @@ class ApiResourceAuthorizationManagerTest {
         assertEquals(6, api.resolveCount);
     }
 
+    @Test
+    @DisplayName("unmatched request should require login by default and deny when strict mode is on")
+    void unmatchedRequestShouldFollowConfiguredDefault() {
+        ApiResourceAuthorizationManager lenient = unmatchedManager(false);
+        assertTrue(lenient.check(this::authentication, context("GET", "/unregistered")).isGranted());
+        assertFalse(lenient.check(() -> null, context("GET", "/unregistered")).isGranted());
+
+        ApiResourceAuthorizationManager strict = unmatchedManager(true);
+        assertFalse(strict.check(this::authentication, context("GET", "/unregistered")).isGranted());
+        assertFalse(strict.check(() -> null, context("GET", "/unregistered")).isGranted());
+    }
+
+    private ApiResourceAuthorizationManager unmatchedManager(boolean denyUnmatched) {
+        ApiResourceAccessProperties properties = new ApiResourceAccessProperties();
+        properties.setDenyUnmatched(denyUnmatched);
+        return new ApiResourceAuthorizationManager(unmatchedApi(), authorizationProvider(), properties);
+    }
+
+    private ApiResourceApi unmatchedApi() {
+        return new PathDecisionApi(Map.of());
+    }
+
+    private IAuthorizationProvider authorizationProvider() {
+        return query -> AuthorizationSnapshotVO.of(List.of(), List.of(), List.of());
+    }
+
     private ApiResourceAuthorizationManager manager(
             ApiResourceAccessMode accessMode,
             String permissionCode,

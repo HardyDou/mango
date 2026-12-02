@@ -48,9 +48,7 @@ public class ApiResourceAuthorizationManager implements AuthorizationManager<Req
             RequestAuthorizationContext context) {
         HttpServletRequest request = context.getRequest();
         ApiResourceAccessDecisionVO decision = resolveAccessDecision(request.getMethod(), resolveApplicationPath(request));
-        ApiResourceAccessMode accessMode = decision.accessMode() == null
-                ? ApiResourceAccessMode.LOGIN
-                : decision.accessMode();
+        ApiResourceAccessMode accessMode = resolveAccessMode(decision);
         boolean granted = switch (accessMode) {
             case PUBLIC -> true;
             case LOGIN -> isAuthenticated(authenticationSupplier.get());
@@ -58,6 +56,13 @@ public class ApiResourceAuthorizationManager implements AuthorizationManager<Req
             case INTERNAL -> false;
         };
         return new AuthorizationDecision(granted);
+    }
+
+    private ApiResourceAccessMode resolveAccessMode(ApiResourceAccessDecisionVO decision) {
+        if (decision.matched() && decision.accessMode() != null) {
+            return decision.accessMode();
+        }
+        return accessProperties.isDenyUnmatched() ? ApiResourceAccessMode.INTERNAL : ApiResourceAccessMode.LOGIN;
     }
 
     private ApiResourceAccessDecisionVO resolveAccessDecision(String httpMethod, String path) {
