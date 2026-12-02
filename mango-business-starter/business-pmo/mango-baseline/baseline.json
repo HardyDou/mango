@@ -3,7 +3,7 @@
   "packageVersion": "1.7.1",
   "schemaVersion": 2,
   "source": "mango-pmo",
-  "sourceCommit": "8ebccbc32205faa37dd90f45d993182e5a6804d9",
+  "sourceCommit": "d7f6cec95547928524ce3774aee7e7c2e081c49a",
   "bundleSha256": "0192966dc69e1f4518a4e5b8339b166bb4ad318ba77dba5a862ca46ace2224b1",
   "contracts": [
     {
