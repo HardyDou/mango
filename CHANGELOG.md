@@ -1,7 +1,9 @@
 ## v2026.12.02-maven-1.16.3-legacy-registry-adoption-release - Mango Maven 1.16.3 跨 1.16.1 升级启动失败修复与 Office 预览字体回退批次 - 2026-12-02
 
-Status: PENDING - 待发布批次，`mango release prepare` 后更新为 PUBLISHED_AND_VERIFIED
-Plan digest: 待 prepare 生成
+Status: PUBLISHED_AND_VERIFIED - 204 个 Maven 坐标与 2 个 npm 包已发布并完成消费端验证（GitHub Release 2026-12-02T08:54:36Z）
+Plan digest: ce454ae0bccb719941a2af24cc36bb1ab7e76e8f4eed2ac9af0fe181c2a051cd
+Prepared candidate: c0d57a2132404705678bd602472b2fbd07321b08f8c7fe733cbec0d91435365e
+Published tag: v2026.12.02-maven-1.16.3-legacy-registry-adoption-release
 
 Mango Maven 1.16.3 补丁批次：跨 1.16.1 升级启动失败修复、Office 预览字体回退与检查器收敛
 
