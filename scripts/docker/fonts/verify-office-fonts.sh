@@ -88,7 +88,10 @@ assert_bold_group() {
 command -v fc-match >/dev/null 2>&1 || fail "缺少 fontconfig（fc-match）"
 
 # ---- 1. 字体映射必须已安装且被 fontconfig 识别 ----
-for required_family in 'Noto Sans CJK SC' 'Noto Serif CJK SC' 'Noto Color Emoji' 'AR PL UKai CN'; do
+# 列表末四项是 io.mango.infra.fileproc.aspose.AsposeFontSubstitutionRegistrar 的替换候选：
+# Aspose 直接读字体文件、不经过 fontconfig，候选字体在镜像里缺失会让 docx 转 PDF 回落到空白页。
+for required_family in 'Noto Sans CJK SC' 'Noto Serif CJK SC' 'Noto Color Emoji' 'AR PL UKai CN' \
+  'AR PL UMing CN' 'WenQuanYi Micro Hei'; do
   fc-list : family | tr ',' '\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | grep -Fqx "${required_family}" \
     || fail "内置字体缺失：${required_family}"
   pass "内置字体存在：${required_family}"
