@@ -3,8 +3,8 @@
   "packageVersion": "1.7.0",
   "schemaVersion": 2,
   "source": "mango-pmo",
-  "sourceCommit": "32bb0b56aefb509455f9b907c4d9cce11a080792",
-  "bundleSha256": "ff80e3a05d4ba0b0d40641237df2166bc0bac515696878edb29eb55812889e7e",
+  "sourceCommit": "18b79e4bf1dee094f4b79f48287e4a43993015d2",
+  "bundleSha256": "9a11f46fa23f8a5883331532edc2cb8938848ba9c22994b52b67864fff15f39e",
   "contracts": [
     {
       "contractId": "business-requirements",
@@ -371,8 +371,8 @@
     },
     {
       "path": "agents/03-dev-agent.md",
-      "sha256": "1adf48e501a68877b450a7ef9602e5de6f802534ef36cb8c546b492d89bbbe16",
-      "size": 2580,
+      "sha256": "ab447f69a39db9c0cc3f366d489f450a95b64965bb1d59dc29f1b9b9b92144ee",
+      "size": 2885,
       "kind": "agent",
       "mode": "0644"
     },
