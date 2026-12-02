@@ -13,11 +13,14 @@ import io.mango.infra.persistence.starter.PersistenceMybatisPlusAutoConfiguratio
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration;
 import org.springframework.boot.autoconfigure.jdbc.JdbcTemplateAutoConfiguration;
 import org.springframework.boot.autoconfigure.transaction.TransactionAutoConfiguration;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -49,6 +52,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         "mango.persistence.mybatis-plus.tenant.enabled=false"
 })
 @DisplayName("AppModuleService 集成测试")
+@ExtendWith(OutputCaptureExtension.class)
 class AppModuleServiceImplIntegrationTest {
 
     @Autowired
@@ -97,6 +101,35 @@ class AppModuleServiceImplIntegrationTest {
 
         assertThat(registered).isEqualTo(2);
         assertThat(roleMenuIds()).containsExactlyElementsOf(menuIds());
+    }
+
+    @Test
+    @DisplayName("registerResourceManifest should warn when button declares roles its parent page does not")
+    void registerResourceManifestWarnsOnOrphanButtonRoles(CapturedOutput output) {
+        seedRole(10L, 1L, "ROLE_A");
+        seedRole(11L, 1L, "ROLE_B");
+        AppModuleResourceManifestCommand manifest = createManifestWithButton(
+                List.of("ROLE_A"), List.of("ROLE_A", "ROLE_B"));
+
+        service.registerResourceManifest(manifest);
+
+        assertThat(output)
+                .contains("Orphan button role declaration")
+                .contains("contract:archive:create")
+                .contains("ROLE_B");
+        assertThat(roleMenuIds()).hasSize(3);
+    }
+
+    @Test
+    @DisplayName("registerResourceManifest should not warn when button roles stay inside parent page roles")
+    void registerResourceManifestKeepsQuietWhenButtonRolesAreCovered(CapturedOutput output) {
+        seedRole(10L, 1L, "ROLE_A");
+        AppModuleResourceManifestCommand manifest = createManifestWithButton(List.of("ROLE_A"), List.of("ROLE_A"));
+
+        service.registerResourceManifest(manifest);
+
+        assertThat(output).doesNotContain("Orphan button role declaration");
+        assertThat(roleMenuIds()).hasSize(2);
     }
 
     @Test
@@ -308,6 +341,20 @@ class AppModuleServiceImplIntegrationTest {
                 )
                 """);
         AuthorizationTestSchema.ensureCanonicalColumns(jdbcTemplate);
+    }
+
+    private AppModuleResourceManifestCommand createManifestWithButton(
+            List<String> pageRoleCodes, List<String> buttonRoleCodes) {
+        AppModuleResourceManifestCommand manifest = createManifest();
+        AppModuleMenuRequest page = manifest.getMenus().get(0).getChildren().get(0);
+        page.setRoleCodes(pageRoleCodes);
+        AppModuleMenuRequest button = new AppModuleMenuRequest();
+        button.setMenuType(3);
+        button.setMenuName("新建");
+        button.setMenuCode("contract:archive:create");
+        button.setRoleCodes(buttonRoleCodes);
+        page.setChildren(List.of(button));
+        return manifest;
     }
 
     private AppModuleResourceManifestCommand createManifest() {
