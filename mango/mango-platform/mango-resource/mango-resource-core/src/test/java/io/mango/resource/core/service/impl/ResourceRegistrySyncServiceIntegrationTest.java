@@ -1157,6 +1157,60 @@ class ResourceRegistrySyncServiceIntegrationTest {
     }
 
     @Test
+    void legacyResourceIdRowIsUpdatedInPlaceByBizKey() {
+        ResourceDeclaration declaration = activeDeclaration(
+                "1900000000000000093", 1, "guarantee.legacy.bizkey", "存量行");
+        assertThat(syncService.syncRemote("test-app", "test-service", List.of(declaration))).isTrue();
+        jdbcTemplate.update("update resource_registry set resource_id = '867381291693832837' where biz_key = ?",
+                declaration.getBizKey());
+
+        ResourceDeclaration bumped = activeDeclaration(
+                "1900000000000000093", 2, "guarantee.legacy.bizkey", "存量行升级");
+        assertThat(syncService.syncRemote("test-app", "test-service", List.of(bumped))).isTrue();
+
+        assertThat(jdbcTemplate.queryForObject(
+                "select count(*) from resource_registry where biz_key = ?", Long.class,
+                declaration.getBizKey())).isEqualTo(1);
+        assertThat(jdbcTemplate.queryForObject(
+                "select resource_id from resource_registry where biz_key = ?", String.class,
+                declaration.getBizKey())).isEqualTo("867381291693832837");
+        assertThat(jdbcTemplate.queryForObject(
+                "select resource_version from resource_registry where biz_key = ?", Integer.class,
+                declaration.getBizKey())).isEqualTo(2);
+        assertThat(stringValue("message_template", "title")).isEqualTo("存量行升级");
+    }
+
+    @Test
+    void legacyResourceIdRowSurvivesFinalizeCleanup() {
+        ResourceDeclaration declaration = activeDeclaration(
+                "1900000000000000094", 1, "guarantee.legacy.finalize", "存量行");
+        assertThat(syncService.syncRemote("test-app", "test-service", List.of(declaration))).isTrue();
+        jdbcTemplate.update("update resource_registry set resource_id = '807823241313965760' where biz_key = ?",
+                declaration.getBizKey());
+
+        assertThat(syncService.registerDeclarations(moduleCommand(
+                ResourceApplyMode.FINALIZE, "guarantee", List.of(declaration)))).isTrue();
+
+        assertThat(jdbcTemplate.queryForObject(
+                "select status from resource_registry where biz_key = ?", String.class,
+                declaration.getBizKey())).isEqualTo("ACTIVE");
+    }
+
+    @Test
+    void moduleWithEmptyDeclarationStillReclaimsExistingRows() {
+        ResourceDeclaration declaration = activeDeclaration(
+                "1900000000000000096", 1, "guarantee.empty.module", "空声明模块");
+        assertThat(syncService.syncRemote("test-app", "test-service", List.of("guarantee"),
+                List.of(declaration))).isTrue();
+        assertThat(registryStatus(declaration.getId())).isEqualTo("ACTIVE");
+
+        assertThat(syncService.syncRemote("test-app", "test-service", List.of("guarantee"), List.of())).isTrue();
+
+        assertThat(registryStatus(declaration.getId())).isEqualTo("REMOVED");
+        assertThat(disableLogCount(declaration.getId())).isEqualTo(1);
+    }
+
+    @Test
     void syncDisablesMissingAutoResource() {
         syncService.sync();
         provider.clear();
