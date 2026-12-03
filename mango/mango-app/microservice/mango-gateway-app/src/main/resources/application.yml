@@ -20,6 +20,16 @@ spring:
             - Path=/captcha/**
           metadata:
             apiAccessMode: PUBLIC
+        - id: mango-information-public
+          uri: http://localhost:8084
+          predicates:
+            - Path=/information/open/**
+          metadata:
+            apiAccessMode: PUBLIC
+        - id: mango-information-app
+          uri: http://localhost:8084
+          predicates:
+            - Path=/information/**
         - id: mango-platform-app
           uri: http://localhost:8081
           predicates:

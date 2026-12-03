@@ -1,0 +1,33 @@
+server:
+  port: 8084
+
+spring:
+  application:
+    name: mango-information-app
+  cloud:
+    discovery:
+      enabled: true
+      client:
+        simple:
+          instances:
+            mango-file:
+              - uri: ${MANGO_FILE_SERVICE_URL:http://127.0.0.1:8081}
+            mango-identity:
+              - uri: ${MANGO_IDENTITY_SERVICE_URL:http://127.0.0.1:8081}
+
+mango:
+  kv:
+    store:
+      type: jdbc
+    capability:
+      enabled: true
+      locker: true
+      token-store: true
+  information:
+    enabled: true
+
+springdoc:
+  api-docs:
+    enabled: true
+    path: /v3/api-docs
+  packages-to-scan: io.mango

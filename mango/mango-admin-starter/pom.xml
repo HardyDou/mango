@@ -140,10 +140,6 @@
             <artifactId>mango-cms-starter</artifactId>
         </dependency>
         <dependency>
-            <groupId>io.mango.platform.information</groupId>
-            <artifactId>mango-information-starter</artifactId>
-        </dependency>
-        <dependency>
             <groupId>io.mango.platform.calendar</groupId>
             <artifactId>mango-calendar-starter</artifactId>
         </dependency>
@@ -180,6 +176,20 @@
     </dependencies>
 
     <profiles>
+        <profile>
+            <id>with-information</id>
+            <activation>
+                <property>
+                    <name>!without-information</name>
+                </property>
+            </activation>
+            <dependencies>
+                <dependency>
+                    <groupId>io.mango.platform.information</groupId>
+                    <artifactId>mango-information-starter</artifactId>
+                </dependency>
+            </dependencies>
+        </profile>
         <profile>
             <id>resource-artifact-bootstrap-consumer-integration-test</id>
             <activation>
