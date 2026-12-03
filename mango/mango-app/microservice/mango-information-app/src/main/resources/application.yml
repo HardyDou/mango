@@ -4,7 +4,23 @@ server:
 spring:
   application:
     name: mango-information-app
+  datasource:
+    url: ${MANGO_DB_URL:jdbc:mysql://127.0.0.1:3306/mango_dev_information_app?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai}
+    driver-class-name: ${MANGO_DB_DRIVER:com.mysql.cj.jdbc.Driver}
+    username: ${MANGO_DB_USERNAME:mango_dev}
+    password: ${MANGO_DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 2
   cloud:
+    nacos:
+      discovery:
+        enabled: false
+      config:
+        enabled: false
+    service-registry:
+      auto-registration:
+        enabled: false
     discovery:
       enabled: true
       client:
@@ -18,6 +34,21 @@ spring:
               - uri: ${MANGO_SYSTEM_SERVICE_URL:http://127.0.0.1:8081}
 
 mango:
+  persistence:
+    mybatis-plus:
+      tenant:
+        default-tenant-id: ${MANGO_DEFAULT_TENANT_ID:1}
+    flyway:
+      modules:
+        kv:
+          enabled: true
+        resource:
+          enabled: true
+        authorization:
+          enabled: true
+          out-of-order: true
+        mango-information:
+          enabled: true
   kv:
     store:
       type: jdbc

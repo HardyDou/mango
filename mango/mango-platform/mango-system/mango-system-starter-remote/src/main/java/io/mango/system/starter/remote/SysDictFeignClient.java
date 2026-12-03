@@ -1,7 +1,6 @@
 package io.mango.system.starter.remote;
 
 import io.mango.common.result.R;
-import io.mango.system.api.DictApi;
 import io.mango.system.api.query.DictOptionsBatchQuery;
 import io.mango.system.api.vo.DictOptionGroupVO;
 import io.mango.system.api.vo.DictOptionVO;
@@ -13,20 +12,17 @@ import org.springframework.web.bind.annotation.RequestParam;
 import java.util.List;
 
 /**
- * 字典远程客户端。
+ * 字典读取远程客户端。
  *
- * <p>只覆盖跨模块读取所需的两个方法（{@link DictApi#getOptions(String)} 与
- * {@link DictApi#getOptionsBatch(DictOptionsBatchQuery)}）。其余管理方法未映射，
- * 调用会直接失败，需要时再按同样的方式逐个补上，不在本模块提供写能力。
+ * <p>只声明跨模块读取需要的两个方法。故意不继承 {@code DictApi}：Feign 要求接口上每个方法都有
+ * HTTP 注解，继承未映射的方法会在创建客户端时直接失败。
  */
 @FeignClient(name = "mango-system", contextId = "sysDictFeignClient", path = "/system/dict")
-public interface SysDictFeignClient extends DictApi {
+public interface SysDictFeignClient {
 
-    @Override
     @GetMapping("/data/options")
     R<List<DictOptionVO>> getOptions(@RequestParam("typeCode") String typeCode);
 
-    @Override
     @GetMapping("/data/options/batch")
     R<List<DictOptionGroupVO>> getOptionsBatch(@SpringQueryMap DictOptionsBatchQuery query);
 }
