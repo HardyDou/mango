@@ -14,18 +14,30 @@ spring:
         enabled: false
     gateway:
       routes:
+        # 网关按业务前缀路由；浏览器侧的 /api 前缀由前端入口（dev 代理 / nginx）剥掉，
+        # 与 mango-ui/deploy/nginx/*.conf 的 proxy_pass 尾斜杠行为保持一致。
         - id: mango-captcha-public
-          uri: http://localhost:8081
+          uri: ${MANGO_PLATFORM_APP_URI:http://localhost:8081}
           predicates:
             - Path=/captcha/**
           metadata:
             apiAccessMode: PUBLIC
-        - id: mango-platform-app
-          uri: http://localhost:8081
+        - id: mango-information-public
+          uri: ${MANGO_INFORMATION_APP_URI:http://localhost:8084}
           predicates:
-            - Path=/auth/**,/identity/**,/authorization/**,/org/**,/system/**,/ai/**
+            - Path=/information/open/**
+          metadata:
+            apiAccessMode: PUBLIC
+        - id: mango-information-app
+          uri: ${MANGO_INFORMATION_APP_URI:http://localhost:8084}
+          predicates:
+            - Path=/information/**
+        - id: mango-platform-app
+          uri: ${MANGO_PLATFORM_APP_URI:http://localhost:8081}
+          predicates:
+            - Path=/auth/**,/identity/**,/authorization/**,/org/**,/system/**,/ai/**,/domain/**,/payment/**,/cms/**,/workflow/**,/file/**,/file-preview/**,/numgen/**,/integration/**,/resource/**,/link/**,/home/**,/template/**,/notice/**,/calendar/**,/job/**,/post/**,/grid-layout/**,/openapi/**,/realtime/**
         - id: mango-business-app
-          uri: http://localhost:8082
+          uri: ${MANGO_BUSINESS_APP_URI:http://localhost:8082}
           predicates:
             - Path=/biz/**,/business/**
 
