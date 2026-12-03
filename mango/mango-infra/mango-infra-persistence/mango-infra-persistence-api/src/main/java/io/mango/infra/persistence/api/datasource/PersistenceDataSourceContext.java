@@ -1,6 +1,7 @@
 package io.mango.infra.persistence.api.datasource;
 
-import org.springframework.transaction.support.TransactionSynchronizationManager;
+import com.alibaba.ttl.TransmittableThreadLocal;
+
 import org.springframework.util.StringUtils;
 
 import java.util.ArrayDeque;
@@ -13,25 +14,55 @@ import java.util.function.Supplier;
  */
 public final class PersistenceDataSourceContext {
 
-    private static final ThreadLocal<Deque<String>> CONTEXT = ThreadLocal.withInitial(ArrayDeque::new);
+    private static final TransmittableThreadLocal<Deque<Entry>> CONTEXT = new TransmittableThreadLocal<>() {
+        @Override
+        protected Deque<Entry> initialValue() {
+            return new ArrayDeque<>();
+        }
+
+        /** 跨线程快照必须复制栈：共享同一个 Deque 会让子线程看到主线程 pop 之后的状态。 */
+        @Override
+        public Deque<Entry> copy(Deque<Entry> parentValue) {
+            return new ArrayDeque<>(parentValue);
+        }
+    };
     private static volatile Supplier<Optional<String>> transactionBoundDataSourceLookup = Optional::empty;
 
     private PersistenceDataSourceContext() {
     }
 
+    /** 显式注解声明的数据源，优先级最高。 */
+    public static Optional<String> explicit() {
+        for (Entry entry : CONTEXT.get()) {
+            if (entry.origin() == Origin.EXPLICIT) {
+                return Optional.of(entry.name());
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** 当前生效的数据源：显式注解优先，其次是模块包声明的归属库。 */
     public static Optional<String> current() {
-        Deque<String> stack = CONTEXT.get();
-        return stack.isEmpty() ? Optional.empty() : Optional.of(stack.peek());
+        Deque<Entry> stack = CONTEXT.get();
+        return stack.isEmpty() ? Optional.empty() : Optional.of(stack.peek().name());
     }
 
     public static Scope use(String dataSourceName) {
+        return push(dataSourceName, Origin.EXPLICIT);
+    }
+
+    /** 由模块包映射推出的归属库：只用于选事务管理器，不参与 mapper 归属判断。 */
+    public static Scope useModule(String dataSourceName) {
+        return push(dataSourceName, Origin.MODULE);
+    }
+
+    private static Scope push(String dataSourceName, Origin origin) {
         if (!StringUtils.hasText(dataSourceName)) {
             throw new IllegalArgumentException("Datasource name must not be blank");
         }
-        String resolvedName = dataSourceName.trim();
-        assertTransactionSwitchAllowed(resolvedName);
-        CONTEXT.get().push(resolvedName);
-        return new Scope(resolvedName);
+        Entry entry = new Entry(dataSourceName.trim(), origin);
+        CONTEXT.get().push(entry);
+        return new Scope(entry);
     }
 
     public static void clear() {
@@ -42,25 +73,14 @@ public final class PersistenceDataSourceContext {
         transactionBoundDataSourceLookup = lookup == null ? Optional::empty : lookup;
     }
 
-    private static void assertTransactionSwitchAllowed(String targetDataSourceName) {
-        if (!TransactionSynchronizationManager.isActualTransactionActive()) {
-            return;
-        }
-        Optional<String> currentName = current().or(transactionBoundDataSourceLookup);
-        if (currentName.isPresent() && !targetDataSourceName.equals(currentName.get())) {
-            throw new IllegalStateException("Cannot switch Mango datasource inside one transaction: current="
-                    + currentName.get() + ", target=" + targetDataSourceName);
-        }
-    }
-
     public static final class Scope implements AutoCloseable {
 
-        private final String dataSourceName;
+        private final Entry entry;
 
         private boolean closed;
 
-        private Scope(String dataSourceName) {
-            this.dataSourceName = dataSourceName;
+        private Scope(Entry entry) {
+            this.entry = entry;
         }
 
         @Override
@@ -68,14 +88,14 @@ public final class PersistenceDataSourceContext {
             if (closed) {
                 return;
             }
-            Deque<String> stack = CONTEXT.get();
+            Deque<Entry> stack = CONTEXT.get();
             if (stack.isEmpty()) {
                 closed = true;
                 CONTEXT.remove();
                 return;
             }
-            String current = stack.pop();
-            if (!dataSourceName.equals(current)) {
+            Entry current = stack.pop();
+            if (!entry.equals(current)) {
                 CONTEXT.remove();
                 throw new IllegalStateException("Mango datasource context stack is corrupted");
             }
@@ -84,5 +104,14 @@ public final class PersistenceDataSourceContext {
             }
             closed = true;
         }
+    }
+
+    /** 来源：注解显式声明，或模块包声明的归属库。 */
+    public enum Origin {
+        EXPLICIT,
+        MODULE
+    }
+
+    record Entry(String name, Origin origin) {
     }
 }

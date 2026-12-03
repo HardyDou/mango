@@ -16,7 +16,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class PersistenceDataSourceAutoConfigurationTest {
 
     private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
-            .withConfiguration(AutoConfigurations.of(PersistenceDataSourceAutoConfiguration.class));
+            .withConfiguration(AutoConfigurations.of(PersistenceDataSourceAutoConfiguration.class,
+                    MangoDataSourceInfrastructureAutoConfiguration.class));
 
     @Test
     void whenNoMangoDatasourceConfigured_shouldNotCreateRegistry() {
@@ -24,7 +25,7 @@ class PersistenceDataSourceAutoConfigurationTest {
     }
 
     @Test
-    void configuredDatasources_shouldCreateRoutingDataSourceAndRegistry() {
+    void configuredDatasources_shouldExposePrimaryDataSourceAndRegistry() {
         contextRunner
                 .withPropertyValues(
                         "mango.persistence.datasources.primary.primary=true",
@@ -40,7 +41,8 @@ class PersistenceDataSourceAutoConfigurationTest {
                 .run(ctx -> {
                     assertThat(ctx).hasSingleBean(PersistenceDataSourceRegistry.class);
                     assertThat(ctx).hasSingleBean(DataSource.class);
-                    assertThat(ctx.getBean(DataSource.class)).isInstanceOf(MangoRoutingDataSource.class);
+                    assertThat(ctx.getBean(DataSource.class)).isSameAs(
+                            ctx.getBean(PersistenceDataSourceRegistry.class).get("primary"));
 
                     PersistenceDataSourceRegistry registry = ctx.getBean(PersistenceDataSourceRegistry.class);
                     assertThat(registry.primaryName()).isEqualTo("primary");
@@ -112,37 +114,28 @@ class PersistenceDataSourceAutoConfigurationTest {
     }
 
     @Test
-    void routingDataSource_shouldUseContextDatasource() {
+    void eachDatasourceGetsItsOwnFactoryTemplateAndTransactionManager() {
         contextRunner
                 .withPropertyValues(
                         "mango.persistence.datasources.primary.primary=true",
-                        "mango.persistence.datasources.primary.url=jdbc:h2:mem:primary_route;MODE=MySQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
+                        "mango.persistence.datasources.primary.url=jdbc:h2:mem:primary_infra;MODE=MySQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
                         "mango.persistence.datasources.primary.driver-class-name=org.h2.Driver",
                         "mango.persistence.datasources.primary.username=sa",
                         "mango.persistence.datasources.primary.password=",
-                        "mango.persistence.datasources.job.url=jdbc:h2:mem:job_route;MODE=MySQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
+                        "mango.persistence.datasources.job.url=jdbc:h2:mem:job_infra;MODE=MySQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
                         "mango.persistence.datasources.job.driver-class-name=org.h2.Driver",
                         "mango.persistence.datasources.job.username=sa",
                         "mango.persistence.datasources.job.password=")
                 .run(ctx -> {
-                    JdbcTemplate jdbcTemplate = new JdbcTemplate(ctx.getBean(DataSource.class));
-                    jdbcTemplate.execute("CREATE TABLE route_marker (id INT PRIMARY KEY, name VARCHAR(32))");
-                    jdbcTemplate.update("INSERT INTO route_marker (id, name) VALUES (1, 'primary')");
-
-                    try (PersistenceDataSourceContext.Scope ignored = PersistenceDataSourceContext.use("job")) {
-                        jdbcTemplate.execute("CREATE TABLE route_marker (id INT PRIMARY KEY, name VARCHAR(32))");
-                        jdbcTemplate.update("INSERT INTO route_marker (id, name) VALUES (1, 'job')");
+                    assertThat(ctx).hasBean("jobSqlSessionFactory");
+                    assertThat(ctx).hasBean("jobSqlSessionTemplate");
+                    assertThat(ctx).hasBean("jobTransactionManager");
+                    assertThat(ctx).hasBean("moduleTransactionManager");
+                    assertThat(ctx).hasBean("persistenceDataSourceRegistry");
+                    if (ctx.containsBean("sqlSessionFactory")) {
+                        assertThat(ctx.getBean("jobSqlSessionFactory")).isNotSameAs(ctx.getBean("sqlSessionFactory"));
                     }
 
-                    String primaryName = jdbcTemplate.queryForObject(
-                            "SELECT name FROM route_marker WHERE id = 1", String.class);
-                    assertThat(primaryName).isEqualTo("primary");
-
-                    try (PersistenceDataSourceContext.Scope ignored = PersistenceDataSourceContext.use("job")) {
-                        String jobName = jdbcTemplate.queryForObject(
-                                "SELECT name FROM route_marker WHERE id = 1", String.class);
-                        assertThat(jobName).isEqualTo("job");
-                    }
                 });
     }
 }
