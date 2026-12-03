@@ -714,10 +714,12 @@ public class ResourceRegistryService implements IResourceRegistryService, SmartL
                     excludeManagedShadowedDeclarations(declarations, registrySnapshot);
             validateRegistryConflicts(effectiveDeclarations, registrySnapshot);
             Set<String> seenResourceIds = new HashSet<>();
+            Set<String> seenBizKeys = new HashSet<>();
             List<ResourceDeclaration> activeDeclarations = new ArrayList<>();
             for (ResourceDeclaration declaration : effectiveDeclarations) {
                 assertOperationCanContinue();
                 seenResourceIds.add(declaration.getId());
+                seenBizKeys.add(resourceIdentity(declaration.getResourceType(), declaration.getBizKey()));
                 if (isDeprecated(declaration)) {
                     syncDeprecated(declaration, force, registrySnapshot);
                 } else if (isDisabled(declaration)) {
@@ -728,7 +730,7 @@ public class ResourceRegistryService implements IResourceRegistryService, SmartL
             }
             syncActiveBatch(activeDeclarations, handlerMap, force, registrySnapshot);
             if (disableMissingResources) {
-                disableMissing(appCode, serviceCode, managedModuleCodes, seenResourceIds, handlerMap,
+                disableMissing(appCode, serviceCode, managedModuleCodes, seenResourceIds, seenBizKeys, handlerMap,
                         reclaimUnknownOwnership, physicalDelete, reclaimUnknownOwnership && physicalDelete);
             }
             observeDiagnosticCompletion(observations, declarations, handlerMap);
@@ -993,7 +995,10 @@ public class ResourceRegistryService implements IResourceRegistryService, SmartL
         for (ResourceDeclaration declaration : declarations) {
             ResourceRegistryRow rowByBizKey = registrySnapshot.findByTypeAndBizKey(
                     declaration.getResourceType(), declaration.getBizKey());
-            if (rowByBizKey != null && !declaration.getId().equals(rowByBizKey.getResourceId())) {
+            // 同来源同 bizKey 但 resourceId 不同是历史输入漂移，按 bizKey 视为同一资源并在原行更新；
+            // 只有不同来源应用/服务占用同一 bizKey 才是真冲突。
+            if (rowByBizKey != null && !declaration.getId().equals(rowByBizKey.getResourceId())
+                    && !sameSource(rowByBizKey, declaration)) {
                 conflicts.add(registryConflictMessage(declaration, rowByBizKey));
             }
         }
@@ -1072,7 +1077,7 @@ public class ResourceRegistryService implements IResourceRegistryService, SmartL
     private void syncDeprecated(ResourceDeclaration declaration, boolean force,
                                 ResourceRegistrySnapshot registrySnapshot) {
         String hash = hasher.hash(declaration);
-        ResourceRegistryRow row = registrySnapshot.findByResourceId(declaration.getId());
+        ResourceRegistryRow row = findDeclarationRow(declaration, registrySnapshot);
         validateVersion(row, declaration);
         if (!adoptOrRejectOwnership(row, declaration)) {
             return;
@@ -1093,6 +1098,19 @@ public class ResourceRegistryService implements IResourceRegistryService, SmartL
             repository.insertSyncLog(row.getId(), "UPDATE", "SUCCESS", "Resource declaration is deprecated");
             repository.insertChangeLog(row.getId(), "UPDATE", toJson(row), toJson(declaration));
         }
+    }
+
+    /**
+     * 查找声明对应的登记行：身份以 bizKey 为准。
+     *
+     * <p>存量库的 resourceId 由历史输入写入（与当前 {@code stableResourceId} 不可复现），只按 id 查找会认不出同一资源，
+     * 表现为每轮同步"删旧行、插新行"。bizKey 是读写两侧共享的可读键，故优先按它定位，找不到再回落到 id。
+     */
+    private ResourceRegistryRow findDeclarationRow(ResourceDeclaration declaration,
+                                                   ResourceRegistrySnapshot registrySnapshot) {
+        ResourceRegistryRow row = registrySnapshot.findByTypeAndBizKey(
+                declaration.getResourceType(), declaration.getBizKey());
+        return row == null ? registrySnapshot.findByResourceId(declaration.getId()) : row;
     }
 
     private void syncOne(ResourceDeclaration declaration, Map<String, ResourceHandler> handlerMap, boolean force,
@@ -1176,7 +1194,7 @@ public class ResourceRegistryService implements IResourceRegistryService, SmartL
                                           Map<String, List<ResourceDeclaration>> declarationsByType) {
         assertOperationCanContinue();
         String hash = hasher.hash(declaration);
-        ResourceRegistryRow row = registrySnapshot.findByResourceId(declaration.getId());
+        ResourceRegistryRow row = findDeclarationRow(declaration, registrySnapshot);
         validateVersion(row, declaration);
         if (!adoptOrRejectOwnership(row, declaration)) {
             return;
@@ -1291,7 +1309,7 @@ public class ResourceRegistryService implements IResourceRegistryService, SmartL
                                       ResourceSyncContext syncContext,
                                       ResourceRegistrySnapshot registrySnapshot) {
         String hash = hasher.hash(declaration);
-        ResourceRegistryRow row = registrySnapshot.findByResourceId(declaration.getId());
+        ResourceRegistryRow row = findDeclarationRow(declaration, registrySnapshot);
         ResourceSyncDisposition disposition = result.getDisposition() == null
                 ? ResourceSyncDisposition.APPLIED : result.getDisposition();
         if (disposition == ResourceSyncDisposition.PRESERVED || disposition == ResourceSyncDisposition.SKIPPED) {
@@ -1352,7 +1370,7 @@ public class ResourceRegistryService implements IResourceRegistryService, SmartL
             ResourceRegistrySnapshot registrySnapshot) {
         Map<String, ResourceSyncContext> contexts = new LinkedHashMap<>();
         for (ResourceDeclaration declaration : declarations) {
-            ResourceRegistryRow row = registrySnapshot.findByResourceId(declaration.getId());
+            ResourceRegistryRow row = findDeclarationRow(declaration, registrySnapshot);
             LocalDateTime synchronizationTime = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS);
             contexts.put(declaration.getId(), ResourceSyncContext.of(
                     declaration.getId(),
@@ -1417,15 +1435,17 @@ public class ResourceRegistryService implements IResourceRegistryService, SmartL
 
 
     private void disableMissing(String appCode, String serviceCode, Set<String> modules, Set<String> seenResourceIds,
-                                Map<String, ResourceHandler> handlerMap, boolean reclaimUnknownOwnership,
-                                boolean physicalDelete, boolean failOnCleanupError) {
+                                Set<String> seenBizKeys, Map<String, ResourceHandler> handlerMap,
+                                boolean reclaimUnknownOwnership, boolean physicalDelete, boolean failOnCleanupError) {
         List<String> managedModules = modules.stream().sorted().toList();
         Map<String, Long> unprovenByType = new LinkedHashMap<>();
-        Set<String> runtimeResourceIds = runtimeDeclaredResourceIds();
+        Set<String> runtimeBizKeys = runtimeDeclaredBizKeys();
         for (ResourceRegistryRow row : repository.listBySourceAndModules(appCode, serviceCode, managedModules)) {
             assertOperationCanContinue();
+            String identity = resourceIdentity(row.getResourceType(), row.getBizKey());
             if (seenResourceIds.contains(row.getResourceId())
-                    || runtimeResourceIds.contains(row.getResourceId())
+                    || seenBizKeys.contains(identity)
+                    || runtimeBizKeys.contains(identity)
                     || row.getSyncMode() != ResourceSyncMode.SYNC_ALWAYS) {
                 continue;
             }
@@ -1458,7 +1478,7 @@ public class ResourceRegistryService implements IResourceRegistryService, SmartL
      * 运行时声明与 bootstrap 快照共用模块域，缺失回收只看 bootstrap 快照，
      * 会把手动扫描入库、仍由提供者持续关注的 RUNTIME_EVENTUAL 资源误判为缺失并反复软删。
      */
-    private Set<String> runtimeDeclaredResourceIds() {
+    private Set<String> runtimeDeclaredBizKeys() {
         List<ResourceDeclaration> runtimeDeclarations;
         try {
             runtimeDeclarations = collector.collectRuntime();
@@ -1467,14 +1487,18 @@ public class ResourceRegistryService implements IResourceRegistryService, SmartL
             log.warn("Mango resource runtime declaration exclusion skipped: reason={}", exception.getMessage());
             return Set.of();
         }
-        Set<String> resourceIds = new HashSet<>();
+        Set<String> bizKeys = new HashSet<>();
         for (ResourceDeclaration declaration : runtimeDeclarations) {
             if (declaration.getExecutionPhase() == ResourceExecutionPhase.RUNTIME_EVENTUAL
-                    && StringUtils.hasText(declaration.getId())) {
-                resourceIds.add(declaration.getId());
+                    && StringUtils.hasText(declaration.getBizKey())) {
+                bizKeys.add(resourceIdentity(declaration.getResourceType(), declaration.getBizKey()));
             }
         }
-        return resourceIds;
+        return bizKeys;
+    }
+
+    private static String resourceIdentity(String resourceType, String bizKey) {
+        return resourceType + '\u0000' + bizKey;
     }
 
     /**
