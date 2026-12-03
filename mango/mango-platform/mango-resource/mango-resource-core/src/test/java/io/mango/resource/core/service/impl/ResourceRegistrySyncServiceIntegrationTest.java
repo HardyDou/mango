@@ -1197,6 +1197,20 @@ class ResourceRegistrySyncServiceIntegrationTest {
     }
 
     @Test
+    void moduleWithEmptyDeclarationStillReclaimsExistingRows() {
+        ResourceDeclaration declaration = activeDeclaration(
+                "1900000000000000096", 1, "guarantee.empty.module", "空声明模块");
+        assertThat(syncService.syncRemote("test-app", "test-service", List.of("guarantee"),
+                List.of(declaration))).isTrue();
+        assertThat(registryStatus(declaration.getId())).isEqualTo("ACTIVE");
+
+        assertThat(syncService.syncRemote("test-app", "test-service", List.of("guarantee"), List.of())).isTrue();
+
+        assertThat(registryStatus(declaration.getId())).isEqualTo("REMOVED");
+        assertThat(disableLogCount(declaration.getId())).isEqualTo(1);
+    }
+
+    @Test
     void syncDisablesMissingAutoResource() {
         syncService.sync();
         provider.clear();

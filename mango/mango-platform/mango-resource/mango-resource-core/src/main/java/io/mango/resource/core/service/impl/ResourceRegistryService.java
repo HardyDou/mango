@@ -730,7 +730,8 @@ public class ResourceRegistryService implements IResourceRegistryService, SmartL
             }
             syncActiveBatch(activeDeclarations, handlerMap, force, registrySnapshot);
             if (disableMissingResources) {
-                disableMissing(appCode, serviceCode, managedModuleCodes, seenResourceIds, seenBizKeys, handlerMap,
+                disableMissing(appCode, serviceCode, managedModuleCodes, seenResourceIds, seenBizKeys,
+                        declaredCountByModule(effectiveDeclarations), handlerMap,
                         reclaimUnknownOwnership, physicalDelete, reclaimUnknownOwnership && physicalDelete);
             }
             observeDiagnosticCompletion(observations, declarations, handlerMap);
@@ -1435,10 +1436,12 @@ public class ResourceRegistryService implements IResourceRegistryService, SmartL
 
 
     private void disableMissing(String appCode, String serviceCode, Set<String> modules, Set<String> seenResourceIds,
-                                Set<String> seenBizKeys, Map<String, ResourceHandler> handlerMap,
+                                Set<String> seenBizKeys, Map<String, Integer> declaredCountByModule,
+                                Map<String, ResourceHandler> handlerMap,
                                 boolean reclaimUnknownOwnership, boolean physicalDelete, boolean failOnCleanupError) {
         List<String> managedModules = modules.stream().sorted().toList();
         Map<String, Long> unprovenByType = new LinkedHashMap<>();
+        Map<String, Integer> reclaimedByModule = new LinkedHashMap<>();
         Set<String> runtimeBizKeys = runtimeDeclaredBizKeys();
         for (ResourceRegistryRow row : repository.listBySourceAndModules(appCode, serviceCode, managedModules)) {
             assertOperationCanContinue();
@@ -1457,6 +1460,7 @@ public class ResourceRegistryService implements IResourceRegistryService, SmartL
             }
             try {
                 disableMissingRow(row, handlerMap, physicalDelete, unknownOwnership, failOnCleanupError);
+                reclaimedByModule.merge(StringUtils.hasText(row.getModuleCode()) ? row.getModuleCode() : "", 1, Integer::sum);
             } catch (RuntimeException exception) {
                 assertOperationCanContinue();
                 if (failOnCleanupError) {
@@ -1464,6 +1468,17 @@ public class ResourceRegistryService implements IResourceRegistryService, SmartL
                 }
                 log.warn("Mango resource missing disable skipped: disable failed, resourceType={}, resourceId={}, reason={}",
                         row.getResourceType(), row.getResourceId(), exception.getMessage());
+            }
+        }
+        // 声明数为 0 却回收了行，有两种现实：该模块确实没有资源，或声明文件没加载到。两者代码同形，
+        // 这行 WARN 是事后唯一能分辨的线索，故不改语义、只留痕。
+        for (String module : managedModules) {
+            int reclaimed = reclaimedByModule.getOrDefault(module, 0);
+            int declared = declaredCountByModule.getOrDefault(module, 0);
+            if (declared == 0 && reclaimed > 0) {
+                log.warn("Mango resource module declared no resources but reclaimed rows: module={}, declared=0, "
+                        + "reclaimed={}, appCode={}, serviceCode={}; 确认是模块确实没有资源，而不是声明加载失败",
+                        module, reclaimed, appCode, serviceCode);
             }
         }
         long unproven = unprovenByType.values().stream().mapToLong(Long::longValue).sum();
@@ -1495,6 +1510,16 @@ public class ResourceRegistryService implements IResourceRegistryService, SmartL
             }
         }
         return bizKeys;
+    }
+
+    private Map<String, Integer> declaredCountByModule(List<ResourceDeclaration> declarations) {
+        Map<String, Integer> counts = new LinkedHashMap<>();
+        for (ResourceDeclaration declaration : declarations) {
+            if (StringUtils.hasText(declaration.getModuleCode())) {
+                counts.merge(declaration.getModuleCode(), 1, Integer::sum);
+            }
+        }
+        return counts;
     }
 
     private static String resourceIdentity(String resourceType, String bizKey) {
