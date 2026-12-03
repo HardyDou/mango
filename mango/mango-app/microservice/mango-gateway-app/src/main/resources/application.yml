@@ -4,14 +4,6 @@ server:
 spring:
   application:
     name: mango-gateway-app
-  datasource:
-    url: ${MANGO_DB_URL:jdbc:mysql://127.0.0.1:3306/mango_dev_platform_app?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai}
-    driver-class-name: ${MANGO_DB_DRIVER:com.mysql.cj.jdbc.Driver}
-    username: ${MANGO_DB_USERNAME:mango_dev}
-    password: ${MANGO_DB_PASSWORD:}
-    hikari:
-      maximum-pool-size: 5
-      minimum-idle: 1
   cloud:
     discovery:
       enabled: false
@@ -21,11 +13,38 @@ spring:
       config:
         enabled: false
     gateway:
-      # 路由由 MangoGatewayRouteConfiguration 装配：平台默认路由在代码里（见 MangoGatewayRouteDefaults），
-      # 业务追加或覆盖自己的前缀用 mango.gateway.routes，示例见模块 README「网关闭前置」一节。
+      routes:
+        # 网关按业务前缀路由；浏览器侧的 /api 前缀由前端入口（dev 代理 / nginx）剥掉，
+        # 与 mango-ui/deploy/nginx/*.conf 的 proxy_pass 尾斜杠行为保持一致。
+        - id: mango-captcha-public
+          uri: ${MANGO_PLATFORM_APP_URI:http://localhost:8081}
+          predicates:
+            - Path=/captcha/**
+          metadata:
+            apiAccessMode: PUBLIC
+        - id: mango-information-public
+          uri: ${MANGO_INFORMATION_APP_URI:http://localhost:8084}
+          predicates:
+            - Path=/information/open/**
+          metadata:
+            apiAccessMode: PUBLIC
+        - id: mango-information-app
+          uri: ${MANGO_INFORMATION_APP_URI:http://localhost:8084}
+          predicates:
+            - Path=/information/**
+        - id: mango-platform-app
+          uri: ${MANGO_PLATFORM_APP_URI:http://localhost:8081}
+          predicates:
+            - Path=/auth/**,/identity/**,/authorization/**,/org/**,/system/**,/ai/**,/domain/**,/payment/**,/cms/**,/workflow/**,/file/**,/file-preview/**,/numgen/**,/integration/**,/resource/**,/link/**,/home/**,/template/**,/notice/**,/calendar/**,/job/**,/post/**,/grid-layout/**,/openapi/**,/realtime/**
+        - id: mango-business-app
+          uri: ${MANGO_BUSINESS_APP_URI:http://localhost:8082}
+          predicates:
+            - Path=/biz/**,/business/**
+
 mango:
-  access:
-    auth-enabled: true
+  authorization:
+    access:
+      auth-enabled: true
     resource-sync:
       gateway:
         enabled: true
@@ -38,8 +57,7 @@ mango:
           service-name: mango-platform-app
   security:
     jwt:
-      # 网关本地校验 access token，必须与授权服务使用同一密钥，否则所有请求被判为令牌无效。
-      secret: ${JWT_SECRET:mango-secret-key-for-jwt-token-generation-must-be-at-least-256-bits}
+      secret: ${JWT_SECRET:mango-secret-key-change-in-production-must-be-at-least-32-chars}
 
 management:
   endpoints:
