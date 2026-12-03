@@ -20,6 +20,7 @@
         <module>mango-system-api</module>
         <module>mango-system-core</module>
         <module>mango-system-starter</module>
+        <module>mango-system-starter-remote</module>
     </modules>
     <build>
         <plugins>

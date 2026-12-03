@@ -14,6 +14,8 @@ spring:
               - uri: ${MANGO_FILE_SERVICE_URL:http://127.0.0.1:8081}
             mango-identity:
               - uri: ${MANGO_IDENTITY_SERVICE_URL:http://127.0.0.1:8081}
+            mango-system:
+              - uri: ${MANGO_SYSTEM_SERVICE_URL:http://127.0.0.1:8081}
 
 mango:
   kv:

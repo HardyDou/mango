@@ -55,6 +55,10 @@
             <artifactId>mango-identity-starter-remote</artifactId>
         </dependency>
         <dependency>
+            <groupId>io.mango.platform.system</groupId>
+            <artifactId>mango-system-starter-remote</artifactId>
+        </dependency>
+        <dependency>
             <groupId>io.mango.infra.doc</groupId>
             <artifactId>mango-infra-doc-starter</artifactId>
         </dependency>
