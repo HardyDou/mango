@@ -32,6 +32,22 @@ const GATEWAY_CONFIG = join(
   'resources',
   'application.yml',
 );
+const GATEWAY_DEFAULTS = join(
+  'mango',
+  'mango-app',
+  'microservice',
+  'mango-gateway-app',
+  'src',
+  'main',
+  'java',
+  'io',
+  'mango',
+  'app',
+  'microservice',
+  'gateway',
+  'route',
+  'MangoGatewayRouteDefaults.java',
+);
 const SOURCE_ROOT = 'mango';
 const SKIP_DIRECTORIES = new Set(['node_modules', '.git', 'target', 'dist', 'build', '.runtime', 'test']);
 
@@ -108,17 +124,29 @@ export function collectControllerRoots(repoRoot) {
 
 export function collectGatewayPrefixes(repoRoot) {
   const configPath = join(repoRoot, GATEWAY_CONFIG);
-  if (!existsSync(configPath)) {
-    throw new Error(`gateway config not found: ${GATEWAY_CONFIG}`);
+  const defaultsPath = join(repoRoot, GATEWAY_DEFAULTS);
+  if (!existsSync(configPath) && !existsSync(defaultsPath)) {
+    throw new Error(`gateway route source not found: ${GATEWAY_CONFIG} or ${GATEWAY_DEFAULTS}`);
   }
   const prefixes = new Set();
-  for (const line of readFileSync(configPath, 'utf8').split('\n')) {
-    const match = /^\s*-\s*Path=(.+)$/.exec(line);
-    if (!match) {
-      continue;
+  if (existsSync(configPath)) {
+    for (const line of readFileSync(configPath, 'utf8').split('\n')) {
+      const match = /^\s*-\s*Path=(.+)$/.exec(line);
+      if (!match) {
+        continue;
+      }
+      for (const raw of match[1].split(',')) {
+        const prefix = normalizePrefix(raw);
+        if (prefix) {
+          prefixes.add(prefix);
+        }
+      }
     }
-    for (const raw of match[1].split(',')) {
-      const prefix = normalizePrefix(raw);
+  }
+  // 平台默认路由自 1.17.0 起由 MangoGatewayRouteDefaults 内置，yml 只保留业务自定义路由。
+  if (existsSync(defaultsPath)) {
+    for (const match of readFileSync(defaultsPath, 'utf8').matchAll(/"([^"\n]*)"/g)) {
+      const prefix = normalizePrefix(match[1]);
       if (prefix) {
         prefixes.add(prefix);
       }
