@@ -3,8 +3,8 @@
   "packageVersion": "1.7.1",
   "schemaVersion": 2,
   "source": "mango-pmo",
-  "sourceCommit": "d7f6cec95547928524ce3774aee7e7c2e081c49a",
-  "bundleSha256": "0192966dc69e1f4518a4e5b8339b166bb4ad318ba77dba5a862ca46ace2224b1",
+  "sourceCommit": "5bca1f863dd01ee9a794f775c02784371ba8c7be",
+  "bundleSha256": "e082b736ea7d723309989b089e37c09e3324a0856c37128a5deee88018407e37",
   "contracts": [
     {
       "contractId": "business-requirements",
@@ -1320,6 +1320,13 @@
       "size": 7407,
       "kind": "tool",
       "mode": "0755"
+    },
+    {
+      "path": "tools/check-gateway-routes.mjs",
+      "sha256": "91f99c84594a98f74b79edd2ea3a8a4632497f6cad70789c2533f48744d59741",
+      "size": 6783,
+      "kind": "tool",
+      "mode": "0644"
     },
     {
       "path": "tools/check-governance-intent.mjs",
