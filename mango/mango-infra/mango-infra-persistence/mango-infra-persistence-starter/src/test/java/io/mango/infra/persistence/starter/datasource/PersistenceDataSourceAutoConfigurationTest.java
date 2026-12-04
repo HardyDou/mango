@@ -41,8 +41,9 @@ class PersistenceDataSourceAutoConfigurationTest {
                 .run(ctx -> {
                     assertThat(ctx).hasSingleBean(PersistenceDataSourceRegistry.class);
                     assertThat(ctx).hasSingleBean(DataSource.class);
-                    assertThat(ctx.getBean(DataSource.class)).isSameAs(
-                            ctx.getBean(PersistenceDataSourceRegistry.class).get("primary"));
+                    assertThat(ctx.getBean(DataSource.class)).isInstanceOf(MangoRoutingDataSource.class);
+                    assertThat(((MangoRoutingDataSource) ctx.getBean(DataSource.class)).registry().get("primary"))
+                            .isSameAs(ctx.getBean(PersistenceDataSourceRegistry.class).get("primary"));
 
                     PersistenceDataSourceRegistry registry = ctx.getBean(PersistenceDataSourceRegistry.class);
                     assertThat(registry.primaryName()).isEqualTo("primary");

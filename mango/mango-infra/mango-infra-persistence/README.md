@@ -1144,6 +1144,8 @@ public class OrderArchiveService {
 
 事务管理器由**服务方法所在包**决定（`persistence-package`），与 mapper 的归属无关：模块事务里调用别的模块的 mapper，写的是那个模块的库、不在本事务里，只打一条 WARN。
 
+未声明归属的代码仍走主数据源，而主数据源本身是路由数据源：运行期用 `@PersistenceDataSource` 或 `PersistenceDataSourceContext.use(...)` 显式指定库时，语句会切到那个库（`mango-job` 就靠这条做多任务库路由）；事务内再换库不会中断，但连接已经绑定在事务开始时的库上，只记一条 WARN。模块包归属的库不参与这个路由——它们各自有独立的 `SqlSessionFactory`。
+
 限制：
 
 - 一个 mapper 只属于一个库；跨库数据只能走跨模块接口调用，不能用 join。

@@ -69,13 +69,16 @@ public class PersistenceDataSourceAutoConfiguration {
     }
 
     /**
-     * 默认库的数据源：就是一个普通 DataSource，谁都没指定时用它。
+     * 默认数据源：按上下文路由到具体库，没有上下文时落默认库。
+     *
+     * <p>模块声明了独立库时，该模块的 mapper 用自己那套 SqlSessionFactory（不经过这里），
+     * 这里只承担「未声明归属的代码 + 事务内显式切换」这一条路径。
      */
     @Bean
     @Primary
     @ConditionalOnMissingBean(DataSource.class)
     public DataSource dataSource(PersistenceDataSourceRegistry registry) {
-        return registry.get(registry.primaryName());
+        return new MangoRoutingDataSource(registry);
     }
 
     @Bean

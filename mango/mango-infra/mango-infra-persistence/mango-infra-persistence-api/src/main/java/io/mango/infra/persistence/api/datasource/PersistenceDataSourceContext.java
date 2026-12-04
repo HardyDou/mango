@@ -7,11 +7,15 @@ import org.springframework.util.StringUtils;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 /**
  * 当前线程数据源上下文。
  */
 public final class PersistenceDataSourceContext {
+
+    /** 路由数据源在事务内回读已绑定的库名：事务开始后连接就定了，语句不能再换库。 */
+    private static volatile Supplier<Optional<String>> transactionBoundDataSourceLookup = Optional::empty;
 
     private static final TransmittableThreadLocal<Deque<Entry>> CONTEXT = new TransmittableThreadLocal<>() {
         @Override
@@ -61,6 +65,14 @@ public final class PersistenceDataSourceContext {
         Entry entry = new Entry(dataSourceName.trim(), origin);
         CONTEXT.get().push(entry);
         return new Scope(entry);
+    }
+
+    public static void registerTransactionBoundDataSourceLookup(Supplier<Optional<String>> lookup) {
+        transactionBoundDataSourceLookup = lookup == null ? Optional::empty : lookup;
+    }
+
+    public static Optional<String> transactionBoundDataSourceName() {
+        return transactionBoundDataSourceLookup.get();
     }
 
     public static void clear() {
