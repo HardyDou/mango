@@ -162,6 +162,15 @@ CMS 按数据用途分层登记：
 - 必须初始化的业务数据也应按资源类型放在 `META-INF/mango/resources/`，不能写进 Flyway。业务项目可以通过 `CMS_CONTENT_CATEGORY` 声明内置内容分类；这些分类属于正式业务数据，不需要开启 Demo。
 - 演示资源按 CMS 业务类型拆分放在 `META-INF/mango/demo/`，默认不加载；仅在明确开启 Demo 时同步。
 
+### 独立的数据库（可选）
+
+CMS 默认和主库共用一套数据源。要让 CMS 的表落在自己的库里，两步：
+
+1. 应用声明数据源：`mango.persistence.datasources.cms.url/username/password`（或用环境变量 `MANGO_PERSISTENCE_DATASOURCES_CMS_*`）；
+2. `mango-cms-starter/src/main/resources/META-INF/mango/module.properties` 已声明 `persistence-datasource=cms` 与 `persistence-package=io.mango.cms.core`，mapper 归属不用再改。
+
+未声明数据源时行为与现在完全一致（mapper 走主库、Flyway 迁移到主库）。跨库语义与限制见 `mango-infra-persistence` 的 README §7.5。
+
 业务项目声明内置内容分类时，资源文件放在业务模块的 `META-INF/mango/resources/`，使用稳定的 `targetId`、业务唯一的 `categoryCode`，并把根分类的 `parentId` 设为 `0`。示例：
 
 ```yaml

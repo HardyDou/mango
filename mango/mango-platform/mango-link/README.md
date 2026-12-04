@@ -95,6 +95,10 @@ registerMangoLinkAdminPages();
 | 前端页面 | `@mango/link/admin-pages` | 菜单 `component` 通过 admin-pages 映射到 Vue 页面。 |
 | 系统配置 | `mango-link-starter/src/main/resources/META-INF/mango/resources/link-common-config.yml` | 初始化 `mango.link.open.jump.enabled`，控制 Open API 是否返回系统跳转地址。 |
 
+### 独立的数据库（可选）
+
+Link 默认和主库共用一套数据源。要让 Link 的 5 张表落在自己的库里，应用声明 `mango.persistence.datasources.link.url/username/password`（或环境变量 `MANGO_PERSISTENCE_DATASOURCES_LINK_*`）即可；`mango-link-starter/src/main/resources/META-INF/mango/module.properties` 已经用 `persistence-datasource=link` 与 `persistence-package=io.mango.link.core` 声明了归属，不用改代码。未声明数据源时行为不变。
+
 分类有两种归属：
 
 | scope | 含义 |
