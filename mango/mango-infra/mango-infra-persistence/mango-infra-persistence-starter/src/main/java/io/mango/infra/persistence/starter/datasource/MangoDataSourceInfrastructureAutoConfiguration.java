@@ -1,9 +1,7 @@
 package io.mango.infra.persistence.starter.datasource;
 
 import org.mybatis.spring.SqlSessionTemplate;
-import org.mybatis.spring.mapper.MapperFactoryBean;
 import org.springframework.beans.BeansException;
-import org.springframework.beans.PropertyValue;
 import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.beans.factory.config.BeanFactoryPostProcessor;
 import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
@@ -11,23 +9,18 @@ import org.springframework.beans.factory.support.AbstractBeanDefinition;
 import org.springframework.beans.factory.support.BeanDefinitionBuilder;
 import org.springframework.beans.factory.support.BeanDefinitionRegistry;
 import org.springframework.beans.factory.support.BeanDefinitionRegistryPostProcessor;
-import org.springframework.beans.factory.config.RuntimeBeanReference;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.bind.Bindable;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.context.EnvironmentAware;
-import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.core.env.Environment;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.core.io.support.ResourcePatternResolver;
-import org.springframework.core.type.filter.AnnotationTypeFilter;
-import org.springframework.core.type.filter.RegexPatternTypeFilter;
-import org.springframework.util.ClassUtils;
 import org.springframework.util.StringUtils;
 
 import java.io.IOException;
@@ -36,7 +29,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 /**
  * 按数据源生成 MyBatis 基础设施：每个数据源一份 SqlSessionFactory、SqlSessionTemplate、事务管理器。
@@ -103,14 +95,6 @@ public class MangoDataSourceInfrastructureAutoConfiguration
     @Bean
     static BeanFactoryPostProcessor mangoMapperDefinitionPostProcessor() {
         return new MangoMapperDefinitionPostProcessor();
-    }
-
-    private static PersistenceModuleDataSourceDefaults moduleDefaults(ConfigurableListableBeanFactory beanFactory) {
-        if (beanFactory.containsBean("persistenceModuleDataSourceDefaults")) {
-            return beanFactory.getBean("persistenceModuleDataSourceDefaults",
-                    PersistenceModuleDataSourceDefaults.class);
-        }
-        return new PersistenceModuleDataSourceDefaults();
     }
 
     /**

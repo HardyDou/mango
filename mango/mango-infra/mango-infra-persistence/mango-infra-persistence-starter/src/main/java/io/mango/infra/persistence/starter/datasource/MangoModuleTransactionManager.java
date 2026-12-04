@@ -88,7 +88,7 @@ public class MangoModuleTransactionManager implements PlatformTransactionManager
 
     private PlatformTransactionManager take(TransactionStatus status) {
         for (Entry entry : entries.get()) {
-            if (entry.status() == status) {
+            if (entry.status().equals(status)) {
                 return entry.manager();
             }
         }

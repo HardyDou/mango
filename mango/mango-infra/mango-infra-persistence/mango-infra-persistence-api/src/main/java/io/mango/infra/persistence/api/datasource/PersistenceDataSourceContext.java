@@ -7,7 +7,6 @@ import org.springframework.util.StringUtils;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Optional;
-import java.util.function.Supplier;
 
 /**
  * 当前线程数据源上下文。
@@ -26,7 +25,6 @@ public final class PersistenceDataSourceContext {
             return new ArrayDeque<>(parentValue);
         }
     };
-    private static volatile Supplier<Optional<String>> transactionBoundDataSourceLookup = Optional::empty;
 
     private PersistenceDataSourceContext() {
     }
@@ -67,10 +65,6 @@ public final class PersistenceDataSourceContext {
 
     public static void clear() {
         CONTEXT.remove();
-    }
-
-    public static void registerTransactionBoundDataSourceLookup(Supplier<Optional<String>> lookup) {
-        transactionBoundDataSourceLookup = lookup == null ? Optional::empty : lookup;
     }
 
     public static final class Scope implements AutoCloseable {

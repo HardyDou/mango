@@ -4,7 +4,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
-import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
@@ -15,7 +14,6 @@ class PersistenceDataSourceContextTest {
     @AfterEach
     void cleanThreadState() {
         PersistenceDataSourceContext.clear();
-        PersistenceDataSourceContext.registerTransactionBoundDataSourceLookup(Optional::empty);
         TransactionSynchronizationManager.setActualTransactionActive(false);
     }
 
