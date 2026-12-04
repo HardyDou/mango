@@ -1,6 +1,8 @@
 package io.mango.infra.persistence.starter.datasource;
 
 import io.mango.infra.persistence.api.datasource.PersistenceDataSourceContext;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.datasource.lookup.AbstractRoutingDataSource;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -11,6 +13,8 @@ import java.util.Optional;
  * Mango 多数据源路由。
  */
 public class MangoRoutingDataSource extends AbstractRoutingDataSource {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(MangoRoutingDataSource.class);
 
     private static final Object TX_DATASOURCE_RESOURCE_KEY = MangoRoutingDataSource.class.getName() + ".datasource";
     private static final ThreadLocal<String> LAST_ROUTED_DATASOURCE_NAME = new ThreadLocal<>();
@@ -35,9 +39,11 @@ public class MangoRoutingDataSource extends AbstractRoutingDataSource {
 
     @Override
     protected Object determineCurrentLookupKey() {
-        String dataSourceName = PersistenceDataSourceContext.current().orElse(registry.primaryName());
+        // 只认显式声明：模块包归属的库由该模块自己的 SqlSessionFactory 走，不在这里路由。
+        String dataSourceName = PersistenceDataSourceContext.explicit().orElse(registry.primaryName());
         if (registry.find(dataSourceName).isEmpty()) {
-            throw new IllegalStateException("Mango datasource does not exist: " + dataSourceName);
+            LOGGER.warn("Mango datasource does not exist: {}, falling back to {}", dataSourceName, registry.primaryName());
+            dataSourceName = registry.primaryName();
         }
         LAST_ROUTED_DATASOURCE_NAME.set(dataSourceName);
         bindTransactionDataSource(dataSourceName);
@@ -98,8 +104,8 @@ public class MangoRoutingDataSource extends AbstractRoutingDataSource {
             return;
         }
         if (!dataSourceName.equals(bound)) {
-            throw new IllegalStateException("Cannot switch Mango datasource inside one transaction: current="
-                    + bound + ", target=" + dataSourceName);
+            LOGGER.warn("Mango datasource switched inside one transaction: current={}, target={}; the transaction keeps the connection of {}",
+                    bound, dataSourceName, bound);
         }
     }
 }

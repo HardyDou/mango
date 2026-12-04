@@ -247,6 +247,12 @@ mango:
 
 迁移脚本：`mango-information-core/src/main/resources/db/migration/mango-information/V1__init_mango_information.sql`。
 
+### 独立的数据库（可选）
+
+模块自带 `mango-information-starter/src/main/resources/META-INF/mango/module.properties` 的 `persistence-datasource=information` 与 `persistence-package=io.mango.information.core`。声明了 `mango.persistence.datasources.information` 时，这三张表与全部 `io.mango.information.core.mapper` 的 CRUD 都落在这个库；不声明则与其它模块共用主库，行为不变。字典、身份等跨模块调用仍读平台库，不在信息采集库的事务里。
+
+配置与语义详见 `mango/mango-infra/mango-infra-persistence/README.md` §6.3、§7.5，部署侧见 `mango-docs/guides/operations/module-independent-database.md`。
+
 资源声明：
 
 - 菜单：`mango-information-starter/src/main/resources/META-INF/mango/resources/information-common-menu.json`

@@ -11,6 +11,8 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.boot.jdbc.DataSourceBuilder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Conditional;
+import org.springframework.context.annotation.Primary;
+import org.springframework.core.env.Environment;
 import org.springframework.util.StringUtils;
 
 import javax.sql.DataSource;
@@ -29,17 +31,51 @@ public class PersistenceDataSourceAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean(PersistenceDataSourceRegistry.class)
-    public PersistenceDataSourceRegistry persistenceDataSourceRegistry(PersistenceDataSourceProperties properties) {
+    public PersistenceDataSourceRegistry persistenceDataSourceRegistry(PersistenceDataSourceProperties properties,
+            Environment environment) {
         Map<String, DataSource> dataSources = new LinkedHashMap<>();
         properties.getDatasources().forEach((name, config) -> {
             if (config != null && StringUtils.hasText(config.getUrl())) {
                 dataSources.put(name, buildDataSource(config));
             }
         });
-        return new DefaultPersistenceDataSourceRegistry(properties.primaryName(), dataSources);
+        String primaryName = properties.primaryName();
+        if (!dataSources.containsKey(primaryName)) {
+            DataSource primary = buildPrimaryFromSpringDataSource(environment);
+            if (primary == null) {
+                throw new IllegalArgumentException("Mango datasources must declare a primary datasource: "
+                        + primaryName + " (mango.persistence.datasources.*.primary)");
+            }
+            dataSources.put(primaryName, primary);
+        }
+        return new DefaultPersistenceDataSourceRegistry(primaryName, dataSources);
     }
 
+    /**
+     * 主数据源是从属的那一个：未在 {@code mango.persistence.datasources} 中命名时沿用 {@code spring.datasource}，
+     * 这样给单个模块加独立库不需要把主库配置复制一遍。
+     */
+    private static DataSource buildPrimaryFromSpringDataSource(Environment environment) {
+        String url = environment.getProperty("spring.datasource.url");
+        if (!StringUtils.hasText(url)) {
+            return null;
+        }
+        PersistenceDataSourceProperties.DataSourceConfig config = new PersistenceDataSourceProperties.DataSourceConfig();
+        config.setUrl(url);
+        config.setUsername(environment.getProperty("spring.datasource.username"));
+        config.setPassword(environment.getProperty("spring.datasource.password"));
+        config.setDriverClassName(environment.getProperty("spring.datasource.driver-class-name"));
+        return buildDataSource(config);
+    }
+
+    /**
+     * 默认数据源：按上下文路由到具体库，没有上下文时落默认库。
+     *
+     * <p>模块声明了独立库时，该模块的 mapper 用自己那套 SqlSessionFactory（不经过这里），
+     * 这里只承担「未声明归属的代码 + 事务内显式切换」这一条路径。
+     */
     @Bean
+    @Primary
     @ConditionalOnMissingBean(DataSource.class)
     public DataSource dataSource(PersistenceDataSourceRegistry registry) {
         return new MangoRoutingDataSource(registry);
@@ -62,6 +98,7 @@ public class PersistenceDataSourceAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean(PersistenceDataSourceAspect.class)
+    @ConditionalOnClass(name = "org.aspectj.lang.annotation.Aspect")
     @ConditionalOnProperty(prefix = "mango.persistence.datasource-routing",
             name = "annotation-enabled",
             havingValue = "true",
@@ -70,7 +107,22 @@ public class PersistenceDataSourceAutoConfiguration {
         return new PersistenceDataSourceAspect();
     }
 
-    private DataSource buildDataSource(PersistenceDataSourceProperties.DataSourceConfig config) {
+    /**
+     * 模块默认事务管理器：模块用 {@code persistence-package} 声明归属包，包内 {@code @Transactional}
+     * 自动落到模块库的事务管理器上。
+     */
+    @Bean
+    @ConditionalOnMissingBean(ModuleDataSourceAspect.class)
+    @ConditionalOnClass(name = "org.aspectj.lang.annotation.Aspect")
+    @ConditionalOnProperty(prefix = "mango.persistence.datasource-routing",
+            name = "module-enabled",
+            havingValue = "true",
+            matchIfMissing = true)
+    public ModuleDataSourceAspect moduleDataSourceAspect(PersistenceModuleDataSourceDefaults moduleDefaults) {
+        return new ModuleDataSourceAspect(moduleDefaults);
+    }
+
+    static DataSource buildDataSource(PersistenceDataSourceProperties.DataSourceConfig config) {
         DataSourceBuilder<?> builder = DataSourceBuilder.create()
                 .url(config.getUrl())
                 .username(config.getUsername())

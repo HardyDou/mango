@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -23,27 +24,23 @@ public class SchemaValidationRunner {
     private static final Set<String> SYSTEM_SCHEMAS = Set.of(
             "information_schema", "mysql", "performance_schema", "sys", "pg_catalog");
 
-    private final DataSource dataSource;
+    private final Map<String, DataSource> dataSources;
     private final PersistenceProperties.SchemaValidation properties;
 
     public SchemaValidationRunner(DataSource dataSource, PersistenceProperties.SchemaValidation properties) {
-        this.dataSource = dataSource;
+        this(Map.of("default", dataSource), properties);
+    }
+
+    public SchemaValidationRunner(Map<String, DataSource> dataSources,
+                                  PersistenceProperties.SchemaValidation properties) {
+        this.dataSources = dataSources;
         this.properties = properties;
     }
 
     public void run() throws SQLException {
         List<String> violations = new ArrayList<>();
-        try (Connection connection = dataSource.getConnection()) {
-            DatabaseMetaData metaData = connection.getMetaData();
-            String catalog = connection.getCatalog();
-            String schema = connection.getSchema();
-            try (ResultSet tables = metaData.getTables(catalog, schema, "%", new String[]{"TABLE"})) {
-                while (tables.next()) {
-                    String tableSchema = tables.getString("TABLE_SCHEM");
-                    String tableName = tables.getString("TABLE_NAME");
-                    validateTable(metaData, catalog, tableSchema, tableName, violations);
-                }
-            }
+        for (Map.Entry<String, DataSource> target : dataSources.entrySet()) {
+            validate(target.getKey(), target.getValue(), violations);
         }
         if (violations.isEmpty()) {
             LOGGER.info("数据库结构校验通过");
@@ -56,7 +53,25 @@ public class SchemaValidationRunner {
         LOGGER.warn(message);
     }
 
-    private void validateTable(DatabaseMetaData metaData,
+    private void validate(String name, DataSource dataSource, List<String> violations) throws SQLException {
+        try (Connection connection = dataSource.getConnection()) {
+            DatabaseMetaData metaData = connection.getMetaData();
+            String catalog = connection.getCatalog();
+            String schema = connection.getSchema();
+            try (ResultSet tables = metaData.getTables(catalog, schema, "%", new String[]{"TABLE"})) {
+                while (tables.next()) {
+                    String tableSchema = tables.getString("TABLE_SCHEM");
+                    String tableName = tables.getString("TABLE_NAME");
+                    validateTable(name, metaData, catalog, tableSchema, tableName, violations);
+                }
+            }
+        } catch (SQLException e) {
+            violations.add(name + ": " + e.getMessage());
+        }
+    }
+
+    private void validateTable(String dataSourceName,
+                               DatabaseMetaData metaData,
                                String catalog,
                                String schema,
                                String tableName,
@@ -80,17 +95,17 @@ public class SchemaValidationRunner {
             }
         }
         if (!hasStandardId) {
-            violations.add(tableName + " 必须使用标准主键字段 id");
+            violations.add(dataSourceName + "." + tableName + " 必须使用标准主键字段 id");
         } else {
             if (!standardIdIsBigint) {
-                violations.add(tableName + " 标准主键 id 必须为 BIGINT");
+                violations.add(dataSourceName + "." + tableName + " 标准主键 id 必须为 BIGINT");
             }
             if (standardIdAutoIncrement) {
-                violations.add(tableName + " 标准主键 id 必须使用雪花算法，不允许 AUTO_INCREMENT");
+                violations.add(dataSourceName + "." + tableName + " 标准主键 id 必须使用雪花算法，不允许 AUTO_INCREMENT");
             }
         }
         if (hasStandardId && !hasIdPrimaryKey(metaData, catalog, schema, tableName)) {
-            violations.add(tableName + " 必须以 id 作为主键");
+            violations.add(dataSourceName + "." + tableName + " 必须以 id 作为主键");
         }
         if (isAuditColumnsExempt(tableName)) {
             return;
@@ -98,7 +113,7 @@ public class SchemaValidationRunner {
         for (String requiredColumn : properties.getRequiredColumns()) {
             String column = normalize(requiredColumn);
             if (!columns.contains(column)) {
-                violations.add(tableName + " 缺少字段 " + column);
+                violations.add(dataSourceName + "." + tableName + " 缺少字段 " + column);
             }
         }
     }

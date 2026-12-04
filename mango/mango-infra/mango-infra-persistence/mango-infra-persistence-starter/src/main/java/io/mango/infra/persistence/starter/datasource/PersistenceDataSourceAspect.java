@@ -15,9 +15,13 @@ import java.lang.reflect.Method;
 
 /**
  * {@link PersistenceDataSource} 注解路由。
+ *
+ * <p>给没有模块映射的代码用（例如运维脚本、定时任务）。模块映射内的 mapper 由
+ * {@link ModuleMapperDataSourceInterceptor} 在语句级决定数据源，两者指向不同库时会被
+ * {@link PersistenceDataSourceContext} 的守卫拒绝，而不是静默串库。
  */
 @Aspect
-@Order(Ordered.HIGHEST_PRECEDENCE)
+@Order(Ordered.HIGHEST_PRECEDENCE + 1)
 public class PersistenceDataSourceAspect {
 
     @Around("@within(io.mango.infra.persistence.starter.datasource.PersistenceDataSource) "

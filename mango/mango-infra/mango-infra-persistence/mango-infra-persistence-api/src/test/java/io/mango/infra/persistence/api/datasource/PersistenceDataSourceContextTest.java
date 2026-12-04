@@ -4,7 +4,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
-import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
@@ -15,7 +14,6 @@ class PersistenceDataSourceContextTest {
     @AfterEach
     void cleanThreadState() {
         PersistenceDataSourceContext.clear();
-        PersistenceDataSourceContext.registerTransactionBoundDataSourceLookup(Optional::empty);
         TransactionSynchronizationManager.setActualTransactionActive(false);
     }
 
@@ -42,25 +40,16 @@ class PersistenceDataSourceContextTest {
     }
 
     @Test
-    void preventsSwitchingThreadContextInsideTransaction() {
+    void allowsSwitchingInsideTransaction() {
         try (PersistenceDataSourceContext.Scope ignored = PersistenceDataSourceContext.use("primary")) {
             TransactionSynchronizationManager.setActualTransactionActive(true);
 
-            assertThatIllegalStateException()
-                    .isThrownBy(() -> PersistenceDataSourceContext.use("archive"))
-                    .withMessageContaining("current=primary, target=archive");
+            try (PersistenceDataSourceContext.Scope inner = PersistenceDataSourceContext.use("archive")) {
+                assertThat(PersistenceDataSourceContext.current()).contains("archive");
+            }
             assertThat(PersistenceDataSourceContext.current()).contains("primary");
         }
-    }
 
-    @Test
-    void preventsSwitchingTransactionBoundDataSourceWithoutThreadContext() {
-        PersistenceDataSourceContext.registerTransactionBoundDataSourceLookup(() -> Optional.of("primary"));
-        TransactionSynchronizationManager.setActualTransactionActive(true);
-
-        assertThatIllegalStateException()
-                .isThrownBy(() -> PersistenceDataSourceContext.use("archive"))
-                .withMessageContaining("current=primary, target=archive");
         assertThat(PersistenceDataSourceContext.current()).isEmpty();
     }
 

@@ -62,7 +62,7 @@ final class BaselineGenerator {
         long startedAt = System.nanoTime();
         List<String> moduleOrder = validateModuleOrder();
         Map<String, List<String>> groups = groupModules(moduleOrder);
-        validateResourceBaselineTopology(groups);
+        String resourceGroup = ResourceBaselineGroup.resolve(settings.resourceBaselineEnabled(), groups);
         Path staging = createStagingDirectory();
         Path migrationExtraction = createTemporaryDirectory("mango-baseline-migrations-");
         Map<String, TemporaryDatabases> databases = new LinkedHashMap<>();
@@ -71,7 +71,7 @@ final class BaselineGenerator {
                     store.databaseIdentity(ADMIN_DATABASE);
             store.validateSchemaDefaults(ADMIN_DATABASE, settings.schemaDefaults());
             prepareDatabases(groups, migrationExtraction, databases);
-            materializeResourceBaselines(groups, databases);
+            materializeResourceBaselines(resourceGroup, databases);
             canonicalizeRuntimeAuditTimestamps(databases);
             List<ModuleManifest> modules = generateAndVerifyBaselines(groups, databases, staging);
             String generationFingerprint = generationFingerprint(databaseIdentity, modules);
@@ -92,25 +92,16 @@ final class BaselineGenerator {
     }
 
     private void materializeResourceBaselines(
-            Map<String, List<String>> groups,
+            String resourceGroup,
             Map<String, TemporaryDatabases> databases) throws MojoExecutionException {
-        if (!settings.resourceBaselineEnabled()) {
+        if (resourceGroup == null) {
             return;
         }
-        TemporaryDatabases temporary = databases.values().iterator().next();
+        TemporaryDatabases temporary = databases.get(resourceGroup);
         ResourceBaselineApplicationRunner runner = new ResourceBaselineApplicationRunner(
                 settings.resourceBaseline(), settings, store, log);
         runner.materialize(temporary.replay());
         runner.materialize(temporary.determinism());
-    }
-
-    private void validateResourceBaselineTopology(Map<String, List<String>> groups)
-            throws MojoExecutionException {
-        if (settings.resourceBaselineEnabled() && groups.size() != 1) {
-            throw new MojoExecutionException(
-                    "MANGO-BASELINE-048 Resource baseline generation currently requires one datasource group"
-                            + "; groups=" + groups.keySet());
-        }
     }
 
     private void canonicalizeRuntimeAuditTimestamps(
