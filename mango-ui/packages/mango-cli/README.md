@@ -157,6 +157,7 @@ mango docs pull --project-dir demo-custom --version 1.0.1 --maven-repository "$M
 | `--npm-registry`     | CLI 内置企业默认值；可显式传入                  | 生成项目 `.npmrc` registry                             | 前端安装 Mango NPM 包时使用                        | `parseArgs`                                    |
 | `--maven-repository` | CLI 内置企业默认值；可显式传入                  | 生成项目 Maven 仓库                                    | 后端拉取 Mango Maven 包时使用                      | `parseArgs`                                    |
 | `--force`            | `false`                                         | 目标目录已存在时是否覆盖                               | 为 true 时先删除目标目录再生成                     | `main`                                         |
+| `dev:micro` / `build:micro` | 微前端开发与构建 | `pnpm dev:micro`、`pnpm build:micro` | 脚本清单决定同时启动或构建哪些微应用 |
 
 ### 6.2 mango.config.json
 
