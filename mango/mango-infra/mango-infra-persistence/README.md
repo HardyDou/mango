@@ -1,6 +1,6 @@
 # Mango Infra Persistence
 
-`mango-infra-persistence` 是 Mango 的关系型数据库基础设施模块。业务模块用它接入 MyBatis-Plus、标准实体、分页结果、查询条件构造、审计字段自动填充、租户行级过滤、模块化 Flyway、多数据源路由、启动期表结构校验和基础 CRUD Controller。
+`mango-infra-persistence` 是 Mango 的关系型数据库基础设施模块。业务模块用它接入 MyBatis-Plus、标准实体、分页结果、查询条件构造、审计字段自动填充、租户行级过滤、模块级独立数据库、模块化 Flyway、启动期表结构校验和基础 CRUD Controller。
 
 ## 1. 概览
 本模块面向后端业务开发者和基础能力开发者，目标是把“业务表怎么接入 Mango 持久化”这件事标准化。
@@ -26,7 +26,7 @@
 - Flyway MySQL 运行时：Mango 显式管理 `flyway-core` 与 `flyway-mysql` 11.20.3；该版本已测试到 MySQL 9.4，覆盖 Mango 的 MySQL 8.4 基线。
 - Flyway 外部 locations：停机升级可按模块加载 `filesystem:` 目录或 `http(s)` 单个 SQL 文件。
 - Cold baseline：API 制品构建从最终 V 为每个模块生成一份 `B*__baseline.sql`，新数据库可跳过 V1...Vn 历史回放。
-- 多数据源：支持定义多个数据源、按模块映射、按 `@PersistenceDataSource` 或代码作用域切换。
+- 多数据源：每个数据源一套 `SqlSessionFactory`，模块可用 `persistence-package` 声明自己的库，mapper 按「`@PersistenceDataSource` > 模块包 > 主库」选择。
 - Schema 校验：启动时检查业务表主键和审计租户字段。
 - Web CRUD：提供标准 `/create`、`/update`、`/delete`、`/batch-delete`、`/detail`、`/page`、`/export`、`/import`、`/import-template` 入口。
 
@@ -255,15 +255,23 @@ mango:
 | `datasources.<name>.driver-class-name` | 空 | JDBC 驱动类名 |
 | `datasources.<name>.username` | 空 | 数据库用户名 |
 | `datasources.<name>.password` | 空 | 数据库密码 |
-| `modules.<module>.datasource` | 空 | 模块名到数据源名的映射 |
-| `datasource-routing.annotation-enabled` | `true` | 是否启用 `@PersistenceDataSource` AOP 路由 |
+| `modules.<module>.datasource` | 空 | 模块名到数据源名的映射（Flyway 与模块默认事务管理器使用） |
+| `module-datasource.enabled` | `true` | 是否为每个非主数据源注册独立的 `SqlSessionFactory`，并让模块 mapper 选到自己的库 |
+| `datasource-routing.annotation-enabled` | `true` | 是否启用 `@PersistenceDataSource` 注解 |
+| `datasource-routing.module-enabled` | `true` | 是否按模块包自动选择事务管理器 |
 
-模块默认数据源还可以由 jar 包里的 `META-INF/mango/module.properties` 声明：
+每个环境变量同样可声明数据源，两种形态等价（`_` 代替 `.`）：`MANGO_PERSISTENCE_DATASOURCES_INFORMATION_URL`、`MANGO_PERSISTENCE_DATASOURCES_INFORMATION_USERNAME`、`MANGO_PERSISTENCE_DATASOURCES_INFORMATION_PASSWORD`。
+
+模块归属由 jar 包里的 `META-INF/mango/module.properties` 声明：
 
 ```properties
-module-name=mango-job
-persistence-datasource=job
+module-name=mango-information
+persistence-datasource=information
+persistence-package=io.mango.information.core
 ```
+
+- `persistence-datasource`：模块自己的库（为空即不独立建库）。
+- `persistence-package`：模块归属包前缀，决定这个包里的 mapper 去哪个库、`@Transactional` 用哪个事务管理器。
 
 配置项 `mango.persistence.modules.<module>.datasource` 优先级高于 `module.properties` 默认值。
 
@@ -1118,39 +1126,30 @@ public R<ImportResult> importTender(
 
 模板下载配置 `templateLocation = "classpath:/templates/tender.xlsx"` 时直接复制原始 xlsx，保留说明行、字典 Sheet、数据验证、公式、列宽和冻结窗格；未配置时根据 `@ExcelColumn` 生成空模板。
 
-### 7.5 多数据源路由 API
+### 7.5 模块数据源的选择顺序
 
-注解方式：
+每个数据源有一套独立的 `SqlSessionFactory`、`SqlSessionTemplate` 和事务管理器；mapper 调用的那一刻决定用哪套，因此不需要改任何业务代码。判定顺序只有一条链：
+
+1. `@PersistenceDataSource` 显式声明（方法优先于类）；
+2. 模块 `META-INF/mango/module.properties` 的 `persistence-package` 包前缀；
+3. 主数据源。
 
 ```java
-package com.example.order.service;
-
-import io.mango.infra.persistence.starter.datasource.PersistenceDataSource;
-import org.springframework.stereotype.Service;
-
 @Service
-@PersistenceDataSource("order")
-public class OrderReportService {
+@PersistenceDataSource("archive")
+public class OrderArchiveService {
+    // 整个类的 mapper 调用走 archive 库
 }
 ```
 
-方法上的 `@PersistenceDataSource` 优先于类上的注解。AOP 顺序是 `Ordered.HIGHEST_PRECEDENCE`，会尽量在事务切面之前设置当前数据源。
-
-代码作用域方式：
-
-```java
-import io.mango.infra.persistence.api.datasource.PersistenceDataSourceContext;
-
-try (PersistenceDataSourceContext.Scope ignored = PersistenceDataSourceContext.use("archive")) {
-    // 这里执行的 Mapper 调用路由到 archive 数据源。
-}
-```
+事务管理器由**服务方法所在包**决定（`persistence-package`），与 mapper 的归属无关：模块事务里调用别的模块的 mapper，写的是那个模块的库、不在本事务里，只打一条 WARN。
 
 限制：
 
-- 数据源名不存在会抛出 `Mango datasource does not exist: <name>`。
-- 同一个实际 Spring 事务内第一次拿到连接后，不能再切换到别的数据源；否则抛出 `Cannot switch Mango datasource inside one transaction`。
-- 需要跨库写入时，不要依赖这个模块提供分布式事务；应拆分事务边界或使用业务补偿。
+- 一个 mapper 只属于一个库；跨库数据只能走跨模块接口调用，不能用 join。
+- 独立库不参与主库事务：跨库写入独立提交，主库回滚不会撤销它（`Independent transaction started inside an active one` 警告）。本模块不提供分布式事务。
+- 每个独立库一份连接池、一份 Flyway history、一份启动期表结构校验。
+- 冷基线（bsql）目前只支持一个数据源组，多库应用由 Flyway 在启动时建表。
 
 ## 8. 数据与初始化
 本模块自身没有生产业务表 migration；业务模块必须在自己的模块下维护 migration。
@@ -1243,9 +1242,9 @@ src/main/resources/db/migration/<module>/V2__add_xxx.sql
 
 启用模块运行态诊断时，Persistence 只报告真实初始化流程记录的 RUNNING/APPLIED/FAILED/DISABLED、current version、pending count 和 history table；诊断调用本身不会执行 migrate、repair 或 validate。启动期 Flyway 失败仍按原行为阻断应用启动。
 
-**多数据源切换在事务里失败**
+**跨库写入没有跟主库一起回滚**
 
-这是预期保护。一个事务内已经绑定了某个 Mango 数据源后不能切换。把不同数据源写入拆到不同事务边界，或重新设计跨库流程。
+独立库的事务与主库事务是两套，内层独立提交。日志会打出 `Independent transaction started inside an active one: outer=…, inner=…`。把跨库写入拆成补偿，或者让两边都在各自的事务里各自提交并接受不一致窗口。
 
 **`@IgnoreTenant` 标了但 SQL 仍然追加租户条件**
 

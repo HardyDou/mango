@@ -42,25 +42,16 @@ class PersistenceDataSourceContextTest {
     }
 
     @Test
-    void preventsSwitchingThreadContextInsideTransaction() {
+    void allowsSwitchingInsideTransaction() {
         try (PersistenceDataSourceContext.Scope ignored = PersistenceDataSourceContext.use("primary")) {
             TransactionSynchronizationManager.setActualTransactionActive(true);
 
-            assertThatIllegalStateException()
-                    .isThrownBy(() -> PersistenceDataSourceContext.use("archive"))
-                    .withMessageContaining("current=primary, target=archive");
+            try (PersistenceDataSourceContext.Scope inner = PersistenceDataSourceContext.use("archive")) {
+                assertThat(PersistenceDataSourceContext.current()).contains("archive");
+            }
             assertThat(PersistenceDataSourceContext.current()).contains("primary");
         }
-    }
 
-    @Test
-    void preventsSwitchingTransactionBoundDataSourceWithoutThreadContext() {
-        PersistenceDataSourceContext.registerTransactionBoundDataSourceLookup(() -> Optional.of("primary"));
-        TransactionSynchronizationManager.setActualTransactionActive(true);
-
-        assertThatIllegalStateException()
-                .isThrownBy(() -> PersistenceDataSourceContext.use("archive"))
-                .withMessageContaining("current=primary, target=archive");
         assertThat(PersistenceDataSourceContext.current()).isEmpty();
     }
 
