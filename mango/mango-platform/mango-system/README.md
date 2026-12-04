@@ -268,7 +268,15 @@ mango-system-starter/src/main/resources/META-INF/mango/resources/system-common-m
 
 ## 8. API 与扩展
 
-常用 HTTP 接口：
+### 8.1 远程字典客户端（`mango-system-starter-remote`）
+
+当业务模块部署成独立进程、不再和 `mango-system` 同 JVM 时，用 `mango-system-starter-remote` 取代直接依赖 `mango-system-starter`：
+
+- 只提供 `RemoteDictApi`（`DictApi#getOptions`、`#getOptionsBatch` 两个读取方法），管理写方法不提供；
+- 通过 Feign 访问 `/system/dict/data/options` 与 `/system/dict/data/options/batch`，地址来自服务发现或 `spring.cloud.discovery.client.simple.instances.mango-system[0].uri`；
+- 与 `mango-system-starter` 不能同时依赖：同 JVM 里 `DictApi` 会同时存在本地实现和 HTTP 实现。
+
+### 8.2 常用 HTTP 接口
 
 | 能力 | 接口 | 权限 |
 |------|------|------|

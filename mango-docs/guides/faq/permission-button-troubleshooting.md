@@ -16,6 +16,8 @@
 
 > Issue #977 影响说明：本次新增无状态数据权限 Grant（列表签发、详情校验），不改变按钮权限码、API 权限、授权资源与菜单缓存，也不改变启动日志中的权限装配顺序（新增的只是 Grant 姿态日志），跨域部署下 `mango.web.cors.allowed-headers` 需要包含 `X-Mango-Data-Grant`，否则浏览器不会回传该请求头。 多域页面可在一个请求里回传多个域令牌，服务端只采信与当前接口数据域一致的令牌、其余跳过，本页的菜单排查步骤不变。
 
+> 部署形态提示：信息采集改成独立进程后（`mango-information-app`，`/information/**` 由网关分流），本页描述的接口与权限行为不变；单体的 `-Dwithout-information` 只影响哪些进程提供 `/information/**`，不影响权限码、资源注册或字典读取语义。见[信息采集独立部署](../operations/information-standalone-deployment.md)。
+
 ## 2. 阅读顺序
 
 | 顺序 | 文档                                                                                     | 关注点                       |

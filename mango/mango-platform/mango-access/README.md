@@ -15,7 +15,7 @@
 | API 访问模式判断 | 调用 `ApiResourceApi.resolveAccessDecision` 按 HTTP method 和 path 查询 PUBLIC、LOGIN、PERMISSION、INTERNAL |
 | token 校验 | 通过 `ITokenProvider` 校验 Bearer access token，并读取 userId、memberId、tenantId、realm、actorType、partyType、partyId、appCode |
 | 权限码校验 | PERMISSION 资源会调用 `IAuthorizationProvider.load`，判断成员授权快照是否包含资源权限码 |
-| 上下文透传 | 单体写入 `MangoContextHolder`，网关写入 Mango 上下文请求头 |
+| 上下文透传 | 单体写入 `MangoContextHolder`，网关写入 Mango 上下文请求头；网关的决策查询走 Feign，`AuthGlobalFilter` 会在调用线程用 `MangoContextHolder.setToken` 补上令牌并在 finally 清理（WebFlux 没有 servlet 过滤器写入） |
 | 入口身份清理 | PUBLIC、关闭认证和 realtime probe 等放行路径也会清除外部注入的 tenant/user/member/realm/party/app 身份，只信任校验后的 token claim |
 | 依赖失败关闭 | API 资源策略或权限快照服务失败时返回 503，不降级成较弱的访问模式 |
 | IP 白名单 | 可按路径、HTTP 方法和 IP/CIDR 配置匿名放行 |

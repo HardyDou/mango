@@ -5,6 +5,7 @@ import io.mango.access.api.vo.AccessPrincipalVO;
 import io.mango.access.api.vo.AccessResultVO;
 import io.mango.access.core.auth.AccessEvaluator;
 import io.mango.infra.context.api.MangoContextHeaders;
+import io.mango.infra.context.api.MangoContextHolder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
@@ -42,9 +43,17 @@ public class AuthGlobalFilter implements GlobalFilter, Ordered {
         if (isRealtimeTicketPath(path) && hasText(request.getQueryParams().getFirst("rtTicket"))) {
             return chain.filter(sanitizedExchange);
         }
-        return Mono.fromCallable(() -> accessEvaluatorSupplier.get().check(
-                        request.getMethod().name(), path, resolveTokenCredential(request),
-                        resolveRemoteAddress(request)))
+        String credential = resolveTokenCredential(request);
+        return Mono.fromCallable(() -> {
+                    // 决策查询走 Feign，令牌由 FeignRequestInterceptor 从上下文读取；WebFlux 下没有 servlet 过滤器写入，必须在本线程补上。
+                    MangoContextHolder.setToken(credential);
+                    try {
+                        return accessEvaluatorSupplier.get().check(
+                                request.getMethod().name(), path, credential, resolveRemoteAddress(request));
+                    } finally {
+                        MangoContextHolder.clearToken();
+                    }
+                })
                 .subscribeOn(Schedulers.boundedElastic())
                 .flatMap(result -> forward(sanitizedExchange, chain, result));
     }

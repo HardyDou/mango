@@ -22,6 +22,8 @@
 ## 4. 模块入口
 `mango-admin-starter` 聚合公开的本地运行时 starter，不直接依赖 common、API、core、support 或 `starter-remote` 模块。真正的 Bean、Controller、migration、Runner、Initializer、配置属性都来自被聚合的 starter。
 
+信息采集默认随单体打包（`with-information` profile）。把它部署成独立进程时用 `-Dwithout-information` 构建单体，避免同一套 `/information/**` 由两个进程同时提供；见[信息采集独立部署](../../mango-docs/guides/operations/information-standalone-deployment.md)。
+
 宿主应用仍负责：
 
 - Spring Boot 启动类。
@@ -107,7 +109,6 @@ Maven 依赖：
 - `mango-workflow-starter`
 - `mango-job-starter`
 - `mango-cms-starter`
-- `mango-information-starter`
 - `mango-calendar-starter`
 - `mango-grid-layout-starter`
 - `mango-home-starter`
@@ -115,6 +116,7 @@ Maven 依赖：
 - `mango-payment-starter`
 - `mango-link-starter`
 - `mango-ai-starter`
+- `mango-information-starter`
 
 ## 8. 数据与初始化
 本 starter 不提供独立数据库对象。表结构、菜单、权限、字典、租户、任务、模板、流程、支付、文件等初始化来自被聚合模块的 migration、Runner 或 Initializer。

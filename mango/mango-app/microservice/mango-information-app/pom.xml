@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>io.mango.app.microservice</groupId>
+        <artifactId>mango-app-microservice</artifactId>
+        <version>${revision}</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>mango-information-app</artifactId>
+    <packaging>jar</packaging>
+
+    <name>Mango Information App</name>
+    <description>独立信息采集服务部署入口</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>io.mango.common</groupId>
+            <artifactId>mango-common</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.mango.infra.module</groupId>
+            <artifactId>mango-infra-module-starter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.mango.infra.kv</groupId>
+            <artifactId>mango-infra-kv-starter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.mango.infra.web</groupId>
+            <artifactId>mango-infra-web-starter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.mango.infra.persistence</groupId>
+            <artifactId>mango-infra-persistence-starter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.mango.platform.authorization</groupId>
+            <artifactId>mango-authorization-resource-access-starter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.mango.platform.information</groupId>
+            <artifactId>mango-information-starter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.mango.platform.file</groupId>
+            <artifactId>mango-file-starter-remote</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.mango.platform.identity</groupId>
+            <artifactId>mango-identity-starter-remote</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.mango.platform.system</groupId>
+            <artifactId>mango-system-starter-remote</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.mango.infra.doc</groupId>
+            <artifactId>mango-infra-doc-starter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <version>${spring-boot.version}</version>
+                <configuration>
+                    <skip>false</skip>
+                    <mainClass>io.mango.app.microservice.information.MangoInformationAppApplication</mainClass>
+                </configuration>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>repackage</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

@@ -31,6 +31,7 @@
 | `microservice/mango-platform-app` | `8081` | 平台能力提供方，装配 auth、identity、authorization、system、file、workflow、payment 等本地 starter。 |
 | `microservice/mango-business-app` | `8082` | 业务服务宿主，默认依赖平台能力 remote starter。 |
 | `microservice/mango-file-preview-app` | `8083` | 文件预览独立部署入口。 |
+| `microservice/mango-information-app` | `8084` | 信息采集独立部署入口；字典经 `mango-system-starter-remote` 读平台，见[独立部署指南](../../mango-docs/guides/operations/information-standalone-deployment.md)。 |
 
 app 只控制进程边界和依赖装配。能力的配置、API、migration、菜单和权限仍看各模块 README。
 
