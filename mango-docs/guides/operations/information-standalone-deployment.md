@@ -33,7 +33,18 @@ spring:
               - uri: http://127.0.0.1:8081
 ```
 
-或用注册中心（`--spring.profiles.active=nacos`）。取不到字典时，信息采集提交会把字典字段判为校验失败并打印 WARN，不会静默写入错误值。
+或用注册中心（`--spring.profiles.active=nacos`，需要 `MANGO_NACOS_SERVER_ADDR`）。取不到字典时，信息采集提交会把字典字段判为校验失败并打印 WARN，不会静默写入错误值。
+
+### 3.1 网关侧：注册中心发现
+
+Nacos 模式下 `mango-information-app` 会把自身注册进注册中心（服务名 `mango-information-app`），网关只需把路由地址切成负载均衡协议即可走发现，无需改动路由定义：
+
+```bash
+MANGO_INFORMATION_APP_URI=lb://mango-information-app \
+  java -jar mango-gateway-app.jar runtime --spring.profiles.active=nacos
+```
+
+平台能力（`/system/**`、`/authorization/**` 等）仍由单体提供，单体当前不带注册中心客户端，因此 `MANGO_PLATFORM_APP_URI` 保持静态地址。两条路由可以并存：注册中心的走 `lb://`，单体的走 `http://`。
 
 ## 4. 部署顺序
 
