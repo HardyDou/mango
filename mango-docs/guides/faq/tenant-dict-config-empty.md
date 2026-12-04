@@ -19,6 +19,8 @@
 
 > Issue #1095 影响说明：`bootstrap finalize` 不再重复停用已 `REMOVED` 的历史资源，缺失资源停用失败只告警跳过、不阻断启动（见 Resource README 14.1）；租户、字典、系统配置、资源初始化与权限判定结果不变。
 
+> 部署形态提示：信息采集改成独立进程后（`mango-information-app`，`/information/**` 由网关分流），本页描述的接口与权限行为不变；单体的 `-Dwithout-information` 只影响哪些进程提供 `/information/**`，不影响权限码、资源注册或字典读取语义。见[信息采集独立部署](../operations/information-standalone-deployment.md)。
+
 ## 2. 阅读顺序
 
 | 顺序 | 文档                                                                                     | 关注点                                              |

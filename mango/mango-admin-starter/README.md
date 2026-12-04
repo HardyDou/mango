@@ -22,6 +22,8 @@
 ## 4. 模块入口
 `mango-admin-starter` 聚合公开的本地运行时 starter，不直接依赖 common、API、core、support 或 `starter-remote` 模块。真正的 Bean、Controller、migration、Runner、Initializer、配置属性都来自被聚合的 starter。
 
+信息采集默认随单体打包（`with-information` profile）。把它部署成独立进程时用 `-Dwithout-information` 构建单体，避免同一套 `/information/**` 由两个进程同时提供；见[信息采集独立部署](../../mango-docs/guides/operations/information-standalone-deployment.md)。
+
 宿主应用仍负责：
 
 - Spring Boot 启动类。
