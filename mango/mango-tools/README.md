@@ -246,6 +246,8 @@ META-INF
 
 源码目录不会生成 B；Docker 镜像只复制已经完成校验的最终 JAR。
 
+一个应用可以有多个数据源组（`mango.baseline.moduleGroups`），每个组单独回放、单独产出 bsql。物化 Resource 时只用 `resource` 模块所在的那一个组（其它组没有 resource 表），`resource` 模块缺失或同时落在多个组会以 `MANGO-BASELINE-048` 失败。
+
 最小 POM 配置和 Jenkins 使用方式见[业务 API 构建期 cold baseline](../../mango-docs/guides/operations/build-time-cold-baseline.md)。常用参数：
 
 | 参数 | 默认值 | 说明 |

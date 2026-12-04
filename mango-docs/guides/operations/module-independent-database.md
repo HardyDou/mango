@@ -52,5 +52,5 @@ persistence-package=io.mango.information.core
 - 跨模块调用另起事务、独立提交：外层回滚**不会**撤销内层。跨库时日志里有 `Independent transaction started inside an active one` 的 WARN，没有分布式事务。
 - 一个 mapper 只属于一个库；跨库数据只能通过模块接口调用，不能 join。
 - 每个库一份连接池，池大小按「并发 × 嵌套层数」单独规划；跨库加锁要固定顺序，避免死锁。
-- 冷基线（bsql）目前只支持一个数据源组：使用独立库的应用**必须**靠 Flyway 建表，暂不能产出 bsql 冷基线镜像。
+- 冷基线（bsql）支持多个数据源组，每组单独回放并产出自己的 bsql；物化 Resource 时只走 `resource` 模块所在的那个组。部署侧的冷基线导入仍按单库（`build.targets[].bsql.database`），多库环境用 Flyway 建表。
 - 部署侧多库（建库、备份、恢复）见 `mango-ops` 的 `docs/project-onboarding.md`「多库（模块各用各的库）」。

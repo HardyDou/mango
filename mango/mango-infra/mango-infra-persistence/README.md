@@ -1151,7 +1151,7 @@ public class OrderArchiveService {
 - 一个 mapper 只属于一个库；跨库数据只能走跨模块接口调用，不能用 join。
 - 独立库不参与主库事务：跨库写入独立提交，主库回滚不会撤销它（`Independent transaction started inside an active one` 警告）。本模块不提供分布式事务。
 - 每个独立库一份连接池、一份 Flyway history、一份启动期表结构校验。
-- 冷基线（bsql）目前只支持一个数据源组，多库应用由 Flyway 在启动时建表。
+- 冷基线（bsql）可以按数据源组分别生成，但资源基线只用 `resource` 模块所在的那一组；部署侧冷基线导入仍按单库，多库应用由 Flyway 在启动时建表。
 
 ## 8. 数据与初始化
 本模块自身没有生产业务表 migration；业务模块必须在自己的模块下维护 migration。

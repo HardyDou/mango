@@ -88,7 +88,7 @@ mvn -o -pl mango-infra/mango-infra-persistence/mango-infra-persistence-starter t
 - [ ] 应用配置：`mango.persistence.datasources.*` 走环境变量 `MANGO_PERSISTENCE_DATASOURCES_<NAME>_URL/_USERNAME/_PASSWORD`，只配了模块库就只连模块库
 - [ ] `mango-ops`：注册表新增 `deploy.databases`（可选，缺省=单库）、`normalize-registry.sh` 默认值与唯一性校验
 - [ ] `mango-ops`：`bin/mango-deploy` 建库、`mango-database-backup/restore` 覆盖全部库
-- [ ] 冷基线：`BaselineGenerator` 放开 `MANGO-BASELINE-048` 单数据源组限制，按组生成/导入 bsql
+- [x] 冷基线：资源基线改为按 `resource` 模块所在数据源组生成（`ResourceBaselineGroup`），表结构 bsql 本就按组生成；部署侧冷基线导入仍单库
 - [ ] 本地开发：CLI 建第二个库并注入 datasource
 
 ### D. 交付
