@@ -24,6 +24,11 @@
       "mode": "micro",
       "runtimeCode": "mango-admin-cms-app",
       "entry": "http://e.mango.io:5184/"
+    },
+    "mango-information": {
+      "mode": "micro",
+      "runtimeCode": "mango-admin-information-app",
+      "entry": "http://f.mango.io:5185/"
     }
   }
 }

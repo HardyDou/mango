@@ -198,6 +198,23 @@ Shell 首页会自动把模块返回的 `widgets` 合并进组件库，个人中
 
 ### Runtime Modules
 
+运行时配置的 `modules` 还可以声明业务模块的独立微应用，例如信息采集：
+
+```json
+{
+  "modules": {
+    "mango-information": {
+      "mode": "micro",
+      "runtimeCode": "mango-admin-information-app",
+      "entry": "http://f.mango.io:5185/"
+    }
+  }
+}
+```
+
+`mode` 为 `micro` 时按上面描述的 Wujie 实例规则挂载，`entry` 指向该应用开发或构建后的地址；未声明的模块继续按本地页面加载，因此新增一项配置不改变既有模块的加载方式。
+
+
 `modules` 用于声明运行时模块加载方式，结构来自 `@mango/app-runtime`。本地页面优先使用已注册的 page loader；微前端页面需要在运行时配置中声明 entry、activeRule 和隔离策略。
 
 同一微应用可由多个模块或路由槽位挂载。Shell 使用模块的 `instanceId` 精确选择 Wujie 实例；未显式配置且同一 `runtimeCode` 出现多次时，运行时按 `runtimeCode:moduleCode` 生成稳定标识。重复的显式 `instanceId` 会作为配置错误阻断，避免请求上下文和定向销毁串到相邻实例。

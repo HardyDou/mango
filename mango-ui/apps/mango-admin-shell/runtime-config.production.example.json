@@ -36,6 +36,14 @@
       "timeoutMs": 15000,
       "preload": false,
       "alive": false
+    },
+    "mango-information": {
+      "mode": "micro",
+      "runtimeCode": "mango-admin-information-app",
+      "entry": "https://information.mango.example/",
+      "timeoutMs": 15000,
+      "preload": false,
+      "alive": false
     }
   }
 }

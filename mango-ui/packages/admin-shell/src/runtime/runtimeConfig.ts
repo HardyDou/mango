@@ -42,6 +42,13 @@ export const defaultRuntimeConfig: MangoRuntimeConfig = {
       appType: 'MICRO_APP',
       framework: 'vue3',
     },
+    'mango-information': {
+      mode: (import.meta.env.VITE_MANGO_INFORMATION_MODE || 'local') as any,
+      entry: import.meta.env.VITE_MANGO_INFORMATION_ENTRY,
+      runtimeCode: 'mango-admin-information-app',
+      appType: 'MICRO_APP',
+      framework: 'vue3',
+    },
   },
 };
 

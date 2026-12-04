@@ -1,0 +1,37 @@
+{
+  "name": "mango-admin-information-app",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "vite --strictPort",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 4185"
+  },
+  "dependencies": {
+    "@element-plus/icons-vue": "2.3.2",
+    "@mango/admin-extension": "workspace:*",
+    "@mango/admin-pages": "workspace:*",
+    "@mango/app-runtime": "workspace:*",
+    "@mango/auth": "workspace:*",
+    "@mango/common": "workspace:*",
+    "@mango/information": "workspace:*",
+    "element-plus": "2.14.1",
+    "pinia": "^2.0.33",
+    "vue": "3.5.13",
+    "vue-i18n": "9.2.2",
+    "vue-router": "^4.1.6"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^4.0.0",
+    "typescript": "^5.9.3",
+    "vite": "^4.3.3"
+  },
+  "mangoArchitecture": {
+    "architectureLayer": "FE4",
+    "role": "app",
+    "domain": "admin-information",
+    "ownerRole": "Frontend Standards Owner",
+    "sourceExports": {},
+    "nonCodeExports": {}
+  }
+}
