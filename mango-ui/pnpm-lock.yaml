@@ -419,6 +419,55 @@ importers:
         specifier: 7.3.6
         version: 7.3.6(@types/node@22.20.1)(jiti@2.6.1)(sass@1.101.0)(terser@5.46.1)(yaml@2.8.3)
 
+  apps/mango-admin-information-app:
+    dependencies:
+      '@element-plus/icons-vue':
+        specifier: 2.3.2
+        version: 2.3.2(vue@3.5.13(typescript@5.9.3))
+      '@mango/admin-extension':
+        specifier: workspace:*
+        version: link:../../packages/admin-extension
+      '@mango/admin-pages':
+        specifier: workspace:*
+        version: link:../../packages/admin-pages
+      '@mango/app-runtime':
+        specifier: workspace:*
+        version: link:../../packages/app-runtime
+      '@mango/auth':
+        specifier: workspace:*
+        version: link:../../packages/auth
+      '@mango/common':
+        specifier: workspace:*
+        version: link:../../packages/common
+      '@mango/information':
+        specifier: workspace:*
+        version: link:../../packages/information
+      element-plus:
+        specifier: 2.14.1
+        version: 2.14.1(vue@3.5.13(typescript@5.9.3))
+      pinia:
+        specifier: ^2.0.33
+        version: 2.3.1(typescript@5.9.3)(vue@3.5.13(typescript@5.9.3))
+      vue:
+        specifier: 3.5.13
+        version: 3.5.13(typescript@5.9.3)
+      vue-i18n:
+        specifier: 9.2.2
+        version: 9.2.2(vue@3.5.13(typescript@5.9.3))
+      vue-router:
+        specifier: ^4.1.6
+        version: 4.6.4(vue@3.5.13(typescript@5.9.3))
+    devDependencies:
+      '@vitejs/plugin-vue':
+        specifier: 6.0.8
+        version: 6.0.8(vite@7.3.6(@types/node@22.20.1)(jiti@2.6.1)(sass@1.101.0)(terser@5.46.1)(yaml@2.9.0))(vue@3.5.13(typescript@5.9.3))
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vite:
+        specifier: 7.3.6
+        version: 7.3.6(@types/node@22.20.1)(jiti@2.6.1)(sass@1.101.0)(terser@5.46.1)(yaml@2.9.0)
+
   apps/mango-admin-rbac-app:
     dependencies:
       '@element-plus/icons-vue':

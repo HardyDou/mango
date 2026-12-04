@@ -240,6 +240,15 @@ const OPTIONAL_MODULE_RUNTIME = [
       micro: { mode: 'micro', runtimeCode: 'mango-admin-cms-app', entry: 'http://e.mango.io:5184/' },
     },
   },
+  {
+    code: 'information',
+    label: '信息采集',
+    runtimeModule: {
+      moduleCode: 'mango-information',
+      local: { mode: 'local', runtimeCode: 'mango-admin-information-local' },
+      micro: { mode: 'micro', runtimeCode: 'mango-admin-information-app', entry: 'http://f.mango.io:5185/' },
+    },
+  },
   { code: 'notice', label: '通知管理' },
   { code: 'numgen', label: '编号管理' },
   { code: 'calendar', label: '工作日历' },

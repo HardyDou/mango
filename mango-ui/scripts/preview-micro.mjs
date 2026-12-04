@@ -8,6 +8,7 @@ const apps = [
   ['mango-admin-workflow-app', 'http://c.mango.io:4182'],
   ['mango-admin-template-app', 'http://d.mango.io:4183'],
   ['mango-admin-cms-app', 'http://e.mango.io:4184'],
+  ['mango-admin-information-app', 'http://f.mango.io:4185'],
 ];
 
 const children = apps.map(([name]) => {

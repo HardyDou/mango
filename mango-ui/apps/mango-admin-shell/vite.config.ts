@@ -18,6 +18,7 @@ const DEV_ALLOWED_HOSTS = [
   'c.mango.io',
   'd.mango.io',
   'e.mango.io',
+  'f.mango.io',
 ];
 
 function runtimeConfigDevPlugin(configFile?: string): Plugin {
@@ -61,6 +62,14 @@ export default defineConfig((mode: ConfigEnv) => {
   const proxyTarget = validateProxyTarget(
     process.env.VITE_ADMIN_PROXY_PATH || env.VITE_ADMIN_PROXY_PATH || 'http://127.0.0.1:18081',
   );
+  // 后端直连时要剥掉 /api；指向网关时由网关按前缀路由，必须保留。
+  const stripApiPrefix =
+    (process.env.VITE_ADMIN_PROXY_STRIP_API ?? env.VITE_ADMIN_PROXY_STRIP_API ?? 'true') !== 'false';
+  const informationProxyTarget =
+    process.env.VITE_INFORMATION_PROXY_PATH || env.VITE_INFORMATION_PROXY_PATH;
+  const informationProxy = informationProxyTarget
+    ? validateProxyTarget(informationProxyTarget)
+    : null;
 
   return {
     base: env.VITE_PUBLIC_PATH || '/',
@@ -79,7 +88,9 @@ export default defineConfig((mode: ConfigEnv) => {
       port: Number(env.VITE_PORT || 5176),
       allowedHosts: DEV_ALLOWED_HOSTS,
       proxy: {
-        '/api': createMangoApiProxy(proxyTarget),
+        // 信息采集独立部署时，仅把它的接口单独指向独立服务，其余模块仍走主应用。
+        ...(informationProxy ? { '/api/information': createMangoApiProxy(informationProxy) } : {}),
+        '/api': createMangoApiProxy(proxyTarget, { stripApiPrefix: stripApiPrefix }),
       },
     },
     build: {
