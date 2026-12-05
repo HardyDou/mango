@@ -46,6 +46,21 @@ MANGO_INFORMATION_APP_URI=lb://mango-information-app \
 
 平台能力（`/system/**`、`/authorization/**` 等）仍由单体提供，单体当前不带注册中心客户端，因此 `MANGO_PLATFORM_APP_URI` 保持静态地址。两条路由可以并存：注册中心的走 `lb://`，单体的走 `http://`。
 
+### 3.2 业务自己的前缀：声明即生效
+
+业务服务接入时不需要修改网关代码，也不需要复制平台前缀（漏写一个就 404）：平台默认路由在 `mango-gateway-app` 的 `MangoGatewayRouteDefaults` 里，业务只在配置里追加自己的前缀。
+
+```yaml
+mango:
+  gateway:
+    routes:
+      - id: baohan-claim
+        uri: ${MANGO_CLAIM_APP_URI:http://localhost:8085}
+        paths: [/claim/**]
+```
+
+同 `id` 覆盖默认路由，`enabled: false` 关闭默认路由，完整规则与验证方式见 [`mango/mango-app/README.md`](../../../mango/mango-app/README.md) §6.3。
+
 ## 4. 部署顺序
 
 1. 建库（如需独占库）：`CREATE DATABASE` + Flyway 由服务启动时执行；
