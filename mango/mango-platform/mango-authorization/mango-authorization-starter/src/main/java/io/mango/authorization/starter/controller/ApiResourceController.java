@@ -9,7 +9,6 @@ import io.mango.authorization.api.vo.ApiResourceAccessDecisionVO;
 import io.mango.authorization.api.vo.ApiResourceRegisterResultVO;
 import io.mango.authorization.core.service.IApiResourceService;
 import io.mango.common.result.R;
-import io.mango.infra.context.api.MangoContextHolder;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -49,13 +48,7 @@ public class ApiResourceController implements ApiResourceApi {
     @Operation(summary = "解析 API 访问决策", description = "根据 HTTP 方法和请求路径解析访问模式与权限码")
     @Override
     public R<ApiResourceAccessDecisionVO> resolveAccessDecision(@ParameterObject ApiResourceAccessDecisionQuery query) {
-        ApiResourceAccessDecisionVO decision =
-                apiResourceService.resolveAccessDecision(query.getHttpMethod(), query.getPath());
-        // 匿名调用（网关代未登录用户查策略）只告诉「是否命中、要什么访问模式」，不下发权限码。
-        if (MangoContextHolder.get() == null && decision != null) {
-            return R.ok(new ApiResourceAccessDecisionVO(decision.matched(), decision.accessMode(), null));
-        }
-        return R.ok(decision);
+        return R.ok(apiResourceService.resolveAccessDecision(query.getHttpMethod(), query.getPath()));
     }
 
     @PostMapping("/api-resources/cache/refresh")
