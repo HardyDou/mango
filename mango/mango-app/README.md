@@ -157,6 +157,32 @@ app 层只装配权限能力。菜单、权限和租户数据由 `mango-authoriz
 - 网关：通过 `mango-access-gateway-starter` 做边界鉴权和路由。
 - Resource Registry：单体在本进程消费资源声明；微服务中普通能力 app 远程上报声明，Resource 能力 app 负责注册中心和目标分发。
 
+### 9.1 本地拓扑分组（`mango.dev.json`）
+
+仓库根的 `mango.dev.json` 把「部署形态」表达成应用分组，二选一启动，不要混着起：
+
+| 分组 | 应用 | 端口 | 说明 |
+|------|------|------|------|
+| `monolith` | `mango-backend`、`mango-admin` | 18080 / 30001 | 单体：一个后端进程装配全部平台 starter，自带 Web 侧鉴权与资源登记 |
+| `microservice` | `mango-platform`、`mango-information`、`mango-gateway` | 18081 / 18084 / 18080 | 微服务：平台应用 + 业务应用（信息采集）+ 网关，鉴权边界在网关 |
+
+```bash
+mango dev start monolith       # 单体形态
+mango dev start microservice   # 微服务形态（当前受限，见下）
+```
+
+约束：
+
+- `mango-gateway` 声明了 `dependsOn: [mango-platform, mango-information]`，并由 `mango.dev.json` 注入
+  `MANGO_PLATFORM_APP_URI` / `MANGO_INFORMATION_APP_URI`；跨进程 Feign 的模块地址仍由
+  `spring.cloud.discovery.client.simple.instances.<service>[0].uri` 提供（见 §6.3 与 `#1539`）。
+- **已知限制**：`mango-platform-app` 目前缺持久化依赖（无 `JdbcTemplate` → 无 `IKvStore` → 无
+  `ILeaseLocker`），`mango dev start microservice` 会在第一个应用失败，见 `#1544`。在它修好之前，
+  微服务形态只能按 §6.3 手工起网关 + 业务应用。
+- `mango dev` 只运行 `runtime` 模式（`processMode` 只能写在应用定义里、不能写进 `args`）；
+  直接 `java -jar` 裸跑响应式应用（网关）走本地模式时会因非 Web 的 bootstrap 上下文缺
+  WebFlux 基础设施而失败，不在本分组范围内。
+
 ## 10. 快速开始
 1. 本地开发优先选择单体，减少服务间调用和配置复杂度。
 2. 业务模块完成 `api/core/starter` 拆分后，把本地 starter 加入单体或业务服务。
