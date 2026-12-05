@@ -9,14 +9,13 @@ spring:
       max-file-size: 10GB
       max-request-size: 10GB
   datasource:
-    url: jdbc:h2:mem:mango_platform;MODE=MySQL;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
-    driver-class-name: org.h2.Driver
-    username: sa
-    password:
-  h2:
-    console:
-      enabled: true
-      path: /h2-console
+    url: ${MANGO_DB_URL:jdbc:mysql://127.0.0.1:3306/mango_dev_platform_app?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai}
+    driver-class-name: ${MANGO_DB_DRIVER:com.mysql.cj.jdbc.Driver}
+    username: ${MANGO_DB_USERNAME:mango_dev}
+    password: ${MANGO_DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
   sql:
     init:
       mode: never
@@ -31,17 +30,96 @@ mybatis-plus:
       id-type: auto
 
 mango:
+  captcha:
+    required-paths: []
   gateway:
     auth-enabled: true
   security:
     jwt:
-      secret: ${JWT_SECRET:mango-secret-key-change-in-production-must-be-at-least-32-chars}
+      secret: ${JWT_SECRET:mango-secret-key-for-jwt-token-generation-must-be-at-least-256-bits}
   crypto:
     sm4:
       secret-key: ${MANGO_CRYPTO_SM4_SECRET_KEY:}
       mode: CBC
       padding: PKCS5Padding
-  flyway:
+  persistence:
+    mybatis-plus:
+      tenant:
+        default-tenant-id: ${MANGO_DEFAULT_TENANT_ID:1}
+    flyway:
+      modules:
+        system:
+          enabled: true
+          out-of-order: true
+        authorization:
+          enabled: true
+          out-of-order: true
+        integration:
+          enabled: true
+          out-of-order: true
+        identity:
+          enabled: true
+        auth:
+          enabled: true
+        org:
+          enabled: true
+        file:
+          enabled: true
+        resource:
+          enabled: true
+        template:
+          enabled: true
+        workflow:
+          enabled: true
+        home:
+          enabled: true
+        mango-job:
+          enabled: true
+          out-of-order: true
+        kv:
+          enabled: true
+        calendar:
+          enabled: true
+        numgen:
+          enabled: true
+          out-of-order: true
+        notice:
+          enabled: true
+          out-of-order: true
+        payment:
+          enabled: true
+          out-of-order: true
+          ignore-missing-migrations: true
+        link:
+          enabled: true
+        ai:
+          enabled: true
+        domain:
+          enabled: true
+          out-of-order: true
+        grid-layout:
+          enabled: true
+  kv:
+    store:
+      type: jdbc
+    capability:
+      enabled: true
+      cache: true
+      locker: true
+      rate-limiter: true
+      token-store: true
+      outbox: true
+  event:
+    outbox:
+      enabled: true
+
+flowable:
+  database-schema-update: false
+  async-executor-activate: false
+  db-identity-used: false
+  idm:
+    enabled: false
+  eventregistry:
     enabled: false
 
 management:
