@@ -72,7 +72,7 @@ mvn -f mango/pom.xml -pl :mango-business-app -am spring-boot:run
 | `.env.development` | `MANGO_CRYPTO_SM4_SECRET_KEY` | SM4 密钥，`mango workspace init` 会写入本地工作区环境。 |
 | `mango-monolith-app/application.yml` | `mango.persistence.flyway.modules.*.enabled` | 控制单体各能力模块 migration。 |
 | `mango-monolith-app/application.yml`、`mango-platform-app/application.yml` | `spring.servlet.multipart.max-file-size`、`spring.servlet.multipart.max-request-size` | 默认 `10GB`，与文件中心默认单文件上限一致；超过 20MiB 的上传走文件中心分片链路。 |
-| `mango-gateway-app/application.yml` | `spring.cloud.gateway.routes` | 微服务路由到 platform 和 business。 |
+| `mango-gateway-app/application.yml`、业务配置 | `mango.gateway.routes` | 网关路由：平台默认前缀在代码里，业务只追加自己的前缀，见 §6.3。 |
 | `mango-platform-app/application.yml` | YAML 中 `mango` -> `flyway` -> `enabled` | 当前微服务示例默认关闭 Flyway。 |
 | `mango-business-app/application.yml` | YAML 中 `mango` -> `flyway` -> `enabled` | 当前业务服务示例默认关闭 Flyway。 |
 
@@ -90,6 +90,31 @@ mvn -f mango/pom.xml -pl :mango-business-app -am spring-boot:run
 | `SPRING_PROFILES_ACTIVE` | 当前 app 默认 profile | 启用 `nacos` profile 后加载 Nacos 配置。 |
 
 本仓库提供 `scripts/docker/nacos-compose.yml` 作为本地 Nacos 验证物料，应用容器可使用 `scripts/docker/mango-app.Dockerfile` 构建。部署时仍以具体 app 的 `spring.application.name` 作为服务名，远程 Resource Registry 和 Feign 动态目标会按模块注册信息解析目标服务。
+
+### 6.3 网关路由：平台默认 + 业务扩展
+
+平台默认路由写在 `mango-gateway-app` 的 `MangoGatewayRouteDefaults` 里（`/auth/**`、`/system/**`、`/information/**`、`/information/open/**`、`/captcha/**` 等），业务只声明自己新增的前缀，**不需要复制平台前缀，也不会有"漏配一个前缀就 404"**：
+
+```yaml
+mango:
+  gateway:
+    include-defaults: true          # 默认 true，false 表示完全自管路由
+    routes:
+      - id: baohan-claim            # 新 id = 追加
+        uri: ${MANGO_CLAIM_APP_URI:http://localhost:8085}
+        paths: [/claim/**]
+      - id: mango-platform-app      # 与默认同 id = 覆盖
+        uri: ${MANGO_PLATFORM_APP_URI:http://localhost:8081}
+        paths: [/system/**, /authorization/**]
+      - id: mango-business-app      # 关闭默认路由
+        enabled: false
+```
+
+规则只有三条：同 `id` 覆盖默认值；`enabled: false` 关闭默认路由；其余按声明顺序追加到默认路由之后。缺 `id`、缺 `uri`、缺 `paths` 会在启动时直接失败，不会静默忽略。
+
+`accessMode: PUBLIC` 会写成路由 metadata `apiAccessMode`，供 API 资源同步登记为免登录接口（默认只有 `/captcha/**` 与 `/information/open/**`）。
+
+验证方式（本地已实测）：覆盖 `mango-platform-app` 的 uri 指向信息采集 app 后，`/system/**` 立即变成该 app 的 404，`/information/**` 不受影响；去掉覆盖后两者都恢复 200。
 
 ### 6.2 应用镜像中文字体
 
