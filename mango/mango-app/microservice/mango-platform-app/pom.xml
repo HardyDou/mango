@@ -27,6 +27,10 @@
             <artifactId>mango-infra-module-starter</artifactId>
         </dependency>
         <dependency>
+            <groupId>io.mango.infra.persistence</groupId>
+            <artifactId>mango-infra-persistence-starter</artifactId>
+        </dependency>
+        <dependency>
             <groupId>io.mango.infra.kv</groupId>
             <artifactId>mango-infra-kv-starter</artifactId>
         </dependency>
