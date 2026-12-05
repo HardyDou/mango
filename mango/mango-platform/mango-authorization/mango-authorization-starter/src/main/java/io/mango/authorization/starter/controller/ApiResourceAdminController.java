@@ -9,6 +9,7 @@ import io.mango.authorization.api.query.ApiResourcePageQuery;
 import io.mango.authorization.api.vo.ApiResourceFilterOptionsVO;
 import io.mango.authorization.api.vo.ApiResourceVO;
 import io.mango.authorization.core.service.IApiResourceService;
+import io.mango.authorization.core.service.IApiResourcePermissionService;
 import io.mango.common.result.R;
 import io.mango.common.vo.PageResult;
 import io.swagger.v3.oas.annotations.Operation;
@@ -37,12 +38,15 @@ public class ApiResourceAdminController implements ApiResourceAdminApi {
 
     private final IApiResourceService apiResourceService;
 
+    private final IApiResourcePermissionService apiResourcePermissionService;
+
     @GetMapping("/page")
     @ApiAccess(mode = ApiResourceAccessMode.PERMISSION, permission = "system:api-resource:list")
     @Operation(summary = "分页查询权限标识",
             description = "按模块、领域、登记来源、访问模式、状态和关键词查询接口资源登记明细")
     @Override
     public R<PageResult<ApiResourceVO>> pageApiResources(@ParameterObject ApiResourcePageQuery query) {
+        apiResourcePermissionService.requireListPermission();
         return R.ok(apiResourceService.pageApiResources(query));
     }
 
@@ -51,6 +55,7 @@ public class ApiResourceAdminController implements ApiResourceAdminApi {
     @Operation(summary = "查询权限标识筛选维度", description = "返回当前已登记接口资源的模块和领域列表")
     @Override
     public R<ApiResourceFilterOptionsVO> listApiResourceFilterOptions() {
+        apiResourcePermissionService.requireListPermission();
         return R.ok(apiResourceService.listApiResourceFilterOptions());
     }
 
@@ -62,6 +67,7 @@ public class ApiResourceAdminController implements ApiResourceAdminApi {
     public R<Void> saveManualApiResource(
             @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "人工接管命令")
             @RequestBody ApiResourceManualCommand command) {
+        apiResourcePermissionService.requireManualPermission();
         apiResourceService.saveManualApiResource(command);
         return R.ok();
     }
@@ -72,6 +78,7 @@ public class ApiResourceAdminController implements ApiResourceAdminApi {
             description = "停用人工接管记录，使 Controller 扫描或固定声明在下次同步后重新生效")
     @Override
     public R<Void> releaseManualApiResource(@ParameterObject ApiResourceManualQuery query) {
+        apiResourcePermissionService.requireManualPermission();
         apiResourceService.releaseManualApiResource(query);
         return R.ok();
     }
