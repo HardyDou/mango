@@ -12,6 +12,7 @@ import io.mango.authorization.api.enums.ApiResourceAccessMode;
 import io.mango.authorization.api.enums.ApiResourceSource;
 import io.mango.authorization.api.query.ApiResourceAccessDecisionQuery;
 import io.mango.common.result.R;
+import io.mango.infra.web.support.InternalCallAttributes;
 import io.mango.authorization.api.vo.SecurityPrincipalVO;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -133,6 +134,21 @@ class ApiResourceAuthorizationManagerTest {
         assertTrue(manager.check(() -> null, context("POST", "/api/gateway-only")).isGranted(),
                 "gateway path must stay usable when no application path is registered");
         assertEquals(6, api.resolveCount);
+    }
+
+    @Test
+    @DisplayName("internal resource should pass only verified internal calls")
+    void internalResourceShouldPassOnlyVerifiedInternalCalls() {
+        ApiResourceAuthorizationManager manager =
+                new ApiResourceAuthorizationManager(new TestApi(ApiResourceAccessMode.INTERNAL, null),
+                        authorizationProvider());
+        assertFalse(manager.check(this::authentication,
+                        context("POST", "/resource/declarations/register")).isGranted(),
+                "authenticated user must not pass an INTERNAL resource");
+        MockHttpServletRequest verified = new MockHttpServletRequest("POST", "/resource/declarations/register");
+        verified.setAttribute(InternalCallAttributes.VERIFIED, Boolean.TRUE);
+        assertTrue(manager.check(() -> null, new RequestAuthorizationContext(verified)).isGranted(),
+                "verified internal call must pass");
     }
 
     @Test

@@ -29,9 +29,8 @@ public class ResourceRemoteAutoConfiguration {
     public ResourceTargetClient resourceTargetHttpClient(
             RestClient.Builder restClientBuilder,
             ObjectProvider<LoadBalancerClient> loadBalancerClientProvider,
-            @Value("${mango.internal-call.secret:}") String sharedSecret,
-            @Value("${mango.internal-call.secret-version:1}") int secretVersion) {
+            @Value("${mango.web.inner.token:}") String sharedSecret) {
         return new ResourceTargetHttpClient(restClientBuilder.build(),
-                loadBalancerClientProvider.getIfAvailable(), sharedSecret, secretVersion);
+                loadBalancerClientProvider.getIfAvailable(), sharedSecret);
     }
 }
