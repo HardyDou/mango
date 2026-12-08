@@ -407,7 +407,7 @@ mango-payment-starter/src/main/resources/META-INF/mango/demo/
 - 无法注入 `XxxApi`：确认调用方依赖的是 `mango-payment-starter-remote`，并检查制品内 `AutoConfiguration.imports` 是否包含 `PaymentRemoteAutoConfiguration`。
 - 远程分页查询编码失败：不要把 Query 手工拆成查询参数；remote starter 已使用 JavaBean 属性编码继承的分页字段，优先检查是否被业务侧自定义 `QueryMapEncoder` 覆盖。
 - 开放接口远程调用被拒绝：检查 `PaymentOpenRequestCommand` 的应用签名字段；Feign 内部调用签名不会绕过开放接口应用签名。
-- 内部回调远程调用被拒绝：检查 `mango.internal-call.secret`、模块目标解析和适配器验签结果。
+- 内部回调远程调用被拒绝：检查 `mango.web.inner.token`、模块目标解析和适配器验签结果。
 
 ## 11. 相关文档
 

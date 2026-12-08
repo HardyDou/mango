@@ -37,7 +37,7 @@ public interface PaymentRemoteClient extends PaymentApi {
 }
 ```
 
-调用内部接口时，调用方配置 `mango.internal-call.secret`，接收方配置同一个 `mango.web.inner.secret`。
+调用内部接口时，调用方与接收方配置同一个 `mango.web.inner.token`。
 
 ## 6. 配置说明
 配置前缀：`mango.feign`。`connect-timeout`、`read-timeout`、`retry`、`logger-level`、`interceptor-enabled`、`module-target-enabled` 绑定到 `FeignProperties`；`enabled`、`internal-call-enabled`、`token-propagation-enabled` 是自动配置条件开关。
@@ -58,8 +58,7 @@ public interface PaymentRemoteClient extends PaymentApi {
 
 | 配置 | 默认值 | 含义 |
 |------|--------|------|
-| `mango.internal-call.secret` | 空 | 调用方 HMAC-SHA256 共享密钥；为空时不添加内部调用头。 |
-| `mango.internal-call.secret-version` | `1` | 调用方写入 `X-Internal-Secret-Version` 的密钥版本。 |
+| `mango.web.inner.token` | 空 | 调用方与接收方共用的内部调用令牌，调用方写入 `X-Internal-Call` 头；为空时不添加该头。 |
 
 示例：
 
@@ -111,7 +110,7 @@ mango:
 ## 11. 问题排查
 - 下游拿不到 token：检查 `token-propagation-enabled` 是否开启，入口请求是否带 Authorization。
 - 下游拿不到 tenant/user：检查 `mango-infra-context` 是否已有上下文，`interceptor-enabled` 是否开启。
-- 内部接口 403：检查调用方 `mango.internal-call.secret` 和接收方 `mango.web.inner.secret` 是否一致，时间戳是否过期，nonce 是否重复。
+- 内部接口 403：检查调用方与接收方的 `mango.web.inner.token` 是否一致，时间戳是否过期，nonce 是否重复。
 - 动态目标请求 404：检查目标模块是否注册了正确 `serviceName` 和 `contextPath`，以及 Feign client 是否使用动态 `URI` 方法。
 - 重试导致重复写：写接口必须有幂等约束，或在业务 Feign 配置中调整重试策略。
 
