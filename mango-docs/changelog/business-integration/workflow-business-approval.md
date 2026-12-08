@@ -4,6 +4,8 @@
 
 ## 7. 变更影响记录
 
+- Issue #1556 把节点亲和 `NODE_AFFINITY` 的历史办理人取值从「最早」改为「最近」：同实例同节点按 `workflow_task_record` 的 `created_time`、`id` 倒序取最近办理人；`nodeAffinityScope=BUSINESS_KEY|AFFINITY_KEY` 的跨实例回溯仍先取最近一次申请，再取该申请内最近办理人。典型影响：节点 1 上 A 领取后释放、B 领取后驳回，业务重新提交（同一 `businessKey`）时任务派回 B，不再派回最先接手的 A；同一实例内退回后重新到达该节点时也派给最后一次处理该节点的人。`nodeAffinityScope`、`nodeAffinityFallback`、候选集校验、三层回溯顺序与 200 条回溯上限、`AFFINITY`/`ROUND_ROBIN`/`LEAST_TASKS` 行为、权限码、租户隔离与数据库结构均不变，无需升级动作。
+
 - Issue #1437 把 `POST /workflow/tasks/page-by-business-key` 的状态参数从三态改为「分组值 + 细状态值」双入口：`statuses` 仍接受 `TODO`、`DONE`、`CANCELED` 三个分组，也可直接传 `COMPLETED`、`REJECTED`、`RETURNED`、`WITHDRAWN`、`TERMINATED` 五个细状态，多值取并集。`DONE` 现在包含本人驳回或退回、随后流程实例被删除的任务（依据任务级处理记录判定），被他人驳回牵连作废的任务仍归 `CANCELED`；五个细状态互斥且覆盖全量（`TERMINATED` 兜底「他人驳回导致本任务被作废」），`statuses=[DONE, CANCELED]` 与不传状态的行集完全一致。返回的 `status` 仍是三态，`cancelCause` 继续只用于展示（`DONE` 行也可能带 `cancelCause`）。处理人部门档改由平台数据范围（资源码 `workflow:task:list`）按登录人下发，业务不再传 `deptIds`（该参数废弃，传入会被拒绝），`scope=ORG` 改为报错并提示改用数据范围；数据范围配置为「全部」但用户缺少 `workflow:task:all` 时退化成本人范围并记 WARN，`TENANT`、`CUSTOM` 同样退化为 `SELF`。不传 `statuses` 与 `scope` 时生成的 SQL 与 `1.15.0` 逐字节一致，权限码、租户隔离、分页排序与错误码不变。
 
 - Issue #1294 让一个工作台列表同时展示多个业务类型的任务，不再需要多次查询内存合并或把多业务归一成域级 `business_type`：`POST /workflow/tasks/page-by-business-key` 新增可选 `businessTypes`（业务类型集合，最多 20 个）与 `processDefinitionKeys`（流程定义 Key 集合，最多 100 个）。`businessTypes` 非空时按集合匹配且 `businessType` 单值被忽略，两者都为空时以 `业务类型不能为空` 拒绝；`@NotBlank` 从 `businessType` 移到 `businessTypes` 元素上，历史请求（只传 `businessType`）行为与生成的 SQL 完全不变。`businessType` 单值与 `businessTypes` 同时传时以集合为准。业务类型条件、申请属性子查询（`workflow_business_apply_attribute`）、`countTasks` 与 `selectTasks` 共用同一口径，`total` 与 `rows` 不会出现口径差；数据集权限适配器按已注册的业务类型合并成一次查询，未注册的类型保持可见。不新增接口、权限码、配置项与数据库结构，`scope`、租户隔离、`businessKeys`、`applyKeyword`、排序分页与错误码均不变。
