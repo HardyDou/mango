@@ -67,6 +67,16 @@ MangoApplication.run(MyApplication.class, args);
 | `mango.release.generation` | `0` | 必填且必须为正数。 |
 | `mango.release.fingerprint` | 空 | 可选的构建期预期 fingerprint；填写后严格匹配。 |
 
+### 6.1 引导上下文与应用自动配置
+
+引导（`bootstrap`）阶段与本地模式的首次引导都用 `WebApplicationType.NONE` 的非 Web 上下文启动，
+因此**响应式应用的自动配置不能在这里生效**：类路径上存在 `spring-cloud-gateway-server` 时，
+`MangoApplication` 会注入
+`spring.autoconfigure.exclude=org.springframework.cloud.gateway.config.GatewayAutoConfiguration`，
+否则网关应用在引导阶段会报
+`required a bean of type 'org.springframework.boot.autoconfigure.web.ServerProperties'`。
+该排除项只对引导上下文生效（回执、结构校验、迁移照常），运行时上下文不受影响。
+
 ## 7. API 与扩展
 
 | 类型 | 用途 |
