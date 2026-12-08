@@ -90,7 +90,7 @@
 
 /* 分区 body */
 .mango-form__section-body {
-  padding: 14px 15px 0px;
+  padding: 14px 15px 0;
 }
 
 /* 无标题首区: 去掉内边距, 与普通 el-form 布局一致 */
@@ -116,7 +116,7 @@
 }
 
 /* 窄屏响应式, 断点与详情骨架保持一致 */
-@media (max-width: 760px) {
+@media (width <= 760px) {
   .mango-form__sections {
     row-gap: 12px;
   }
