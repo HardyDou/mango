@@ -8,6 +8,7 @@ import io.mango.authorization.api.enums.ApiResourceAccessMode;
 import io.mango.authorization.api.enums.ApiResourceSource;
 import io.mango.authorization.api.query.ApiResourceAccessDecisionQuery;
 import io.mango.common.result.R;
+import io.mango.infra.web.support.InternalCallAttributes;
 import io.mango.authorization.api.vo.SecurityPrincipalVO;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.security.authorization.AuthorizationDecision;
@@ -53,9 +54,17 @@ public class ApiResourceAuthorizationManager implements AuthorizationManager<Req
             case PUBLIC -> true;
             case LOGIN -> isAuthenticated(authenticationSupplier.get());
             case PERMISSION -> hasPermission(authenticationSupplier.get(), resolveRequiredPermission(decision.permissionCode()));
-            case INTERNAL -> false;
+            case INTERNAL -> isVerifiedInternalCall(request);
         };
         return new AuthorizationDecision(granted);
+    }
+
+    /**
+     * 内部调用（服务间登记声明、回源查询等）已在 InternalCallFilter 完成验签，
+     * 只有带着验签标记的请求才允许通过 INTERNAL 模式的资源。
+     */
+    private boolean isVerifiedInternalCall(HttpServletRequest request) {
+        return Boolean.TRUE.equals(request.getAttribute(InternalCallAttributes.VERIFIED));
     }
 
     private ApiResourceAccessMode resolveAccessMode(ApiResourceAccessDecisionVO decision) {

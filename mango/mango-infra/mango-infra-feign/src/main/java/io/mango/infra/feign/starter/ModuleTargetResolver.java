@@ -1,6 +1,5 @@
 package io.mango.infra.feign.starter;
 
-import io.mango.infra.module.api.ModuleInfo;
 import io.mango.infra.module.api.ModuleInfoResolver;
 import org.springframework.beans.factory.ObjectProvider;
 

@@ -37,7 +37,7 @@ import static org.assertj.core.api.Assertions.assertThat;
                 "mango.job.native.embedded-worker-enabled=false",
                 "mango.job.native.scheduler-enabled=false",
                 "mango.job.native.worker-address=http://127.0.0.1:19090",
-                "mango.web.inner.secret=test-secret",
+                "mango.web.inner.token=test-secret",
                 "mango.persistence.flyway.enabled=false",
                 "mango.persistence.schema-validation.enabled=false"
         }

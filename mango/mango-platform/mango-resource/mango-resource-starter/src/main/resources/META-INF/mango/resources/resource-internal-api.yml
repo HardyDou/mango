@@ -1,0 +1,21 @@
+mango:
+  resource:
+    schema-version: 1
+    module-code: resource
+    module-name: mango-resource
+    declarations:
+      API_RESOURCE:
+        - id: "2951400000000011061"
+          version: 1
+          biz-key: api.resource.POST.resource.declarations.register
+          name: 内部服务上报资源声明
+          target-module: authorization
+          fields:
+            moduleName: { type: STRING, value: mango-resource }
+            httpMethod: { type: STRING, value: POST }
+            pathPattern: { type: STRING, value: /resource/declarations/register }
+            resourceCode: { type: STRING, value: "POST:/resource/declarations/register" }
+            accessMode: { type: STRING, value: INTERNAL }
+            handlerClass: { type: STRING, value: io.mango.resource.starter.controller.ResourceDeclarationController }
+            handlerMethod: { type: STRING, value: registerDeclarations }
+            description: { type: STRING, value: 内部服务上报资源声明（需内部调用签名） }

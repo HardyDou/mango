@@ -275,7 +275,8 @@ public class ResourceRegistryService implements IResourceRegistryService, SmartL
             log.info("Mango resource module coordination disabled");
             return Boolean.TRUE;
         }
-        List<ResourceModuleManifestCommand> orderedModules = orderModuleManifests(command.getModuleManifests());
+        List<ResourceModuleManifestCommand> orderedModules =
+                orderModuleManifests(command.getModuleManifests(), moduleReceiptRepository.registeredModuleCodes());
         String owner = resolveOwner();
         ResourceRegistryLock.LeaseSession lease = lock.tryLock(
                 owner, properties.getLockTtlSeconds()).orElse(null);
@@ -451,7 +452,7 @@ public class ResourceRegistryService implements IResourceRegistryService, SmartL
     }
 
     private List<ResourceModuleManifestCommand> orderModuleManifests(
-            List<ResourceModuleManifestCommand> manifests) {
+            List<ResourceModuleManifestCommand> manifests, Set<String> installedModules) {
         Map<String, ResourceModuleManifestCommand> byCode = new LinkedHashMap<>();
         for (ResourceModuleManifestCommand manifest : manifests) {
             Require.notNull(manifest, ResourceCode.RESOURCE_INVALID, "Resource 模块清单不能为空");
@@ -469,12 +470,13 @@ public class ResourceRegistryService implements IResourceRegistryService, SmartL
         List<ResourceModuleManifestCommand> ordered = new ArrayList<>();
         Map<String, VisitState> states = new HashMap<>();
         byCode.keySet().stream().sorted().forEach(moduleCode -> visitModule(
-                moduleCode, byCode, states, ordered, new ArrayList<>()));
+                moduleCode, byCode, installedModules, states, ordered, new ArrayList<>()));
         return ordered;
     }
 
     private void visitModule(String moduleCode,
                              Map<String, ResourceModuleManifestCommand> byCode,
+                             Set<String> installedModules,
                              Map<String, VisitState> states,
                              List<ResourceModuleManifestCommand> ordered,
                              List<String> path) {
@@ -492,9 +494,13 @@ public class ResourceRegistryService implements IResourceRegistryService, SmartL
         ResourceModuleManifestCommand module = byCode.get(moduleCode);
         module.getDependencies().stream().distinct().sorted()
                 .forEach(dependency -> {
-                    Require.isTrue(byCode.containsKey(dependency), ResourceCode.RESOURCE_INVALID,
+                    // 依赖可能属于另一个服务（微服务拓扑），那种情况只要同环境里已装好即可，不在本次负载里排。
+                    Require.isTrue(byCode.containsKey(dependency) || installedModules.contains(dependency),
+                            ResourceCode.RESOURCE_INVALID,
                             "Resource 模块依赖缺失: " + moduleCode + " -> " + dependency);
-                    visitModule(dependency, byCode, states, ordered, new ArrayList<>(path));
+                    if (byCode.containsKey(dependency)) {
+                        visitModule(dependency, byCode, installedModules, states, ordered, new ArrayList<>(path));
+                    }
                 });
         states.put(moduleCode, VisitState.VISITED);
         ordered.add(module);

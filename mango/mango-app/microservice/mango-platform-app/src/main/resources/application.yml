@@ -32,6 +32,11 @@ mybatis-plus:
 mango:
   captcha:
     required-paths: []
+  web:
+    inner:
+      token: ${MANGO_INTERNAL_CALL_TOKEN:dev-local-internal-token}
+      additional-paths:
+        - /resource/declarations/register
   gateway:
     auth-enabled: true
   security:
