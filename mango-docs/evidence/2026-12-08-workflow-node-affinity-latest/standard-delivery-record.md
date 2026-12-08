@@ -66,5 +66,5 @@
 - 已在真实 MySQL 8.4 + Flowable 引擎下复现用户场景：`AFFINITY_KEY`、`BUSINESS_KEY` 两种复用范围各一条用例，A 领取→释放→B 领取→驳回→重新提交后派单均落到 B（`finance`）。
 - 未验证：完整 monolith 应用（含权限、租户、前端）的 HTTP 端到端链路，以及 UI 走查（本次无前端改动）。
 - 未执行：`mango-release` 发布流程与本 PR 无关，发布批次由发布负责人决定。
-- 排序兜底：`workflow_task_record.created_time` 为 `datetime`，同秒批量写入时靠 `id desc` 兜底；`id` 是雪花主键（`V8__workflow_process_participant_snowflake_id.sql` 同批改造），全局单调递增，因此「同一秒多条记录」仍能取到真正最后写入的一条。
+- 排序兜底：`workflow_task_record.created_time` 为 `datetime`，同秒批量写入时靠 `id desc` 兜底。`id` 在 `V1__init_workflow.sql` 中即 `bigint NOT NULL`（无 `AUTO_INCREMENT`），由 `BaseEntity` 的 `@TableId(type = IdType.ASSIGN_ID)` 雪花生成（`V8__workflow_process_participant_snowflake_id.sql` 与本表无关，它只是去掉 `workflow_process_participant` 遗留的自增属性）。单实例内雪花 ID 单调递增，同一秒多条记录取 `id desc` 即最后写入的一条；多实例并发写入同一秒时顺序可能交错，极端情况仍可能取错，属可接受残余风险。
 - 发布义务：`NODE_AFFINITY` 无开关且所有节点一起变更，发布批次必须在 `mango-ui/.changeset/release-notes.txt` 的 Changed 段单列一条，明确写出「驳回/退回后重新提交会派给最近的办理人，与旧行为（最早办理人）不同」。
