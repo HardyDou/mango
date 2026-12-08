@@ -4,7 +4,6 @@ import io.mango.common.result.R;
 import io.mango.infra.context.api.MangoContextHeaders;
 import io.mango.infra.context.api.MangoContextHolder;
 import io.mango.infra.context.api.MangoContextSnapshot;
-import io.mango.infra.web.util.InternalCallSignature;
 import io.mango.job.api.command.MangoJobWorkerExecuteCommand;
 import io.mango.job.api.command.RegisterMangoJobWorkerCommand;
 import io.mango.job.api.vo.MangoJobWorkerExecuteResultVO;
@@ -14,9 +13,6 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestClient;
 
 import java.net.URI;
-import java.util.UUID;
-import java.util.function.LongSupplier;
-import java.util.function.Supplier;
 
 /**
  * JobCenter 与 Worker 动态地址内部调用客户端。
@@ -24,10 +20,6 @@ import java.util.function.Supplier;
 public class MangoJobDynamicHttpClient {
 
     private static final String INTERNAL_CALL_HEADER = "X-Internal-Call";
-    private static final String TIMESTAMP_HEADER = "X-Internal-Timestamp";
-    private static final String NONCE_HEADER = "X-Internal-Nonce";
-    private static final String SIGNATURE_HEADER = "X-Internal-Signature";
-    private static final String SECRET_VERSION_HEADER = "X-Internal-Secret-Version";
     private static final String AUTHORIZATION_HEADER = "Authorization";
     private static final ParameterizedTypeReference<R<Long>> LONG_RESULT_TYPE =
             new ParameterizedTypeReference<>() { };
@@ -36,22 +28,10 @@ public class MangoJobDynamicHttpClient {
 
     private final RestClient restClient;
     private final String sharedSecret;
-    private final int secretVersion;
-    private final LongSupplier timestampSupplier;
-    private final Supplier<String> nonceSupplier;
 
-    public MangoJobDynamicHttpClient(RestClient restClient, String sharedSecret, int secretVersion) {
-        this(restClient, sharedSecret, secretVersion, System::currentTimeMillis,
-                () -> UUID.randomUUID().toString());
-    }
-
-    MangoJobDynamicHttpClient(RestClient restClient, String sharedSecret, int secretVersion,
-                              LongSupplier timestampSupplier, Supplier<String> nonceSupplier) {
+    public MangoJobDynamicHttpClient(RestClient restClient, String sharedSecret) {
         this.restClient = restClient;
         this.sharedSecret = sharedSecret;
-        this.secretVersion = secretVersion;
-        this.timestampSupplier = timestampSupplier;
-        this.nonceSupplier = nonceSupplier;
     }
 
     public R<Long> registerWorker(URI jobCenterUri, RegisterMangoJobWorkerCommand command) {

@@ -73,8 +73,7 @@ class ResourceTargetHttpClientTest {
     }
 
     private ResourceTargetHttpClient client(RestClient.Builder builder, LoadBalancerClient loadBalancer) {
-        return new ResourceTargetHttpClient(
-                builder.build(), loadBalancer, SECRET, 7, () -> TIMESTAMP, () -> NONCE);
+        return new ResourceTargetHttpClient(builder.build(), loadBalancer, SECRET);
     }
 
     private static class RecordingLoadBalancerClient implements LoadBalancerClient {

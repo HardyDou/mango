@@ -86,7 +86,6 @@ class MangoJobDynamicHttpClientTest {
     }
 
     private MangoJobDynamicHttpClient client(RestClient.Builder builder) {
-        return new MangoJobDynamicHttpClient(
-                builder.build(), SECRET, 7, () -> TIMESTAMP, () -> NONCE);
+        return new MangoJobDynamicHttpClient(builder.build(), SECRET);
     }
 }
