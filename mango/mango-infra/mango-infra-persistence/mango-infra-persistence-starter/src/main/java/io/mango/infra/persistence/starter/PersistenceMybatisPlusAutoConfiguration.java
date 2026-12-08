@@ -6,7 +6,6 @@ import com.baomidou.mybatisplus.extension.plugins.inner.PaginationInnerIntercept
 import com.baomidou.mybatisplus.extension.plugins.inner.TenantLineInnerInterceptor;
 import io.mango.infra.context.api.MangoContextHolder;
 import net.sf.jsqlparser.expression.Expression;
-import net.sf.jsqlparser.expression.LongValue;
 import net.sf.jsqlparser.expression.StringValue;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
@@ -60,9 +59,8 @@ public class PersistenceMybatisPlusAutoConfiguration {
                     throw new IllegalStateException("Missing tenant context for tenant-isolated SQL. "
                             + "Set MangoContextHolder.tenantId or configure mango.persistence.mybatis-plus.tenant.default-tenant-id for non-web tasks.");
                 }
-                if (tenantId != null && tenantId.chars().allMatch(Character::isDigit)) {
-                    return new LongValue(tenantId);
-                }
+                // 租户号一律按字符串字面量绑定：业务表 tenant_id 多为 varchar，
+                // 写成数字字面量会让 MySQL 对整列做 CAST（索引失效），对 bigint 列同样安全。
                 return new StringValue(tenantId);
             }
 

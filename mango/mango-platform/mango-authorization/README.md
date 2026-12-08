@@ -225,6 +225,14 @@ Controller 扫描、Gateway route 扫描和 `resources[]` 会被 Resource Provid
 
 API 资源允许由 Controller、固定声明、Gateway 和人工登记多个来源提供，但同一有效路由只能有一个运行时访问决策。人工登记（`source=MANUAL`）是最高控制来源：已有人工记录不会被非人工同步覆盖，跨模块同路由冲突时人工记录保持生效。没有人工登记时，固定声明（`META-INF/mango/resources/*.{yml,yaml,json}` 中的 `API_RESOURCE` 和 `resources[]` 配置）高于 Controller 扫描；Gateway 默认策略只在应用路径没有生效资源时作为外部路由兜底。固定声明只会提前覆盖相同 HTTP 方法和精确路径，通配路径与精确 Controller 路径同时保留，由运行时匹配优先级决定结果。
 
+### 7.0.1 网关策略查询端点与匿名返回
+
+`GET /authorization/api-resources/access-decision` 是网关在转发前查询访问策略的入口，登记为 `PUBLIC`：网关必须在**用户尚未登录**时也能拿到策略，否则匿名登录请求会被网关挡成 `503 访问策略服务暂不可用`。
+
+匿名调用（没有登录上下文）只返回 `matched` 与 `accessMode`，`permissionCode` 置空，避免把某个接口需要什么权限码泄露给未登录方；携带令牌的调用返回完整决策。
+
+`INTERNAL` 模式对本端点无效：`mango-access` 的 Web 层对 `INTERNAL` 一律拒绝（`ApiResourceAuthorizationManager#authorize`），它只用于经 `InternalCallFilter` 签名校验的内部调用路径。
+
 ### 7.1 人工接管与生效优先级
 
 同一 HTTP 方法和路径只保留一个运行时访问决策，优先级固定为：

@@ -20,6 +20,8 @@
 
 > 部署形态提示：信息采集改成独立进程后（`mango-information-app`，`/information/**` 由网关分流），本页描述的接口与权限行为不变；单体的 `-Dwithout-information` 只影响哪些进程提供 `/information/**`，不影响权限码、资源注册或字典读取语义。见[信息采集独立部署](../operations/information-standalone-deployment.md)。
 
+- 网关报 `503 访问策略服务暂不可用` 时，先确认 `GET /authorization/api-resources/access-decision` 在库内是 `PUBLIC`（该端点为匿名可查，只回访问模式，不回权限码）。
+
 ## 2. 阅读顺序
 
 | 顺序 | 文档                                                                                     | 关注点                       |
