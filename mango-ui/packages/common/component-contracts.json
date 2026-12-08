@@ -93,7 +93,10 @@
         "path": "README.md",
         "requiredSections": ["概览", "接入方式", "API 与扩展", "问题排查"]
       },
-      "testEvidence": ["components/MangoListPage/__tests__/MangoPageLayout.spec.ts"]
+      "testEvidence": [
+        "components/MangoListPage/__tests__/MangoPageLayout.spec.ts",
+        "components/MangoSearchPanel/__tests__/MangoSearchPanel.spec.ts"
+      ]
     },
     {
       "name": "MangoDetailPage",
@@ -111,7 +114,10 @@
         "path": "README.md",
         "requiredSections": ["概览", "接入方式", "API 与扩展", "问题排查"]
       },
-      "testEvidence": ["components/MangoListPage/__tests__/MangoPageLayout.spec.ts"]
+      "testEvidence": [
+        "components/MangoListPage/__tests__/MangoPageLayout.spec.ts",
+        "components/MangoSearchPanel/__tests__/MangoSearchPanel.spec.ts"
+      ]
     },
     {
       "name": "MangoDialog",
@@ -165,7 +171,10 @@
         "path": "README.md",
         "requiredSections": ["概览", "接入方式", "API 与扩展", "问题排查"]
       },
-      "testEvidence": ["components/MangoListPage/__tests__/MangoPageLayout.spec.ts"]
+      "testEvidence": [
+        "components/MangoListPage/__tests__/MangoPageLayout.spec.ts",
+        "components/MangoSearchPanel/__tests__/MangoSearchPanel.spec.ts"
+      ]
     },
     {
       "name": "MangoFormPage",
@@ -183,7 +192,10 @@
         "path": "README.md",
         "requiredSections": ["概览", "接入方式", "API 与扩展", "问题排查"]
       },
-      "testEvidence": ["components/MangoListPage/__tests__/MangoPageLayout.spec.ts"]
+      "testEvidence": [
+        "components/MangoListPage/__tests__/MangoPageLayout.spec.ts",
+        "components/MangoSearchPanel/__tests__/MangoSearchPanel.spec.ts"
+      ]
     },
     {
       "name": "MangoListPage",
@@ -201,7 +213,10 @@
         "path": "README.md",
         "requiredSections": ["概览", "接入方式", "API 与扩展", "问题排查"]
       },
-      "testEvidence": ["components/MangoListPage/__tests__/MangoPageLayout.spec.ts"]
+      "testEvidence": [
+        "components/MangoListPage/__tests__/MangoPageLayout.spec.ts",
+        "components/MangoSearchPanel/__tests__/MangoSearchPanel.spec.ts"
+      ]
     },
     {
       "name": "MangoListPage",
@@ -219,7 +234,10 @@
         "path": "README.md",
         "requiredSections": ["概览", "接入方式", "API 与扩展", "问题排查"]
       },
-      "testEvidence": ["components/MangoListPage/__tests__/MangoPageLayout.spec.ts"]
+      "testEvidence": [
+        "components/MangoListPage/__tests__/MangoPageLayout.spec.ts",
+        "components/MangoSearchPanel/__tests__/MangoSearchPanel.spec.ts"
+      ]
     },
     {
       "name": "MangoListPanel",
@@ -237,7 +255,10 @@
         "path": "README.md",
         "requiredSections": ["概览", "接入方式", "API 与扩展", "问题排查"]
       },
-      "testEvidence": ["components/MangoListPage/__tests__/MangoPageLayout.spec.ts"]
+      "testEvidence": [
+        "components/MangoListPage/__tests__/MangoPageLayout.spec.ts",
+        "components/MangoSearchPanel/__tests__/MangoSearchPanel.spec.ts"
+      ]
     },
     {
       "name": "MangoListPanel",
@@ -255,7 +276,10 @@
         "path": "README.md",
         "requiredSections": ["概览", "接入方式", "API 与扩展", "问题排查"]
       },
-      "testEvidence": ["components/MangoListPage/__tests__/MangoPageLayout.spec.ts"]
+      "testEvidence": [
+        "components/MangoListPage/__tests__/MangoPageLayout.spec.ts",
+        "components/MangoSearchPanel/__tests__/MangoSearchPanel.spec.ts"
+      ]
     },
     {
       "name": "MangoPageSection",
@@ -273,7 +297,10 @@
         "path": "README.md",
         "requiredSections": ["概览", "接入方式", "API 与扩展", "问题排查"]
       },
-      "testEvidence": ["components/MangoListPage/__tests__/MangoPageLayout.spec.ts"]
+      "testEvidence": [
+        "components/MangoListPage/__tests__/MangoPageLayout.spec.ts",
+        "components/MangoSearchPanel/__tests__/MangoSearchPanel.spec.ts"
+      ]
     },
     {
       "name": "MangoPageSection",
@@ -291,7 +318,10 @@
         "path": "README.md",
         "requiredSections": ["概览", "接入方式", "API 与扩展", "问题排查"]
       },
-      "testEvidence": ["components/MangoListPage/__tests__/MangoPageLayout.spec.ts"]
+      "testEvidence": [
+        "components/MangoListPage/__tests__/MangoPageLayout.spec.ts",
+        "components/MangoSearchPanel/__tests__/MangoSearchPanel.spec.ts"
+      ]
     },
     {
       "name": "MangoSearchPanel",
@@ -309,7 +339,10 @@
         "path": "README.md",
         "requiredSections": ["概览", "接入方式", "API 与扩展", "问题排查"]
       },
-      "testEvidence": ["components/MangoListPage/__tests__/MangoPageLayout.spec.ts"]
+      "testEvidence": [
+        "components/MangoListPage/__tests__/MangoPageLayout.spec.ts",
+        "components/MangoSearchPanel/__tests__/MangoSearchPanel.spec.ts"
+      ]
     },
     {
       "name": "MangoSearchPanel",
@@ -327,7 +360,10 @@
         "path": "README.md",
         "requiredSections": ["概览", "接入方式", "API 与扩展", "问题排查"]
       },
-      "testEvidence": ["components/MangoListPage/__tests__/MangoPageLayout.spec.ts"]
+      "testEvidence": [
+        "components/MangoListPage/__tests__/MangoPageLayout.spec.ts",
+        "components/MangoSearchPanel/__tests__/MangoSearchPanel.spec.ts"
+      ]
     },
     {
       "name": "MangoStatusText",

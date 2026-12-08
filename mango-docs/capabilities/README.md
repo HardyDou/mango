@@ -10,7 +10,7 @@
 |---|---|---|
 | 基础设施 | Context、Persistence、Event、KV、Web、Feign、Fileproc、Realtime、Sensitive、Module | 为上层模块提供上下文、数据、通信、文件处理和运行时基础。 |
 | 平台模块 | Auth、Identity、Org、Authorization、Access、System、Resource、File、Workflow、Job、Notice 等 | 提供可被业务项目复用的后端业务能力。 |
-| 前端能力 | Admin Shell、Admin Pages、Common、RBAC、File、Workflow、Job 等 | 提供管理端运行壳、页面注册、公共组件和领域页面。 |
+| 前端能力 | Admin Shell、Admin Pages、Common、Form、RBAC、File、Workflow、Job 等 | 提供管理端运行壳、页面注册、公共组件和领域页面。 |
 | 业务项目能力 | Business Starter、Mango CLI、Business PMO | 创建业务项目、初始化环境、接入能力和执行交付流程。 |
 | 文档与治理 | PMO rules、templates、designs、plans、evidence | 约束研发过程，记录设计决定和可复核交付事实。 |
 
@@ -86,6 +86,7 @@
 | Admin Shell | 提供管理端运行壳、菜单装配、登录后初始化、页面承载，以及开发中心示例的右侧文档导航和代码展示基础组件。 | [Admin Shell README](../../mango-ui/packages/admin-shell/README.md) |
 | Admin Pages | 提供管理页面注册表和页面插件接入。 | [Admin Pages README](../../mango-ui/packages/admin-pages/README.md) |
 | Common | 提供公共组件、主题变量、API 契约和前端工具。 | [Common README](../../mango-ui/packages/common/README.md) |
+| `@mango/form` | 提供配置驱动表单组件 `MangoForm`，用于中后台弹窗、抽屉和内嵌表单。 | [Form Frontend README](../../mango-ui/packages/form/README.md) |
 | RBAC | 提供菜单、角色、权限、权限标识、数据范围、终端应用和集成应用管理页面。 | [RBAC README](../../mango-ui/packages/rbac/README.md) |
 | `@mango/file` | 提供上传、附件列表、文件预览和文件管理页面。上传 API 支持可选实例级 `HttpClient`；未传入时保留原有默认请求路径，上传总超时和无进度超时独立配置。`downloadUrl(id, options)` 与 `download(id, options)` 支持 `compression` 与 `perFileTargetSizeBytes`，可由文件服务直接返回压缩内容。 | [File Frontend README](../../mango-ui/packages/file/README.md) |
 | `@mango/workflow` | 提供流程管理页面、审批组件和 Workflow API。 | [Workflow Frontend README](../../mango-ui/packages/workflow/README.md) |

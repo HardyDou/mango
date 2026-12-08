@@ -1,0 +1,132 @@
+/* MangoForm 统一表单组件样式
+   分区标题条视觉规格对齐详情骨架折叠面板头, 只用 Element Plus 主题变量, 不硬编码品牌色 */
+
+.mango-form {
+  width: 100%;
+}
+
+/* 第一层栅格: 分区行, 纵向间距 10px(横向间距由 el-row gutter 负责) */
+.mango-form__sections {
+  row-gap: 10px;
+}
+
+.mango-form__section {
+  min-width: 0;
+}
+
+/* 分区标题条 */
+.mango-form__section-header {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0 16px;
+  color: var(--el-text-color-primary);
+  font-size: 14px;
+  line-height: 20px;
+  background: var(--el-fill-color-light);
+  border-radius: 6px;
+}
+
+.mango-form__section-title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+/* 可折叠标题条: 鼠标手型 + hover 反馈 */
+.mango-form__section-header--collapsible {
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.mango-form__section-header--collapsible:hover {
+  background: var(--el-fill-color);
+}
+
+/* 展开态: primary 浅色 tint 背景, 与详情骨架折叠头 is-active 对齐 */
+.mango-form__section-header--collapsible.is-expanded {
+  background: color-mix(in srgb, var(--el-color-primary-light-9) 50%, var(--el-bg-color));
+}
+
+.mango-form__section-header--collapsible:focus-visible {
+  outline: 2px solid var(--el-color-primary);
+  outline-offset: -2px;
+}
+
+/* 折叠箭头: 28x28 容器, 展开朝下、折叠朝右, 0.2s 旋转过渡 */
+.mango-form__section-arrow {
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  margin-left: 16px;
+  align-items: center;
+  justify-content: center;
+  color: var(--el-text-color-secondary);
+  transition: transform 0.2s ease;
+  transform: rotate(90deg);
+}
+
+.mango-form__section-arrow.is-collapsed {
+  transform: rotate(0deg);
+}
+
+/* 标题走插槽时的容器: 占满标题条, 内部自行布局(标题+右侧操作) */
+.mango-form__section-header-slot {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mango-form__section-header-slot > * {
+  min-width: 0;
+}
+
+/* 分区 body */
+.mango-form__section-body {
+  padding: 14px 15px 0px;
+}
+
+/* 无标题首区: 去掉内边距, 与普通 el-form 布局一致 */
+.mango-form__section-body--bare {
+  padding: 0;
+}
+
+/* 控件占满所在栅格: el-input/el-select 默认 100%, el-date-editor/el-input-number/el-cascader 默认内联需显式拉满
+   仅作用于 MangoFormField 渲染的根控件(带 mango-form__control 类), 不影响插槽内业务自绘 */
+.mango-form__control.el-input-number,
+.mango-form__control.el-date-editor,
+.mango-form__control.el-select,
+.mango-form__control.el-cascader {
+  width: 100%;
+}
+
+/* 底部操作区 */
+.mango-form__actions {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+/* 窄屏响应式, 断点与详情骨架保持一致 */
+@media (max-width: 760px) {
+  .mango-form__sections {
+    row-gap: 12px;
+  }
+
+  .mango-form__section-header {
+    min-height: 42px;
+    padding: 0 12px;
+  }
+
+  .mango-form__section-body {
+    padding: 12px 15px 16px;
+  }
+}

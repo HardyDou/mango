@@ -1,0 +1,11 @@
+# 经网关暴露的 Controller 根路径豁免清单。
+#
+# 由 `node mango-pmo/tools/check-gateway-routes.mjs` 读取：
+# 每个带 `@RestController` 的 Controller 的类级 `@RequestMapping` 首段，
+# 必须出现在网关 application.yml 的 `Path=` 断言中；确实不该经网关的登记在这里。
+#
+# 格式：<prefix> -- 原因
+#
+# 只登记「设计上不经网关」的路径；「忘了加路由」不要登记到这里，去补网关路由。
+
+/_job -- 任务执行器(job worker)直连拉取任务与回写的内部接口，由 worker 走内网调用，不经网关暴露

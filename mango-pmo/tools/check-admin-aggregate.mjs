@@ -195,8 +195,9 @@ export function parseAggregatedStarters(pomPath) {
     .replace(/<parent>[\s\S]*?<\/parent>/g, '')
     .replace(/<dependencyManagement>[\s\S]*?<\/dependencyManagement>/g, '')
     .replace(/<pluginManagement>[\s\S]*?<\/pluginManagement>/g, '')
-    .replace(/<build>[\s\S]*?<\/build>/g, '')
-    .replace(/<profiles>[\s\S]*?<\/profiles>/g, '');
+    .replace(/<build>[\s\S]*?<\/build>/g, '');
+  // profile 内的依赖同样算「已聚合」：默认构建会激活它（例如 mango-information-starter 在
+  // with-information profile 里，只有显式 -Dwithout-information 才排除）。
   const artifactIds = [];
   eachTag(xml, 'dependency', (block) => {
     const artifactId = firstTag(block, 'artifactId');

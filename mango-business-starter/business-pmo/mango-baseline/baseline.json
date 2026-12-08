@@ -3,8 +3,8 @@
   "packageVersion": "1.7.1",
   "schemaVersion": 2,
   "source": "mango-pmo",
-  "sourceCommit": "d7f6cec95547928524ce3774aee7e7c2e081c49a",
-  "bundleSha256": "0192966dc69e1f4518a4e5b8339b166bb4ad318ba77dba5a862ca46ace2224b1",
+  "sourceCommit": "7c67362640deefa3ded63566d73669588473e9ee",
+  "bundleSha256": "d268d05f43351bd3740a93d196bb36f7530e18be1115aa35c9a237e65ff09dda",
   "contracts": [
     {
       "contractId": "business-requirements",
@@ -1246,8 +1246,8 @@
     },
     {
       "path": "tools/check-admin-aggregate.mjs",
-      "sha256": "721fca210805363024be2ead59e8dfe13b5794e72205760110544a30d8391230",
-      "size": 21082,
+      "sha256": "9ffba5c06ef100de56a585495e6d93d849091bf51d34e38af73542cfb6c23b1c",
+      "size": 21233,
       "kind": "tool",
       "mode": "0644"
     },
@@ -1320,6 +1320,13 @@
       "size": 7407,
       "kind": "tool",
       "mode": "0755"
+    },
+    {
+      "path": "tools/check-gateway-routes.mjs",
+      "sha256": "d80a6fbea703aa848503ffaa0030e89c6b20051859b6e5f967f02be44571ef79",
+      "size": 7545,
+      "kind": "tool",
+      "mode": "0644"
     },
     {
       "path": "tools/check-governance-intent.mjs",
