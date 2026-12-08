@@ -29,6 +29,7 @@ import '@mango/form/style.css';
 
 - `vue` 与 `element-plus` 为 peer 依赖，不随包内联。
 - 必须引入 `@mango/form/style.css`；组件不自动注入 Element Plus 基础样式。
+- `@mango/form` 未登记进 `@mango/admin` 样式聚合，因此在使用 `@mango/admin/style.css` 或 `@mango/common/style.css` 的管理端项目里，仍需单独 `import '@mango/form/style.css'`，否则 `MangoForm` 的分区、控件宽度和底部操作区样式缺失。
 - 构建产物：`dist/index.js`、`dist/index.d.ts`、`dist/style.css`。
 - 包元数据：`FE1 / foundation / platform`，构建 external 为 vue、element-plus、icons。
 - 组件契约：见 [component-contracts.json](component-contracts.json)。
@@ -100,23 +101,24 @@ const items: FormItems = [
 
 ### Props
 
-| 属性                       | 类型                                                   | 默认值      | 说明                                      |
-| -------------------------- | ------------------------------------------------------ | ----------- | ----------------------------------------- |
-| `model`                    | `Record<string, unknown>`                              | —           | 必填。响应式数据对象，组件按 `key` 回写。 |
-| `items`                    | `FormItem[]`                                           | —           | 必填。一维表单项配置，用标题项分区。      |
-| `labelWidth`               | `string \| number`                                     | `'120px'`   | 标签宽度，数字自动补 `px`。               |
-| `labelPosition`            | `'left' \| 'right' \| 'top'`                           | `'left'`    | 标签位置。                                |
-| `labelSuffix`              | `string`                                               | `'：'`      | 标签后缀。                                |
-| `size`                     | `'large' \| 'default' \| 'small'`                      | `'default'` | 控件尺寸。                                |
-| `gutter`                   | `number`                                               | `20`        | 两层栅格横向间距。                        |
-| `disabled`                 | `boolean`                                              | `false`     | 整表禁用。                                |
-| `hideRequiredAsterisk`     | `boolean`                                              | `false`     | 是否隐藏必填星号。                        |
-| `scrollToError`            | `boolean`                                              | `true`      | 校验失败时滚动到第一个错误字段。          |
-| `rules`                    | `FormRules`                                            | —           | 透传 el-form 的整体规则表。               |
-| `dataPage`                 | `string`                                               | —           | 透传 `data-page` 埋点属性。               |
-| `submitArea`               | `false \| 'builtin' \| 'slot' \| FormSubmitAreaConfig` | `'slot'`    | 底部提交区配置。                          |
-| `collapsible`              | `boolean`                                              | `false`     | 分区标题是否可折叠。                      |
-| `defaultCollapsedSections` | `string[]`                                             | `[]`        | 初始折叠的分区 key。                      |
+| 属性                       | 类型                                                   | 默认值      | 说明                                                                          |
+| -------------------------- | ------------------------------------------------------ | ----------- | ----------------------------------------------------------------------------- |
+| `model`                    | `Record<string, unknown>`                              | —           | 必填。响应式数据对象，组件按 `key` 回写。                                     |
+| `items`                    | `FormItem[]`                                           | —           | 必填。一维表单项配置，用标题项分区。                                          |
+| `bare`                     | `boolean`                                              | `false`     | 只渲染字段、不渲染 `el-form` 外壳，供 `MangoSearchPanel` 等外部表单容器承接。 |
+| `labelWidth`               | `string \| number`                                     | `'120px'`   | 标签宽度，数字自动补 `px`。                                                   |
+| `labelPosition`            | `'left' \| 'right' \| 'top'`                           | `'left'`    | 标签位置。                                                                    |
+| `labelSuffix`              | `string`                                               | `'：'`      | 标签后缀。                                                                    |
+| `size`                     | `'large' \| 'default' \| 'small'`                      | `'default'` | 控件尺寸。                                                                    |
+| `gutter`                   | `number`                                               | `20`        | 两层栅格横向间距。                                                            |
+| `disabled`                 | `boolean`                                              | `false`     | 整表禁用。                                                                    |
+| `hideRequiredAsterisk`     | `boolean`                                              | `false`     | 是否隐藏必填星号。                                                            |
+| `scrollToError`            | `boolean`                                              | `true`      | 校验失败时滚动到第一个错误字段。                                              |
+| `rules`                    | `FormRules`                                            | —           | 透传 el-form 的整体规则表。                                                   |
+| `dataPage`                 | `string`                                               | —           | 透传 `data-page` 埋点属性。                                                   |
+| `submitArea`               | `false \| 'builtin' \| 'slot' \| FormSubmitAreaConfig` | `'slot'`    | 底部提交区配置。                                                              |
+| `collapsible`              | `boolean`                                              | `false`     | 分区标题是否可折叠。                                                          |
+| `defaultCollapsedSections` | `string[]`                                             | `[]`        | 初始折叠的分区 key。                                                          |
 
 ### FormItem 字段
 
@@ -191,6 +193,8 @@ submitArea: {
 ### 内置校验器
 
 `phone`、`email`、`idCard`、`bankCard`、`chineseName`、`url`、`ip`、`port`、`creditCode`。内置校验器对空值放行，空值校验交给 `required`。
+
+校验语义与 `@mango/common` 的 `utils/toolsValidate` 保持一致：`idCard` 校验出生日期段，`chineseName` 为 2-10 位中文且不含间隔号，`port` 为 1-65535 的整数，`url` 仅支持 `http`/`https`。
 
 ### 与页面骨架配合
 

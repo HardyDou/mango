@@ -25,7 +25,7 @@
 | R2 | 表单使用方 | 传入 `items` 与响应式 `model` | 渲染字段、分区、栅格，并按 key 回写 | 字段不渲染或值不回写 | 组件测试覆盖渲染、visible、onChange |
 | R3 | 弹窗表单使用方 | `submitArea: 'builtin'` | 校验通过后触发 `submit(model)`，失败不触发 | 失败仍提交或重复提交 | 组件测试覆盖通过/失败/重置分支 |
 | R4 | 页面骨架使用方 | `submitArea: false` | 不渲染提交区 | 出现双操作区 | 组件测试断言无提交区 |
-| R5 | 搜索面板使用方 | 传入 `items` | 渲染配置字段并回写 model；不传 items 时模板插槽不变 | 配置字段不渲染或模板模式回归 | 新增 5 个搜索面板测试 + 既有 9 个布局测试通过 |
+| R5 | 搜索面板使用方 | 传入 `items` | 渲染配置字段并回写 model；不传 items 时模板插槽不变 | 配置字段不渲染或模板模式回归 | 新增 7 个搜索面板测试 + 既有 9 个布局测试通过 |
 
 ## 4. 技术决定
 
@@ -56,15 +56,16 @@
 |---|---|---|---|---|
 | R1 | 构建 | `pnpm --filter @mango/form build` | PASS | `dist/index.js`、`dist/index.d.ts`、`dist/style.css` |
 | R1 | 静态导出检查 | `pnpm component-contracts:check` | PASS | `component contracts PASS` |
-| R2/R3/R4 | 组件测试 | `pnpm --filter @mango/form test` | PASS | 10 个用例全部通过 |
+| R2/R3/R4 | 组件测试 | `pnpm --filter @mango/form test` | PASS | 49 个用例全部通过（组件 15、normalize 15、validators 19） |
 | R2 | 类型检查 | `pnpm exec vue-tsc -p packages/form/tsconfig.json --noEmit` | PASS | 无输出错误 |
 | R1 | 代码规范 | `pnpm exec eslint packages/form --max-warnings 0` | PASS | 无错误 |
 | R1 | 格式规范 | `pnpm exec prettier --check packages/form` | PASS | `All matched files use Prettier code style` |
+| R1 | 样式规范 | `pnpm exec stylelint "packages/form/**/*.{vue,css}"` | PASS | 修正零值单位与 media range 写法 |
 | R1 | 架构边界 | `pnpm check:boundaries` | PASS | `architecture PASS`、`frontend boundaries PASS` |
 | R1 | 包导出 | `pnpm package-exports:check` | PASS | `Package export check passed` |
 | R1 | 消费者类型检查 | `pnpm package-consumer:typecheck -- --reuse-build` | PASS | 退出码 0，tarball 打包与类型消费检查通过 |
 | R1 | 产品目录 | `pnpm catalog:check` | BLOCKED | `Maven Effective Model export failed`；主工作区 main 执行同样失败，属于环境基线问题 |
-| R5 | 搜索面板配置模式 | `pnpm --filter @mango/common exec vitest run components/MangoSearchPanel/__tests__/MangoSearchPanel.spec.ts` | PASS | 5 个用例通过 |
+| R5 | 搜索面板配置模式 | `pnpm --filter @mango/common exec vitest run components/MangoSearchPanel/__tests__/MangoSearchPanel.spec.ts` | PASS | 7 个用例通过（含未传 model 实例隔离、items 空数组回落） |
 | R5 | 搜索面板模板模式回归 | `pnpm --filter @mango/common exec vitest run components/MangoListPage/__tests__/MangoPageLayout.spec.ts` | PASS | 9 个既有用例通过 |
 | R5 | common 构建 | `pnpm --filter @mango/common build` | PASS | `dist/index.js`、`dist/style.css` 正常 |
 | R5 | 全仓构建 | `pnpm build` | PASS | 退出码 0 |
@@ -75,8 +76,19 @@
 ## 7. 例外与剩余风险
 
 - 第二阶段已完成：`MangoSearchPanel` 增量支持 `items`，不传时保持原模板插槽路径；未替换电子保函业务包。
-- `packages/admin/build-style-deps.mjs` 由样式生成器随 `common -> @mango/form` 依赖自动更新，仅表示构建依赖链，未进入 admin full 或样式聚合产物；`admin:styles:check` 与 `admin:module-styles:check` 均通过。
+- `packages/admin/build-style-deps.mjs` 由样式生成器随 `common -> @mango/form` 依赖自动更新，仅表示构建依赖链。`@mango/form` 未登记进 `@mango/admin` 样式聚合，因此使用 `@mango/admin/style.css` 或 `@mango/common/style.css` 的项目仍需单独 `import '@mango/form/style.css'`，该要求已写入 `packages/form/README.md` 与 `MangoSearchPanel/README.md`；搜索面板 bare 模式所需控件宽度由面板自身样式兜底。`admin:styles:check` 与 `admin:module-styles:check` 均通过。
 - 未做浏览器渲染走查；组件真实视觉效果和 90+ 平台页面回归在接入或发布前验证。
 - `catalog:check` 未通过：`Maven Effective Model Export failed`，在主工作区 main 执行同样失败，与本包源码无关；提交 PR 前需要在具备 Maven 模型导出的环境复验。
-- 未发布 npm，未切换电子保函业务仓；发布时必须先发 `@mango/form`，再发依赖它的 `@mango/common`。
+- 未发布 npm，未切换电子保函业务仓；发布时必须先发 `@mango/form`，再发依赖它的 `@mango/common`，`@mango/common` 的版本 bump 与 23 个消费包固定版本在发布批次内同步。
 - `@mango/form` 首次版本为 `0.1.0`，API 稳定前不承诺语义化兼容。
+
+## 8. PR #1549 评审修复
+
+| 阻塞项 | 修复 |
+|---|---|
+| 未传 `model` 时共写模块级 `EMPTY_MODEL` | `MangoSearchPanel` 改为实例级 `localModel`；README 明确配置模式必须传 `model`；新增双实例隔离测试 |
+| `bare` 未进入公共类型与文档 | `bare` 收进 `MangoFormProps` 并补 README Props 说明 |
+| `component-contracts.json` 假覆盖证据 | 删除 5 个组件 10 处 `MangoSearchPanel.spec.ts` 登记，只保留 `MangoSearchPanel` 自身 |
+| `@mango/form` 样式未进 admin 聚合 | 采用评审给出的文档方案：form README 与搜索面板 README 明确消费方单独引入；面板样式补齐 `el-input-number` 宽度 |
+| 两套校验语义 | `validators.ts` 全面对齐 `toolsValidate`（身份证日期段、银行卡、中文姓名、邮箱、端口、URL、IP）；新增 validators 测试 |
+| 新增包 stylelint 报错 | `packages/form/src/style.css` 的 `0px` 改为 `0`，`max-width` 改为 `width <=` range 写法 |

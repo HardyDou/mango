@@ -115,6 +115,8 @@ export interface ResolvedSubmitAreaConfig {
 export interface MangoFormProps {
   model: Record<string, unknown>;
   items: FormItems;
+  // 只渲染字段、不渲染 el-form 外壳, 供 MangoSearchPanel 等外部表单容器承接
+  bare?: boolean;
   labelWidth?: string | number;
   labelPosition?: 'left' | 'right' | 'top';
   labelSuffix?: string;
