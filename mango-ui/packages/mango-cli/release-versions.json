@@ -16,6 +16,7 @@
     "@mango/common": "2.4.1",
     "@mango/detail": "1.1.17",
     "@mango/file": "1.4.2",
+    "@mango/form": "0.1.0",
     "@mango/grid-layout": "1.0.37",
     "@mango/grid-widgets": "1.0.43",
     "@mango/information": "1.2.1",

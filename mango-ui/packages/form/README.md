@@ -2,6 +2,57 @@
 
 基于 Element Plus `el-form` 的配置驱动表单组件。业务只提供一份 `items` 配置数组和一个响应式 `model` 对象，组件负责渲染控件、两层 24 栅格、必填与格式校验、字段联动显隐和分区标题。
 
+## 功能清单
+
+- 配置驱动：一份 `items` 加一个响应式 `model` 渲染整张表单。
+- 控件类型：input、textarea、number、select、radio、checkbox、switch、date、datetime、daterange、slot。
+- 布局：两层 24 栅格、分区标题、分区折叠。
+- 校验：required 自动规则、9 个内置校验器、Element Plus 规则对象。
+- 联动：`visible(model)` 条件显隐，`onChange(value, model)` 值变更回调。
+- 提交区：`false`、`builtin`、`slot` 三种形态。
+- 独立性：不依赖宿主 store、router、i18n 或其它 Mango 包。
+
+## 快速开始
+
+```bash
+pnpm add @mango/form element-plus vue
+```
+
+```ts
+import { MangoForm } from '@mango/form';
+import '@mango/form/style.css';
+```
+
+完整示例见下方「接入方式」。
+
+## 配置说明
+
+- `vue` 与 `element-plus` 为 peer 依赖，不随包内联。
+- 必须引入 `@mango/form/style.css`；组件不自动注入 Element Plus 基础样式。
+- 构建产物：`dist/index.js`、`dist/index.d.ts`、`dist/style.css`。
+- 包元数据：`FE1 / foundation / platform`，构建 external 为 vue、element-plus、icons。
+- 组件契约：见 [component-contracts.json](component-contracts.json)。
+
+## 数据与初始化
+
+- 组件不持有表单数据，所有值按 `item.key` 直接回写业务传入的响应式 `model`。
+- `model` 必须是 `reactive` 或 `ref` 解包后的对象；普通字面量不会触发更新。
+- `options` 由业务传入或由字典接口获取，组件不发起请求。
+- 包本身无数据库、无后端资源、无初始化脚本。
+
+## 管理入口
+
+- 不注册菜单、页面或路由。
+- 不进入 `@mango/admin/full`、CLI starter 或默认装配。
+- 通过 npm 包导入，由业务页面或其它 Mango 包按需使用。
+
+## 相关文档
+
+- [Mango 能力地图](../../../mango-docs/capabilities/README.md)
+- [组件契约](component-contracts.json)
+- [交付记录](../../../mango-docs/delivery/2026-12-07-mango-form-package.md)
+- [MangoSearchPanel 配置模式](../common/components/MangoSearchPanel/README.md)
+
 ## 概览
 
 - 适用场景：中后台的弹窗表单、抽屉表单、内嵌表单，以及需要分区标题和批量字段的表单。
