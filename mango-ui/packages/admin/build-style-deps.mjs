@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 const pnpmCommand = process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm';
 
 const packages = [
+  '@mango/form',
   '@mango/api-schema',
   '@mango/http-client',
   '@mango/common',

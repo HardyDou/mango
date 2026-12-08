@@ -16,6 +16,7 @@ export default defineConfig({
   resolve: {
     alias: [
       { find: /^@mango\/common$/, replacement: packageRoot },
+      { find: /^@mango\/form$/, replacement: resolve(repoRoot, 'packages/form/src/index.ts') },
       // 与 notice 包一致：直接指向源码，避免依赖尚未构建的 dist。
       { find: /^@mango\/http-client$/, replacement: resolve(repoRoot, 'packages/http-client/src/index.ts') },
     ],

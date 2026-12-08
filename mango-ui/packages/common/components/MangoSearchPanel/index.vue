@@ -15,7 +15,12 @@
       @submit.prevent
     >
       <div ref="fieldsRef" class="mango-search-panel__fields" :class="fieldsClasses" :style="fieldsStyle">
-        <slot />
+        <MangoForm v-if="hasItems" bare :items="items" :model="searchModel">
+          <template v-for="slotName in passthroughSlotNames" :key="slotName" #[slotName]="scope">
+            <slot :name="slotName" v-bind="scope ?? {}" />
+          </template>
+        </MangoForm>
+        <slot v-else />
       </div>
       <div class="mango-search-panel__actions">
         <el-form-item label-width="0">
@@ -59,7 +64,9 @@
 
 <script setup lang="ts" name="MangoSearchPanel">
 import { ArrowDownBold, ArrowUpBold, Refresh, Search } from '@element-plus/icons-vue';
-import { computed, nextTick, onBeforeUnmount, onMounted, onUpdated, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, onUpdated, ref, useSlots, watch } from 'vue';
+import { MangoForm } from '@mango/form';
+import type { FormItems } from '@mango/form';
 
 type SearchPanelColumns = number | 'auto';
 type SearchPanelMorePlacement = 'actions' | 'bottom';
@@ -69,6 +76,7 @@ type SearchPanelSize = 'large' | 'default' | 'small';
 const props = withDefaults(
   defineProps<{
     model?: Record<string, unknown>;
+    items?: FormItems;
     labelWidth?: string | number;
     labelSuffix?: string;
     labelPosition?: SearchPanelLabelPosition;
@@ -89,6 +97,7 @@ const props = withDefaults(
   }>(),
   {
     model: undefined,
+    items: undefined,
     labelWidth: '96px',
     labelSuffix: '：',
     labelPosition: 'right',
@@ -114,6 +123,15 @@ const emit = defineEmits<{
   reset: [];
   expandChange: [expanded: boolean];
 }>();
+
+const slots = useSlots();
+// 配置模式下把业务字段插槽透传给内部 MangoForm, default 与 actions 由面板自身消费
+const passthroughSlotNames = computed(() =>
+  Object.keys(slots).filter((name) => name !== 'default' && name !== 'actions'),
+);
+const hasItems = computed(() => (props.items?.length ?? 0) > 0);
+const EMPTY_MODEL: Record<string, unknown> = {};
+const searchModel = computed(() => props.model ?? EMPTY_MODEL);
 
 const fieldsRef = ref<HTMLElement>();
 const expanded = ref(props.defaultExpanded);
