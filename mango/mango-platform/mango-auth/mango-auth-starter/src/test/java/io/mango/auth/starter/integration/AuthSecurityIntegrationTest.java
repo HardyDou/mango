@@ -6,7 +6,6 @@ import io.mango.authorization.api.IAuthorizationProvider;
 import io.mango.common.result.R;
 import io.mango.infra.kv.api.IKvStore;
 import io.mango.infra.web.api.Inner;
-import io.mango.infra.web.util.InternalCallSignature;
 import io.mango.authorization.api.ISecurityContextProvider;
 import io.mango.authorization.api.ITokenProvider;
 import io.mango.authorization.api.vo.SecurityPrincipalVO;
@@ -114,17 +113,8 @@ class AuthSecurityIntegrationTest {
     @Test
     @DisplayName("verified internal call should pass security without a user token")
     void verifiedInternalCallShouldPassSecurityWithoutUserToken() throws Exception {
-        String path = "/integration/inner";
-        String timestamp = Long.toString(System.currentTimeMillis());
-        String nonce = "auth-internal-nonce";
-        String signature = InternalCallSignature.sign(
-                timestamp, nonce, "GET", path, "", INTERNAL_SECRET);
-
-        mockMvc.perform(get(path)
-                        .header("X-Internal-Call", "true")
-                        .header("X-Internal-Timestamp", timestamp)
-                        .header("X-Internal-Nonce", nonce)
-                        .header("X-Internal-Signature", signature))
+        mockMvc.perform(get("/integration/inner")
+                        .header("X-Internal-Call", INTERNAL_SECRET))
                 .andExpect(status().isOk())
                 .andExpect(content().string("internal"));
     }
