@@ -1,0 +1,139 @@
+import { mount } from '@vue/test-utils';
+import { describe, expect, it } from 'vitest';
+import { reactive } from 'vue';
+import MangoSearchPanel from '../index.vue';
+
+const ElFormStub = {
+  name: 'ElForm',
+  template: '<form class="el-form"><slot /></form>',
+};
+
+const ElFormItemStub = {
+  name: 'ElFormItem',
+  props: {
+    label: String,
+    labelWidth: [String, Number],
+    prop: String,
+    dataField: String,
+  },
+  template:
+    '<label class="el-form-item" :data-field="dataField"><span v-if="label" class="el-form-item__label">{{ label }}</span><span class="el-form-item__content"><slot /></span></label>',
+};
+
+const ElInputStub = {
+  name: 'ElInput',
+  props: ['modelValue'],
+  emits: ['update:modelValue', 'blur'],
+  template: '<input :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />',
+};
+
+const passthroughStub = {
+  template: '<span><slot /></span>',
+};
+
+const ElButtonStub = {
+  name: 'ElButton',
+  emits: ['click'],
+  template: '<button type="button" @click="$emit(\'click\')"><slot /></button>',
+};
+
+const global = {
+  stubs: {
+    ElForm: ElFormStub,
+    ElFormItem: ElFormItemStub,
+    ElInput: ElInputStub,
+    ElInputNumber: passthroughStub,
+    ElSelect: passthroughStub,
+    ElOption: passthroughStub,
+    ElRadioGroup: passthroughStub,
+    ElRadio: passthroughStub,
+    ElCheckboxGroup: passthroughStub,
+    ElCheckbox: passthroughStub,
+    ElSwitch: passthroughStub,
+    ElDatePicker: passthroughStub,
+    ElRow: passthroughStub,
+    ElCol: passthroughStub,
+    ElCollapseTransition: passthroughStub,
+    ElButton: ElButtonStub,
+    ElIcon: passthroughStub,
+    Search: passthroughStub,
+    Refresh: passthroughStub,
+    ArrowDownBold: passthroughStub,
+    ArrowUpBold: passthroughStub,
+  },
+};
+
+describe('MangoSearchPanel 配置驱动模式', () => {
+  it('不传 items 时保持模板插槽用法', () => {
+    const wrapper = mount(MangoSearchPanel, {
+      props: { model: { keyword: '' } },
+      slots: { default: '<el-form-item label="关键字"><input class="template-field" /></el-form-item>' },
+      global,
+    });
+
+    expect(wrapper.find('.template-field').exists()).toBe(true);
+    expect(wrapper.find('[data-field="keyword"]').exists()).toBe(false);
+  });
+
+  it('传入 items 时渲染配置字段并回写 model', async () => {
+    const model = reactive({ keyword: '' });
+    const wrapper = mount(MangoSearchPanel, {
+      props: {
+        model,
+        items: [{ key: 'keyword', label: '关键词', type: 'input' }],
+      },
+      global,
+    });
+
+    expect(wrapper.text()).toContain('关键词');
+    expect(wrapper.find('[data-field="keyword"]').exists()).toBe(true);
+
+    await wrapper.findComponent({ name: 'ElInput' }).vm.$emit('update:modelValue', '保函');
+
+    expect(model.keyword).toBe('保函');
+  });
+
+  it('配置模式下 default 插槽不参与渲染', () => {
+    const wrapper = mount(MangoSearchPanel, {
+      props: {
+        model: { keyword: '' },
+        items: [{ key: 'keyword', label: '关键词', type: 'input' }],
+      },
+      slots: { default: '<span class="template-only">模板字段</span>' },
+      global,
+    });
+
+    expect(wrapper.find('.template-only').exists()).toBe(false);
+    expect(wrapper.find('[data-field="keyword"]').exists()).toBe(true);
+  });
+
+  it('配置模式下字段插槽透传给内部表单', () => {
+    const wrapper = mount(MangoSearchPanel, {
+      props: {
+        model: { keyword: '' },
+        items: [{ key: 'keyword', label: '关键词', type: 'slot' }],
+      },
+      slots: { 'item-keyword': '<span class="custom-field">自定义字段</span>' },
+      global,
+    });
+
+    expect(wrapper.find('.custom-field').exists()).toBe(true);
+  });
+
+  it('配置模式下查询和重置事件仍可用', () => {
+    const wrapper = mount(MangoSearchPanel, {
+      props: {
+        model: { keyword: '' },
+        items: [{ key: 'keyword', label: '关键词', type: 'input' }],
+      },
+      global,
+    });
+
+    const buttons = wrapper.findAllComponents(ElButtonStub);
+    buttons[0].vm.$emit('click');
+    buttons[1].vm.$emit('click');
+
+    expect(wrapper.emitted('search')).toHaveLength(1);
+    expect(wrapper.emitted('reset')).toHaveLength(1);
+  });
+});

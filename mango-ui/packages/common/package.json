@@ -126,6 +126,7 @@
     "package.json"
   ],
   "dependencies": {
+    "@mango/form": "workspace:0.1.0",
     "axios": "1.18.1",
     "@mango/http-client": "workspace:1.1.1",
     "qs": "^6.11.0",
