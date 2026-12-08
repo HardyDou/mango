@@ -6,7 +6,7 @@ import com.baomidou.mybatisplus.extension.plugins.inner.PaginationInnerIntercept
 import com.baomidou.mybatisplus.extension.plugins.inner.TenantLineInnerInterceptor;
 import io.mango.infra.context.api.MangoContextHolder;
 import io.mango.infra.context.api.MangoContextSnapshot;
-import net.sf.jsqlparser.expression.LongValue;
+import net.sf.jsqlparser.expression.StringValue;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
@@ -80,7 +80,7 @@ class PersistenceMybatisPlusAutoConfigurationTest {
                 .withPropertyValues("mango.persistence.mybatis-plus.tenant.default-tenant-id=9")
                 .run(ctx -> {
                     TenantLineHandler handler = tenantLineHandler(ctx.getBean(MybatisPlusInterceptor.class));
-                    assertThat(handler.getTenantId()).isEqualTo(new LongValue(9));
+                    assertThat(handler.getTenantId()).isEqualTo(new StringValue("9"));
                 });
     }
 
@@ -90,7 +90,7 @@ class PersistenceMybatisPlusAutoConfigurationTest {
 
         contextRunner.run(ctx -> {
             TenantLineHandler handler = tenantLineHandler(ctx.getBean(MybatisPlusInterceptor.class));
-            assertThat(handler.getTenantId()).isEqualTo(new LongValue(8));
+            assertThat(handler.getTenantId()).isEqualTo(new StringValue("8"));
         });
     }
 
