@@ -23,6 +23,10 @@
             <artifactId>mango-infra-module-starter</artifactId>
         </dependency>
         <dependency>
+            <groupId>io.mango.infra.persistence</groupId>
+            <artifactId>mango-infra-persistence-starter</artifactId>
+        </dependency>
+        <dependency>
             <groupId>io.mango.platform.access</groupId>
             <artifactId>mango-access-gateway-starter</artifactId>
         </dependency>

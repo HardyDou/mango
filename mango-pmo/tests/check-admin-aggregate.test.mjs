@@ -109,6 +109,29 @@ function runTool(root, args = []) {
   );
 }
 
+test('parseAggregatedStarters 把 profile 内的依赖计为已聚合', () => {
+  const root = writeTree({
+    'mango-admin-starter/pom.xml': `<?xml version="1.0"?>
+<project>
+  <dependencies>
+    <dependency><artifactId>mango-system-starter</artifactId></dependency>
+  </dependencies>
+  <profiles>
+    <profile>
+      <id>with-information</id>
+      <activation><property><name>!without-information</name></property></activation>
+      <dependencies>
+        <dependency><artifactId>mango-information-starter</artifactId></dependency>
+      </dependencies>
+    </profile>
+  </profiles>
+</project>
+`,
+  });
+  const artifacts = parseAggregatedStarters(join(root, 'mango-admin-starter/pom.xml'));
+  assert.deepEqual(artifacts, ['mango-system-starter', 'mango-information-starter']);
+});
+
 test('A：starter 未被 admin 聚合时记 ERROR，并给出插入位置建议', () => {
   const root = fixture({
     starters: { 'mango-demo': ['mango-demo-core', 'mango-demo-starter'] },

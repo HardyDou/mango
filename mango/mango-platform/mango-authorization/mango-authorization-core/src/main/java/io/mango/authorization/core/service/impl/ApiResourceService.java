@@ -17,6 +17,7 @@ import io.mango.authorization.api.enums.ApiResourceSource;
 import io.mango.authorization.core.entity.ApiResourceEntity;
 import io.mango.authorization.core.mapper.ApiResourceMapper;
 import io.mango.authorization.core.service.IApiResourceService;
+import io.mango.infra.context.api.MangoContextHolder;
 import io.mango.common.result.Require;
 import io.mango.common.vo.PageResult;
 import lombok.RequiredArgsConstructor;
@@ -185,7 +186,7 @@ public class ApiResourceService implements IApiResourceService {
         String cacheKey = method + "\n" + path;
         ApiResourceAccessDecisionVO cached = decisionCache.get(cacheKey);
         if (cached != null) {
-            return cached;
+            return withoutPolicyForAnonymous(cached);
         }
         ApiResourceAccessDecisionVO decision = activeResources().stream()
                 .filter(resource -> methodMatches(resource.getHttpMethod(), method))
@@ -195,7 +196,17 @@ public class ApiResourceService implements IApiResourceService {
                 .map(this::toDecision)
                 .orElseGet(() -> ApiResourceAccessDecisionVO.unmatched(ApiResourceAccessMode.LOGIN));
         cacheDecision(cacheKey, decision);
-        return decision;
+        return withoutPolicyForAnonymous(decision);
+    }
+
+    /**
+     * 匿名调用（网关代未登录请求查策略）只要「是否命中、访问模式」，不下发权限码。
+     */
+    private ApiResourceAccessDecisionVO withoutPolicyForAnonymous(ApiResourceAccessDecisionVO decision) {
+        if (decision == null || MangoContextHolder.get() != null) {
+            return decision;
+        }
+        return new ApiResourceAccessDecisionVO(decision.matched(), decision.accessMode(), null);
     }
 
     @Override

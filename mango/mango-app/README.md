@@ -176,9 +176,12 @@ mango dev start microservice   # 微服务形态（当前受限，见下）
 - `mango-gateway` 声明了 `dependsOn: [mango-platform, mango-information]`，并由 `mango.dev.json` 注入
   `MANGO_PLATFORM_APP_URI` / `MANGO_INFORMATION_APP_URI`；跨进程 Feign 的模块地址仍由
   `spring.cloud.discovery.client.simple.instances.<service>[0].uri` 提供（见 §6.3 与 `#1539`）。
-- **已知限制**：`mango-platform-app` 目前缺持久化依赖（无 `JdbcTemplate` → 无 `IKvStore` → 无
-  `ILeaseLocker`），`mango dev start microservice` 会在第一个应用失败，见 `#1544`。在它修好之前，
-  微服务形态只能按 §6.3 手工起网关 + 业务应用。
+- 三个应用都要连一个 MySQL 库：`mango-platform` / `mango-gateway` 的 `pom.xml` 已带
+  `mango-infra-persistence-starter`，`mango.dev.json` 给它们传 `--spring.datasource.*`（本地
+  bootstrap 控制表 `mango_bootstrap_control` 与结构校验都依赖它，网关也不例外）。
+- **已知限制**：网关对**匿名**请求（如 `/auth/login`）要查访问策略，而策略端点
+  `GET /authorization/api-resources/access-decision` 是 `LOGIN` 模式，未配内部调用凭据时返回 503
+  「访问策略服务暂不可用」；带令牌的请求正常。见 `#1546`。
 - `mango dev` 只运行 `runtime` 模式（`processMode` 只能写在应用定义里、不能写进 `args`）；
   直接 `java -jar` 裸跑响应式应用（网关）走本地模式时会因非 Web 的 bootstrap 上下文缺
   WebFlux 基础设施而失败，不在本分组范围内。

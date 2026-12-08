@@ -4,6 +4,7 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.core.env.MapPropertySource;
+import org.springframework.util.ClassUtils;
 
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -43,6 +44,7 @@ public final class MangoApplication {
             application.setWebApplicationType(WebApplicationType.NONE);
             application.setLazyInitialization(true);
             defaults.put("spring.task.scheduling.enabled", "false");
+            excludeReactiveGatewayAutoConfiguration(defaults);
             consumed = 2;
         }
         addLifecycleInitializer(application, defaults, Map.of(), null);
@@ -70,6 +72,7 @@ public final class MangoApplication {
         bootstrapDefaults.put("mango.bootstrap.local-startup", "true");
         bootstrapDefaults.put("spring.flyway.enabled", "false");
         bootstrapDefaults.put("spring.task.scheduling.enabled", "false");
+        excludeReactiveGatewayAutoConfiguration(bootstrapDefaults);
         addLifecycleInitializer(bootstrap, bootstrapDefaults, workspaceProperties, startupState);
 
         ConfigurableApplicationContext bootstrapContext = bootstrap.run(localArgs);
@@ -112,5 +115,16 @@ public final class MangoApplication {
         String[] result = Arrays.copyOf(prefix, prefix.length + suffix.length);
         System.arraycopy(suffix, 0, result, prefix.length, suffix.length);
         return result;
+    }
+
+    /**
+     * 引导上下文不是 Web 上下文，响应式网关的自动配置在这里缺 {@code ServerProperties}，
+     * 因此只在类路径确实带 Gateway 时排除它，避免给非网关应用塞无效的排除项。
+     */
+    private static void excludeReactiveGatewayAutoConfiguration(Map<String, Object> defaults) {
+        String gatewayAutoConfiguration = "org.springframework.cloud.gateway.config.GatewayAutoConfiguration";
+        if (ClassUtils.isPresent(gatewayAutoConfiguration, MangoApplication.class.getClassLoader())) {
+            defaults.put("spring.autoconfigure.exclude", gatewayAutoConfiguration);
+        }
     }
 }
