@@ -1,6 +1,5 @@
 package io.mango.resource.starter.remote;
 
-import io.mango.infra.web.util.InternalCallSignature;
 import io.mango.resource.api.command.ExecuteResourceTargetCommand;
 import org.junit.jupiter.api.Test;
 import org.springframework.cloud.client.DefaultServiceInstance;
@@ -34,18 +33,11 @@ class ResourceTargetHttpClientTest {
                 "authorization-1", "authorization-service", "127.0.0.1", 18611, false));
         ResourceTargetHttpClient client = client(builder, loadBalancer);
         String path = "/admin/resource/targets/upsert-batch";
-        String signature = InternalCallSignature.sign(
-                Long.toString(TIMESTAMP), NONCE, "POST", path, "", SECRET);
 
         server.expect(once(), request -> {
                     assertThat(request.getURI()).isEqualTo(URI.create("http://127.0.0.1:18611" + path));
                     assertThat(request.getMethod()).isEqualTo(HttpMethod.POST);
-                    assertThat(request.getHeaders().getFirst("X-Internal-Call")).isEqualTo("true");
-                    assertThat(request.getHeaders().getFirst("X-Internal-Timestamp"))
-                            .isEqualTo(Long.toString(TIMESTAMP));
-                    assertThat(request.getHeaders().getFirst("X-Internal-Nonce")).isEqualTo(NONCE);
-                    assertThat(request.getHeaders().getFirst("X-Internal-Secret-Version")).isEqualTo("7");
-                    assertThat(request.getHeaders().getFirst("X-Internal-Signature")).isEqualTo(signature);
+                    assertThat(request.getHeaders().getFirst("X-Internal-Call")).isEqualTo(SECRET);
                 })
                 .andRespond(withSuccess("{\"code\":200,\"data\":{\"entries\":[]}}", MediaType.APPLICATION_JSON));
 

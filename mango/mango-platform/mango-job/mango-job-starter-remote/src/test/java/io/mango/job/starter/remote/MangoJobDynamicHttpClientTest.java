@@ -3,7 +3,6 @@ package io.mango.job.starter.remote;
 import io.mango.infra.context.api.MangoContextHolder;
 import io.mango.infra.context.api.MangoContextHeaders;
 import io.mango.infra.context.api.MangoContextSnapshot;
-import io.mango.infra.web.util.InternalCallSignature;
 import io.mango.job.api.command.MangoJobWorkerExecuteCommand;
 import io.mango.job.api.command.RegisterMangoJobWorkerCommand;
 import org.junit.jupiter.api.AfterEach;
@@ -36,8 +35,6 @@ class MangoJobDynamicHttpClientTest {
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
         MangoJobDynamicHttpClient client = client(builder);
         String path = "/platform/job/internal/workers/register";
-        String signature = InternalCallSignature.sign(
-                Long.toString(TIMESTAMP), NONCE, "POST", path, "", SECRET);
         MangoContextHolder.set(MangoContextSnapshot.request(
                         "request-job-1", "trace-job-1", "tenant-job-1", "job-worker", "127.0.0.8")
                 .withSecurity(101L, 201L, "tenant-job-1", "job-admin",
@@ -56,12 +53,7 @@ class MangoJobDynamicHttpClientTest {
                             .isEqualTo("tenant-job-1");
                     assertThat(request.getHeaders().getFirst(MangoContextHeaders.APP_CODE))
                             .isEqualTo("job-worker");
-                    assertThat(request.getHeaders().getFirst("X-Internal-Call")).isEqualTo("true");
-                    assertThat(request.getHeaders().getFirst("X-Internal-Timestamp"))
-                            .isEqualTo(Long.toString(TIMESTAMP));
-                    assertThat(request.getHeaders().getFirst("X-Internal-Nonce")).isEqualTo(NONCE);
-                    assertThat(request.getHeaders().getFirst("X-Internal-Secret-Version")).isEqualTo("7");
-                    assertThat(request.getHeaders().getFirst("X-Internal-Signature")).isEqualTo(signature);
+                    assertThat(request.getHeaders().getFirst("X-Internal-Call")).isEqualTo(SECRET);
                 })
                 .andRespond(withSuccess("{\"code\":200,\"data\":1}", MediaType.APPLICATION_JSON));
 

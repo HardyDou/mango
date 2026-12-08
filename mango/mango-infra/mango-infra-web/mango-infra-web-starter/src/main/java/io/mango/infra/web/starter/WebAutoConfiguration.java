@@ -11,6 +11,7 @@ import io.mango.infra.web.filter.InternalCallFilter;
 import io.mango.infra.web.filter.MangoContextWebFilter;
 import io.mango.infra.web.filter.WebMdcFilter;
 import io.mango.infra.web.support.AggregatingInternalPathProvider;
+import io.mango.infra.web.support.ConfiguredInternalPathProvider;
 import io.mango.infra.web.support.InnerMappingInternalPathProvider;
 import io.mango.infra.web.support.InnerMappingScanner;
 import io.mango.infra.web.support.ServletRequestContextProvider;
@@ -138,6 +139,12 @@ public class WebAutoConfiguration implements WebMvcConfigurer {
     }
 
     @Bean
+    @ConditionalOnProperty(prefix = "mango.web.inner", name = "enabled", havingValue = "true", matchIfMissing = true)
+    public ConfiguredInternalPathProvider configuredInternalPathProvider(MangoWebProperties properties) {
+        return new ConfiguredInternalPathProvider(properties);
+    }
+
+    @Bean
     @ConditionalOnBean(InnerMappingInternalPathProvider.class)
     @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
     public InnerMappingScanner innerMappingScanner(
@@ -154,13 +161,11 @@ public class WebAutoConfiguration implements WebMvcConfigurer {
     }
 
     @Bean
-    @ConditionalOnBean(IKvStore.class)
     @ConditionalOnMissingBean(InternalCallFilter.class)
     public InternalCallFilter internalCallFilter(
             @Qualifier("aggregatingInternalPathProvider") IInternalPathProvider internalPathProvider,
-            IKvStore kvStore,
             MangoWebProperties properties) {
-        return new InternalCallFilter(internalPathProvider, kvStore, properties);
+        return new InternalCallFilter(internalPathProvider, properties);
     }
 
     @Bean

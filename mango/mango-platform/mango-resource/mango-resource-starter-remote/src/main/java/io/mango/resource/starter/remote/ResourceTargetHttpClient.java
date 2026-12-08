@@ -105,15 +105,8 @@ public class ResourceTargetHttpClient implements ResourceTargetClient {
         if (!StringUtils.hasText(sharedSecret)) {
             return;
         }
-        String timestamp = Long.toString(timestampSupplier.getAsLong());
-        String nonce = nonceSupplier.get();
-        String signature = InternalCallSignature.sign(
-                timestamp, nonce, "POST", requestUri.getRawPath(), "", sharedSecret);
-        headers.set(INTERNAL_CALL_HEADER, "true");
-        headers.set(TIMESTAMP_HEADER, timestamp);
-        headers.set(NONCE_HEADER, nonce);
-        headers.set(SECRET_VERSION_HEADER, Integer.toString(secretVersion));
-        headers.set(SIGNATURE_HEADER, signature);
+        // 内部调用只靠一个令牌头标识（与服务端 mango.web.inner.token 同一把）。
+        headers.set(INTERNAL_CALL_HEADER, sharedSecret);
     }
 
     private String authority(URI uri) {

@@ -1,15 +1,16 @@
 package io.mango.infra.web.filter;
 
-import io.mango.infra.kv.api.IKvStore;
 import io.mango.infra.web.api.IInternalPathProvider;
-import io.mango.infra.web.support.InternalCallAttributes;
 import io.mango.infra.web.starter.MangoWebProperties;
-import io.mango.infra.web.util.InternalCallSignature;
-import jakarta.servlet.*;
+import io.mango.infra.web.support.InternalCallAttributes;
+import jakarta.servlet.Filter;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.ServletRequest;
+import jakarta.servlet.ServletResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import org.springframework.boot.context.event.ApplicationStartedEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.core.Ordered;
@@ -20,6 +21,8 @@ import org.springframework.web.util.pattern.PathPattern;
 import org.springframework.web.util.pattern.PathPatternParser;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.List;
 
 /**
@@ -28,16 +31,12 @@ import java.util.List;
  * <p>流量架构：
  * <ul>
  *   <li>外部请求 → 必须经过 Gateway</li>
- *   <li>微服务间调用 → Feign 携带 X-Internal-Call 和签名 Header</li>
+ *   <li>微服务间调用 → Feign 携带 {@code X-Internal-Call: <token>}</li>
  *   <li>直接访问微服务 → 本过滤器拦截并拒绝</li>
  * </ul>
  *
- * <p>安全机制：
- * <ul>
- *   <li>HMAC-SHA256 签名防伪造</li>
- *   <li>时间戳偏差检查（5分钟内）</li>
- *   <li>Nonce 黑名单防重放</li>
- * </ul>
+ * <p>安全机制：静态令牌比对（{@code mango.web.inner.token}，支持逗号分隔的多把以便轮换）。
+ * 不校验签名、时间戳与 nonce —— 前提是内网可信、内部端口不对外暴露。
  *
  * @author Mango
  */
@@ -45,15 +44,10 @@ import java.util.List;
 public class InternalCallFilter implements Filter, Ordered {
 
     private static final String INTERNAL_CALL_HEADER = "X-Internal-Call";
-    private static final String TIMESTAMP_HEADER = "X-Internal-Timestamp";
-    private static final String NONCE_HEADER = "X-Internal-Nonce";
-    private static final String SIGNATURE_HEADER = "X-Internal-Signature";
-    private static final String NONCE_PREFIX = "nonce:";
-    private static final long MILLIS_PER_SECOND = 1000L;
+    private static final String TOKEN_SEPARATOR = ",";
     private static final PathPatternParser PATH_PATTERN_PARSER = new PathPatternParser();
 
     private final IInternalPathProvider internalPathProvider;
-    private final IKvStore kvStore;
     private final MangoWebProperties properties;
 
     /**
@@ -66,11 +60,8 @@ public class InternalCallFilter implements Filter, Ordered {
      */
     private volatile boolean pathsLoaded = false;
 
-    @SuppressFBWarnings(value = "EI_EXPOSE_REP2", justification = "Spring singleton collaborators are injected")
-    public InternalCallFilter(IInternalPathProvider internalPathProvider, IKvStore kvStore,
-                              MangoWebProperties properties) {
+    public InternalCallFilter(IInternalPathProvider internalPathProvider, MangoWebProperties properties) {
         this.internalPathProvider = internalPathProvider;
-        this.kvStore = kvStore;
         this.properties = properties;
     }
 
@@ -102,7 +93,6 @@ public class InternalCallFilter implements Filter, Ordered {
             log.info("Internal paths refreshed: count={}", internalPathPatterns.size());
         } catch (RuntimeException e) {
             log.warn("Failed to refresh internal paths, keeping last known paths", e);
-            // 保留上一次已知路径，pathsLoaded 仍保持 true。
         }
     }
 
@@ -144,55 +134,47 @@ public class InternalCallFilter implements Filter, Ordered {
             return;
         }
 
-        String requestRejection = requestRejection(request);
-        if (requestRejection != null) {
-            sendForbidden(response, requestRejection);
+        String configured = properties.getInner().getToken();
+        if (!StringUtils.hasText(configured)) {
+            log.error("Internal call token is not configured (mango.web.inner.token), rejecting internal request");
+            sendForbidden(response, "Internal call token is not configured");
             return;
         }
 
-        String securityRejection = securityRejection(request);
-        if (securityRejection != null) {
-            sendForbidden(response, securityRejection);
+        String provided = request.getHeader(INTERNAL_CALL_HEADER);
+        if (!matchesToken(provided, configured)) {
+            sendForbidden(response, "Invalid internal call token");
             return;
         }
 
+        // 令牌就是内部调用的唯一凭据：校验通过后打标记，让 INTERNAL 语义的端点放行。
         request.setAttribute(InternalCallAttributes.VERIFIED, Boolean.TRUE);
         chain.doFilter(request, response);
+    }
+
+    /**
+     * 比对请求头与配置的令牌，支持逗号分隔的多把（轮换期新旧并存），常量时间比较。
+     */
+    private boolean matchesToken(String provided, String configured) {
+        if (!StringUtils.hasText(provided)) {
+            return false;
+        }
+        byte[] providedBytes = provided.trim().getBytes(StandardCharsets.UTF_8);
+        boolean matched = false;
+        for (String candidate : configured.split(TOKEN_SEPARATOR)) {
+            String trimmed = candidate.trim();
+            if (trimmed.isEmpty()) {
+                continue;
+            }
+            // 不提前返回，避免通过响应时间判断命中的是第几把。
+            matched |= MessageDigest.isEqual(providedBytes, trimmed.getBytes(StandardCharsets.UTF_8));
+        }
+        return matched;
     }
 
     @Override
     public int getOrder() {
         return Ordered.HIGHEST_PRECEDENCE + 20;
-    }
-
-    private String requestRejection(HttpServletRequest request) {
-        if (!"true".equals(request.getHeader(INTERNAL_CALL_HEADER))) {
-            return "Missing X-Internal-Call header";
-        }
-        if (!StringUtils.hasText(sharedSecret())) {
-            log.error("No internal call secret configured, rejecting internal request");
-            return "Internal call secret is not configured";
-        }
-        if (!verifyTimestamp(request.getHeader(TIMESTAMP_HEADER))) {
-            return "Invalid or expired timestamp";
-        }
-        if (!StringUtils.hasText(request.getHeader(NONCE_HEADER))) {
-            return "Nonce already used";
-        }
-        return null;
-    }
-
-    private String securityRejection(HttpServletRequest request) {
-        String timestamp = request.getHeader(TIMESTAMP_HEADER);
-        String nonce = request.getHeader(NONCE_HEADER);
-        String signature = request.getHeader(SIGNATURE_HEADER);
-        if (!verifySignature(request, timestamp, nonce, signature)) {
-            return "Invalid signature";
-        }
-        if (!claimNonce(nonce)) {
-            return "Nonce already used";
-        }
-        return null;
     }
 
     /**
@@ -209,68 +191,11 @@ public class InternalCallFilter implements Filter, Ordered {
     }
 
     /**
-     * 校验时间戳是否在容忍范围内；只接受过去时间，不接受未来时间。
-     */
-    private boolean verifyTimestamp(String timestampStr) {
-        if (!StringUtils.hasText(timestampStr)) {
-            return false;
-        }
-        try {
-            long timestamp = Long.parseLong(timestampStr);
-            long now = System.currentTimeMillis();
-            long diff = now - timestamp;
-            // 只接受容忍范围内的过去时间戳，拒绝未来时间戳。
-            return diff >= 0 && diff <= timestampToleranceSeconds() * MILLIS_PER_SECOND;
-        } catch (NumberFormatException e) {
-            return false;
-        }
-    }
-
-    private boolean claimNonce(String nonce) {
-        try {
-            return kvStore.setIfAbsent(NONCE_PREFIX + nonce, "1", nonceTtlSeconds());
-        } catch (RuntimeException e) {
-            log.error("Failed to claim nonce, rejecting request for security", e);
-            return false;
-        }
-    }
-
-    /**
-     * 校验 HMAC 签名。
-     */
-    private boolean verifySignature(HttpServletRequest request, String timestamp, String nonce, String signature) {
-        if (!StringUtils.hasText(signature)) {
-            return false;
-        }
-        try {
-            String query = InternalCallSignature.canonicalizeRawQuery(request.getQueryString());
-            String expected = InternalCallSignature.sign(timestamp, nonce, request.getMethod(),
-                    request.getRequestURI(), query, sharedSecret());
-            return InternalCallSignature.matches(signature, expected);
-        } catch (RuntimeException e) {
-            log.error("Signature verification failed", e);
-            return false;
-        }
-    }
-
-    /**
      * 返回 403 Forbidden 响应。
      */
     private void sendForbidden(HttpServletResponse response, String message) throws IOException {
         response.setStatus(HttpServletResponse.SC_FORBIDDEN);
         response.setContentType("application/json");
         response.getWriter().write("{\"code\":403,\"message\":\"" + message + "\"}");
-    }
-
-    private String sharedSecret() {
-        return properties.getInner().getSecret();
-    }
-
-    private long timestampToleranceSeconds() {
-        return properties.getInner().getTimestampToleranceSeconds();
-    }
-
-    private long nonceTtlSeconds() {
-        return properties.getInner().getNonceTtlSeconds();
     }
 }

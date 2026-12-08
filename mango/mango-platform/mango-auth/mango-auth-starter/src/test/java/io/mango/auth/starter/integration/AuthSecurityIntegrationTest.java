@@ -46,7 +46,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         properties = {
                 "mango.access.auth-enabled=true",
                 "mango.crypto.enabled=false",
-                "mango.web.inner.secret=auth-internal-e2e-secret",
+                "mango.web.inner.token=auth-internal-e2e-secret",
                 "mango.security.jwt.secret=mango-secret-key-for-jwt-token-generation-must-be-at-least-256-bits",
                 "spring.flyway.enabled=false",
                 "spring.autoconfigure.exclude="

@@ -50,8 +50,8 @@ public class JobRemoteAutoConfiguration {
     @ConditionalOnMissingBean
     MangoJobDynamicHttpClient mangoJobDynamicHttpClient(
             RestClient.Builder restClientBuilder,
-            @Value("${mango.internal-call.secret:}") String sharedSecret,
-            @Value("${mango.internal-call.secret-version:1}") int secretVersion) {
+            @Value("${mango.web.inner.token:}") String sharedSecret,
+            @Value("${mango.web.inner.token-version:1}") int secretVersion) {
         return new MangoJobDynamicHttpClient(restClientBuilder.build(), sharedSecret, secretVersion);
     }
 

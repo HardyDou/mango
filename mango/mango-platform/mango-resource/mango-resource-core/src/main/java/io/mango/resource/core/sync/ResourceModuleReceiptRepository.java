@@ -26,6 +26,14 @@ public final class ResourceModuleReceiptRepository {
         return count != null && count == 1;
     }
 
+    /**
+     * 这个库里已经装好的模块（可能由另一个服务写入）。微服务拓扑下依赖模块不一定出现在本次负载里。
+     */
+    public java.util.Set<String> registeredModuleCodes() {
+        return new java.util.HashSet<>(jdbcTemplate.queryForList(
+                "SELECT DISTINCT module_code FROM resource_module_receipt", String.class));
+    }
+
     public void recordSuccess(String environmentKey, String appCode, String serviceCode,
                               String moduleCode, String moduleHash, long generation,
                               String manifestFingerprint, ResourceApplyMode applyMode, int declarationCount) {
