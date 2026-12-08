@@ -55,7 +55,8 @@
 | R2 | 集成测试 | 同上类的 `nodeAffinityBusinessKeyScopeReusesHandlerFromPreviousInstanceOfSameBusinessKey`、`nodeAffinityAffinityKeyScopeBacktracksLatestInstancesAndFallsBackWhenHandlersAreNotCandidates`、`nodeAffinityAffinityKeyScopeDoesNotCrossBusinessTypeOrBusinessKeyOwners` | PASS | 同上 surefire 报告 |
 | R4 | 模块全量测试与质量门禁 | `mvn -o -pl mango-platform/mango-workflow/mango-workflow-api,mango-platform/mango-workflow/mango-workflow-core verify` | PASS（284 tests，0 failure，5 skipped 为既有 `WorkflowMigrationUpgradeIntegrationTest` 跳过） | `mango-platform/mango-workflow/mango-workflow-core/target/surefire-reports/` |
 | R1-R4 | 测试质量门禁 | `node mango-pmo/tools/test-quality-check.mjs --base origin/main` | PASS: 1 file(s) | 命令输出 |
-| R1、R2 | 业务链路集成测试（Flowable 引擎 + 审批配置） | `mvn -o -pl mango-platform/mango-workflow/mango-workflow-core test -Dtest=WorkflowTaskRuntimeServiceIntegrationTest` | PASS（24 tests） | 含 `NODE_AFFINITY`、`AFFINITY_KEY`、`ROLE_NODE_AFFINITY_RETURN` 场景，以及新增 `nodeAffinityRejectThenResubmitDispatchesToLatestHandler` |
+| R1、R2 | 业务链路集成测试（Flowable 引擎 + 审批配置） | `mvn -o -pl mango-platform/mango-workflow/mango-workflow-core test -Dtest=WorkflowTaskRuntimeServiceIntegrationTest` | PASS（26 tests） | 含 `NODE_AFFINITY`、`AFFINITY_KEY`、`ROLE_NODE_AFFINITY_RETURN` 场景，以及 `nodeAffinityRejectThenResubmitDispatchesToLatestHandler`、`nodeAffinityAcrossInstancesPrefersLatestApplyThenLatestHandler`（钉住「申请时间分层」前缀）、`nodeAffinityFallsBackToNextRecentHandlerWhenLatestIsNotCandidate`（最近办理人已不在候选集时逐条回退） |
+| R1、R2 | 跨实例查询执行计划（真实 MySQL 8.4） | 在 `127.0.0.1:33306` 新建库 `mango_explain_1556`，按 `db/migration/workflow/V1..V8` 建真实表结构并灌 2000 条 `workflow_business_apply` / 5000 条 `workflow_task_record`，对 `businessKeyNodeHandlers`、`affinityKeyNodeHandlers` 各执行一次 `EXPLAIN` | 均走 `idx_workflow_business_apply_biz_latest` / `idx_workflow_business_apply_affinity`（ref/range，2 行）+ `idx_workflow_task_record_proc`（ref，约 3 行），只剩 `Using temporary; Using filesort`（排序 + `limit 200`）；未额外加索引。未 `ANALYZE` 前优化器曾选 hash join 全表扫描（5000 行），统计刷新后消失 | 本机 MySQL 8.4.11 执行计划输出 |
 | R2 | 真实 MySQL 8.4 + Flowable 引擎端到端 | 本机 `127.0.0.1:33306` 建库 `mango_verify_1556`，以 MySQL 数据源执行 A 领取→释放→B 领取→B 驳回→重新提交，分别覆盖 `AFFINITY_KEY` 与 `BUSINESS_KEY` 复用范围 | PASS：两种范围下重新提交后节点任务 assignee 均为 `finance`（最近办理人），旧行为会落到 `admin` | 临时验证用例未入库，结果见 PR #1557 评审说明 |
 
 ## 7. 例外与剩余风险
@@ -65,3 +66,5 @@
 - 已在真实 MySQL 8.4 + Flowable 引擎下复现用户场景：`AFFINITY_KEY`、`BUSINESS_KEY` 两种复用范围各一条用例，A 领取→释放→B 领取→驳回→重新提交后派单均落到 B（`finance`）。
 - 未验证：完整 monolith 应用（含权限、租户、前端）的 HTTP 端到端链路，以及 UI 走查（本次无前端改动）。
 - 未执行：`mango-release` 发布流程与本 PR 无关，发布批次由发布负责人决定。
+- 排序兜底：`workflow_task_record.created_time` 为 `datetime`，同秒批量写入时靠 `id desc` 兜底；`id` 是雪花主键（`V8__workflow_process_participant_snowflake_id.sql` 同批改造），全局单调递增，因此「同一秒多条记录」仍能取到真正最后写入的一条。
+- 发布义务：`NODE_AFFINITY` 无开关且所有节点一起变更，发布批次必须在 `mango-ui/.changeset/release-notes.txt` 的 Changed 段单列一条，明确写出「驳回/退回后重新提交会派给最近的办理人，与旧行为（最早办理人）不同」。
