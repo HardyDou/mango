@@ -55,11 +55,13 @@
 | R2 | 集成测试 | 同上类的 `nodeAffinityBusinessKeyScopeReusesHandlerFromPreviousInstanceOfSameBusinessKey`、`nodeAffinityAffinityKeyScopeBacktracksLatestInstancesAndFallsBackWhenHandlersAreNotCandidates`、`nodeAffinityAffinityKeyScopeDoesNotCrossBusinessTypeOrBusinessKeyOwners` | PASS | 同上 surefire 报告 |
 | R4 | 模块全量测试与质量门禁 | `mvn -o -pl mango-platform/mango-workflow/mango-workflow-api,mango-platform/mango-workflow/mango-workflow-core verify` | PASS（284 tests，0 failure，5 skipped 为既有 `WorkflowMigrationUpgradeIntegrationTest` 跳过） | `mango-platform/mango-workflow/mango-workflow-core/target/surefire-reports/` |
 | R1-R4 | 测试质量门禁 | `node mango-pmo/tools/test-quality-check.mjs --base origin/main` | PASS: 1 file(s) | 命令输出 |
-| R1、R2 | 业务链路集成测试（Flowable 引擎 + 审批配置） | `mvn -o -pl mango-platform/mango-workflow/mango-workflow-core test -Dtest=WorkflowTaskRuntimeServiceIntegrationTest` | PASS（23 tests） | 含 `NODE_AFFINITY`、`AFFINITY_KEY`、`ROLE_NODE_AFFINITY_RETURN` 场景 |
+| R1、R2 | 业务链路集成测试（Flowable 引擎 + 审批配置） | `mvn -o -pl mango-platform/mango-workflow/mango-workflow-core test -Dtest=WorkflowTaskRuntimeServiceIntegrationTest` | PASS（24 tests） | 含 `NODE_AFFINITY`、`AFFINITY_KEY`、`ROLE_NODE_AFFINITY_RETURN` 场景，以及新增 `nodeAffinityRejectThenResubmitDispatchesToLatestHandler` |
+| R2 | 真实 MySQL 8.4 + Flowable 引擎端到端 | 本机 `127.0.0.1:33306` 建库 `mango_verify_1556`，以 MySQL 数据源执行 A 领取→释放→B 领取→B 驳回→重新提交，分别覆盖 `AFFINITY_KEY` 与 `BUSINESS_KEY` 复用范围 | PASS：两种范围下重新提交后节点任务 assignee 均为 `finance`（最近办理人），旧行为会落到 `admin` | 临时验证用例未入库，结果见 PR #1557 评审说明 |
 
 ## 7. 例外与剩余风险
 
 - 行为切换无开关：所有使用 `NODE_AFFINITY` 的节点一起变化；如需保留「最早」，必须新增策略枚举值（本次不实现，已登记在 D3/D5）。
 - 会签或多人接手的节点：最后操作者可能只是点了驳回的人，重新提交会回到该人；已与需求方确认这是期望语义。
-- 未验证：真实 MySQL + Flowable 环境下的端到端复现（本机未启动 holder/MySQL），验证基于 H2 集成测试与引擎集成测试；未做 UI 走查（本次无前端改动）。
+- 已在真实 MySQL 8.4 + Flowable 引擎下复现用户场景：`AFFINITY_KEY`、`BUSINESS_KEY` 两种复用范围各一条用例，A 领取→释放→B 领取→驳回→重新提交后派单均落到 B（`finance`）。
+- 未验证：完整 monolith 应用（含权限、租户、前端）的 HTTP 端到端链路，以及 UI 走查（本次无前端改动）。
 - 未执行：`mango-release` 发布流程与本 PR 无关，发布批次由发布负责人决定。

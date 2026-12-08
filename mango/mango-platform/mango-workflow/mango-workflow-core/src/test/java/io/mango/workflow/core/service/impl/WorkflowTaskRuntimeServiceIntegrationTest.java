@@ -20,6 +20,7 @@ import io.mango.workflow.api.command.ClaimWorkflowTaskCommand;
 import io.mango.workflow.api.command.CompleteWorkflowTaskCommand;
 import io.mango.workflow.api.command.CreateWorkflowBusinessApplyCommand;
 import io.mango.workflow.api.command.ReassignWorkflowTaskCommand;
+import io.mango.workflow.api.command.RejectWorkflowTaskCommand;
 import io.mango.workflow.api.command.ReturnWorkflowTaskCommand;
 import io.mango.workflow.api.command.TransferWorkflowTaskCommand;
 import io.mango.workflow.api.command.WorkflowJsonRequest;
@@ -979,6 +980,40 @@ class WorkflowTaskRuntimeServiceIntegrationTest {
                 .taskDefinitionKey("scoped_review")
                 .singleResult();
         assertThat(otherProjectTask.getAssignee()).isNull();
+    }
+
+    @Test
+    void nodeAffinityRejectThenResubmitDispatchesToLatestHandler() {
+        // Issue #1556：A 领取后释放、B 领取后驳回，重新提交应派给最近办理人 B，而不是最先接手的 A。
+        prepareActiveMembers();
+        StartedWorkflow first = startScopedAffinityWorkflow("BIZ-REJECT-V1", "PROJECT-REJECT");
+        taskRuntimeService.advanceRuntimeTasks(first.processInstanceId());
+        Task firstTask = taskService.createTaskQuery()
+                .processInstanceId(first.processInstanceId())
+                .taskDefinitionKey("scoped_review")
+                .singleResult();
+        assertThat(firstTask.getAssignee()).isNull();
+
+        switchUser(1001L, "admin");
+        taskRuntimeService.claim(claimOf(firstTask.getId()));
+        taskRuntimeService.unclaimWithResult(claimOf(firstTask.getId()));
+
+        switchUser(1002L, "finance");
+        taskRuntimeService.claim(claimOf(firstTask.getId()));
+        RejectWorkflowTaskCommand reject = new RejectWorkflowTaskCommand();
+        reject.setTaskId(firstTask.getId());
+        reject.setComment("材料不全，退回重提");
+        assertThat(taskRuntimeService.reject(reject)).isTrue();
+        assertThat(runtimeService.createProcessInstanceQuery()
+                .processInstanceId(first.processInstanceId()).count()).isZero();
+
+        StartedWorkflow resubmitted = startScopedAffinityWorkflow("BIZ-REJECT-V2", "PROJECT-REJECT");
+        taskRuntimeService.advanceRuntimeTasks(resubmitted.processInstanceId());
+        Task resubmittedTask = taskService.createTaskQuery()
+                .processInstanceId(resubmitted.processInstanceId())
+                .taskDefinitionKey("scoped_review")
+                .singleResult();
+        assertThat(resubmittedTask.getAssignee()).isEqualTo("finance");
     }
 
     @Test
