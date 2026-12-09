@@ -509,13 +509,32 @@ Handler 可以按 Resource 显式启用运行时修改退避：
 
 远程同步会携带来源 `appCode`、`serviceCode` 和 `moduleCodes`。缺失声明禁用只在同一来源服务和模块范围内计算，避免多个服务共用 `moduleCode` 时互相误禁用。批量 dispatch 会按 `targetModule` 分桶，不能把不同目标模块的同类资源发给同一个目标服务。
 
-## 11. 管理入口
+## 11. 模块地址解析
+
+消费方只引入 `mango-resource-starter-remote` 时，会自动装配 `RemoteModuleInfoResolver`（`@Primary` 覆盖 `mango-infra-module` 的本进程清单），`@FeignClient(name = "mango-system")` 因此不需要再手工写地址：
+
+1. 先查本进程模块清单（本服务 classpath 里的 `module.properties` 与 `mango.module.module-service.modules.*`）；
+2. 未命中时按 TTL 调 `GET /resource/module-deployments`，带 `X-Internal-Call` 令牌；
+3. 中心不可用、超时或未登记时回落第 1 步结果，不抛错——资源服务故障不放大成全局调用失败。
+
+配置项（都有默认值）：
+
+| 配置 | 默认 | 说明 |
+|------|------|------|
+| `mango.module.remote-resolution.enabled` | `true` | 关闭后只按本进程清单解析。 |
+| `mango.module.remote-resolution.ttl` | `60s` | 中心查询结果的缓存时间，含「未登记」结果。 |
+| `mango.module.remote-resolution.service-name` | `mango-resource` | 注册中心所在服务；本进程能解析 `mango-resource` 时优先用解析出的地址。 |
+
+模块换宿主（单体 ↔ 平台 app ↔ 能力 app）时只改部署，消费方配置不用动。
+
+## 12. 管理入口
 
 `mango-resource-starter` 提供 `/resource/**` 接口：
 
 | 接口 | 用途 |
 |------|------|
 | `POST /resource/declarations/register` | 远程服务上报资源声明。 |
+| `GET /resource/module-deployments` | 按模块编码返回承载该模块的服务编码，供消费方解析跨进程调用地址；`INTERNAL`，需内部调用令牌。 |
 | `GET /resource/registries/page` | 查询注册资源。 |
 | `POST /resource/sync/force` | 强制重新同步。 |
 | `POST /resource/registries` | 新增托管资源；默认 `syncMode=SYNC_ONCE`，`fields` 使用与声明一致的 JSON 对象。 |
@@ -525,11 +544,13 @@ Handler 可以按 Resource 显式启用运行时修改退避：
 | `GET /resource/change-logs/page` | 查询变更日志。 |
 | `GET /resource/handler-specs` | 查询当前应用已装配的资源处理器字段契约。 |
 
+`GET /resource/module-deployments?moduleCodes=system,information` 返回 `[{"moduleCode":"system","serviceCode":"mango-platform-app"}]`。数据来源是 `resource_module_receipt`（只取 `state='FINALIZED'`，同一模块优先用完成同步的那一行），没有回执时回落到 `resource_registry.service_code`。两侧模块名先去掉 `mango-` 前缀再比较：声明里的 `module-code` 是短名（`information`），`module.properties` 的 `module-name` 带前缀（`mango-information`）。
+
 管理接口通过 `@ApiAccess` 声明权限码，权限包括 `system:resource:registry:list`、`system:resource:registry:add`、`system:resource:registry:edit`、`system:resource:sync:force`、`system:resource:registry:delete`、`system:resource:sync-log:list`、`system:resource:change-log:list` 和 `system:resource:handler:list`。对应菜单、租户授权和页面 component key 由授权资源注册链路消费。
 
 `POST /resource/registries` 的 `fields` 是声明格式的 JSON 字符串，例如：`{"configKey":{"type":"STRING","value":"demo.key"},"configValue":{"type":"STRING","value":"demo"},"configName":{"type":"STRING","value":"Demo"}}`。后台新增后建议保持 `MANUAL` 或 `INIT_ONLY`；删除后 registry 保留 `REMOVED/MANUAL` tombstone。
 
-## 12. 快速开始
+## 13. 快速开始
 
 1. 在提供注册中心的应用中加入 `mango-resource-starter` 和 `mango-resource-sync-starter`。
 2. 在声明来源模块中加入 `mango-resource-api`，并提供 JSON/YAML 声明或 `ResourceProvider`。
@@ -549,7 +570,7 @@ authorization_api_resource         API_RESOURCE 访问模式正确
 
 业务库从 Flyway 菜单初始化升级到 Resource Registry 菜单初始化时，需要备份并使用干净库重建验证。不要用手工 SQL 修复菜单、角色菜单或前端运行配置。
 
-## 13. 已接入资源类型
+## 14. 已接入资源类型
 
 | 资源类型 | 消费模块 | 字段契约 |
 |----------|----------|----------|
@@ -579,12 +600,12 @@ authorization_api_resource         API_RESOURCE 访问模式正确
 | `FILE_SETTINGS` | `mango-file` | 见 `mango-file` README。 |
 | `FILE_ASSET` | `mango-file` | 把 Jar 内 `META-INF/mango/assets/` 二进制发布到文件存储并写入稳定 `fileId`。 |
 
-## 14. 问题排查
+## 15. 问题排查
 
 | 现象 | 处理方式 |
 |------|----------|
 | 启动时报资源冲突 | 检查声明文件中的 `id` 和 `resourceType + bizKey` 是否重复。 |
-| 启动时报 `Resource bizKey already registered by another id` | 同一 `resourceType + bizKey` 已存在不同 `resourceId` 的历史登记行，按 14.1 处理。 |
+| 启动时报 `Resource bizKey already registered by another id` | 同一 `resourceType + bizKey` 已存在不同 `resourceId` 的历史登记行，按 15.1 处理。 |
 | 资源未覆盖目标数据 | 检查注册表中的 `sync_mode` 是否为 `SYNC_ALWAYS`，以及声明 `version` 或内容 hash 是否变化。 |
 | 多实例重复同步 | 检查 `mango-infra-kv` 是否提供 `ILeaseLocker`、续租是否成功，以及 `lock-ttl-seconds` 是否覆盖一次批次。 |
 | 同一错误持续刷屏或启动已 UP 但资源未完成 | 查看 `resourceStartupHealthIndicator` 的 participant 状态；`PERMANENT_FAILED` 需修正声明 snapshot，`TRANSIENT_WAIT` 查看下次退避重试和底层连接。 |
@@ -592,7 +613,7 @@ authorization_api_resource         API_RESOURCE 访问模式正确
 | 声明文件未加载 | 检查文件是否位于 `META-INF/mango/resources/`，扩展名是否为 `.json`、`.yml` 或 `.yaml`。 |
 | 模块诊断的 Resource 条件不是 PASS | 只有本 JVM 本次同步后的声明 fingerprint、registry sourceHash/status/target 与当前声明全部一致才通过；未拿到锁、旧 PASS 刷新失败或仅有历史 SUCCESS 都返回 UNKNOWN/FAIL。 |
 
-### 14.1 同一 bizKey 已由另一个 resourceId 注册
+### 15.1 同一 bizKey 已由另一个 resourceId 注册
 
 同步或 `bootstrap apply` 抛出：
 
@@ -652,9 +673,9 @@ delete from resource_registry where resource_type = '<类型>' and biz_key = '<b
 - 完整 FINALIZE 的目标回收失败会冒泡，不写入新的成功 receipt，下一次以同一稳定身份重试；但历史 Registry 行缺少租户范围时不得猜测租户，目标 Handler 不执行、Registry 行保持原状态并只告警，不能阻断当前 Bootstrap。普通启动同步仍保持失败告警兼容。应用关闭时的中断仍按 `assertOperationCanContinue` 生效。
 
 
-- `mango.resource.registry.fail-on-conflict=false` **不能**用来绕过本冲突。`V3` 之后 `(resource_type, biz_key)` 已是唯一键：关掉开关只会把冲突降级为 WARN，随后的 upsert 仍会撞唯一键并抛出 `Duplicate entry '<类型>-<bizKey>' for key 'resource_registry.uk_resource_registry_type_biz_key'`，失去可定位的冲突信息。必须先按 14.1 清理。
+- `mango.resource.registry.fail-on-conflict=false` **不能**用来绕过本冲突。`V3` 之后 `(resource_type, biz_key)` 已是唯一键：关掉开关只会把冲突降级为 WARN，随后的 upsert 仍会撞唯一键并抛出 `Duplicate entry '<类型>-<bizKey>' for key 'resource_registry.uk_resource_registry_type_biz_key'`，失去可定位的冲突信息。必须先按 15.1 清理。
 
-### 14.2 `V3` 唯一键迁移失败后的恢复
+### 15.2 `V3` 唯一键迁移失败后的恢复
 
 老库存在 `tenant_id IS NULL` 的**物理重复身份**（同一 `resource_id` 或同一 `resourceType + bizKey` 两行）时，`V3__normalize_resource_registry_unique_keys.sql` 会失败：
 
@@ -693,19 +714,19 @@ delete from flyway_schema_history_resource where version = '3' and success = 0;
 
 4. 重新执行 `bootstrap apply`，确认 `flyway_schema_history_resource` 出现 `3 / success=1`、`uk_*` 只为 `(resource_id)` 与 `(resource_type, biz_key)`、`mango_bootstrap_control` 推进到 `FINALIZED`。
 
-## 15. 相关文档
+## 16. 相关文档
 
 - [Mango 1.0.63 → 1.1.0 升级](../../../mango-docs/guides/operations/mango-1.0.63-to-1.1.0-upgrade.md)
 - [Resource Registry 设计方案](../../../mango-docs/designs/mango-resource-registry-design.md)
 - [能力说明维护规范](../../../mango-pmo/rules/08-capability-docs.md)
 
-## 16. Issue #690 资源声明迁移
+## 17. Issue #690 资源声明迁移
 
 使用 Maven `1.0.30` 或其它 `1.0.3x` 组合的业务模块，升级到 Maven `1.0.31` / PMO `1.3.9` / CLI `1.0.96` 完整 tuple 时，将旧 `resource-manifest.json` 迁移为 `META-INF/mango/resources/<module>-common-*.json|yml|yaml` typed declaration，并按目标 handler 的 `ResourceHandlerSpec` 校验字段。正式内置资源默认 `BOOTSTRAP_REQUIRED`；需要非阻断对账的资源显式使用 `RUNTIME_EVENTUAL`。不要把历史 Flyway seed、demo 数据或用户可修改数据复制为正式 Resource 声明。
 
 升级验证至少检查空库 Resource/菜单、已有库不重建、依赖资源拓扑、manifest fingerprint 和 Runtime readiness。出现 handler 缺失、声明 schema 错误或 generation/fingerprint 不匹配时，保留同步日志和 Bootstrap receipt，确认完整 `1.0.31` tuple 后使用新 generation 重新 plan/apply/verify，修复声明或回滚候选 generation；不要删库、手工改 Bootstrap 审计表或通过手工 SQL 绕过同步。
 
-## 17. 升级与兼容
+## 18. 升级与兼容
 
 - `1.1.2`：新增 V5 迁移，将历史 `AUTO`、`INIT_ONLY`、`MANUAL`、`LOCKED` 归一为 `SYNC_ALWAYS` 或 `SYNC_ONCE`。迁移只改 Registry 元数据，不改目标资源、ownership、版本、Hash、状态或 target ID；升级后确认旧值为 0，回滚到不识别新值的旧版本前必须恢复升级前数据库快照。
 - `1.1.5`：Authorization、Calendar 等租户型 Handler 显式声明 `executionTenantField()=tenantId`。Registry 中 `tenant_id` 为空的历史行在同步和 `FINALIZE` 清理时只告警跳过：不猜测租户、不调用 Handler、不修改行；真实租户行与其它清理异常仍保持 fail-closed。
