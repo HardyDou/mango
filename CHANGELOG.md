@@ -1,6 +1,9 @@
 ## v2026.12.08-maven-1.17.0-microservice-topology-release - Mango Maven 1.17.0 模块独立数据库与微服务拓扑批次 - 2026-12-08
 
-Status: PENDING
+Status: PUBLISHED_AND_VERIFIED - 205 个 Maven 坐标与 29 个 npm 包已发布并完成消费端验证（GitHub Release 2026-12-09T11:28:27Z）
+
+Published candidate: 'c2e66a825baba609857d'
+Release plan digest: dab154bf016964d83570289463425e027fcf964ad4c2af13f2f2b4c5595f2245
 
 ### Pull Requests
 
