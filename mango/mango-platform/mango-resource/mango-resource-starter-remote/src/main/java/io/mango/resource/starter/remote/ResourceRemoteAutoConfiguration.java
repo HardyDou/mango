@@ -27,7 +27,6 @@ public class ResourceRemoteAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean
     public ModuleDeploymentClient moduleDeploymentClient(
-            ModuleTargetResolver moduleTargetResolver,
             ObjectProvider<LoadBalancerClient> loadBalancerClientProvider,
             @Value("${mango.module.remote-resolution.service-name:mango-resource}") String serviceName,
             @Value("${mango.web.inner.token:}") String sharedSecret) {
@@ -35,7 +34,7 @@ public class ResourceRemoteAutoConfiguration {
         requestFactory.setConnectTimeout(Duration.ofSeconds(2));
         requestFactory.setReadTimeout(Duration.ofSeconds(3));
         return new ModuleDeploymentHttpClient(RestClient.builder().requestFactory(requestFactory).build(),
-                moduleTargetResolver, loadBalancerClientProvider.getIfAvailable(), serviceName, sharedSecret);
+                loadBalancerClientProvider.getIfAvailable(), serviceName, sharedSecret);
     }
 
     @Bean
