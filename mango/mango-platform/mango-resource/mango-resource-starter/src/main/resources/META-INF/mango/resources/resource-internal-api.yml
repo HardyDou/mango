@@ -19,3 +19,17 @@ mango:
             handlerClass: { type: STRING, value: io.mango.resource.starter.controller.ResourceDeclarationController }
             handlerMethod: { type: STRING, value: registerDeclarations }
             description: { type: STRING, value: 内部服务上报资源声明（需内部调用签名） }
+        - id: "2951400000000011062"
+          version: 1
+          biz-key: api.resource.GET.resource.module.deployments
+          name: 查询模块部署位置
+          target-module: authorization
+          fields:
+            moduleName: { type: STRING, value: mango-resource }
+            httpMethod: { type: STRING, value: GET }
+            pathPattern: { type: STRING, value: /resource/module-deployments }
+            resourceCode: { type: STRING, value: "GET:/resource/module-deployments" }
+            accessMode: { type: STRING, value: INTERNAL }
+            handlerClass: { type: STRING, value: io.mango.resource.starter.controller.ResourceModuleDeploymentController }
+            handlerMethod: { type: STRING, value: findDeployments }
+            description: { type: STRING, value: 按模块编码解析承载它的服务（需内部调用令牌） }

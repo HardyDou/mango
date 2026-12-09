@@ -87,6 +87,7 @@ mango:
 
 - `source=classpath`：来自模块 jar 的 `META-INF/mango/module.properties`。
 - `source=config`：来自 `mango.module.module-service.modules` 配置。
+- `source=resource-center`：来自资源注册中心 `GET /resource/module-deployments`（`mango-resource-starter-remote` 装配的 `RemoteModuleInfoResolver`，`@Primary`）：先查本进程清单，未命中按 TTL 查中心，中心不可用时回落本进程，不抛错。
 
 配置来源会完整替换同名模块的 classpath 路径集合，适合微服务部署时把某个模块映射到实际服务，避免旧服务名或旧路径继续参与解析。
 

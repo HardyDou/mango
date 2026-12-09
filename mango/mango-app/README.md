@@ -174,8 +174,12 @@ mango dev start microservice   # 微服务形态（当前受限，见下）
 约束：
 
 - `mango-gateway` 声明了 `dependsOn: [mango-platform, mango-information]`，并由 `mango.dev.json` 注入
-  `MANGO_PLATFORM_APP_URI` / `MANGO_INFORMATION_APP_URI`；跨进程 Feign 的模块地址仍由
-  `spring.cloud.discovery.client.simple.instances.<service>[0].uri` 提供（见 §6.3 与 `#1539`）。
+  `MANGO_PLATFORM_APP_URI` / `MANGO_INFORMATION_APP_URI`。跨进程 Feign 的模块地址由
+  `mango-resource-starter-remote` 装配的 `RemoteModuleInfoResolver` 自动解析：本进程清单未命中时向
+  注册中心的 `GET /resource/module-deployments` 查询（`resource_module_receipt` 的 `FINALIZED` 行），
+  中心不可用时回落本进程清单。只有注册中心自身（`mango-resource`）在消费方进程里不可解析时，才需要
+  `spring.cloud.discovery.client.simple.instances.<service>[0].uri` 或
+  `mango.module.module-service.modules.mango-resource.service-name`（见 §6.3）。
 - 三个应用都要连一个 MySQL 库：`mango-platform` / `mango-gateway` 的 `pom.xml` 已带
   `mango-infra-persistence-starter`，`mango.dev.json` 给它们传 `--spring.datasource.*`（本地
   bootstrap 控制表 `mango_bootstrap_control` 与结构校验都依赖它，网关也不例外）。
