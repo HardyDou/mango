@@ -4,6 +4,7 @@ import io.mango.resource.api.vo.ModuleDeploymentVO;
 import io.mango.resource.core.service.IModuleDeploymentQueryService;
 import io.mango.resource.core.sync.ResourceModuleDeploymentRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
 
 import java.util.Collection;
 import java.util.List;
@@ -11,6 +12,7 @@ import java.util.List;
 /**
  * 模块部署位置查询实现。
  */
+@Service
 @RequiredArgsConstructor
 public class ModuleDeploymentQueryService implements IModuleDeploymentQueryService {
 

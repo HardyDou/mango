@@ -3,8 +3,7 @@ package io.mango.resource.starter.remote;
 import io.mango.infra.module.api.ModuleInfo;
 import io.mango.infra.module.api.ModuleInfoResolver;
 import io.mango.resource.api.vo.ModuleDeploymentVO;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -18,9 +17,9 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * <p>中心不可用时只回落本进程结果，不抛错：资源服务故障不应放大成全局调用失败。</p>
  */
+@Slf4j
 public class RemoteModuleInfoResolver implements ModuleInfoResolver {
 
-    private static final Logger log = LoggerFactory.getLogger(RemoteModuleInfoResolver.class);
     private static final String SOURCE = "resource-center";
 
     private final ModuleInfoResolver localResolver;

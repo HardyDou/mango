@@ -12,7 +12,6 @@ import io.mango.resource.core.sync.ResourceRegistryLock;
 import io.mango.resource.core.sync.ResourceRegistryRepository;
 import io.mango.resource.core.sync.ResourceModuleReceiptRepository;
 import io.mango.resource.core.sync.ResourceModuleDeploymentRepository;
-import io.mango.resource.core.service.impl.ModuleDeploymentQueryService;
 import io.mango.resource.core.diagnostic.ResourceModuleDiagnosticContributor;
 import io.mango.resource.core.diagnostic.ResourceModuleSyncStatusRegistry;
 import io.mango.resource.support.config.ResourceRegistryProperties;
@@ -78,13 +77,6 @@ public class ResourceRegistryCoreConfiguration {
     @ConditionalOnMissingBean
     public ResourceModuleDeploymentRepository resourceModuleDeploymentRepository(JdbcTemplate jdbcTemplate) {
         return new ResourceModuleDeploymentRepository(jdbcTemplate);
-    }
-
-    @Bean
-    @ConditionalOnMissingBean
-    public ModuleDeploymentQueryService moduleDeploymentQueryService(
-            ResourceModuleDeploymentRepository deploymentRepository) {
-        return new ModuleDeploymentQueryService(deploymentRepository);
     }
 
     @Bean
