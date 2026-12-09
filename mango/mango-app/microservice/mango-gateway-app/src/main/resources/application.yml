@@ -20,10 +20,11 @@ spring:
         enabled: false
       config:
         enabled: false
-    gateway:
-      # 路由由 MangoGatewayRouteConfiguration 装配：平台默认路由在代码里（见 MangoGatewayRouteDefaults），
-      # 业务追加或覆盖自己的前缀用 mango.gateway.routes，示例见模块 README「网关闭前置」一节。
 mango:
+  gateway:
+    # 路由由 MangoGatewayRouteConfiguration 装配：平台默认路由在代码里（见 MangoGatewayRouteDefaults），
+    # 业务追加或覆盖自己的前缀用 mango.gateway.routes，示例见模块 README「网关闭前置」一节。
+    # 不要在这里写 spring.cloud.gateway.*：Spring Cloud Gateway 2025 起该前缀已废弃，写空键也会触发启动期迁移告警。
   access:
     auth-enabled: true
     resource-sync:

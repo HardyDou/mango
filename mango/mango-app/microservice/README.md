@@ -48,7 +48,7 @@ mvn -f mango/pom.xml -pl :mango-gateway-app,:mango-platform-app,:mango-business-
 ## 5. 配置说明
 | App | 配置 | 说明 |
 |-----|------|------|
-| gateway | `spring.cloud.gateway.routes` | 默认把平台路径转发到 `localhost:8081`，业务路径转发到 `localhost:8082`。 |
+| gateway | `mango.gateway.routes` | 默认把平台路径转发到 `localhost:8081`，业务路径转发到 `localhost:8082`；`spring.cloud.gateway.*` 自 Spring Cloud Gateway 2025 起已废弃。 |
 | gateway | `mango.authorization.access.auth-enabled` | 网关边界鉴权开关。 |
 | gateway | `mango.authorization.resource-sync.gateway.*` | 网关资源同步模块名和模式。 |
 | platform | `spring.datasource.*` | 默认 H2 内存库。 |

@@ -183,12 +183,15 @@ mango dev start microservice   # 微服务形态（当前受限，见下）
 - 三个应用都要连一个 MySQL 库：`mango-platform` / `mango-gateway` 的 `pom.xml` 已带
   `mango-infra-persistence-starter`，`mango.dev.json` 给它们传 `--spring.datasource.*`（本地
   bootstrap 控制表 `mango_bootstrap_control` 与结构校验都依赖它，网关也不例外）。
-- **已知限制**：网关对**匿名**请求（如 `/auth/login`）要查访问策略，而策略端点
-  `GET /authorization/api-resources/access-decision` 是 `LOGIN` 模式，未配内部调用凭据时返回 503
-  「访问策略服务暂不可用」；带令牌的请求正常。见 `#1546`。
+- 匿名请求（如 `POST /auth/login`）要查访问策略，策略端点
+  `GET /authorization/api-resources/access-decision` 自 `#1546` 起为 `PUBLIC`（匿名只返回
+  `matched` 与 `accessMode`），因此网关匿名登录不再 503。
+- 跨进程的模块声明登记依赖内部调用令牌：`mango-platform` 与 `mango-information` 必须配置同一个
+  `mango.web.inner.token`（本地写在 `mango.dev.json` 的 args 里），否则信息采集启动时会报
+  `403 Internal call token is not configured`，`/information/**` 的接口资源一条也不会登记，匿名公开接口退回 401。
 - `mango dev` 只运行 `runtime` 模式（`processMode` 只能写在应用定义里、不能写进 `args`）；
-  直接 `java -jar` 裸跑响应式应用（网关）走本地模式时会因非 Web 的 bootstrap 上下文缺
-  WebFlux 基础设施而失败，不在本分组范围内。
+  `java -jar` 裸跑不会执行 bootstrap，会以 `BOOTSTRAP_RECEIPT_MISSING` 退出，请用
+  `mango dev start microservice` 或 `java -jar mango-gateway-app.jar runtime …`。
 
 ## 10. 快速开始
 1. 本地开发优先选择单体，减少服务间调用和配置复杂度。
