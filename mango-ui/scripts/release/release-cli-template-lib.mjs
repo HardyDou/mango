@@ -7,7 +7,9 @@ export function projectCliFullFrontendTemplateVersion(content, sourceVersion, ta
     throw new Error('CLI full frontend template projection requires source and target versions');
   }
   const pattern = new RegExp(`("@mango/cli"\\s*:\\s*")${escapeRegExp(sourceVersion)}(")`, 'gu');
+  const targetPattern = new RegExp(`("@mango/cli"\\s*:\\s*")${escapeRegExp(targetVersion)}(")`, 'gu');
   const matches = [...content.matchAll(pattern)];
+  if (matches.length === 0 && [...content.matchAll(targetPattern)].length === 1) return content;
   if (matches.length !== 1) {
     throw new Error(`CLI full frontend template must contain exactly one source version ${sourceVersion}`);
   }
