@@ -1,3 +1,8 @@
+## 1.7.2 - 2026-12-08
+
+- `check-admin-aggregate.mjs` 把 `profile` 内的依赖计为已聚合，修复 `STARTER_NOT_AGGREGATED` 误报。
+- 新增 `check-gateway-routes.mjs`：控制器根路径必须被网关前缀覆盖或登记豁免。
+
 ## 1.7.1 - 2026-12-02
 
 ### Added
