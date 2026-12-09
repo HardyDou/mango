@@ -1,6 +1,6 @@
 {
   "name": "@mango/common",
-  "version": "2.4.1",
+  "version": "2.4.2",
   "private": false,
   "type": "module",
   "main": "./dist/index.js",
@@ -126,7 +126,7 @@
     "package.json"
   ],
   "dependencies": {
-    "@mango/form": "workspace:0.1.0",
+    "@mango/form": "workspace:0.2.0",
     "axios": "1.18.1",
     "@mango/http-client": "workspace:1.1.1",
     "qs": "^6.11.0",
