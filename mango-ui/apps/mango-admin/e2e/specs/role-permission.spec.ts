@@ -75,7 +75,7 @@ async function expectNoAuthError(page: Page) {
 }
 
 test.describe('T2 角色授权闭环', () => {
-  test('角色菜单回显只选授权叶子并保存必要祖先 @p0 @rbac', async ({ page }, testInfo) => {
+  test('角色菜单回显授权页面与按钮并保存已勾选项 @p0 @rbac', async ({ page }, testInfo) => {
     const diagnostics = collectBrowserDiagnostics(page);
     let assignRequestBody: { roleId: string; menuIds: string[] } | undefined;
     const menuTree = [
@@ -125,8 +125,9 @@ test.describe('T2 角色授权闭环', () => {
 
     await expect(elementPlusTreeItemCheckbox(tree, '查询角色')).toBeChecked();
     await expect(elementPlusTreeItemCheckbox(tree, '删除角色')).not.toBeChecked();
-    await expect(elementPlusTreeItemCheckbox(tree, '角色管理')).toBeChecked({ indeterminate: true });
-    await expect(elementPlusTreeItemCheckbox(tree, '权限管理')).toBeChecked({ indeterminate: true });
+    // check-strictly：父页面与按钮各自独立勾选，不再出现半选态
+    await expect(elementPlusTreeItemCheckbox(tree, '角色管理')).toBeChecked();
+    await expect(elementPlusTreeItemCheckbox(tree, '权限管理')).toBeChecked();
     await testInfo.attach('issue-918-role-menu-hydration', {
       body: await assignDialog.screenshot(),
       contentType: 'image/png',

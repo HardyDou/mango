@@ -14,6 +14,7 @@ import io.mango.authorization.core.entity.RoleEntity;
 import io.mango.authorization.core.mapper.RoleMapper;
 import io.mango.authorization.core.service.IMenuService;
 import io.mango.authorization.core.service.ISubjectAuthorityService;
+import io.mango.common.exception.BizException;
 import io.mango.infra.context.api.MangoContextHolder;
 import io.mango.infra.context.api.MangoContextSnapshot;
 import io.mango.identity.api.TenantMemberProvider;
@@ -39,6 +40,7 @@ import java.util.List;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.when;
@@ -218,6 +220,46 @@ class RoleServiceImplIntegrationTest {
 
         assertThat(assigned).isTrue();
         assertThat(roleMenuIds()).containsExactly(100L, 101L);
+    }
+
+    @Test
+    @DisplayName("assignMenus should grant button permission together with its parent page")
+    void assignMenusGrantsButtonWithParentPage() {
+        seedRole(10L, 1L, "ROLE_MENU");
+        seedMenu(100L, 0L, "system:allowed", 2);
+        seedMenu(101L, 100L, "system:allowed:create", 3);
+
+        Boolean assigned = service.assignMenus(10L, List.of(100L, 101L));
+
+        assertThat(assigned).isTrue();
+        assertThat(roleMenuIds()).containsExactly(100L, 101L);
+    }
+
+    @Test
+    @DisplayName("assignMenus should keep the already granted parent page when only the button is submitted")
+    void assignMenusKeepsGrantedParentPageForButtonOnlyRequest() {
+        seedRole(10L, 1L, "ROLE_MENU");
+        seedMenu(100L, 0L, "system:allowed", 2);
+        seedMenu(101L, 100L, "system:allowed:create", 3);
+        seedRoleMenu(1L, 1L, 10L, 100L);
+
+        Boolean assigned = service.assignMenus(10L, List.of(101L));
+
+        assertThat(assigned).isTrue();
+        assertThat(roleMenuIds()).containsExactly(100L, 101L);
+    }
+
+    @Test
+    @DisplayName("assignMenusRequired should reject a button whose parent page is not granted")
+    void assignMenusRequiredRejectsButtonWithoutGrantedParentPage() {
+        seedRole(10L, 1L, "ROLE_MENU");
+        seedMenu(100L, 0L, "system:allowed", 2);
+        seedMenu(101L, 100L, "system:allowed:create", 3);
+
+        assertThatThrownBy(() -> service.assignMenusRequired(10L, List.of(101L)))
+                .isInstanceOf(BizException.class)
+                .hasMessageContaining("无权分配该菜单权限");
+        assertThat(roleMenuIds()).isEmpty();
     }
 
     @Test

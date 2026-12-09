@@ -49,6 +49,7 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -566,11 +567,11 @@ public class RoleService implements IRoleService {
             return false;
         }
 
-        Set<Long> requestedMenuIds = menuIds == null
-                ? Collections.emptySet()
-                : new LinkedHashSet<>(menuIds);
+        Set<Long> requestedMenuIds = new LinkedHashSet<>(menuIds == null ? List.of() : menuIds);
+        Set<Long> roleMenuIds = listRoleMenuIds(roleId);
         if (!requestedMenuIds.isEmpty()) {
-            Set<Long> assignableMenuIds = listAssignableMenuEntities(role.getAppCode()).stream()
+            List<MenuEntity> assignableMenus = listAssignableMenuEntities(role.getAppCode());
+            Set<Long> assignableMenuIds = assignableMenus.stream()
                     .map(MenuEntity::getMenuId)
                     .collect(Collectors.toCollection(HashSet::new));
             boolean assignable = assignableMenuIds.containsAll(requestedMenuIds);
@@ -579,14 +580,33 @@ public class RoleService implements IRoleService {
                         roleId, currentTenantId, requestedMenuIds);
                 return false;
             }
+            // 按钮可单独提交，但父页面必须本轮提交或角色已授权，禁止孤儿按钮行；父页面已授权时一并保留该页面。
+            Set<Long> implicitParentIds = new LinkedHashSet<>();
+            for (MenuEntity menu : assignableMenus) {
+                if (!requestedMenuIds.contains(menu.getMenuId())
+                        || !Objects.equals(menu.getMenuType(), MenuTypeEnum.BUTTON.getCode())) {
+                    continue;
+                }
+                Long parentId = menu.getParentId();
+                if (requestedMenuIds.contains(parentId)) {
+                    continue;
+                }
+                if (parentId == null || parentId == 0L || !roleMenuIds.contains(parentId)) {
+                    log.warn("Orphan button permission denied: roleId={}, tenantId={}, menuId={}",
+                            roleId, currentTenantId, menu.getMenuId());
+                    return false;
+                }
+                implicitParentIds.add(parentId);
+            }
+            requestedMenuIds.addAll(implicitParentIds);
         }
 
-        // 按钮级行不在可分配集合里，界面既看不到也勾不回：父页面仍授权时原样保留，父页面被撤销时随之删除。
-        // shortcut: 按钮授权仍只能由菜单声明/初始化写入，界面不可授予；若要支持需同步改造前端回显。
-        Set<Long> buttonMenuIds = listRetainedButtonMenuIds(roleId, requestedMenuIds);
+        // 请求未包含的按钮行：父页面仍在本轮授权范围内时原样保留，父页面被撤销时随之删除（#1493）。
+        Set<Long> retainedButtonMenuIds = listRetainedButtonMenuIds(roleMenuIds, requestedMenuIds);
+        retainedButtonMenuIds.removeAll(requestedMenuIds);
         LambdaQueryWrapper<RoleMenuEntity> delWrapper = new LambdaQueryWrapper<>();
         delWrapper.eq(RoleMenuEntity::getRoleId, roleId)
-                .notIn(!buttonMenuIds.isEmpty(), RoleMenuEntity::getMenuId, buttonMenuIds);
+                .notIn(!retainedButtonMenuIds.isEmpty(), RoleMenuEntity::getMenuId, retainedButtonMenuIds);
         roleMenuMapper.delete(delWrapper);
         // 写入新的菜单关系。
         if (!requestedMenuIds.isEmpty()) {
@@ -628,15 +648,18 @@ public class RoleService implements IRoleService {
         return matchedCount == new HashSet<>(roleIds).size();
     }
 
-    /**
-     * 角色已授权、且父页面仍在本轮授权范围内的按钮（menuType=3）菜单 id。
-     */
-    private Set<Long> listRetainedButtonMenuIds(Long roleId, Set<Long> requestedMenuIds) {
-        Set<Long> roleMenuIds = roleMenuMapper.selectList(new LambdaQueryWrapper<RoleMenuEntity>()
+    private Set<Long> listRoleMenuIds(Long roleId) {
+        return roleMenuMapper.selectList(new LambdaQueryWrapper<RoleMenuEntity>()
                         .eq(RoleMenuEntity::getRoleId, roleId))
                 .stream()
                 .map(RoleMenuEntity::getMenuId)
                 .collect(Collectors.toCollection(LinkedHashSet::new));
+    }
+
+    /**
+     * 角色已授权、且父页面仍在本轮授权范围内的按钮（menuType=3）菜单 id。
+     */
+    private Set<Long> listRetainedButtonMenuIds(Set<Long> roleMenuIds, Set<Long> requestedMenuIds) {
         if (roleMenuIds.isEmpty() || requestedMenuIds.isEmpty()) {
             return new LinkedHashSet<>();
         }
@@ -654,7 +677,8 @@ public class RoleService implements IRoleService {
         LambdaQueryWrapper<MenuEntity> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(StringUtils.hasText(effectiveAppCode), MenuEntity::getAppCode, effectiveAppCode)
                 .eq(MenuEntity::getStatus, 1)
-                .in(MenuEntity::getMenuType, List.of(1, 2))
+                .in(MenuEntity::getMenuType, List.of(MenuTypeEnum.CATALOG.getCode(), MenuTypeEnum.MENU.getCode(),
+                        MenuTypeEnum.BUTTON.getCode()))
                 .orderByAsc(MenuEntity::getSort);
         List<MenuEntity> allMenus = menuMapper.selectList(wrapper);
         if (allMenus.isEmpty()) {
