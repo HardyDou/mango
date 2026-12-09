@@ -4,6 +4,7 @@ import io.mango.infra.persistence.api.datasource.PersistenceDataSourceContext;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 import org.springframework.beans.BeansException;
 import org.springframework.beans.factory.BeanFactory;
 import org.springframework.beans.factory.BeanFactoryAware;
@@ -21,7 +22,9 @@ import java.util.Optional;
  * <p>模块没有声明独立库时解析到主库的事务管理器，行为与单库部署完全一致；声明了独立库时，
  * 模块包内的 {@code @Transactional} 走该库自己的事务管理器，因此库内提交/回滚是原子的。
  *
- * <p>跨库不提供分布式事务：内层事务独立提交，外层回滚不会撤销它——此时只打一条 WARN。
+ * <p>跨库不提供分布式事务：内层事务独立提交，外层回滚不会撤销它。默认只打一条带 traceId 的 WARN；
+ * {@code mango.persistence.cross-database.fail-fast=true} 时改为在内层事务开启前抛出
+ * {@link CrossDatabaseTransactionRejectedException}，外层事务完整回滚、内层不落库。
  */
 public class MangoModuleTransactionManager implements PlatformTransactionManager, BeanFactoryAware {
 
@@ -33,12 +36,19 @@ public class MangoModuleTransactionManager implements PlatformTransactionManager
 
     private final PersistenceDataSourceRegistry registry;
 
+    private final boolean crossDatabaseFailFast;
+
     private BeanFactory beanFactory;
 
     private final ThreadLocal<Deque<Entry>> entries = ThreadLocal.withInitial(ArrayDeque::new);
 
     public MangoModuleTransactionManager(PersistenceDataSourceRegistry registry) {
+        this(registry, false);
+    }
+
+    public MangoModuleTransactionManager(PersistenceDataSourceRegistry registry, boolean crossDatabaseFailFast) {
         this.registry = registry;
+        this.crossDatabaseFailFast = crossDatabaseFailFast;
     }
 
     @Override
@@ -51,13 +61,25 @@ public class MangoModuleTransactionManager implements PlatformTransactionManager
         PlatformTransactionManager delegate = resolve();
         Entry outer = entries.get().peek();
         if (outer != null && !outer.manager().equals(delegate)) {
-            LOGGER.warn("Independent transaction started inside an active one: outer={}, inner={}, thread={}; "
-                            + "the inner transaction commits separately and the outer rollback will not undo it",
-                    outer.manager(), delegate, Thread.currentThread().getName());
+            rejectOrWarnCrossDatabaseTransaction(outer.manager(), delegate);
         }
         TransactionStatus status = delegate.getTransaction(definition);
         entries.get().push(new Entry(delegate, status));
         return status;
+    }
+
+    private void rejectOrWarnCrossDatabaseTransaction(PlatformTransactionManager outer,
+            PlatformTransactionManager inner) {
+        String context = "traceId=" + MDC.get("traceId") + ", requestId=" + MDC.get("requestId")
+                + ", userId=" + MDC.get("userId") + ", thread=" + Thread.currentThread().getName();
+        String topology = "outer=" + outer + ", inner=" + inner;
+        if (crossDatabaseFailFast) {
+            throw new CrossDatabaseTransactionRejectedException(CrossDatabaseTransactionRejectedException.CODE
+                    + ": cross-database transaction is not supported with "
+                    + "mango.persistence.cross-database.fail-fast=true; " + topology + "; " + context);
+        }
+        LOGGER.warn("Independent transaction started inside an active one: {}; the inner transaction commits "
+                + "separately and the outer rollback will not undo it; {}", topology, context);
     }
 
     @Override

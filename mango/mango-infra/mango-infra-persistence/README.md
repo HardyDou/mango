@@ -260,6 +260,16 @@ mango:
 | `datasource-routing.annotation-enabled` | `true` | 是否启用 `@PersistenceDataSource` 注解 |
 | `datasource-routing.module-enabled` | `true` | 是否按模块包自动选择事务管理器 |
 
+### 跨库事务边界（`#1543`）
+
+一个事务只在一个库里原子。模块 A 的事务里调用使用另一个库的模块 B 时，B 的事务**独立提交**，A 回滚不会撤销它。
+
+| 配置 | 默认值 | 行为 |
+|------|--------|------|
+| `cross-database.fail-fast` | `false` | `false`：打一条带 `traceId`/`requestId`/`userId` 的 WARN，内层独立提交；`true`：在**内层事务开启前**抛 `CrossDatabaseTransactionRejectedException`（业务码 `CROSS_DATABASE_TRANSACTION_REJECTED`），外层完整回滚、内层一行不落库 |
+
+不做分布式事务（XA/Seata/TCC）：跨库一致性靠业务补偿或「把两个模块放同一个库」。指标与对账脚本仍未实现，见 `#1543`。
+
 ### `#1560` 启动期校验
 
 数据源的归属有三级来源：`@PersistenceDataSource` 注解 &gt; 模块包归属（`persistence-package`）&gt; 模块默认

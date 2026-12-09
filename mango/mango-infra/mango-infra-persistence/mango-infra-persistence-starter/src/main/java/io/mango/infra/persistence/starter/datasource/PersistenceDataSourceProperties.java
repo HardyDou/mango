@@ -23,12 +23,26 @@ public class PersistenceDataSourceProperties {
      */
     private Map<String, ModuleConfig> modules = new LinkedHashMap<>();
 
+    /**
+     * 跨库事务策略。
+     */
+    private CrossDatabase crossDatabase = new CrossDatabase();
+
     public String primaryName() {
         return datasources.entrySet().stream()
                 .filter(entry -> entry.getValue() != null && entry.getValue().isPrimary())
                 .map(Map.Entry::getKey)
                 .findFirst()
                 .orElse("primary");
+    }
+
+    @Data
+    public static class CrossDatabase {
+
+        /**
+         * 事务内切换到另一个库的事务管理器时直接失败（默认 false：只记 WARN，内层独立提交）。
+         */
+        private boolean failFast;
     }
 
     @Data
