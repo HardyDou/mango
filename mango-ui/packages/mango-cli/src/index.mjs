@@ -306,6 +306,7 @@ Usage:
   mango release registry doctor
   mango module doctor mango-link --app <app> --backend-url <url> --frontend-url <url> [--project-dir <dir>] [--json] [--strict]
   mango module add <module> --aggregate <name> [--aggregate-name <name>] [options]
+  mango app add <app> --module <module> [--port <n>] [--db <name>] [--project-dir <dir>]
   mango-cli init <project> --preset full [options]
   mango-cli add <module...> [options]
 
@@ -387,6 +388,14 @@ async function main(argv = process.argv.slice(2)) {
 
   if (isDevWorkspaceCommand(args[0])) {
     await runDevWorkspaceCommand(args[0], args.slice(1));
+    return;
+  }
+
+  if (args[0] === 'app') {
+    if (args[1] !== 'add') {
+      fail(`unknown app command: ${args[1] || ''}`);
+    }
+    addBusinessApp(args.slice(2));
     return;
   }
 
@@ -810,6 +819,212 @@ function addBusinessModule(argv) {
     });
   }
   process.stdout.write(`Added business module: ${moduleKebab} (${aggregateKebab})\n`);
+}
+
+const businessAppTemplateRoot = resolve(packageRoot, 'templates/business-app');
+
+function parseBusinessAppArgs(argv) {
+  const options = { app: '', module: '', projectDir: '.', port: '', db: '', force: false };
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === '--project-dir') {
+      options.projectDir = argv[++i];
+    } else if (arg === '--module') {
+      options.module = argv[++i];
+    } else if (arg === '--port') {
+      options.port = argv[++i];
+    } else if (arg === '--db') {
+      options.db = argv[++i];
+    } else if (arg === '--force') {
+      options.force = true;
+    } else if (!arg.startsWith('-') && !options.app) {
+      options.app = arg;
+    } else {
+      fail(`unknown app add option: ${arg}`);
+    }
+  }
+  return options;
+}
+
+function addBusinessApp(argv) {
+  const options = parseBusinessAppArgs(argv);
+  const targetDir = resolve(process.cwd(), options.projectDir);
+  const configPath = join(targetDir, 'mango.config.json');
+  if (!existsSync(configPath)) {
+    fail(`mango.config.json not found in ${targetDir}`);
+  }
+  const config = JSON.parse(readFileSync(configPath, 'utf8'));
+  const appKebab = toKebabCase(options.app);
+  const moduleKebab = toKebabCase(options.module);
+  if (!appKebab) {
+    fail('missing app name');
+  }
+  if (!moduleKebab) {
+    fail('missing --module <business-module>');
+  }
+  const moduleDir = join(targetDir, 'backend/modules', moduleKebab);
+  if (!existsSync(moduleDir)) {
+    fail(`business module not found: backend/modules/${moduleKebab}`);
+  }
+  const devPath = join(targetDir, 'mango.dev.json');
+  if (!existsSync(devPath)) {
+    fail(`mango.dev.json not found in ${targetDir}`);
+  }
+  const dev = JSON.parse(readFileSync(devPath, 'utf8'));
+  const appDir = join(targetDir, 'backend/apps', appKebab);
+  if (existsSync(appDir) && !options.force) {
+    fail(`business app already exists: backend/apps/${appKebab}`);
+  }
+  if (dev.apps && dev.apps[appKebab] && !options.force) {
+    fail(`mango.dev.json already defines app: ${appKebab}`);
+  }
+  const conflictingPom = findArtifactIdPom(targetDir, appKebab, `apps/${appKebab}`);
+  if (conflictingPom) {
+    fail(
+      `app name ${appKebab} collides with existing Maven artifact ${conflictingPom}; pick another name such as ${appKebab}-service`,
+    );
+  }
+  const basePackage = config.basePackage || 'com.example.mango';
+  const projectKebab = toKebabCase(config.project || basename(targetDir));
+  const port = options.port ? Number(options.port) : 5560;
+  if (!Number.isInteger(port) || port <= 0) {
+    fail(`invalid --port: ${options.port}`);
+  }
+  const usedPort = Object.entries(dev.apps || {}).find(
+    ([name, app]) => name !== appKebab && Number(app.port) === port,
+  );
+  if (usedPort) {
+    fail(`port ${port} already used by another app; pass --port <n>`);
+  }
+  const databaseName = options.db || toSnakeCase(projectKebab);
+  const variables = {
+    groupId: config.groupId || basePackage,
+    basePackage,
+    basePackagePath: basePackage.split('.').join('/'),
+    backendArtifactId: `${projectKebab}-backend`,
+    moduleKebab,
+    appKebab,
+    appPascal: toPascalCase(appKebab),
+    appUpperSnake: toSnakeCase(appKebab).toUpperCase(),
+    appPort: String(port),
+    appDbName: databaseName,
+  };
+  if (options.force) {
+    rmSync(appDir, { recursive: true, force: true });
+  }
+  copyTemplate(businessAppTemplateRoot, appDir, variables);
+  assertNoUnrenderedPlaceholders(targetDir, [`backend/apps/${appKebab}`]);
+  updateBackendAppModules(targetDir, appKebab);
+  updateDevManifestForApp(targetDir, { appKebab, port, databaseName, databaseExplicit: Boolean(options.db) });
+  declareModuleAppService(moduleDir, moduleKebab, appKebab);
+  process.stdout.write(`Added business app: ${appKebab} (module ${moduleKebab}, port ${port}, database ${databaseName})\n`);
+  process.stdout.write(`Next: mango dev start ${appKebab}, then configure discovery token or service name for cross-process calls.\n`);
+}
+
+function findArtifactIdPom(targetDir, artifactId, ignoredRelativePath) {
+  const markers = [`<artifactId>${artifactId}</artifactId>`];
+  const stack = [join(targetDir, 'backend')];
+  while (stack.length > 0) {
+    const dir = stack.pop();
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (entry.name === 'target' || entry.name === 'node_modules' || entry.name === '.git') {
+        continue;
+      }
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) {
+        stack.push(full);
+        continue;
+      }
+      if (entry.name !== 'pom.xml') {
+        continue;
+      }
+      if (ignoredRelativePath && relative(targetDir, join(dir, entry.name)) === `backend/${ignoredRelativePath}/pom.xml`) {
+        continue;
+      }
+      const text = readFileSync(full, 'utf8');
+      if (markers.some((marker) => text.includes(marker))) {
+        return relative(targetDir, full);
+      }
+    }
+  }
+  return '';
+}
+
+function updateBackendAppModules(targetDir, appKebab) {
+  const pomPath = join(targetDir, 'backend/pom.xml');
+  const text = readFileSync(pomPath, 'utf8');
+  const entry = `        <module>apps/${appKebab}</module>`;
+  if (text.includes(entry.trim())) {
+    return;
+  }
+  const start = '<!-- mango-cli:business-apps:start -->';
+  const end = '<!-- mango-cli:business-apps:end -->';
+  if (text.includes(start)) {
+    writeFileSync(pomPath, text.replace(start, `${start}\n${entry}`));
+    return;
+  }
+  const block = `${start}\n${entry}\n${end}`;
+  const modulesEnd = '<!-- mango-cli:business-modules:end -->';
+  if (text.includes(modulesEnd)) {
+    writeFileSync(pomPath, text.replace(modulesEnd, `${modulesEnd}\n${block}`));
+    return;
+  }
+  writeFileSync(pomPath, text.replace('    <modules>\n', `    <modules>\n${block}\n`));
+}
+
+function updateDevManifestForApp(targetDir, { appKebab, port, databaseName, databaseExplicit }) {
+  const devPath = join(targetDir, 'mango.dev.json');
+  const dev = JSON.parse(readFileSync(devPath, 'utf8'));
+  dev.groups = dev.groups || {};
+  dev.apps = dev.apps || {};
+  const backendApp = Object.values(dev.apps).find((app) => app.type === 'spring-boot-maven');
+  const databaseArgument = databaseExplicit
+    ? `jdbc:mysql://\${env.MANGO_DB_HOST}:\${env.MANGO_DB_PORT}/${databaseName}?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai`
+    : 'jdbc:mysql://${env.MANGO_DB_HOST}:${env.MANGO_DB_PORT}/${env.MANGO_DB_NAME}?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai';
+  dev.apps[appKebab] = {
+    type: 'spring-boot-maven',
+    processMode: 'runtime',
+    ...(backendApp?.lifecycleKey ? { lifecycleKey: backendApp.lifecycleKey } : {}),
+    cwd: 'backend',
+    pom: `apps/${appKebab}/pom.xml`,
+    goal: backendApp?.goal || 'org.springframework.boot:spring-boot-maven-plugin:run',
+    portEnv: `MANGO_${toSnakeCase(appKebab).toUpperCase()}_PORT`,
+    port,
+    health: '/actuator/health',
+    env: { MANGO_CRYPTO_SM4_SECRET_KEY: '${env.MANGO_CRYPTO_SM4_SECRET_KEY}' },
+    args: [
+      '--server.port=${port}',
+      `--spring.datasource.url=${databaseArgument}`,
+      '--spring.datasource.username=${env.MANGO_DB_USERNAME}',
+      '--spring.datasource.password=${env.MANGO_DB_PASSWORD}',
+    ],
+  };
+  dev.groups.default = [...new Set([...(dev.groups.default || []), appKebab])];
+  writeFileSync(devPath, `${JSON.stringify(dev, null, 2)}\n`);
+}
+
+function declareModuleAppService(moduleDir, moduleKebab, appKebab) {
+  const propertiesPath = join(
+    moduleDir,
+    `${moduleKebab}-starter/src/main/resources/META-INF/mango/module.properties`,
+  );
+  if (!existsSync(propertiesPath)) {
+    return;
+  }
+  const text = readFileSync(propertiesPath, 'utf8');
+  const declared = /^module-service=(?<service>.*)$/mu.exec(text)?.groups?.service?.trim();
+  if (declared === appKebab) {
+    return;
+  }
+  if (declared && existsSync(join(moduleDir, '../../apps', declared))) {
+    fail(`module ${moduleKebab} already declares module-service=${declared}; remove that app first`);
+  }
+  if (declared) {
+    writeFileSync(propertiesPath, text.replace(/^module-service=.*$/mu, `module-service=${appKebab}`));
+    return;
+  }
+  const separator = text.endsWith('\n') ? '' : '\n';
+  writeFileSync(propertiesPath, `${text}${separator}module-service=${appKebab}\n`);
 }
 
 function captureBusinessModuleSnapshot(path) {

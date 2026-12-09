@@ -1,0 +1,42 @@
+server:
+  port: ${MANGO_{{appUpperSnake}}_PORT:{{appPort}}}
+
+spring:
+  application:
+    name: {{appKebab}}
+  datasource:
+    url: ${MANGO_DB_URL:jdbc:mysql://127.0.0.1:3306/{{appDbName}}?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai}
+    driver-class-name: ${MANGO_DB_DRIVER:com.mysql.cj.jdbc.Driver}
+    username: ${MANGO_DB_USERNAME:root}
+    password: ${MANGO_DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: 10
+
+mango:
+  web:
+    inner:
+      token: ${MANGO_INTERNAL_CALL_TOKEN:}
+  kv:
+    store:
+      type: jdbc
+    capability:
+      cache: true
+      locker: true
+      rate-limiter: true
+      token-store: true
+      outbox: true
+  persistence:
+    mybatis-plus:
+      tenant:
+        default-tenant-id: ${MANGO_DEFAULT_TENANT_ID:1}
+    flyway:
+      modules:
+        kv:
+          enabled: true
+        resource:
+          enabled: true
+        authorization:
+          enabled: true
+          out-of-order: true
+        {{moduleKebab}}:
+          enabled: true

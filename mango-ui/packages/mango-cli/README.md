@@ -23,6 +23,7 @@
 | 新建 Mango 业务项目            | `mango init <project> --preset full`、`mango init <project> --preset custom`                                      | 新项目目录                                                                    |
 | custom 项目追加 Mango 可选能力 | `mango add file workflow --project-dir <dir>`                                                                     | 前端依赖、页面注册、runtime config、后端 POM、`mango.config.json`             |
 | 生成业务模块骨架               | `mango module add order --aggregate sales-order --project-dir <dir>`                                              | `backend/modules`、`frontend/packages`、POM、Flyway 模块开关、业务配置        |
+| 生成独立业务应用               | `mango app add order-service --module order --port 5561 --project-dir <dir>`                                      | `backend/apps`、`backend/pom.xml`、`mango.dev.json`、模块 `module-service`    |
 | 检查和同步业务 PMO bundle      | `mango pmo status`、`mango pmo check`、`mango pmo sync`、`mango pmo upgrade`、`mango pmo rollback`                | `business-pmo`、`.agents/skills`、部分 `business-docs`、`AGENTS.md`、兼容脚本 |
 | 初始化和启动本地开发工作区     | `mango workspace init`、`mango workspace status`、`mango workspace doctor`、`mango dev doctor`、`mango dev start` | `.mango/workspace.json`、`.mango/dev-workspace.env`、`.mango/run`             |
 | 拉取当前 Mango 版本文档包      | `mango docs pull`、`mango docs status`、`mango docs path`                                                         | `.mango/docs/<mango.version>`                                                 |
@@ -111,6 +112,14 @@ mango add file notice --project-dir demo-custom
 ```bash
 mango module add order --aggregate sales-order --aggregate-name 销售订单 --module-name 订单模块 --project-dir demo-custom
 ```
+
+生成独立业务应用（把一个业务模块拆成单独进程）：
+
+```bash
+mango app add order-service --module order --port 5561 --project-dir demo-custom
+```
+
+生成 `backend/apps/order-service`（pom、`OrderServiceApplication`、`application.yml`），把 `apps/order-service` 挂进 `backend/pom.xml` 的 `mango-cli:business-apps` 标记块，在 `mango.dev.json` 追加同名 app（复用已有 Spring Boot app 的 `lifecycleKey`、`goal`、`bootstrapReceiptDirectory`，端口写在 `MANGO_<APP>_PORT`），并给模块的 `module.properties` 写 `module-service=<app>`。未传 `--db` 时与已有后端共用工作区库；传 `--db` 时该 app 独占该库。名字与已有模块子模块（如 `order-api`）冲突、端口被占用都会直接失败且不留下半生成应用。拆分后跨进程调用还需要把调用方换成 `-starter-remote` 并配置模块地址解析（见 issue #1539）。
 
 显式传入的 `--module-name` 和 `--aggregate-name` 是中文展示名，至少包含一个中文字符。CLI 在创建目录或修改 POM、配置、入口和 lockfile 前完成校验；纯英文显示名会直接失败且不留下半生成模块。未传 `--module-name` 时继续使用带“模块”的默认显示名，未传 `--aggregate-name` 时保持现有聚合 Pascal 名兼容行为。
 
@@ -359,6 +368,7 @@ Maven 批次的 `prepare` 调用同一个 batch 入口，把 non-app reactor 只
 | `mango init <project>`           | 生成业务项目                                                                                                                  | `--preset`、`--modules`、`--topology`、`--package`                                           | 新项目目录                                                                                             |
 | `mango add <module...>`          | custom 项目追加 Mango 可选能力                                                                                                | `--project-dir`                                                                              | `frontend/package.json`、`frontend/src/main.ts`、runtime config、后端 POM、`mango.config.json`         |
 | `mango module add <module>`      | 生成业务模块骨架                                                                                                              | `--aggregate`、`--aggregate-name`、`--module-name`、`--project-dir`、`--force`               | `backend/modules`、`frontend/packages`、POM、前端入口、Flyway 模块配置、`mango.config.json`            |
+| `mango app add <app>`            | 生成独立业务应用（微服务拆分），登记到后端 reactor、`mango.dev.json` 与模块 `module-service`                                         | `--module`、`--port`、`--db`、`--project-dir`、`--force`                                     | `backend/apps`、`backend/pom.xml`、`mango.dev.json`、模块 `module.properties`                          |
 | `mango module doctor mango-link` | 聚合安装、Flyway、Resource、Authorization 和真实浏览器页面证据                                                                | `--app`、`--backend-url`、`--frontend-url`、`--project-dir`、`--json`、`--strict`            | 不改项目文件；启动临时 loopback callback 和隔离浏览器上下文                                            |
 | `mango docs pull`                | 拉取当前 Mango 版本文档包                                                                                                     | `--project-dir`、`--version`、`--maven-repository`、`--force`                                | `.mango/docs/<version>`、`.mango/docs/current.json`                                                    |
 | `mango docs status`              | 查看当前 Mango 版本文档包状态                                                                                                 | `--project-dir`                                                                              | 不改文件                                                                                               |
