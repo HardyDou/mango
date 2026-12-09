@@ -96,6 +96,14 @@ export function assertPmoVersionedFileProjection({
   sourceVersion,
   targetVersion,
 }) {
+  // 源内容已经是目标版本说明这段投影此前已应用（发布分支重排历史后很常见），此时投影等于源，
+  // 不再要求源版本前置条件，与 create-release-plan 的应用逻辑保持一致。
+  if (isPmoVersionedFileAlreadyProjected(path, sourceContent, targetVersion)) {
+    if (projectedContent !== sourceContent) {
+      throw new Error(`${path}: PMO release version projection differs from the already projected source`);
+    }
+    return;
+  }
   const expected = projectPmoVersionedFile(path, sourceContent, sourceVersion, targetVersion);
   if (projectedContent !== expected) throw new Error(`${path}: PMO release version projection differs`);
 }
