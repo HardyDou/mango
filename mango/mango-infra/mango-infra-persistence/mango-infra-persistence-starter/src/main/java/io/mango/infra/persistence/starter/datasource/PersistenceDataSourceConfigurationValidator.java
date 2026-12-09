@@ -1,7 +1,6 @@
 package io.mango.infra.persistence.starter.datasource;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.core.env.Environment;
 import org.springframework.util.StringUtils;
@@ -18,9 +17,8 @@ import java.util.Set;
  * 前两级能靠测试发现，配置写错时则整条链路静默落到主库，线上表现为「写进了错误的库」。
  * 这里拦住必然错误（引用了不存在的数据源），其余打 WARN 让人看见。</p>
  */
+@Slf4j
 public class PersistenceDataSourceConfigurationValidator implements SmartInitializingSingleton {
-
-    private static final Logger log = LoggerFactory.getLogger(PersistenceDataSourceConfigurationValidator.class);
 
     private final PersistenceDataSourceRegistry registry;
 
