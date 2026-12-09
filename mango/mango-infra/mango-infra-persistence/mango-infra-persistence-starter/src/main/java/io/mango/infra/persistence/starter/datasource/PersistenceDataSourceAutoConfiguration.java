@@ -122,6 +122,19 @@ public class PersistenceDataSourceAutoConfiguration {
         return new ModuleDataSourceAspect(moduleDefaults);
     }
 
+    /**
+     * 启动期校验多数据源配置：引用了不存在的数据源直接失败，其余「配了但没生效」的情况打 WARN。
+     */
+    @Bean
+    @ConditionalOnMissingBean(PersistenceDataSourceConfigurationValidator.class)
+    public PersistenceDataSourceConfigurationValidator persistenceDataSourceConfigurationValidator(
+            PersistenceDataSourceRegistry registry, PersistenceDataSourceProperties properties,
+            org.springframework.beans.factory.ObjectProvider<PersistenceModuleDataSourceDefaults> moduleDefaults,
+            Environment environment) {
+        return new PersistenceDataSourceConfigurationValidator(registry, properties,
+                moduleDefaults.getIfAvailable(PersistenceModuleDataSourceDefaults::new), environment);
+    }
+
     static DataSource buildDataSource(PersistenceDataSourceProperties.DataSourceConfig config) {
         DataSourceBuilder<?> builder = DataSourceBuilder.create()
                 .url(config.getUrl())

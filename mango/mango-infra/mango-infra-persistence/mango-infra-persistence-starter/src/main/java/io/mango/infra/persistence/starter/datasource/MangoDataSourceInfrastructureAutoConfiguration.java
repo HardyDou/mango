@@ -161,6 +161,8 @@ public class MangoDataSourceInfrastructureAutoConfiguration
         AbstractBeanDefinition definition = BeanDefinitionBuilder
                 .rootBeanDefinition(MangoModuleTransactionManager.class)
                 .addConstructorArgReference("persistenceDataSourceRegistry")
+                .addConstructorArgValue(environment.getProperty(
+                        "mango.persistence.cross-database.fail-fast", Boolean.class, false))
                 .getBeanDefinition();
         definition.setPrimary(true);
         definition.setRole(BeanDefinition.ROLE_INFRASTRUCTURE);
