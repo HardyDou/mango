@@ -20,9 +20,13 @@ import io.mango.workflow.api.command.ClaimWorkflowTaskCommand;
 import io.mango.workflow.api.command.CompleteWorkflowTaskCommand;
 import io.mango.workflow.api.command.CreateWorkflowBusinessApplyCommand;
 import io.mango.workflow.api.command.ReassignWorkflowTaskCommand;
+import io.mango.workflow.api.command.RejectWorkflowTaskCommand;
 import io.mango.workflow.api.command.ReturnWorkflowTaskCommand;
 import io.mango.workflow.api.command.TransferWorkflowTaskCommand;
 import io.mango.workflow.api.command.WorkflowJsonRequest;
+import io.mango.workflow.api.enums.WorkflowAutoAssignmentStrategy;
+import io.mango.workflow.api.enums.WorkflowNodeAffinityFallback;
+import io.mango.workflow.api.enums.WorkflowNodeAffinityScope;
 import io.mango.workflow.api.enums.WorkflowTaskAction;
 import io.mango.workflow.api.enums.WorkflowTaskAssigneeSource;
 import io.mango.workflow.api.enums.WorkflowTaskClaimStatus;
@@ -127,6 +131,7 @@ class WorkflowTaskRuntimeServiceIntegrationTest {
     private WorkflowTaskRecordMapper taskRecordMapper;
     @Autowired
     private WorkflowCandidateGroupProvider candidateGroupProvider;
+    private WorkflowAutoAssignmentSelector selector;
 
     private JdbcTemplate jdbcTemplate;
 
@@ -136,6 +141,7 @@ class WorkflowTaskRuntimeServiceIntegrationTest {
         MangoContextHolder.set(MangoContextSnapshot.empty()
                 .withSecurity(1001L, "1", "admin", "USER", "ORG", 1001L, "internal-admin"));
         jdbcTemplate = new JdbcTemplate(dataSource);
+        selector = new WorkflowAutoAssignmentSelector(jdbcTemplate);
         eventPublisher.clear();
         rebuildWorkflowTables();
     }
@@ -982,6 +988,94 @@ class WorkflowTaskRuntimeServiceIntegrationTest {
     }
 
     @Test
+    void nodeAffinityRejectThenResubmitDispatchesToLatestHandler() {
+        // Issue #1556：A 领取后释放、B 领取后驳回，重新提交应派给最近办理人 B，而不是最先接手的 A。
+        prepareActiveMembers();
+        StartedWorkflow first = startScopedAffinityWorkflow("BIZ-REJECT-V1", "PROJECT-REJECT");
+        taskRuntimeService.advanceRuntimeTasks(first.processInstanceId());
+        Task firstTask = taskService.createTaskQuery()
+                .processInstanceId(first.processInstanceId())
+                .taskDefinitionKey("scoped_review")
+                .singleResult();
+        assertThat(firstTask.getAssignee()).isNull();
+
+        switchUser(1001L, "admin");
+        taskRuntimeService.claim(claimOf(firstTask.getId()));
+        taskRuntimeService.unclaimWithResult(claimOf(firstTask.getId()));
+
+        switchUser(1002L, "finance");
+        taskRuntimeService.claim(claimOf(firstTask.getId()));
+        RejectWorkflowTaskCommand reject = new RejectWorkflowTaskCommand();
+        reject.setTaskId(firstTask.getId());
+        reject.setComment("材料不全，退回重提");
+        assertThat(taskRuntimeService.reject(reject)).isTrue();
+        assertThat(runtimeService.createProcessInstanceQuery()
+                .processInstanceId(first.processInstanceId()).count()).isZero();
+
+        StartedWorkflow resubmitted = startScopedAffinityWorkflow("BIZ-REJECT-V2", "PROJECT-REJECT");
+        taskRuntimeService.advanceRuntimeTasks(resubmitted.processInstanceId());
+        Task resubmittedTask = taskService.createTaskQuery()
+                .processInstanceId(resubmitted.processInstanceId())
+                .taskDefinitionKey("scoped_review")
+                .singleResult();
+        assertThat(resubmittedTask.getAssignee()).isEqualTo("finance");
+    }
+
+    @Test
+    void nodeAffinityAcrossInstancesPrefersLatestApplyThenLatestHandler() {
+        // 跨实例按申请时间分层：先比申请（apply.created_time desc），实例内才比办理时间。
+        // 这里故意让较早申请的实例里存在更晚的操作（admin），断言仍取较新申请层里的 finance。
+        prepareActiveMembers();
+        StartedWorkflow started = startScopedAffinityWorkflow("BIZ-LAYER-V1", "PROJECT-LAYER");
+        taskRuntimeService.advanceRuntimeTasks(started.processInstanceId());
+        Task task = taskService.createTaskQuery()
+                .processInstanceId(started.processInstanceId())
+                .taskDefinitionKey("scoped_review")
+                .singleResult();
+
+        insertApplyRow(9001L, "pi-layer-old", "BIZ-LAYER-OLD", "2026-01-01 09:00:00");
+        insertApplyRow(9002L, "pi-layer-new", "BIZ-LAYER-NEW", "2026-01-01 10:00:00");
+        insertTaskRecordRow(9101L, "pi-layer-old", 1001L, "2026-01-01 12:00:00");
+        insertTaskRecordRow(9102L, "pi-layer-new", 1002L, "2026-01-01 09:30:00");
+
+        WorkflowAutoAssignmentSelector.Decision decision = selector.decide(task, List.of(1001L, 1002L), null,
+                WorkflowAutoAssignmentStrategy.NODE_AFFINITY, WorkflowNodeAffinityFallback.CLAIM,
+                WorkflowNodeAffinityScope.AFFINITY_KEY);
+        assertThat(decision.userId()).isEqualTo(1002L);
+        assertThat(decision.affinityScope()).isEqualTo(WorkflowNodeAffinityScope.AFFINITY_KEY);
+    }
+
+    @Test
+    void nodeAffinityFallsBackToNextRecentHandlerWhenLatestIsNotCandidate() {
+        // Issue #1556 验收补充：最近办理人已不在候选集时，按由近及远逐条回退，而不是直接落到 nodeAffinityFallback。
+        prepareActiveMembers();
+        StartedWorkflow first = startScopedAffinityWorkflow("BIZ-GONE-V1", "PROJECT-GONE");
+        taskRuntimeService.advanceRuntimeTasks(first.processInstanceId());
+        Task firstTask = taskService.createTaskQuery()
+                .processInstanceId(first.processInstanceId())
+                .taskDefinitionKey("scoped_review")
+                .singleResult();
+        switchUser(1001L, "admin");
+        taskRuntimeService.claim(claimOf(firstTask.getId()));
+        taskRuntimeService.unclaimWithResult(claimOf(firstTask.getId()));
+        switchUser(1002L, "finance");
+        taskRuntimeService.claim(claimOf(firstTask.getId()));
+        CompleteWorkflowTaskCommand complete = new CompleteWorkflowTaskCommand();
+        complete.setTaskId(firstTask.getId());
+        complete.setComment("初审通过");
+        taskRuntimeService.complete(complete);
+
+        // 新申请把候选人收窄到 admin：最近的 finance 已不在候选集，应回退到次近且仍在候选集的 admin。
+        StartedWorkflow narrowed = startScopedAffinityWorkflow("BIZ-GONE-V2", "PROJECT-GONE", "\"admin\"");
+        taskRuntimeService.advanceRuntimeTasks(narrowed.processInstanceId());
+        Task narrowedTask = taskService.createTaskQuery()
+                .processInstanceId(narrowed.processInstanceId())
+                .taskDefinitionKey("scoped_review")
+                .singleResult();
+        assertThat(narrowedTask.getAssignee()).isEqualTo("admin");
+    }
+
+    @Test
     void autoAssignRecordAttributesRealAssigneeInsteadOfTriggeringUser() {
         prepareActiveMembers();
         StartedWorkflow first = startScopedAffinityWorkflow("BIZ-1269-V1", "PROJECT-1269");
@@ -1121,10 +1215,32 @@ class WorkflowTaskRuntimeServiceIntegrationTest {
         return new StartedWorkflow(applyId, instance.getProcessInstanceId());
     }
 
+    private void insertApplyRow(Long id, String processInstanceId, String businessKey, String createdAt) {
+        jdbcTemplate.update("""
+                insert into workflow_business_apply
+                    (id, tenant_id, apply_code, business_type, business_key, affinity_key, apply_title,
+                     process_instance_id, created_at)
+                values (?, ?, ?, 'SCOPED_AFFINITY', ?, 'PROJECT-LAYER', '跨实例分层用例', ?, ?)
+                """, id, MangoContextHolder.tenantId(), "APPLY-" + id, businessKey, processInstanceId, createdAt);
+    }
+
+    private void insertTaskRecordRow(Long id, String processInstanceId, Long operatorId, String createdTime) {
+        jdbcTemplate.update("""
+                insert into workflow_task_record
+                    (id, tenant_id, process_instance_id, task_definition_key, action, action_name,
+                     operator_id, created_time)
+                values (?, ?, ?, 'scoped_review', 'CLAIM', '认领', ?, ?)
+                """, id, MangoContextHolder.tenantId(), processInstanceId, operatorId, createdTime);
+    }
+
     private StartedWorkflow startScopedAffinityWorkflow(String businessKey, String affinityKey) {
+        return startScopedAffinityWorkflow(businessKey, affinityKey, "\"admin\",\"finance\"");
+    }
+
+    private StartedWorkflow startScopedAffinityWorkflow(String businessKey, String affinityKey, String assigneeIds) {
         repositoryService.createDeployment()
                 .name("scoped-affinity-runtime")
-                .addString("scoped-affinity.bpmn20.xml", scopedAffinityBpmn())
+                .addString("scoped-affinity.bpmn20.xml", scopedAffinityBpmn(assigneeIds))
                 .deploy();
         ProcessDefinition processDefinition = repositoryService.createProcessDefinitionQuery()
                 .processDefinitionKey("scoped_affinity_runtime")
@@ -1151,7 +1267,7 @@ class WorkflowTaskRuntimeServiceIntegrationTest {
         return new StartedWorkflow(applyId, instance.getProcessInstanceId());
     }
 
-    private String scopedAffinityBpmn() {
+    private String scopedAffinityBpmn(String assigneeIds) {
         return """
                 <?xml version="1.0" encoding="UTF-8"?>
                 <definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
@@ -1164,14 +1280,14 @@ class WorkflowTaskRuntimeServiceIntegrationTest {
                     <sequenceFlow id="flow_start_scoped" sourceRef="start" targetRef="scoped_review"/>
                     <userTask id="scoped_review" name="风控审批">
                       <extensionElements>
-                        <mango:mangoApprovalConfig><![CDATA[{"assignmentMode":"AUTO","autoAssignmentStrategy":"NODE_AFFINITY","nodeAffinityFallback":"CLAIM","nodeAffinityScope":"AFFINITY_KEY","assigneeType":"SPECIFIED_USER","assigneeIds":["admin","finance"],"actions":{"complete":{"enabled":true}}}]]></mango:mangoApprovalConfig>
+                        <mango:mangoApprovalConfig><![CDATA[{"assignmentMode":"AUTO","autoAssignmentStrategy":"NODE_AFFINITY","nodeAffinityFallback":"CLAIM","nodeAffinityScope":"AFFINITY_KEY","assigneeType":"SPECIFIED_USER","assigneeIds":[%s],"actions":{"complete":{"enabled":true}}}]]></mango:mangoApprovalConfig>
                       </extensionElements>
                     </userTask>
                     <sequenceFlow id="flow_scoped_end" sourceRef="scoped_review" targetRef="end"/>
                     <endEvent id="end"/>
                   </process>
                 </definitions>
-                """;
+                """.formatted(assigneeIds);
     }
 
     private String nodeAffinityBpmn() {

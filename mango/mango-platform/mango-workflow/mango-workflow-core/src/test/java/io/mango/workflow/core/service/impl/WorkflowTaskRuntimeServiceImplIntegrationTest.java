@@ -344,7 +344,7 @@ class WorkflowTaskRuntimeServiceImplIntegrationTest {
     }
 
     @Test
-    void nodeAffinityUsesEarliestSameNodeHandlerAndAppliesConfiguredFallback() {
+    void nodeAffinityUsesLatestSameNodeHandlerAndAppliesConfiguredFallback() {
         insertFormInstance("proc-1", "{}", WorkflowInstanceStatus.RUNNING.name());
         jdbcTemplate.update("""
                 insert into workflow_task_record
@@ -367,11 +367,11 @@ class WorkflowTaskRuntimeServiceImplIntegrationTest {
         Task historical = task("task-3", "manager_approve", "proc-1", "pd-1", null);
         Task firstTime = task("task-3", "first_review", "proc-1", "pd-1", null);
 
-        assertThat(selector.nodeAffinityCandidate(historical, List.of(10L, 20L))).isEqualTo(20L);
+        assertThat(selector.nodeAffinityCandidate(historical, List.of(10L, 20L))).isEqualTo(10L);
         assertThat(selector.nodeAffinityCandidate(historical, List.of(30L))).isNull();
         assertThat(selector.select(historical, List.of(10L, 20L), null,
                 WorkflowAutoAssignmentStrategy.NODE_AFFINITY, WorkflowNodeAffinityFallback.ROUND_ROBIN))
-                .isEqualTo(20L);
+                .isEqualTo(10L);
         assertThat(selector.select(firstTime, List.of(10L, 20L), null,
                 WorkflowAutoAssignmentStrategy.NODE_AFFINITY, WorkflowNodeAffinityFallback.CLAIM))
                 .isNull();
