@@ -142,8 +142,10 @@
         :data="assignableMenus"
         node-key="menuId"
         show-checkbox
+        check-strictly
         default-expand-all
-        :props="{ label: 'menuName', children: 'children' }"
+        :props="{ label: 'menuName', children: 'children', disabled: 'disabled' }"
+        @check="handleMenuCheck"
       >
         <template #default="{ data }">
           <span class="assign-tree-node">
@@ -317,7 +319,7 @@ import { appApi, type AppLoginContext, type AuthorizationApp } from '../../api/a
 import { roleApi, type DataScopeMode, type RoleDataScopeVO, type RoleVO } from '../../api/role';
 import type { SysMenuVO } from '../../api/menu';
 import { orgApi, type SysOrg } from '../../api/org';
-import { assignedMenuIds, authorizedLeafMenuIds } from './menu-tree-state';
+import { assignedMenuIds, normalizeMenuIds, syncButtonDisabledState, toggledMenuIds } from './menu-tree-state';
 
 interface DataScopeResourceOption {
   code: string;
@@ -621,12 +623,25 @@ async function handleAssignMenus(row: RoleVO) {
     ]);
     assignableMenus.value = menus;
     await nextTick();
-    menuTreeRef.value?.setCheckedKeys(authorizedLeafMenuIds(menus, checkedMenuIds), false);
+    applyMenuTreeCheckedState(normalizeMenuIds(checkedMenuIds));
   } catch (error) {
     console.error('加载角色权限失败:', error);
   } finally {
     assignLoading.value = false;
   }
+}
+
+function applyMenuTreeCheckedState(menuIds: ApiId[]) {
+  menuTreeRef.value?.setCheckedKeys(menuIds, false);
+  syncButtonDisabledState(assignableMenus.value, menuIds);
+}
+
+function handleMenuCheck(data: SysMenuVO) {
+  const tree = menuTreeRef.value;
+  if (!tree) return;
+  const checkedKeys = tree.getCheckedKeys(false) as ApiId[];
+  const checked = checkedKeys.some((menuId) => String(menuId) === String(data.menuId));
+  applyMenuTreeCheckedState(toggledMenuIds(assignableMenus.value, checkedKeys, data.menuId, checked));
 }
 
 async function handleAssignSubmit() {
