@@ -1,7 +1,6 @@
 package io.mango.resource.starter.remote;
 
 import io.mango.common.result.R;
-import io.mango.infra.feign.starter.ModuleTargetResolver;
 import io.mango.resource.api.vo.ModuleDeploymentVO;
 import org.springframework.cloud.client.ServiceInstance;
 import org.springframework.cloud.client.loadbalancer.LoadBalancerClient;
@@ -18,22 +17,18 @@ import java.util.List;
 public class ModuleDeploymentHttpClient implements ModuleDeploymentClient {
 
     private static final String DEPLOYMENT_PATH = "/resource/module-deployments";
-    private static final String RESOURCE_MODULE = "mango-resource";
     private static final String INTERNAL_CALL_HEADER = "X-Internal-Call";
     private static final ParameterizedTypeReference<R<List<ModuleDeploymentVO>>> RESULT_TYPE =
             new ParameterizedTypeReference<>() { };
 
     private final RestClient restClient;
-    private final ModuleTargetResolver moduleTargetResolver;
     private final LoadBalancerClient loadBalancerClient;
     private final String serviceName;
     private final String sharedSecret;
 
-    public ModuleDeploymentHttpClient(RestClient restClient, ModuleTargetResolver moduleTargetResolver,
-                                      LoadBalancerClient loadBalancerClient, String serviceName,
-                                      String sharedSecret) {
+    public ModuleDeploymentHttpClient(RestClient restClient, LoadBalancerClient loadBalancerClient,
+                                      String serviceName, String sharedSecret) {
         this.restClient = restClient;
-        this.moduleTargetResolver = moduleTargetResolver;
         this.loadBalancerClient = loadBalancerClient;
         this.serviceName = serviceName;
         this.sharedSecret = sharedSecret;
@@ -60,8 +55,8 @@ public class ModuleDeploymentHttpClient implements ModuleDeploymentClient {
     }
 
     private URI centerUri() {
-        return moduleTargetResolver.resolveServiceUri(RESOURCE_MODULE)
-                .orElseGet(() -> URI.create("http://" + serviceName));
+        // 中心地址只取配置/服务名，绝不经过模块解析器：解析器本身依赖本客户端，回头查会无限递归。
+        return URI.create("http://" + serviceName);
     }
 
     private URI resolveInstanceUri(URI targetUri) {
