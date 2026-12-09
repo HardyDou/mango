@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-09T11:09:24.614Z",
+  "generatedAt": "2026-12-09T11:09:38.840Z",
   "releaseKind": "mixed",
   "release": {
     "tag": "v2026.12.08-maven-1.17.0-microservice-topology-release",
@@ -3703,15 +3703,23 @@
     "docs": null
   },
   "source": {
-    "commit": "14ab10bd3fe7526a395181788eefae506314e141",
-    "tree": "558493f8207aa4df314bca2d1b31c036f5a3c214"
+    "commit": "d874b6e7e60691a291e517b29f2635c0d461a8c6",
+    "tree": "c532df39850fdb3dd071af02ad66d9c4127adc83"
   },
   "sourceFiles": [
     ".pr-body.md",
     "CHANGELOG.md",
+    "mango-business-starter/business-pmo/mango-baseline/README.md",
     "mango-business-starter/business-pmo/mango-baseline/baseline.json",
+    "mango-business-starter/business-pmo/mango-baseline/contracts/business-requirements.json",
+    "mango-business-starter/business-pmo/mango-baseline/contracts/implementation-plan.json",
+    "mango-business-starter/business-pmo/mango-baseline/contracts/system-requirements.json",
+    "mango-business-starter/business-pmo/mango-baseline/contracts/technical-design.json",
+    "mango-business-starter/business-pmo/mango-baseline/rules/index.json",
+    "mango-business-starter/business-pmo/mango-baseline/rules/product/05-document-lifecycle.md",
     "mango-business-starter/business-pmo/mango-baseline/tools/check-admin-aggregate.mjs",
     "mango-business-starter/business-pmo/mango-baseline/tools/check-gateway-routes.mjs",
+    "mango-catalog/catalog.lock.json",
     "mango-docs/capabilities/README.md",
     "mango-docs/changelog/business-integration/workflow-business-approval.md",
     "mango-docs/delivery/2026-12-07-mango-form-package.md",
@@ -3739,10 +3747,23 @@
     "mango-docs/plans/2026-12-09-issue-1543-cross-database-transaction-delivery-record.md",
     "mango-docs/plans/2026-12-09-issue-1560-datasource-config-validation-delivery-record.md",
     "mango-pmo/CHANGELOG.md",
+    "mango-pmo/README.md",
     "mango-pmo/baselines/gateway-route-exemptions.txt",
+    "mango-pmo/contracts/business-requirements.json",
+    "mango-pmo/contracts/implementation-plan.json",
+    "mango-pmo/contracts/system-requirements.json",
+    "mango-pmo/contracts/technical-design.json",
+    "mango-pmo/plugin-src/.codex-plugin/plugin.json",
+    "mango-pmo/rules/index.json",
+    "mango-pmo/rules/product/05-document-lifecycle.md",
     "mango-pmo/skills/mango-release/references/runbook.md",
     "mango-pmo/tests/check-admin-aggregate.test.mjs",
     "mango-pmo/tests/check-gateway-routes.test.mjs",
+    "mango-pmo/tests/document-contract/document-contract.test.mjs",
+    "mango-pmo/tests/document-contract/fixtures/valid/business-requirements.md",
+    "mango-pmo/tests/document-contract/fixtures/valid/implementation-plan.md",
+    "mango-pmo/tests/document-contract/fixtures/valid/system-requirements.md",
+    "mango-pmo/tests/document-contract/fixtures/valid/technical-design.md",
     "mango-pmo/tools/check-admin-aggregate.mjs",
     "mango-pmo/tools/check-gateway-routes.mjs",
     "mango-ui/.changeset/cli-release-matrix.md",
@@ -3750,6 +3771,7 @@
     "mango-ui/.changeset/release-baseline.json",
     "mango-ui/.changeset/release-batch-followups.md",
     "mango-ui/.changeset/release-notes.txt",
+    "mango-ui/.changeset/release-plan.json",
     "mango-ui/apps/mango-admin-information-app/.env.development",
     "mango-ui/apps/mango-admin-information-app/.env.production",
     "mango-ui/apps/mango-admin-information-app/index.html",
@@ -3804,6 +3826,9 @@
     "mango-ui/packages/mango-cli/templates/business-app/pom.xml.template",
     "mango-ui/packages/mango-cli/templates/business-app/src/main/java/{{basePackagePath}}/{{appPascal}}Application.java.template",
     "mango-ui/packages/mango-cli/templates/business-app/src/main/resources/application.yml.template",
+    "mango-ui/packages/mango-cli/templates/business-module/frontend/packages/{{moduleKebab}}/package.json.template",
+    "mango-ui/packages/mango-cli/templates/full/README.md",
+    "mango-ui/packages/mango-cli/templates/full/frontend/package.json.template",
     "mango-ui/packages/mango-cli/tests/app-add.test.mjs",
     "mango-ui/packages/rbac/README.md",
     "mango-ui/packages/rbac/src/views/role/__tests__/menu-tree-state.spec.ts",
@@ -3995,6 +4020,46 @@
   ],
   "classifiedFiles": [
     {
+      "file": "mango-pmo/contracts/business-requirements.json",
+      "packageName": "@mango/pmo",
+      "reason": "published-pmo-source"
+    },
+    {
+      "file": "mango-pmo/contracts/implementation-plan.json",
+      "packageName": "@mango/pmo",
+      "reason": "published-pmo-source"
+    },
+    {
+      "file": "mango-pmo/contracts/system-requirements.json",
+      "packageName": "@mango/pmo",
+      "reason": "published-pmo-source"
+    },
+    {
+      "file": "mango-pmo/contracts/technical-design.json",
+      "packageName": "@mango/pmo",
+      "reason": "published-pmo-source"
+    },
+    {
+      "file": "mango-pmo/plugin-src/.codex-plugin/plugin.json",
+      "packageName": "@mango/pmo",
+      "reason": "published-pmo-source"
+    },
+    {
+      "file": "mango-pmo/README.md",
+      "packageName": "@mango/pmo",
+      "reason": "published-pmo-source"
+    },
+    {
+      "file": "mango-pmo/rules/index.json",
+      "packageName": "@mango/pmo",
+      "reason": "published-pmo-source"
+    },
+    {
+      "file": "mango-pmo/rules/product/05-document-lifecycle.md",
+      "packageName": "@mango/pmo",
+      "reason": "published-pmo-source"
+    },
+    {
       "file": "mango-pmo/tools/check-admin-aggregate.mjs",
       "packageName": "@mango/pmo",
       "reason": "published-pmo-source"
@@ -4141,6 +4206,21 @@
     },
     {
       "file": "mango-ui/packages/mango-cli/templates/business-app/src/main/resources/application.yml.template",
+      "packageName": "@mango/cli",
+      "reason": "published-package-path"
+    },
+    {
+      "file": "mango-ui/packages/mango-cli/templates/business-module/frontend/packages/{{moduleKebab}}/package.json.template",
+      "packageName": "@mango/cli",
+      "reason": "published-package-path"
+    },
+    {
+      "file": "mango-ui/packages/mango-cli/templates/full/frontend/package.json.template",
+      "packageName": "@mango/cli",
+      "reason": "published-package-path"
+    },
+    {
+      "file": "mango-ui/packages/mango-cli/templates/full/README.md",
       "packageName": "@mango/cli",
       "reason": "published-package-path"
     },
@@ -4911,6 +4991,7 @@
     "io.mango.platform.resource:mango-resource-sync-starter:1.17.0",
     "io.mango.platform.resource:mango-resource:1.17.0",
     "io.mango.platform.system:mango-system-core:1.17.0",
+    "io.mango.platform.system:mango-system-starter-remote:1.17.0",
     "io.mango.platform.system:mango-system-starter:1.17.0",
     "io.mango.platform.system:mango-system:1.17.0",
     "io.mango.platform.template:mango-template-api:1.17.0",
@@ -5890,7 +5971,10 @@
         "packaging": "jar",
         "extension": "jar",
         "classifier": null,
-        "dependencies": ["io.mango.platform.authorization:mango-authorization-api"]
+        "dependencies": [
+          "io.mango.infra.web:mango-infra-web-support",
+          "io.mango.platform.authorization:mango-authorization-api"
+        ]
       },
       {
         "coordinate": "io.mango.platform.authorization:mango-authorization-resource-sync-starter:1.17.0",
@@ -7101,6 +7185,15 @@
         ]
       },
       {
+        "coordinate": "io.mango.platform.system:mango-system-starter-remote:1.17.0",
+        "groupId": "io.mango.platform.system",
+        "artifactId": "mango-system-starter-remote",
+        "packaging": "jar",
+        "extension": "jar",
+        "classifier": null,
+        "dependencies": ["io.mango.infra.feign:mango-infra-feign-starter", "io.mango.platform.system:mango-system-api"]
+      },
+      {
         "coordinate": "io.mango.platform.system:mango-system-starter:1.17.0",
         "groupId": "io.mango.platform.system",
         "artifactId": "mango-system-starter",
@@ -7563,6 +7656,7 @@
       "io.mango.platform.resource:mango-resource-sync-starter:1.17.0",
       "io.mango.platform.resource:mango-resource:1.17.0",
       "io.mango.platform.system:mango-system-core:1.17.0",
+      "io.mango.platform.system:mango-system-starter-remote:1.17.0",
       "io.mango.platform.system:mango-system-starter:1.17.0",
       "io.mango.platform.system:mango-system:1.17.0",
       "io.mango.platform.template:mango-template-api:1.17.0",
@@ -7592,8 +7686,8 @@
   "versionPolicyDigest": "c4c4c80d533dde047a59627c915cf87e3570606c2d329023ce6896544c50ee12",
   "releasePlanIdentity": {
     "schemaVersion": 1,
-    "sourceCommitOid": "14ab10bd3fe7526a395181788eefae506314e141",
-    "sourceTreeOid": "558493f8207aa4df314bca2d1b31c036f5a3c214",
+    "sourceCommitOid": "d874b6e7e60691a291e517b29f2635c0d461a8c6",
+    "sourceTreeOid": "c532df39850fdb3dd071af02ad66d9c4127adc83",
     "catalogDigest": "526ea67028de3e88b9111cceca654e8b091cd98b90d34b793f8d7d3dca04663d",
     "previousBaselineDigest": "da33d68df6b41124277d57694c77ded361005312bcbc5ec797995c53b9c6e71a",
     "changesetsDigest": "c2da7e5395bdfe3f69d60cf1f57c9af2ee8547a6e1c1c7c13f9b510ca0d1613d",
@@ -8512,6 +8606,11 @@
       },
       {
         "kind": "maven",
+        "name": "io.mango.platform.system:mango-system-starter-remote:1.17.0",
+        "version": "1.17.0"
+      },
+      {
+        "kind": "maven",
         "name": "io.mango.platform.system:mango-system-starter:1.17.0",
         "version": "1.17.0"
       },
@@ -8980,6 +9079,7 @@
       "io.mango.platform.resource:mango-resource-sync-starter:1.17.0",
       "io.mango.platform.resource:mango-resource:1.17.0",
       "io.mango.platform.system:mango-system-core:1.17.0",
+      "io.mango.platform.system:mango-system-starter-remote:1.17.0",
       "io.mango.platform.system:mango-system-starter:1.17.0",
       "io.mango.platform.system:mango-system:1.17.0",
       "io.mango.platform.template:mango-template-api:1.17.0",
@@ -9215,6 +9315,7 @@
       "io.mango.platform.resource:mango-resource-sync-starter:1.17.0",
       "io.mango.platform.resource:mango-resource:1.17.0",
       "io.mango.platform.system:mango-system-core:1.17.0",
+      "io.mango.platform.system:mango-system-starter-remote:1.17.0",
       "io.mango.platform.system:mango-system-starter:1.17.0",
       "io.mango.platform.system:mango-system:1.17.0",
       "io.mango.platform.template:mango-template-api:1.17.0",
@@ -9267,5 +9368,5 @@
       "@mango/cli"
     ]
   },
-  "planDigest": "394065f1bb124516d337b7be69780963474d862efc1ffe3eecf43a4a7d810bfb"
+  "planDigest": "dab154bf016964d83570289463425e027fcf964ad4c2af13f2f2b4c5595f2245"
 }
