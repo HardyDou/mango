@@ -8,6 +8,6 @@ public enum WorkflowAutoAssignmentStrategy {
     LEAST_TASKS,
     /** 优先选择同一流程实例最近处理过任务的候选人。 */
     AFFINITY,
-    /** 优先选择同一流程实例同一节点最早处理过任务的候选人；无历史时按回退策略处理。 */
+    /** 优先选择同一流程实例同一节点最近处理过任务的候选人；无历史时按回退策略处理。 */
     NODE_AFFINITY
 }

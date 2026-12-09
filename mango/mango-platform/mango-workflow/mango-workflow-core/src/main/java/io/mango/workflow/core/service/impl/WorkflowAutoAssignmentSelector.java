@@ -163,14 +163,14 @@ final class WorkflowAutoAssignmentSelector {
                 where tenant_id = ? and process_instance_id = ? and task_definition_key = ?
                   and action in ('CLAIM', 'COMPLETE', 'REJECT', 'RETURN')
                   and operator_id is not null
-                order by created_time asc, id asc
+                order by created_time desc, id desc
                 """, (resultSet, rowNum) -> resultSet.getLong("operator_id"),
                 MangoContextHolder.tenantId(), task.getProcessInstanceId(), task.getTaskDefinitionKey());
     }
 
     /**
      * 同一业务键下的历史办理人；排除当前实例，当前实例由第一层负责。
-     * 排序先最近实例、再实例内最早办理人，最多回溯 200 条记录。
+     * 排序先最近实例、再实例内最近办理人，最多回溯 200 条记录。
      */
     private List<Long> businessKeyNodeHandlers(Task task, WorkflowAffinityKeys keys) {
         return jdbcTemplate.query("""
@@ -183,7 +183,7 @@ final class WorkflowAutoAssignmentSelector {
                   and record.process_instance_id <> ? and record.task_definition_key = ?
                   and record.action in ('CLAIM', 'COMPLETE', 'REJECT', 'RETURN')
                   and record.operator_id is not null
-                order by apply.created_time desc, apply.id desc, record.created_time asc, record.id asc
+                order by apply.created_time desc, apply.id desc, record.created_time desc, record.id desc
                 limit 200
                 """, (resultSet, rowNum) -> resultSet.getLong("operator_id"),
                 MangoContextHolder.tenantId(), keys.businessType(), keys.businessKey(),
@@ -192,7 +192,7 @@ final class WorkflowAutoAssignmentSelector {
 
     /**
      * 同一亲和键下的历史办理人；排除当前实例，当前实例由第一层负责。
-     * 排序先最近实例、再实例内最早办理人，最多回溯 200 条记录。
+     * 排序先最近实例、再实例内最近办理人，最多回溯 200 条记录。
      */
     private List<Long> affinityKeyNodeHandlers(Task task, WorkflowAffinityKeys keys) {
         return jdbcTemplate.query("""
@@ -205,7 +205,7 @@ final class WorkflowAutoAssignmentSelector {
                   and record.process_instance_id <> ? and record.task_definition_key = ?
                   and record.action in ('CLAIM', 'COMPLETE', 'REJECT', 'RETURN')
                   and record.operator_id is not null
-                order by apply.created_time desc, apply.id desc, record.created_time asc, record.id asc
+                order by apply.created_time desc, apply.id desc, record.created_time desc, record.id desc
                 limit 200
                 """, (resultSet, rowNum) -> resultSet.getLong("operator_id"),
                 MangoContextHolder.tenantId(), keys.businessType(), keys.affinityKey(),
