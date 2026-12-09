@@ -1,3 +1,82 @@
+## v2026.12.08-maven-1.17.0-microservice-topology-release - Mango Maven 1.17.0 模块独立数据库与微服务拓扑批次 - 2026-12-08
+
+Status: PENDING
+
+### Pull Requests
+
+- #1555 Fixed - 内部调用改为单一令牌头（`X-Internal-Call`），微服务形态下非平台应用可登记资源声明。Packages: `mango-infra-web`, `mango-infra-feign`, `mango-resource`, `mango-information-app`。Business Adaptation: 配置 `mango.web.inner.token`（两侧同名，逗号分隔可挂多把用于轮换）；未配置时内部接口一律拒绝。
+- #1553 Fixed - `check-admin-aggregate` 把 profile 内依赖计为已聚合，修复 `STARTER_NOT_AGGREGATED` 误报。Packages: `@mango/pmo`。Business Adaptation: 无需改代码；把 `mango-information-starter` 放进 profile 的装配方式不再被判失败。
+- #1533 Added - 新增网关路由覆盖检查器与豁免基线。Packages: `@mango/pmo`。Business Adaptation: 新增控制器需被网关前缀覆盖或登记豁免，否则 PMO 门禁失败。
+- #1549 Added - 新增 `@mango/form` 表单组件与搜索面板。Packages: `@mango/form`, `@mango/admin-shell`。Business Adaptation: 新包，未引用则行为不变。
+- #1551 Changed - 租户拦截器改用字符串字面量，varchar 租户列恢复走索引。Packages: `mango-infra-persistence`. Business Adaptation: 无需改代码；varchar 租户列（`tenant_id`）的查询计划从全表扫恢复为索引 ref，索引无需重建。
+- #1547 Added - `mango-platform-app` 补齐持久化依赖与数据库配置，可独立启动。Packages: `mango-platform-app`. Business Adaptation: 微服务部署时平台应用可自行启动；单体部署不受影响，不需要改依赖。
+- #1545 Added - `mango-cli` 新增 monolith / microservice 开发拓扑分组。Packages: `@mango/cli`. Business Adaptation: 升级 CLI 后可用 `mango dev start microservice` 一次拉起平台+信息采集+网关；不升级则沿用逐个 `dev start mango-backend`。
+- #1541 Added - 网关平台默认路由内置，业务只声明自己的前缀。Packages: `mango-gateway-app`. Business Adaptation: 默认放通 25 个平台前缀与 2 个 PUBLIC 前缀；自定义路由继续写在 `spring.cloud.gateway.routes` 或 `mango.gateway.routes`。
+- #1542 Fixed - API 资源管理端点改为需要权限码。Packages: `mango-authorization`. Business Adaptation: 角色需具备 `system:api-resource:list` / `system:api-resource:manual`；菜单 `system:api-resource` 已声明这两个码，授予该页面即可。
+- #1538 Fixed - 信息采集应用的 nacos profile 注册键缩进修正。Packages: `mango-information-app`. Business Adaptation: 使用 `--spring.profiles.active=nacos` 的部署重启后即注册到注册中心，无需改配置。
+- #1536 Added - 新增信息采集微前端 `mango-admin-information-app`。Packages: `@mango/admin-shell`. Business Adaptation: 在壳的运行时配置里注册微应用入口即可挂载；不注册则行为不变。
+- #1535 Added - 信息采集独立应用与远程字典客户端 `mango-system-starter-remote`。Packages: `mango-information-app`. Business Adaptation: 独立部署信息采集时使用；单体部署不需要引入 remote starter，避免与本地 `DictApi` 重复。
+- #1534 Added - 模块可声明自己的数据库（每库一套 SqlSessionFactory）。Packages: `mango-infra-persistence`. Business Adaptation: 不声明 `persistence-datasource` 的模块行为不变；声明后该模块 mapper 走自己的库。
+- #1530 Fixed - 资源身份改用 `biz_key`，存量库不再重复建行。Packages: `mango-resource`. Business Adaptation: 无需改代码；升级前建议检查 `(resource_type, biz_key)` 是否有重复行。
+- #1522 Fixed - `InternalCallFilter` 改为 `afterName` 装配，内部调用校验真正生效。Packages: `mango-infra-web`. Business Adaptation: 自研代码若直接调用 `/internal/**` 必须带内部签名头，否则返回 403。
+- #1527 Added - 孤儿按钮角色声明只告警、不阻断启动。Packages: `mango-authorization`. Business Adaptation: 仅日志；按 WARN 修正按钮的 roleCodes 即可。
+- #1526 Changed - 发布 Runbook 记录 plan 与投影顺序、pnpm 运行时故障。Packages: `mango-docs`. Business Adaptation: 仅文档，无运行时影响。
+
+### Changed
+
+- Maven / docs bundle 由 `1.16.4` 升级到 `1.17.0`。
+- `@mango/admin-shell` 新增微应用运行时注册表（`runtimeConfig.microApps`），可在不重新打包壳的前提下挂载外部微前端。
+- `@mango/cli` 新增开发拓扑分组与 `dependencies` 顺序编排，`mango dev start monolith|microservice` 一次拉起完整拓扑。
+- 多数据源：模块声明 `persistence-datasource` + `persistence-package` 后，其 mapper 走自己的数据库；未声明的模块行为不变。
+- 资源身份以 `biz_key` 为准，`resource_id` 不再因声明输入变化而重新派生。
+
+### Versions
+
+- 升级前：Maven `1.16.4`，npm `@mango/admin-shell@1.1.13`、`@mango/admin@2.0.15`、`@mango/cli@1.4.23`
+- 升级后：Maven `1.17.0`，npm `@mango/admin-shell@1.2.0`、`@mango/admin@2.0.16`、`@mango/cli@1.5.0`、`@mango/form@0.2.0`
+- 本批共发布 29 个 npm 包。
+
+### Published Packages
+
+- Maven：全部非应用坐标 `1.17.0`（含 `mango-bom`、`mango-parent`、docs bundle）。
+- npm（29 个）：`@mango/form@0.2.0`、`@mango/common@2.4.2`、`@mango/admin-extension@1.1.12`、`@mango/ai@1.2.12`、`@mango/auth@1.1.1`、`@mango/file@1.4.3`、`@mango/detail@1.1.18`、`@mango/grid-layout@1.0.38`、`@mango/grid-widgets@1.0.44`、`@mango/home@1.0.37`、`@mango/information@1.2.2`、`@mango/pmo@1.7.2`、`@mango/rbac@1.3.8`、`@mango/site-shell@2.0.10`、`@mango/system@1.1.10`、`@mango/admin-pages@1.3.8`、`@mango/calendar@1.0.65`、`@mango/cms@1.1.10`、`@mango/job@1.0.58`、`@mango/link@1.0.51`、`@mango/notice@1.0.71`、`@mango/numgen@1.0.66`、`@mango/payment@1.0.57`、`@mango/template@1.0.66`、`@mango/workflow@1.4.2`、`@mango/admin-shell@1.2.0`、`@mango/workflow-business-example@1.0.76`、`@mango/admin@2.0.16`、`@mango/cli@1.5.0`
+
+### Business Impact
+
+- 受影响：启用了内部调用签名的部署（`/internal/**` 现在在过滤器顺序修正后真正生效）；使用多数据源的部署（新增可选能力，未配置则行为不变）；使用网关的微服务部署（默认路由 25 个平台前缀 + 2 个 PUBLIC 前缀）。
+- 不受影响：未声明模块数据源的单库部署；未启用网关的单体部署。
+- 数据：无 DDL 变更；`resource_registry` 存量行不迁移（`biz_key` 已回填历史值）。
+- 契约：`RoleApi`、`DictApi`、`ApiResourceApi`、`ResourceDeclarationApi` 签名不变。
+
+### Upgrade Estimate
+
+- Audience: 使用 Mango Maven 1.16.4 的业务项目
+- Engineering Effort: 依赖版本替换 + 可选配置（多数据源、网关路由）
+- Execution Window: 30 分钟内可完成
+- Service Downtime: 滚动重启；无停机窗口要求
+- Rollback Effort: 回退依赖版本即可，无库结构回滚
+- Assumptions: 升级窗口内不重新部署存量流程定义
+
+### Upgrade Notes
+
+1. 将 `pom.xml` 的 `mango.version` 改为 `1.17.0`，重跑 `mvn -U package`。
+2. 需要模块独立库时，在模块 `META-INF/mango/module.properties` 增加 `persistence-datasource=information` 与 `persistence-package=io.mango.information.core`，并配置 `mango.persistence.datasources.information.url/username/password`。
+3. 使用网关时，业务自定义前缀写入 `mango.gateway.routes`，平台前缀由框架默认提供。
+4. 升级前执行一次 `resource_registry` 重复检查：`select resource_type, biz_key, count(*) from resource_registry group by 1,2 having count(*)>1;`，有重复先人工合并。
+
+### Verification
+
+- `curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/actuator/health` → 200
+- 登录：`curl -s -X POST .../auth/login -d '{"username":"admin","password":"***","tenantId":"1","appCode":"internal-admin"}'` → 200 且返回 accessToken
+- 内部调用：不带签名头访问 `/internal/**` → 403
+- 多数据源（若启用）：`select count(*) from information_form` 在模块库有数据、在主库为 0
+
+### Rollback
+
+1. 将 `mango.version` 回退到 `1.16.4` 并重新构建部署；库结构无变更，无需数据回滚。
+2. 若已开启模块独立库，回退后模块 mapper 回到主库；独立库中的数据需自行导出后再迁移。
+3. npm 侧回退：`pnpm add @mango/admin-shell@1.1.13 @mango/admin@2.0.15 @mango/cli@1.4.23`。
+
 ## v2026.12.02-maven-1.16.4-unmatched-strict-release - Mango Maven 1.16.4 运行时声明不再被误回收、未命中资源可严格拒绝批次 - 2026-12-02
 
 Status: PUBLISHED_AND_VERIFIED - 204 个 Maven 坐标与 1 个 npm 包（@mango/cli@1.4.23）已发布并完成消费端验证（GitHub Release 2026-12-02T14:48:04Z）

@@ -1,3 +1,9 @@
+## 1.5.0
+
+### Minor Changes
+
+- 新增 `monolith` / `microservice` 开发拓扑分组与 `dependencies` 顺序编排：`mango dev start microservice` 会按依赖顺序拉起平台应用、信息采集应用与网关。
+
 ## 1.4.23 - 2026-12-02
 
 ### Changed
