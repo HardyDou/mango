@@ -1,0 +1,30 @@
+# 平台栈：网关 + 平台应用（每个部署主机一份，业务系统通过它统一入口）。
+# 业务前缀路由通过 SPRING_APPLICATION_JSON 注入，业务仓不需要改平台代码。
+services:
+  platform:
+    image: ${PLATFORM_IMAGE}
+    restart: unless-stopped
+    environment:
+      MANGO_DB_URL: jdbc:mysql://${DB_HOST}:${DB_PORT}/${DB_NAME}?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
+      MANGO_DB_USERNAME: ${DB_USERNAME}
+      MANGO_DB_PASSWORD: ${DB_PASSWORD}
+      MANGO_INTERNAL_CALL_TOKEN: ${MANGO_INTERNAL_CALL_TOKEN}
+    expose:
+      - "8081"
+
+  gateway:
+    image: ${GATEWAY_IMAGE}
+    restart: unless-stopped
+    depends_on:
+      - platform
+    environment:
+      MANGO_PLATFORM_APP_URI: http://platform:8081
+      MANGO_INTERNAL_CALL_TOKEN: ${MANGO_INTERNAL_CALL_TOKEN}
+      # 业务前缀 -> 业务应用。id 与平台默认路由同名即覆盖默认值。
+      SPRING_APPLICATION_JSON: >-
+        {"mango":{"gateway":{"routes":[
+          {"id":"baohan-risk","uri":"${BAOHAN_RISK_URI}","paths":["/baohan/riskcontrol/**"]},
+          {"id":"baohan-app","uri":"${BAOHAN_APP_URI}","paths":["/baohan/**","/guarantee/**"]}
+        ]}}}
+    ports:
+      - "${GATEWAY_HOST_PORT}:8080"

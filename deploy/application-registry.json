@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 3,
+  "applicationId": "mango-platform",
+  "build": {
+    "targets": [
+      {
+        "id": "gateway",
+        "displayName": "Gateway",
+        "context": ".",
+        "dockerfile": "deploy/docker/mango-microservice.Dockerfile",
+        "repository": "mango-gateway",
+        "buildArgs": {
+          "APP_MODULE": "mango-app/microservice/mango-gateway-app",
+          "APP_JAR": "mango/mango-app/microservice/mango-gateway-app/target/mango-gateway-app.jar",
+          "APP_PORT": "8080"
+        }
+      },
+      {
+        "id": "platform",
+        "displayName": "Platform",
+        "context": ".",
+        "dockerfile": "deploy/docker/mango-microservice.Dockerfile",
+        "repository": "mango-platform",
+        "buildArgs": {
+          "APP_MODULE": "mango-app/microservice/mango-platform-app",
+          "APP_JAR": "mango/mango-app/microservice/mango-platform-app/target/mango-platform-app.jar",
+          "APP_PORT": "8081"
+        }
+      }
+    ],
+    "backendTargets": [
+      "gateway",
+      "platform"
+    ],
+    "frontendTargets": []
+  },
+  "deploy": {
+    "backupRetention": {
+      "keepCount": 2,
+      "maxAgeDays": 3,
+      "minFreeGb": 10
+    },
+    "targetHostEnv": "EXPECTED_HOST",
+    "services": [
+      {
+        "id": "platform",
+        "composeService": "platform",
+        "imageTarget": "platform",
+        "health": {
+          "type": "http",
+          "url": "http://127.0.0.1:8081/actuator/health",
+          "timeoutSeconds": 300
+        }
+      },
+      {
+        "id": "gateway",
+        "composeService": "gateway",
+        "imageTarget": "gateway",
+        "dependsOn": [
+          "platform"
+        ],
+        "health": {
+          "type": "http",
+          "url": "http://127.0.0.1:8080/actuator/health",
+          "timeoutSeconds": 300
+        }
+      }
+    ]
+  }
+}
