@@ -11,6 +11,10 @@ services:
       MANGO_INTERNAL_CALL_TOKEN: ${MANGO_INTERNAL_CALL_TOKEN}
     expose:
       - "8081"
+    networks:
+      mango-platform:
+        aliases:
+          - mango-platform-app
 
   gateway:
     image: ${GATEWAY_IMAGE}
@@ -28,3 +32,12 @@ services:
         ]}}}
     ports:
       - "${GATEWAY_HOST_PORT}:8080"
+    networks:
+      mango-platform:
+        aliases:
+          - mango-gateway
+
+# 固定网络名，供保函/风控两个业务栈以 external 方式接入（网关是唯一入口）。
+networks:
+  mango-platform:
+    name: mango-platform
