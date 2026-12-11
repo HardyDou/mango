@@ -12,6 +12,7 @@ Client
   -> mango-gateway-app:8080
       -> mango-platform-app:8081
       -> mango-business-app:8082
+      -> mango-file-app:8085
       -> mango-file-preview-app:8083
 ```
 
@@ -20,6 +21,7 @@ Client
 | `mango-gateway-app` | `8080` | `mango-infra-module-starter`、`mango-access-gateway-starter`、authorization resource sync。 |
 | `mango-platform-app` | `8081` | auth、identity、authorization、org、captcha、system、domain、notice、workflow、job、file、file-preview、template、payment、infra web/kv/event/realtime。 |
 | `mango-business-app` | `8082` | common、module、web、kv、auth/identity/authorization remote starter 和业务资源同步。 |
+| `mango-file-app` | `8085` | 文件服务独立部署入口（上传/下载/存储）；预览仍由 `mango-file-preview-app` 提供。 |
 | `mango-file-preview-app` | `8083` | 文件预览独立部署入口。 |
 
 ## 3. 接入规则
@@ -36,13 +38,14 @@ Client
 mvn -f mango/pom.xml -pl :mango-gateway-app -am spring-boot:run
 mvn -f mango/pom.xml -pl :mango-platform-app -am spring-boot:run
 mvn -f mango/pom.xml -pl :mango-business-app -am spring-boot:run
+mvn -f mango/pom.xml -pl :mango-file-app -am spring-boot:run
 mvn -f mango/pom.xml -pl :mango-file-preview-app -am spring-boot:run
 ```
 
 编译验证：
 
 ```bash
-mvn -f mango/pom.xml -pl :mango-gateway-app,:mango-platform-app,:mango-business-app,:mango-file-preview-app -am test
+mvn -f mango/pom.xml -pl :mango-gateway-app,:mango-platform-app,:mango-business-app,:mango-file-app,:mango-file-preview-app -am test
 ```
 
 ## 5. 配置说明

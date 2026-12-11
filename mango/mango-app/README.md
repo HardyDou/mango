@@ -30,6 +30,7 @@
 | `microservice/mango-gateway-app` | `8080` | 网关、路由、边界鉴权和网关资源同步。 |
 | `microservice/mango-platform-app` | `8081` | 平台能力提供方，装配 auth、identity、authorization、system、file、workflow、payment 等本地 starter。 |
 | `microservice/mango-business-app` | `8082` | 业务服务宿主，默认依赖平台能力 remote starter。 |
+| `microservice/mango-file-app` | `8085` | 文件服务独立部署入口（上传/下载/存储），预览仍由 `mango-file-preview-app` 提供。 |
 | `microservice/mango-file-preview-app` | `8083` | 文件预览独立部署入口。 |
 | `microservice/mango-information-app` | `8084` | 信息采集独立部署入口；字典经 `mango-system-starter-remote` 读平台，见[独立部署指南](../../mango-docs/guides/operations/information-standalone-deployment.md)。 |
 
