@@ -255,9 +255,17 @@ export function useRuntimeHost(containerRef: Ref<HTMLElement | undefined>, route
     activeRuntimeApp.value = tabConfig;
     const adapter = resolveAdapter(tabConfig.appType || 'MICRO_APP');
     const runtime = createRuntime(tabConfig, menu);
+    // 微应用要拉远端 entry 再挂载，这段空窗期若什么都不画，用户看到的就是一片空白背景。
+    const placeholder = document.createElement('div');
+    placeholder.setAttribute('data-mango-runtime-loading', 'true');
+    placeholder.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:8px;height:100%;min-height:240px;color:#909399;font-size:13px;';
+    placeholder.innerHTML = '<span class="mango-runtime-loading-spinner"></span><span>正在加载应用…</span>';
+    container.replaceChildren(placeholder);
     try {
       await adapter.mount(tabConfig, container, runtime);
+      placeholder.remove();
     } catch (error) {
+      placeholder.remove();
       runtime.dispose?.();
       throw error;
     }

@@ -100,7 +100,7 @@ mango:
   gateway:
     include-defaults: true          # 默认 true，false 表示完全自管路由
     routes:
-      - id: baohan-claim            # 新 id = 追加
+      - id: business-claim            # 新 id = 追加
         uri: ${MANGO_CLAIM_APP_URI:http://localhost:8085}
         paths: [/claim/**]
       - id: mango-platform-app      # 与默认同 id = 覆盖
@@ -173,13 +173,33 @@ mango dev start microservice   # 微服务形态（当前受限，见下）
 
 约束：
 
+- **服务拓扑只在一处声明**：“`mango.microservice`”。每个进程（网关、平台、业务应用）写同一段：
+
+  ```yaml
+  mango:
+    microservice:
+      token: ${MANGO_INTERNAL_CALL_TOKEN:}        # 内部调用令牌，所有进程共用
+      services:                                    # 服务名 -> 地址
+        mango-platform-app: ${MANGO_PLATFORM_APP_URI:http://127.0.0.1:8081}
+        business-app: ${BUSINESS_APP_URI:http://127.0.0.1:8082}
+      modules:                                     # 模块 -> 谁提供
+        mango-resource: mango-platform-app
+        demo-order: business-app
+      routes:                                      # 网关：路径前缀 -> 服务
+        - paths: ["/demo/order/**"]
+          service: business-app
+  ```
+
+  由 `mango-infra-module-starter` 的 `MicroserviceTopologyEnvironmentPostProcessor` 展开成
+  `spring.cloud.discovery.client.simple.instances.*`、`mango.module.module-service.modules.*`、
+  `mango.gateway.routes[i].*` 与 `mango.web.inner.token`（显式写的低层键优先）。
+  `modules` 同时决定网关把某个模块解析到哪个服务，因此不再依赖
+  `resource_module_receipt` 里“谁打包过就登记成我提供”的偶然结果。
 - `mango-gateway` 声明了 `dependsOn: [mango-platform, mango-information]`，并由 `mango.dev.json` 注入
   `MANGO_PLATFORM_APP_URI` / `MANGO_INFORMATION_APP_URI`。跨进程 Feign 的模块地址由
   `mango-resource-starter-remote` 装配的 `RemoteModuleInfoResolver` 自动解析：本进程清单未命中时向
   注册中心的 `GET /resource/module-deployments` 查询（`resource_module_receipt` 的 `FINALIZED` 行），
-  中心不可用时回落本进程清单。只有注册中心自身（`mango-resource`）在消费方进程里不可解析时，才需要
-  `spring.cloud.discovery.client.simple.instances.<service>[0].uri` 或
-  `mango.module.module-service.modules.mango-resource.service-name`（见 §6.3）。
+  中心不可用时回落本进程清单；`mango.microservice.modules` 里显式声明的模块优先于注册中心结果。
 - 三个应用都要连一个 MySQL 库：`mango-platform` / `mango-gateway` 的 `pom.xml` 已带
   `mango-infra-persistence-starter`，`mango.dev.json` 给它们传 `--spring.datasource.*`（本地
   bootstrap 控制表 `mango_bootstrap_control` 与结构校验都依赖它，网关也不例外）。

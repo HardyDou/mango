@@ -746,3 +746,23 @@ mvn -pl mango-platform/mango-resource/mango-resource-core test \
 ```
 
 这两条用例分别以 `AUTH_SUBJECT_ROLE` 和 `IDENTITY_USER` 声明 `tenantId` 必填的 Handler，断言历史无租户行保持 `ACTIVE`、`tenant_id` 仍为 `NULL`、模块 receipt 进入 `FINALIZED` 且 Handler 的 `disable` 未被调用。
+
+## 19. 声明模块过滤（`mango.resource.sync.modules`）
+
+业务应用往往把平台模块的 starter 一起打包（例如保函/风控应用直接依赖 `mango-admin-starter` 时代），启动时会把所有这些模块的声明都登记一遍，导致 `resource_module_receipt` 里出现"业务应用声称自己提供 `mango-authorization`"，网关据此把模块解析到错误的进程。
+
+`mango.resource.sync.modules` 用来声明"本应用真正提供的模块"，支持 `prefix*` 通配：
+
+```yaml
+mango:
+  resource:
+    sync:
+      modules: "baohan-riskcontrol,riskcontrol*"
+```
+
+`ResourceBootstrapStepContributor` 在"声明清单"与"收执登记"两处同时过滤，被跳过的模块会打日志
+`Skipping packaged resource manifest of module served by another application`。
+
+- 留空 = 保持原行为（登记全部打包进来的模块）。
+- 只对"收集器"路径生效；走 `mode: ALL` 的聚合登记仍会登记全部模块，此时模块归属最终由网关侧 `mango.microservice.modules` 决定。
+

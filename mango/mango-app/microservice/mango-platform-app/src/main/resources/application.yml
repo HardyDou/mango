@@ -40,8 +40,41 @@ mango:
   gateway:
     auth-enabled: true
   security:
+    # 本应用的主安全链由 auth-starter 提供；authorization-starter 的兜底链会让
+    # 两条 any-request 链并存直接启动失败（UnreachableFilterChainException）。
+    default-chain-enabled: false
     jwt:
       secret: ${JWT_SECRET:mango-secret-key-for-jwt-token-generation-must-be-at-least-256-bits}
+  auth:
+    security:
+      permit-paths:
+        - /error
+        - /realtime/transports/websocket
+        - /realtime/transports/sse
+        - /realtime/transports/probe/**
+  access:
+    ip-whitelist:
+      enabled: true
+      rules:
+        # /actuator/** 不参与 API 资源声明同步，探针只能靠本白名单放行
+        - path-pattern: /actuator/health/**
+          methods:
+            - GET
+          cidrs:
+            - 127.0.0.1/32
+            - ::1/128
+            - 10.0.0.0/8
+            - 172.16.0.0/12
+            - 192.168.0.0/16
+        - path-pattern: /actuator/info
+          methods:
+            - GET
+          cidrs:
+            - 127.0.0.1/32
+            - ::1/128
+            - 10.0.0.0/8
+            - 172.16.0.0/12
+            - 192.168.0.0/16
   crypto:
     sm4:
       secret-key: ${MANGO_CRYPTO_SM4_SECRET_KEY:}

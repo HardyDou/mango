@@ -1,0 +1,2 @@
+org.springframework.boot.env.EnvironmentPostProcessor=\
+io.mango.infra.module.starter.topology.MicroserviceTopologyEnvironmentPostProcessor
