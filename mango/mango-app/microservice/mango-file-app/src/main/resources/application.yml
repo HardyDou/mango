@@ -1,0 +1,63 @@
+server:
+  port: ${MANGO_FILE_APP_PORT:8085}
+
+spring:
+  application:
+    name: mango-file-app
+  datasource:
+    url: ${MANGO_DB_URL:jdbc:mysql://127.0.0.1:3306/mango_dev_file_app?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai}
+    driver-class-name: ${MANGO_DB_DRIVER:com.mysql.cj.jdbc.Driver}
+    username: ${MANGO_DB_USERNAME:mango_dev}
+    password: ${MANGO_DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 2
+  cloud:
+    nacos:
+      discovery:
+        enabled: false
+      config:
+        enabled: false
+    service-registry:
+      auto-registration:
+        enabled: false
+    discovery:
+      enabled: true
+
+mango:
+  microservice:
+    token: ${MANGO_INTERNAL_CALL_TOKEN:dev-local-internal-token}
+    services:
+      mango-platform-app: ${MANGO_PLATFORM_APP_URI:http://127.0.0.1:8081}
+    modules:
+      mango-file: mango-file-app
+      mango-resource: mango-platform-app
+      mango-authorization: mango-platform-app
+  persistence:
+    mybatis-plus:
+      tenant:
+        default-tenant-id: ${MANGO_DEFAULT_TENANT_ID:1}
+    flyway:
+      modules:
+        authorization:
+          enabled: true
+          out-of-order: true
+        file:
+          enabled: true
+        kv:
+          enabled: true
+  kv:
+    store:
+      type: jdbc
+    capability:
+      enabled: true
+      locker: true
+      token-store: true
+  file:
+    enabled: true
+
+springdoc:
+  api-docs:
+    enabled: true
+    path: /v3/api-docs
+  packages-to-scan: io.mango

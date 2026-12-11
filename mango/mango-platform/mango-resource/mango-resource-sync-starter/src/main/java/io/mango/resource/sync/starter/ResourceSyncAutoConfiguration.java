@@ -33,6 +33,7 @@ import org.springframework.util.StringUtils;
 
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -133,11 +134,17 @@ public class ResourceSyncAutoConfiguration {
         Map<String, String> topologyModules = Binder.get(environment)
                 .bind(MICROSERVICE_MODULES_PREFIX, Bindable.mapOf(String.class, String.class))
                 .orElse(Map.of());
+        // 拓扑里的键是模块名（mango-file），资源清单里的模块码是短名（file），两种写法都要能匹配
         return topologyModules.entrySet().stream()
                 .filter(entry -> applicationName.equals(entry.getValue()))
-                .map(Map.Entry::getKey)
+                .flatMap(entry -> Stream.of(entry.getKey(), stripModulePrefix(entry.getKey())))
+                .distinct()
                 .sorted()
                 .toList();
+    }
+
+    private static String stripModulePrefix(String moduleName) {
+        return moduleName.startsWith("mango-") ? moduleName.substring("mango-".length()) : moduleName;
     }
 
     @Bean
