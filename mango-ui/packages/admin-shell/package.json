@@ -1,6 +1,6 @@
 {
   "name": "@mango/admin-shell",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": false,
   "type": "module",
   "main": "./dist/index.js",

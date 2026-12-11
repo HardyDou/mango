@@ -1,9 +1,6 @@
-## 1.5.0
+## 1.5.1
 
-### Minor Changes
-
-- 新增 `monolith` / `microservice` 开发拓扑分组与 `dependencies` 顺序编排：`mango dev start microservice` 会按依赖顺序拉起平台应用、信息采集应用与网关。
-
+- 随 Mango 1.17.1 发布：微服务拓扑配置收敛（`mango.microservice`）与壳的微应用加载占位。
 ## 1.4.23 - 2026-12-02
 
 ### Changed

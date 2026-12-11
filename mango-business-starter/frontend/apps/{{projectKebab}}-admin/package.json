@@ -9,7 +9,7 @@
   },
   "dependencies": {
     "@{{projectKebab}}/{{moduleKebab}}": "{{projectVersion}}",
-    "@mango/admin": "2.0.16",
+    "@mango/admin": "2.0.17",
     "@mango/app-runtime": "1.0.8",
     "@mango/common": "2.4.2",
     "@mango/http-client": "1.1.1",

@@ -1,3 +1,69 @@
+## v2026.12.11-maven-1.17.1-microservice-topology-release - Mango Maven 1.17.1 微服务拓扑配置批次 - 2026-12-11
+
+Status: PENDING
+
+### Pull Requests
+
+- #1576 Added - 微服务接线收敛为一段 `mango.microservice` 配置（服务发现、模块归属、网关业务路由、内部令牌），新增 `mango.resource.sync.modules` 让业务应用不再声明他人模块，补齐平台栈镜像与 compose。Packages: `mango-infra-module`, `mango-resource`, `mango-platform-app`, `mango-gateway-app`, `@mango/admin-shell`。Business Adaptation: 微服务部署可把逐进程手写的 `spring.cloud.discovery.client.simple.instances.*`、`mango.module.module-service.modules.*`、`mango.gateway.routes[i].*`、`mango.web.inner.token` 收敛为一份 `mango.microservice`；不配置时行为与之前完全一致。
+- #1575 Changed - 根目录 `.pr-body.md` 不再被跟踪，避免 PR 描述草稿进入版本库。Packages: `mango-docs`。Business Adaptation: 无运行时影响。
+- #1574 Changed - 1.17.0 发布收尾：CHANGELOG 状态改为 `PUBLISHED_AND_VERIFIED`、清理已消费 Changeset、更新发布基线。Packages: `mango-docs`。Business Adaptation: 无运行时影响。
+
+### Changed
+
+- Maven / docs bundle 由 `1.17.0` 升级到 `1.17.1`。
+- 微服务拓扑：一段 `mango.microservice`（`token` / `services` / `modules` / `routes`）由 `MicroserviceTopologyEnvironmentPostProcessor` 展开成低层键，显式写的低层键优先。
+- 资源声明：新增 `mango.resource.sync.modules`（支持 `prefix*`），在"声明清单"与"收执登记"两处过滤，避免业务应用把打包进来的平台模块登记成自己提供（网关因此把 `mango-authorization` 解析到业务进程、返回 `503 访问策略服务暂不可用` 的根因）。
+- 平台应用：`mango-platform-app` 补齐 home/calendar/link/grid-layout/integration/ai 六个 starter，`mango.security.default-chain-enabled: false` 与 `/actuator/health` 白名单写入配置。
+- 壳：微应用挂载前渲染加载占位，挂载成功后移除，避免首屏空白。
+- 部署：新增 `deploy/application-registry.json`、`deploy/docker-compose.yml`、`deploy/docker/mango-microservice.Dockerfile`（`APP_JAR` 支持通配）、`deploy/maven/settings.xml`。
+
+### Versions
+
+- 升级前：Maven `1.17.0`，npm `@mango/admin-shell@1.2.0`、`@mango/admin@2.0.16`、`@mango/cli@1.5.0`
+- 升级后：Maven `1.17.1`，npm `@mango/admin-shell@1.2.1`、`@mango/admin@2.0.17`、`@mango/cli@1.5.1`
+- 本批共发布 3 个 npm 包。
+
+### Published Packages
+
+- Maven：全部非应用坐标 `1.17.1`（含 `mango-bom`、`mango-parent`、docs bundle）。
+- npm（3 个）：`@mango/admin-shell@1.2.1`、`@mango/admin@2.0.17`、`@mango/cli@1.5.1`
+
+### Business Impact
+
+- 受影响：微服务形态部署（可用一份 `mango.microservice` 替代多处手写配置）；把平台 starter 一起打包进业务应用并做过资源登记的部署（配置 `mango.resource.sync.modules` 后收执表不再出现"业务应用提供平台模块"）。
+- 不受影响：单体部署；未使用 `mango.microservice` 的进程（不生成任何低层键，行为与 1.17.0 一致）。
+- 数据：无 DDL 变更；`resource_module_receipt` 的历史错误行需按部署形态清理（见升级指引）。
+- 契约：`RoleApi`、`DictApi`、`ApiResourceApi`、`ResourceDeclarationApi`、`ModuleInfoResolver` 签名不变；新增 `GET /resource/module-deployments`（内部端点，1.17.0 已随 #1566 发布）。
+
+### Upgrade Estimate
+
+- Audience: 使用 Mango Maven 1.17.0 的业务项目
+- Engineering Effort: 依赖版本替换；微服务部署可选做配置收敛
+- Execution Window: 30 分钟内可完成
+- Service Downtime: 滚动重启；无停机窗口要求
+- Rollback Effort: 回退依赖版本即可，无库结构回滚
+- Assumptions: 升级窗口内不改动既有模块声明
+
+### Upgrade Notes
+
+1. 将 `pom.xml` 的 `mango.version` 改为 `1.17.1`，重跑 `mvn -U package`。
+2. 微服务部署：把 `spring.cloud.discovery.client.simple.instances.*`、`mango.module.module-service.modules.*`、`mango.gateway.routes[i].*`、`mango.web.inner.token` 合并为一段 `mango.microservice`，示例见 `mango/mango-app/README.md` §9.1。
+3. 业务应用若把平台 starter 打包进来，配置 `mango.resource.sync.modules`（如 `baohan-riskcontrol,riskcontrol*`），并清理已错误登记的收执行：`delete from resource_module_receipt where app_code='baohan-riskcontrol-app' and module_code not in ('baohan-riskcontrol','riskcontrol');`。
+4. 平台应用如仍报 `UnreachableFilterChainException`，确认 `mango.security.default-chain-enabled: false` 写在**已有** `security:` 块内（重复键会被 YAML 覆盖）。
+
+### Verification
+
+- `curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/actuator/health` → 200
+- 登录：`curl -s -X POST .../auth/login -d '{"username":"admin","password":"***","tenantId":"1","appCode":"internal-admin"}'` → 200 且返回 accessToken
+- 未授权访问业务前缀（经网关）→ 401（不是 403/503）
+- 收执表：`select module_code, service_code from resource_module_receipt where state='FINALIZED';` 中不应出现"业务应用提供平台模块"
+
+### Rollback
+
+1. 将 `mango.version` 回退到 `1.17.0` 并重新构建部署；库结构无变更，无需数据回滚。
+2. 若已把配置收敛为 `mango.microservice`，回退后需恢复对应的低层键（服务发现、模块映射、网关路由、内部令牌）为显式配置。
+3. npm 侧回退：`pnpm add @mango/admin-shell@1.2.0 @mango/admin@2.0.16 @mango/cli@1.5.0`。
+
 ## v2026.12.08-maven-1.17.0-microservice-topology-release - Mango Maven 1.17.0 模块独立数据库与微服务拓扑批次 - 2026-12-08
 
 Status: PUBLISHED_AND_VERIFIED - 205 个 Maven 坐标与 29 个 npm 包已发布并完成消费端验证（GitHub Release 2026-12-09T11:28:27Z）
