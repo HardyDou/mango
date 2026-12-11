@@ -27,13 +27,13 @@ import org.springframework.core.env.MapPropertySource;
  *     token: dev-internal-token                 # 可选：内部调用令牌
  *     services:                                 # 服务名 -&gt; 基地址
  *       mango-platform-app: http://127.0.0.1:18081
- *       baohan-risk-backend: http://127.0.0.1:5555
+ *       business-app: http://127.0.0.1:5555
  *     modules:                                  # 模块 -&gt; 提供它的服务
  *       mango-authorization: mango-platform-app
- *       baohan-riskcontrol: baohan-risk-backend
+ *       demo-order: business-app
  *     routes:                                   # 网关：路径前缀 -&gt; 服务
- *       - paths: ["/baohan/riskcontrol/**"]
- *         service: baohan-risk-backend
+ *       - paths: ["/demo/order/**"]
+ *         service: business-app
  * </pre>
  *
  * 同一进程里若已显式配置了展开后的键，则以显式配置为准，此处不覆盖。

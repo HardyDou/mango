@@ -100,7 +100,7 @@ mango:
   gateway:
     include-defaults: true          # 默认 true，false 表示完全自管路由
     routes:
-      - id: baohan-claim            # 新 id = 追加
+      - id: business-claim            # 新 id = 追加
         uri: ${MANGO_CLAIM_APP_URI:http://localhost:8085}
         paths: [/claim/**]
       - id: mango-platform-app      # 与默认同 id = 覆盖
@@ -181,13 +181,13 @@ mango dev start microservice   # 微服务形态（当前受限，见下）
       token: ${MANGO_INTERNAL_CALL_TOKEN:}        # 内部调用令牌，所有进程共用
       services:                                    # 服务名 -> 地址
         mango-platform-app: ${MANGO_PLATFORM_APP_URI:http://127.0.0.1:8081}
-        baohan-risk-backend: ${BAOHAN_RISK_URI:http://127.0.0.1:5555}
+        business-app: ${BUSINESS_APP_URI:http://127.0.0.1:8082}
       modules:                                     # 模块 -> 谁提供
         mango-resource: mango-platform-app
-        baohan-riskcontrol: baohan-risk-backend
+        demo-order: business-app
       routes:                                      # 网关：路径前缀 -> 服务
-        - paths: ["/baohan/riskcontrol/**"]
-          service: baohan-risk-backend
+        - paths: ["/demo/order/**"]
+          service: business-app
   ```
 
   由 `mango-infra-module-starter` 的 `MicroserviceTopologyEnvironmentPostProcessor` 展开成

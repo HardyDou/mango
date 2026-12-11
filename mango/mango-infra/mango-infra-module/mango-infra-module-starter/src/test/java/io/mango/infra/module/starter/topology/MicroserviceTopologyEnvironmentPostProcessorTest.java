@@ -17,11 +17,11 @@ class MicroserviceTopologyEnvironmentPostProcessorTest {
         MockEnvironment environment = new MockEnvironment()
                 .withProperty("mango.microservice.token", "dev-token")
                 .withProperty("mango.microservice.services.mango-platform-app", "http://127.0.0.1:18081")
-                .withProperty("mango.microservice.services.baohan-risk-backend", "http://127.0.0.1:5555")
-                .withProperty("mango.microservice.modules.baohan-riskcontrol", "baohan-risk-backend")
-                .withProperty("mango.microservice.routes[0].paths[0]", "/baohan/riskcontrol/**")
-                .withProperty("mango.microservice.routes[0].paths[1]", "/baohan/**")
-                .withProperty("mango.microservice.routes[0].service", "baohan-risk-backend");
+                .withProperty("mango.microservice.services.business-app", "http://127.0.0.1:5555")
+                .withProperty("mango.microservice.modules.demo-order", "business-app")
+                .withProperty("mango.microservice.routes[0].paths[0]", "/demo/order/**")
+                .withProperty("mango.microservice.routes[0].paths[1]", "/demo/**")
+                .withProperty("mango.microservice.routes[0].service", "business-app");
 
         processor.postProcessEnvironment(environment, null);
 
@@ -29,12 +29,12 @@ class MicroserviceTopologyEnvironmentPostProcessorTest {
         assertThat(environment.getProperty(
                 "spring.cloud.discovery.client.simple.instances.mango-platform-app[0].uri"))
                 .isEqualTo("http://127.0.0.1:18081");
-        assertThat(environment.getProperty("mango.module.module-service.modules.baohan-riskcontrol.service-name"))
-                .isEqualTo("baohan-risk-backend");
+        assertThat(environment.getProperty("mango.module.module-service.modules.demo-order.service-name"))
+                .isEqualTo("business-app");
         assertThat(environment.getProperty("mango.gateway.routes[0].id")).isEqualTo("topology-0");
         assertThat(environment.getProperty("mango.gateway.routes[0].uri")).isEqualTo("http://127.0.0.1:5555");
-        assertThat(environment.getProperty("mango.gateway.routes[0].paths[0]")).isEqualTo("/baohan/riskcontrol/**");
-        assertThat(environment.getProperty("mango.gateway.routes[0].paths[1]")).isEqualTo("/baohan/**");
+        assertThat(environment.getProperty("mango.gateway.routes[0].paths[0]")).isEqualTo("/demo/order/**");
+        assertThat(environment.getProperty("mango.gateway.routes[0].paths[1]")).isEqualTo("/demo/**");
     }
 
     @Test
