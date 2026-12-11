@@ -774,7 +774,8 @@ public class PersistenceFlywayAutoConfiguration {
         String locationPrefix = contract ? CONTRACT_MIGRATION_LOCATION_PREFIX : MIGRATION_LOCATION_PREFIX;
         if (!properties.getModules().isEmpty()) {
             Set<String> discoveredModules = discoverMigrationModules(scanPattern);
-            validateConfiguredClasspathModules(properties.getModules(), discoveredModules, locationPrefix);
+            Set<String> undeclaredModules = validateConfiguredClasspathModules(properties, discoveredModules,
+                    locationPrefix);
             List<ModuleMigration> migrations = new ArrayList<>();
             properties.getModules().forEach((module, config) -> {
                 if ((config == null || config.isEnabled())
@@ -787,6 +788,15 @@ public class PersistenceFlywayAutoConfiguration {
                             config == null ? new PersistenceFlywayProperties.ModuleConfig() : config));
                 }
             });
+            undeclaredModules.stream()
+                    .filter(module -> !contract || hasContractMigrations(module, null, discoveredModules))
+                    .sorted()
+                    .forEach(module -> migrations.add(new ModuleMigration(
+                            module,
+                            contract
+                                    ? List.of(CONTRACT_MIGRATION_LOCATION_PREFIX + module)
+                                    : resolveDefaultLocations(module, properties),
+                            new PersistenceFlywayProperties.ModuleConfig())));
             return migrations;
         }
 
@@ -802,10 +812,11 @@ public class PersistenceFlywayAutoConfiguration {
         return migrations;
     }
 
-    private void validateConfiguredClasspathModules(
-            Map<String, PersistenceFlywayProperties.ModuleConfig> configuredModules,
+    private Set<String> validateConfiguredClasspathModules(
+            PersistenceFlywayProperties properties,
             Set<String> discoveredModules,
             String locationPrefix) {
+        Map<String, PersistenceFlywayProperties.ModuleConfig> configuredModules = properties.getModules();
         List<String> missingModules = new ArrayList<>();
         List<String> disabledWithoutSkipReason = new ArrayList<>();
         for (String module : discoveredModules) {
@@ -819,14 +830,25 @@ public class PersistenceFlywayAutoConfiguration {
             }
         }
         if (missingModules.isEmpty() && disabledWithoutSkipReason.isEmpty()) {
-            return;
+            return Set.of();
         }
+        if (!missingModules.isEmpty() && properties.isAllowUndeclaredModules()) {
+            // 迁移清单以 classpath 为准：未声明的模块按默认配置执行，声明只用于覆盖（enabled=false / out-of-order）
+            log.warn("Mango Flyway modules present on classpath without explicit configuration, running them with "
+                            + "defaults: modules={}, migrationPaths={}",
+                    missingModules,
+                    discoveredModules.stream().map(module -> locationPrefix + module).toList());
+            if (disabledWithoutSkipReason.isEmpty()) {
+                return new LinkedHashSet<>(missingModules);
+            }
+        }
+        List<String> stillMissing = missingModules;
         List<String> migrationPaths = discoveredModules.stream()
                 .map(module -> locationPrefix + module)
                 .toList();
         throw new IllegalStateException(
                 "Mango Flyway classpath migration modules are not fully declared: missingModules="
-                        + missingModules
+                        + stillMissing
                         + ", disabledWithoutSkipReason=" + disabledWithoutSkipReason
                         + ", migrationPaths=" + migrationPaths
                         + ". Declare mango.persistence.flyway.modules.<module>.enabled=true, "

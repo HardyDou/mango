@@ -69,6 +69,7 @@ class PersistenceFlywayAutoConfigurationTest {
         compatibilityContextRunner
                 .withPropertyValues(flywayProperties(
                         "mango.persistence.flyway.enabled=true",
+                        "mango.persistence.flyway.allow-undeclared-modules=false",
                         "mango.persistence.flyway.modules.persistence-test.enabled=true"
                 ))
                 .withUserConfiguration(H2DataSourceConfig.class)
@@ -152,6 +153,7 @@ class PersistenceFlywayAutoConfigurationTest {
         contextRunner
                 .withPropertyValues(
                         "mango.persistence.flyway.enabled=true",
+                        "mango.persistence.flyway.allow-undeclared-modules=false",
                         "mango.persistence.flyway.modules.persistence-test.enabled=true"
                 )
                 .withUserConfiguration(H2DataSourceConfig.class)
@@ -163,6 +165,22 @@ class PersistenceFlywayAutoConfigurationTest {
                             .hasMessageContaining("classpath:db/migration/another-test")
                             .hasMessageContaining("mango.persistence.flyway.modules.<module>.enabled=true")
                             .hasMessageContaining("enabled=false with skip-reason");
+                });
+    }
+
+    @Test
+    void undeclaredClasspathModules_shouldRunWithDefaultsWhenAllowed() {
+        contextRunner
+                .withPropertyValues(
+                        "mango.persistence.flyway.enabled=true",
+                        "mango.persistence.flyway.modules.persistence-test.enabled=true"
+                )
+                .withUserConfiguration(H2DataSourceConfig.class)
+                .run(ctx -> {
+                    assertThat(ctx).hasNotFailed();
+                    migrate(ctx);
+                    JdbcTemplate jdbcTemplate = new JdbcTemplate(ctx.getBean(DataSource.class));
+                    assertThat(tableExists(jdbcTemplate, "persistence_flyway_user")).isTrue();
                 });
     }
 

@@ -30,11 +30,8 @@ mango:
       tenant:
         default-tenant-id: ${MANGO_DEFAULT_TENANT_ID:1}
     flyway:
+      # 迁移清单以 classpath 为准：随包引入的模块自动执行，这里只写需要覆盖的模块
       modules:
-        kv:
-          enabled: true
-        resource:
-          enabled: true
         authorization:
           enabled: true
           out-of-order: true

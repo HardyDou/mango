@@ -448,7 +448,12 @@ mango:
 2. 有依赖时：必须显式配置 mango.persistence.flyway.modules，并把被依赖模块放在前面；不要依赖未配置 modules 时的模块名自然排序表达业务依赖。
 3. 跨模块修复：一条 SQL 同时修复多个模块表、或必须在多个模块完成后执行时，应放入单独的发布编排模块，例如 release-20260708，并在 modules 中排在相关模块之后，使用独立 history table。
 4. 事务边界：模块之间没有全局事务；某个模块失败后，已成功模块的 history 不会回滚，恢复时继续由各模块 Flyway history 控制幂等。
+5. 清单来源：`modules` 只写需要覆盖的模块（`enabled`、`out-of-order`、`locations` 等），未写的模块按 classpath 自动执行，并在启动时打一条 WARN 列出它们；把 `mango.persistence.flyway.allow-undeclared-modules` 设为 `false` 可恢复「漏写就启动失败」的严格模式。
 ```
+
+| 配置 | 默认值 | 含义 |
+|------|--------|------|
+| `allow-undeclared-modules` | `true` | classpath 上存在但未在 `modules` 声明的迁移模块是否按默认配置自动执行；`false` 时抛 `Mango Flyway classpath migration modules are not fully declared` |
 
 显式模块顺序示例：
 

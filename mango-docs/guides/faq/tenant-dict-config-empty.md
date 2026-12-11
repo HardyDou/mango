@@ -118,3 +118,4 @@ pnpm -F @mango/admin-shell build
 
 > 微服务拓扑配置影响说明（`mango.microservice` / `mango.resource.sync.modules`）：本次只改变"服务地址、模块归属、网关业务前缀、内部调用令牌"的声明方式，**不改变**租户字典相关的菜单、页面 key、按钮权限码、接口鉴权、租户隔离与权限判定结果；本页排查步骤照旧。
 
+> 模块清单推导影响说明（`mango.persistence.flyway.allow-undeclared-modules`、`mango.microservice.strict`）：迁移模块与模块归属改为以 classpath / 拓扑推导，声明不一致时默认只打 WARN（严格模式需显式打开）。本页涉及的租户字典、基础数据同步与排查步骤不变；启动日志新增的 WARN 不影响字典数据本身。

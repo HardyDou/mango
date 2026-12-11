@@ -25,9 +25,14 @@ import org.springframework.boot.autoconfigure.AutoConfigureAfter;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.context.properties.bind.Bindable;
+import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.ApplicationContext;
+import org.springframework.util.StringUtils;
+
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -43,6 +48,8 @@ import org.springframework.core.io.ResourceLoader;
 @EnableConfigurationProperties(ResourceRegistryProperties.class)
 @Import(ResourceTargetController.class)
 public class ResourceSyncAutoConfiguration {
+
+    private static final String MICROSERVICE_MODULES_PREFIX = "mango.microservice.modules";
 
     @Bean
     @ConditionalOnMissingBean
@@ -103,10 +110,34 @@ public class ResourceSyncAutoConfiguration {
             ResourceManifestArtifactLoader artifactLoader,
             ObjectProvider<PersistenceModuleEnablement> moduleEnablement,
             @Value("${spring.application.name:}") String applicationName,
-            @Value("${mango.resource.sync.modules:}") List<String> servedModules) {
+            @Value("${mango.resource.sync.modules:}") List<String> servedModules,
+            Environment environment) {
         return new ResourceBootstrapStepContributor(
                 properties, collector, resourceDeclarationApi, manifestSerializer,
-                canonicalizer, artifactLoader, moduleEnablement.getIfAvailable(), applicationName);
+                canonicalizer, artifactLoader, moduleEnablement.getIfAvailable(), applicationName,
+                resolveServedModules(environment, applicationName, servedModules));
+    }
+
+    /**
+     * 本应用对外提供哪些模块的资源：显式配置优先，否则按 {@code mango.microservice.modules}
+     * 中映射到本应用服务名的模块推导，避免业务应用把随包引入的平台模块全部认领。
+     */
+    static List<String> resolveServedModules(Environment environment, String applicationName,
+                                                     List<String> configured) {
+        if (configured != null && !configured.isEmpty()) {
+            return configured;
+        }
+        if (!StringUtils.hasText(applicationName)) {
+            return List.of();
+        }
+        Map<String, String> topologyModules = Binder.get(environment)
+                .bind(MICROSERVICE_MODULES_PREFIX, Bindable.mapOf(String.class, String.class))
+                .orElse(Map.of());
+        return topologyModules.entrySet().stream()
+                .filter(entry -> applicationName.equals(entry.getValue()))
+                .map(Map.Entry::getKey)
+                .sorted()
+                .toList();
     }
 
     @Bean
