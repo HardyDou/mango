@@ -96,6 +96,30 @@
             <artifactId>mango-notice-starter</artifactId>
         </dependency>
         <dependency>
+            <groupId>io.mango.platform.home</groupId>
+            <artifactId>mango-home-starter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.mango.platform.calendar</groupId>
+            <artifactId>mango-calendar-starter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.mango.platform.link</groupId>
+            <artifactId>mango-link-starter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.mango.platform.gridlayout</groupId>
+            <artifactId>mango-grid-layout-starter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.mango.platform.integration</groupId>
+            <artifactId>mango-integration-starter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.mango.extension.ai</groupId>
+            <artifactId>mango-ai-starter</artifactId>
+        </dependency>
+        <dependency>
             <groupId>io.mango.platform.numgen</groupId>
             <artifactId>mango-numgen-starter</artifactId>
         </dependency>

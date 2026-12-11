@@ -1,5 +1,5 @@
 {
-  "profile": "monolith",
+  "profile": "hybrid",
   "modules": {
     "mango-authorization": {
       "mode": "local",
@@ -16,6 +16,21 @@
     "mango-cms": {
       "mode": "local",
       "runtimeCode": "mango-admin-cms-local"
+    },
+    "baohan-riskcontrol": {
+      "mode": "micro",
+      "runtimeCode": "baohan-riskcontrol",
+      "entry": "http://192.168.1.88:5400/"
+    },
+    "guarantee": {
+      "mode": "micro",
+      "runtimeCode": "baohan-admin",
+      "entry": "http://192.168.1.88:5401/"
+    },
+    "guarantee-premium": {
+      "mode": "micro",
+      "runtimeCode": "baohan-admin",
+      "entry": "http://192.168.1.88:5401/"
     }
   }
 }

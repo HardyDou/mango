@@ -27,6 +27,8 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.ApplicationContext;
+import java.util.List;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
@@ -100,7 +102,8 @@ public class ResourceSyncAutoConfiguration {
             ResourceDeclarationCanonicalizer canonicalizer,
             ResourceManifestArtifactLoader artifactLoader,
             ObjectProvider<PersistenceModuleEnablement> moduleEnablement,
-            @Value("${spring.application.name:}") String applicationName) {
+            @Value("${spring.application.name:}") String applicationName,
+            @Value("${mango.resource.sync.modules:}") List<String> servedModules) {
         return new ResourceBootstrapStepContributor(
                 properties, collector, resourceDeclarationApi, manifestSerializer,
                 canonicalizer, artifactLoader, moduleEnablement.getIfAvailable(), applicationName);
@@ -116,7 +119,8 @@ public class ResourceSyncAutoConfiguration {
             ResourceManifestSerializer manifestSerializer,
             ResourceDeclarationCanonicalizer canonicalizer,
             BootstrapRuntimeAuthorityProvider authorityProvider,
-            @Value("${spring.application.name:}") String applicationName) {
+            @Value("${spring.application.name:}") String applicationName,
+            @Value("${mango.resource.sync.modules:}") List<String> servedModules) {
         return new ResourceEventualReconciliationWorker(properties, collector, resourceDeclarationApi,
                 manifestSerializer, canonicalizer, authorityProvider, applicationName);
     }

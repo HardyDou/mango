@@ -38,6 +38,10 @@ public final class ResourceBootstrapStepContributor implements BootstrapStepCont
     private final ResourceManifestArtifactLoader artifactLoader;
     private final PersistenceModuleEnablement moduleEnablement;
     private final String applicationName;
+    /**
+     * 本应用提供的模块编码（支持 {@code prefix*} 前缀匹配）；为空表示不限制。
+     */
+    private final List<String> servedModules;
 
     public ResourceBootstrapStepContributor(ResourceRegistryProperties properties,
                                             ResourceDeclarationCollector collector,
@@ -69,6 +73,22 @@ public final class ResourceBootstrapStepContributor implements BootstrapStepCont
                                             ResourceManifestArtifactLoader artifactLoader,
                                             PersistenceModuleEnablement moduleEnablement,
                                             String applicationName) {
+        this(properties, collector, declarationApi, manifestSerializer, canonicalizer, artifactLoader,
+                moduleEnablement, applicationName, List.of());
+    }
+
+    @SuppressFBWarnings(value = "EI_EXPOSE_REP2",
+            justification = "The contributor intentionally retains Spring-managed configuration and collaborators")
+    public ResourceBootstrapStepContributor(ResourceRegistryProperties properties,
+                                            ResourceDeclarationCollector collector,
+                                            ResourceDeclarationApi declarationApi,
+                                            ResourceManifestSerializer manifestSerializer,
+                                            ResourceDeclarationCanonicalizer canonicalizer,
+                                            ResourceManifestArtifactLoader artifactLoader,
+                                            PersistenceModuleEnablement moduleEnablement,
+                                            String applicationName,
+                                            List<String> servedModules) {
+        this.servedModules = servedModules == null ? List.of() : List.copyOf(servedModules);
         this.properties = properties;
         this.collector = collector;
         this.declarationApi = declarationApi;
@@ -117,9 +137,9 @@ public final class ResourceBootstrapStepContributor implements BootstrapStepCont
                 .sorted(Comparator.comparing(ResourceDeclaration::getId))
                 .toList();
         List<String> moduleCodes = collector.managedBootstrapModuleCodes(declarations).stream().sorted().toList();
-        List<ResourceModuleManifestCommand> moduleManifests = manifestSerializer.moduleManifests(
+        List<ResourceModuleManifestCommand> moduleManifests = enabledModules(manifestSerializer.moduleManifests(
                 declarations, moduleCodes, collector.managedBootstrapModuleDependencies(),
-                new ResourceModuleHasher(canonicalizer));
+                new ResourceModuleHasher(canonicalizer)));
         List<String> semanticInventory = moduleManifests.stream()
                 .map(module -> module.getModuleCode() + "=" + module.getModuleHash())
                 .toList();
@@ -131,6 +151,15 @@ public final class ResourceBootstrapStepContributor implements BootstrapStepCont
     }
 
     private List<ResourceModuleManifestCommand> enabledModules(List<ResourceModuleManifestCommand> modules) {
+        List<ResourceModuleManifestCommand> served = modules.stream()
+                .filter(module -> servedByThisApplication(module.getModuleCode()))
+                .toList();
+        modules.stream()
+                .filter(module -> !servedByThisApplication(module.getModuleCode()))
+                .forEach(module -> LOG.info("Skipping packaged resource manifest of module served by another "
+                                + "application: module={}, declarations={}, served={}",
+                        module.getModuleCode(), module.getDeclarationCount(), servedModules));
+        modules = served;
         if (moduleEnablement == null) {
             return modules;
         }
@@ -144,6 +173,20 @@ public final class ResourceBootstrapStepContributor implements BootstrapStepCont
                         moduleEnablement.skipReason(module.getModuleCode())
                                 .orElse("(skip-reason not configured)")));
         return enabled;
+    }
+
+    private boolean servedByThisApplication(String moduleCode) {
+        if (servedModules.isEmpty()) {
+            return true;
+        }
+        for (String pattern : servedModules) {
+            if (pattern.endsWith("*")
+                    ? moduleCode.startsWith(pattern.substring(0, pattern.length() - 1))
+                    : pattern.equals(moduleCode)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private String appCode() {
