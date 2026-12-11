@@ -391,11 +391,7 @@
         "--spring.cloud.discovery.client.simple.instances.mango-resource[0].uri=http://127.0.0.1:${apps.mango-platform.port}",
         "${env.MANGO_BACKEND_ADDITIONAL_ARGS}",
         "--mango.web.inner.token=dev-local-internal-token",
-        "--mango.microservice.services.mango-platform-app=http://127.0.0.1:${apps.mango-platform.port}",
-        "--mango.microservice.services.baohan-risk-backend=http://127.0.0.1:5555",
-        "--mango.microservice.services.baohan-system-backend=http://127.0.0.1:5577",
-        "--mango.microservice.modules.baohan-riskcontrol=baohan-risk-backend",
-        "--mango.microservice.modules.guarantee=baohan-system-backend"
+        "--mango.microservice.services.mango-platform-app=http://127.0.0.1:${apps.mango-platform.port}"
       ]
     }
   }

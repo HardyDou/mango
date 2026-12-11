@@ -27,12 +27,9 @@ services:
       # 服务拓扑只声明一次：网关据此生成服务发现、模块归属与业务路由（见 mango-app/README §9.1）。
       SPRING_APPLICATION_JSON: >-
         {"mango":{"microservice":{
-          "services":{"mango-platform-app":"http://platform:8081","baohan-risk-backend":"${BAOHAN_RISK_URI}","baohan-system-backend":"${BAOHAN_APP_URI}"},
-          "modules":{"baohan-riskcontrol":"baohan-risk-backend","guarantee":"baohan-system-backend"},
-          "routes":[
-            {"paths":["/baohan/riskcontrol/**"],"service":"baohan-risk-backend"},
-            {"paths":["/baohan/**","/guarantee/**"],"service":"baohan-system-backend"}
-          ]}}}
+          "services":{"mango-platform-app":"http://platform:8081","business-app":"${BUSINESS_APP_URI}"},
+          "modules":{"mango-system":"mango-platform-app"},
+          "routes":[{"paths":["/biz/**"],"service":"business-app"}]}}}
     ports:
       - "${GATEWAY_HOST_PORT}:8080"
     networks:

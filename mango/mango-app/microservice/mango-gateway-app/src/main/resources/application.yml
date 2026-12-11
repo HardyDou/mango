@@ -27,17 +27,14 @@ mango:
     token: ${MANGO_INTERNAL_CALL_TOKEN:}
     services:
       mango-platform-app: ${MANGO_PLATFORM_APP_URI:http://127.0.0.1:8081}
-      baohan-risk-backend: ${BAOHAN_RISK_URI:http://127.0.0.1:5555}
-      baohan-system-backend: ${BAOHAN_APP_URI:http://127.0.0.1:5577}
+      business-app: ${MANGO_BUSINESS_APP_URI:http://127.0.0.1:8082}
     modules:
       mango-resource: mango-platform-app
-      baohan-riskcontrol: baohan-risk-backend
-      guarantee: baohan-system-backend
+      mango-system: mango-platform-app
     routes:
-      - paths: ["/baohan/riskcontrol/**"]
-        service: baohan-risk-backend
-      - paths: ["/baohan/**", "/guarantee/**"]
-        service: baohan-system-backend
+      # 业务应用自己的前缀在这里追加；示例给的是默认业务路由 /biz/** 的显式写法。
+      - paths: ["/biz/**"]
+        service: business-app
   gateway:
     # 路由由 MangoGatewayRouteConfiguration 装配：平台默认路由在代码里（见 MangoGatewayRouteDefaults），
     # 业务追加或覆盖自己的前缀用上面 mango.microservice.routes，示例见模块 README「网关闭前置」一节。
