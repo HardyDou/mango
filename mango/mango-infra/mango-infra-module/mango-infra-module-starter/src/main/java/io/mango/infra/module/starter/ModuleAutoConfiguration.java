@@ -35,6 +35,13 @@ public class ModuleAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
+    public io.mango.infra.module.starter.topology.MicroserviceTopologyValidator microserviceTopologyValidator(
+            Environment environment, ModuleMetadataLoader metadataLoader) {
+        return new io.mango.infra.module.starter.topology.MicroserviceTopologyValidator(environment, metadataLoader);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
     @ConditionalOnProperty(name = "mango.module.diagnostics.endpoint.enabled", havingValue = "true")
     public ModuleArtifactVersionResolver moduleArtifactVersionResolver() {
         return new ModuleArtifactVersionResolver();

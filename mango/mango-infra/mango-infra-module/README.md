@@ -152,6 +152,16 @@ mango:
 - 显式写的低层键优先：`environment.containsProperty(...)` 命中时跳过展开，便于单进程临时覆盖。
 - `routes` 必须是列表；写成映射时键会被 Spring Binder 归一化（`/demo/order/**` → `demoorder`）。
 - 不配置 `mango.microservice` 时行为与之前完全一致（不生成任何低层键）。
+- `mango.resource.sync.modules` 未显式配置时，由 `mango.microservice.modules` 中映射到 `spring.application.name` 的模块推导，避免业务应用把随包带入的平台模块全部认领（模块过滤规则见 resource 模块 README 第 19 节）。
+
+### 13.1 启动期一致性校验
+
+`MicroserviceTopologyValidator` 在启动完成前比对拓扑与当前进程实际能力，只 WARN：
+
+- `mango.microservice.modules.<module>` 指向的服务不在 `mango.microservice.services` 里（服务发现不会生成该地址，跨进程调用必失败）；
+- 模块随本应用打包（classpath 上的 `META-INF/mango/module.properties`），但拓扑里没有它的归属。
+
+把 `mango.microservice.strict` 设为 `true` 时改为启动失败，适合新环境直接把配置错误炸出来；老环境保持默认 `false`，避免历史脏数据导致起不来。
 
 ## 14. 相关文档
 - [后端模块规范](../../../mango-pmo/rules/backend/05-module.md)
