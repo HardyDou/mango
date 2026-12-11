@@ -121,3 +121,5 @@ pnpm -F @mango/admin-shell build
 > 模块清单推导影响说明（`mango.persistence.flyway.allow-undeclared-modules`、`mango.microservice.strict`）：迁移模块与模块归属改为以 classpath / 拓扑推导，声明不一致时默认只打 WARN（严格模式需显式打开）。本页涉及的租户字典、基础数据同步与排查步骤不变；启动日志新增的 WARN 不影响字典数据本身。
 
 > 壳外观配置影响说明（`runtime-config.json` 的 `theme`/`layout`）：本次只新增「按部署换主色与布局开关」的配置入口，**不改变**菜单树、页面 key、按钮权限码、接口鉴权与权限判定结果；菜单/按钮看不到或点不动仍按本页步骤排查，与壳配色无关。
+
+> 文件服务独立部署影响说明（`mango-file-app`）：本次只把文件能力的部署入口从平台进程拆出，`/file/**` 的接口路径、菜单、按钮权限码、访问模式（`LOGIN`/`INTERNAL`）与租户隔离均不变；文件服务未起或未在网关声明路由时表现为 `/file/**` 不可达，与字典/租户数据无关。

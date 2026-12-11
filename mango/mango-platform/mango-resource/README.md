@@ -764,6 +764,7 @@ mango:
 `Skipping packaged resource manifest of module served by another application`。
 
 - 留空 = 按拓扑推导：`mango.microservice.modules` 中指向本应用（`spring.application.name`）的模块即为本应用提供的模块；拓扑未配置时保持原行为（登记全部打包进来的模块）。
+- 推导结果同时包含模块名与短模块码（`mango-file` → `mango-file` 与 `file`）：资源清单里的 `moduleCode` 取自迁移目录短名（`db/migration/file`），只认模块名会让这类应用跳过自己随包的声明，等于没有访问模式登记。
 - 只对"收集器"路径生效；走 `mode: ALL` 的聚合登记仍会登记全部模块，此时模块归属最终由网关侧 `mango.microservice.modules` 决定。
 - 同一模块被多个应用登记为已安装时，`ResourceModuleReceiptRepository` 会在写入前打 WARN 并点名冲突应用：模块地址解析只取一条收执，多份归属会让网关把平台接口解析到业务应用（登录 503 的常见原因）。
 
