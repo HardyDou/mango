@@ -306,6 +306,7 @@ Shell 会安装管理端基础指令和权限相关运行时。业务包新增�
 | 菜单树         | `/authorization/menus/user?fmt=tree&appCode=internal-admin`。   |
 | 页面 loader    | `@mango/admin-pages` 注册表。                                   |
 | runtime config | `@mango/app-runtime` 加载的 `/runtime-config.json` 或默认配置。 |
+| runtime preferences | `runtime-config.json` 的 `theme`/`layout` 在启动时写入壳的 theme/layout store，并向已挂载微应用广播 `theme-change`。 |
 | 登录态         | `@mango/auth` 和 `@mango/common` session。                      |
 | 主题和布局     | Shell stores。                                                  |
 

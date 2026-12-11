@@ -147,6 +147,25 @@ export interface MangoRuntimeConfig {
   profile: MangoRuntimeProfile;
   modules: Record<string, MangoModuleRuntimeConfig>;
   diagnostics?: MangoRuntimeConfigDiagnostic[];
+  /** 壳外观：同一个壳产物可按部署换主色/顶栏/菜单栏色。 */
+  theme?: MangoRuntimeTheme;
+  /** 壳布局：布局模式与顶栏/菜单/tab 开关。 */
+  layout?: MangoRuntimeLayoutConfig;
+}
+
+export interface MangoRuntimeLayoutConfig {
+  layout?: 'defaults' | 'classic' | 'transverse' | 'columns';
+  columnsAsideStyle?: 'columns-round' | 'columns-card';
+  columnsAsideLayout?: 'columns-vertical' | 'columns-horizontal';
+  isCollapse?: boolean;
+  isUniqueOpened?: boolean;
+  isClassicSplitMenu?: boolean;
+  isShowLogo?: boolean;
+  isBreadcrumb?: boolean;
+  isBreadcrumbIcon?: boolean;
+  isTagsview?: boolean;
+  isTagsviewIcon?: boolean;
+  isFixedHeader?: boolean;
 }
 
 export interface MangoRuntimeConfigLoadOptions {
