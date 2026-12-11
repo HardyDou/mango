@@ -2,7 +2,7 @@
 
 ## 1. 元数据
 
-- 任务：`mango` 仓 issue `#1582` 新增 `mango-file-app`（文件服务独立部署入口）
+- 任务：`mango` 仓 issue `#1583` 新增 `mango-file-app`（文件服务独立部署入口）
 - 分支：`feat/file-app`（worktree `/data/work/mango/mango-file-app`）
 - 交付模式：STANDARD
 - 需求影响：L2 - 新增一个可独立部署的服务入口，并把 `mango.resource.sync.modules` 的模块名推导补齐为「模块名 + 短模块码」，影响所有按拓扑推导资源归属的应用
