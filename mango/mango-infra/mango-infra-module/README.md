@@ -126,10 +126,37 @@ mvn -f mango/pom.xml \
 
 `ModuleRoutingFlowTest` 使用随机环回端口和真实 Feign 请求，验证显式部署配置覆盖 classpath 元数据后，请求到达正确服务与 context path。消费者兼容验证把当前 Module API 与 Feign、Authorization 消费者放入同一 reactor，避免旧本地 JAR 造成假结果。
 
-## 13. 相关文档
+## 13. 服务拓扑配置展开（`mango.microservice`）
+
+微服务形态下，"谁提供哪个模块、各服务地址在哪、网关业务前缀怎么分"只需声明一次：
+
+```yaml
+mango:
+  microservice:
+    token: ${MANGO_INTERNAL_CALL_TOKEN:}
+    services:
+      mango-platform-app: http://127.0.0.1:8081
+      business-app: http://127.0.0.1:8082
+    modules:
+      mango-resource: mango-platform-app
+      demo-order: business-app
+    routes:
+      - paths: ["/demo/order/**"]
+        service: business-app
+```
+
+`MicroserviceTopologyEnvironmentPostProcessor` 把它展开成
+`spring.cloud.discovery.client.simple.instances.<service>[0].uri`、`mango.module.module-service.modules.<module>.service-name`、
+`mango.gateway.routes[i].id/uri/paths[j]` 与 `mango.web.inner.token`。
+
+- 显式写的低层键优先：`environment.containsProperty(...)` 命中时跳过展开，便于单进程临时覆盖。
+- `routes` 必须是列表；写成映射时键会被 Spring Binder 归一化（`/demo/order/**` → `demoorder`）。
+- 不配置 `mango.microservice` 时行为与之前完全一致（不生成任何低层键）。
+
+## 14. 相关文档
 - [后端模块规范](../../../mango-pmo/rules/backend/05-module.md)
 - [能力说明维护规范](../../../mango-pmo/rules/08-capability-docs.md)
 - [AI 交付质量门禁](../../../mango-pmo/rules/05-ai-delivery-quality.md)
 
-## 14. 补充资料
+## 15. 补充资料
 - [能力地图](../../../mango-docs/capabilities/README.md)

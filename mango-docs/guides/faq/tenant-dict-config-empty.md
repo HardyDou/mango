@@ -115,3 +115,6 @@ pnpm -F @mango/admin-shell build
 > Issue #971 影响说明：新增系统字典 `integration_connector_category`（支付/消息/身份/文件/其他），随 `system-common-dict.yml` 声明同步；`integration_connector` 与 `authorization_*` 表一致列入租户自动过滤排除表，`integration_credential`、`integration_instance` 等业务表仍带 `tenant_id` 并受租户隔离。字典为空或租户上下文缺失时仍按本页步骤排查。
 
 > Issue #1182 影响说明：`@mango/admin-shell` 顶部铃铛与站内信详情改为按「目标 → `fallbackTargetKey` → 消息中心」解析消息按钮跳转，解析不到时退到消息中心。本场景涉及的菜单、页面 key、按钮权限码、接口鉴权、租户隔离和权限判定结果不变。
+
+> 微服务拓扑配置影响说明（`mango.microservice` / `mango.resource.sync.modules`）：本次只改变"服务地址、模块归属、网关业务前缀、内部调用令牌"的声明方式，**不改变**租户字典相关的菜单、页面 key、按钮权限码、接口鉴权、租户隔离与权限判定结果；本页排查步骤照旧。
+
