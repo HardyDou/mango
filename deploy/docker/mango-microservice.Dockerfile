@@ -2,7 +2,7 @@
 # 平台微服务镜像：源码内构建 jar，运行期与 scripts/docker/mango-app.Dockerfile 同基线（含中文字体）。
 # 构建目标通过 buildArgs 传入：
 #   APP_MODULE = maven 模块路径（例如 mango-app/microservice/mango-gateway-app）
-#   APP_JAR    = 该模块产出的可执行 jar 相对路径
+#   APP_JAR    = 该模块产出的可执行 jar 相对路径，支持通配（例如 mango-gateway-app/target/mango-gateway-app*.jar）
 #   APP_PORT   = 容器内监听端口（仅用于 EXPOSE）
 ARG DOCKERHUB_PROXY=harbor.inner.yunxinbaokeji.com/docker.io
 ARG RUNTIME_BASE_IMAGE=harbor.inner.yunxinbaokeji.com/library/java21-libreoffice:prod
@@ -24,7 +24,9 @@ RUN --mount=type=cache,id=mango-platform-maven-repository,target=/root/.m2/repos
     test -n "${APP_JAR}"; \
     mvn -B -ntp -s /root/.m2/settings.xml -f mango/pom.xml \
         -pl "${APP_MODULE}" -am -DskipTests package; \
-    test -f "${APP_JAR}"
+    jar="$(ls ${APP_JAR} 2>/dev/null | grep -v '\.original$' | head -1)"; \
+    test -n "${jar}"; \
+    cp "${jar}" /workspace/app.jar
 
 FROM ${RUNTIME_BASE_IMAGE}
 
@@ -56,7 +58,7 @@ RUN apt-get update \
 RUN groupadd --system mango \
     && useradd --system --gid mango --create-home --home-dir /home/mango --shell /usr/sbin/nologin mango
 
-COPY --from=build /workspace/${APP_JAR} /opt/mango/app.jar
+COPY --from=build /workspace/app.jar /opt/mango/app.jar
 
 RUN chown -R mango:mango /opt/mango
 

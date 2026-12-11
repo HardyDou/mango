@@ -24,12 +24,15 @@ services:
     environment:
       MANGO_PLATFORM_APP_URI: http://platform:8081
       MANGO_INTERNAL_CALL_TOKEN: ${MANGO_INTERNAL_CALL_TOKEN}
-      # 业务前缀 -> 业务应用。id 与平台默认路由同名即覆盖默认值。
+      # 服务拓扑只声明一次：网关据此生成服务发现、模块归属与业务路由（见 mango-app/README §9.1）。
       SPRING_APPLICATION_JSON: >-
-        {"mango":{"gateway":{"routes":[
-          {"id":"baohan-risk","uri":"${BAOHAN_RISK_URI}","paths":["/baohan/riskcontrol/**"]},
-          {"id":"baohan-app","uri":"${BAOHAN_APP_URI}","paths":["/baohan/**","/guarantee/**"]}
-        ]}}}
+        {"mango":{"microservice":{
+          "services":{"mango-platform-app":"http://platform:8081","baohan-risk-backend":"${BAOHAN_RISK_URI}","baohan-system-backend":"${BAOHAN_APP_URI}"},
+          "modules":{"baohan-riskcontrol":"baohan-risk-backend","guarantee":"baohan-system-backend"},
+          "routes":[
+            {"paths":["/baohan/riskcontrol/**"],"service":"baohan-risk-backend"},
+            {"paths":["/baohan/**","/guarantee/**"],"service":"baohan-system-backend"}
+          ]}}}
     ports:
       - "${GATEWAY_HOST_PORT}:8080"
     networks:
