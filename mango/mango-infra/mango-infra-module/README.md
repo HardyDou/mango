@@ -156,12 +156,14 @@ mango:
 
 ### 13.1 启动期一致性校验
 
-`MicroserviceTopologyValidator` 在启动完成前比对拓扑与当前进程实际能力，只 WARN：
+`MicroserviceTopologyValidator` 在启动完成前比对拓扑与当前进程实际能力。**配置错误一律启动失败**（症状原本是启动成功、几秒后跨进程调用 403/500，甚至报告在完全无关的启动步骤里）：
 
-- `mango.microservice.modules.<module>` 指向的服务不在 `mango.microservice.services` 里（服务发现不会生成该地址，跨进程调用必失败）；
-- 模块随本应用打包（classpath 上的 `META-INF/mango/module.properties`），但拓扑里没有它的归属。
+- `mango.microservice.services.<service>` 的地址不是 `http(s)` 绝对地址（例如漏写协议：`127.0.0.1:8084`）；
+- `mango.microservice.modules.<module>` 没配 service 名，或在显式声明了 `services` 的前提下指向未声明的服务（服务发现不会生成该地址，跨进程调用必失败）；
+- 声明了拓扑但 `mango.web.inner.token` 为空，且本应用打包了模块（会做跨进程声明登记，缺令牌必然 403）；无模块进程（如网关）缺令牌只提示；
+- `mango.resource.sync.modules` 里的某个模式匹配不到本应用打包的任何模块（例如写成 `guarantee*` 但本应用没有 `guarantee` 模块），声明会整段静默跳过。
 
-把 `mango.microservice.strict` 设为 `true` 时改为启动失败，适合新环境直接把配置错误炸出来；老环境保持默认 `false`，避免历史脏数据导致起不来。
+只有「模块随本应用打包（classpath 上的 `META-INF/mango/module.properties`）但拓扑里没有它的归属」是提示；把 `mango.microservice.strict` 设为 `true` 时它同样升级为启动失败，适合新环境把配置错误全部炸出来。
 
 ## 14. 相关文档
 - [后端模块规范](../../../mango-pmo/rules/backend/05-module.md)

@@ -767,4 +767,5 @@ mango:
 - 推导结果同时包含模块名与短模块码（`mango-file` → `mango-file` 与 `file`）：资源清单里的 `moduleCode` 取自迁移目录短名（`db/migration/file`），只认模块名会让这类应用跳过自己随包的声明，等于没有访问模式登记。
 - 只对"收集器"路径生效；走 `mode: ALL` 的聚合登记仍会登记全部模块，此时模块归属最终由网关侧 `mango.microservice.modules` 决定。
 - 同一模块被多个应用登记为已安装时，`ResourceModuleReceiptRepository` 会在写入前打 WARN 并点名冲突应用：模块地址解析只取一条收执，多份归属会让网关把平台接口解析到业务应用（登录 503 的常见原因）。
+- 过滤掉本应用内模块仍然依赖的模块时启动直接失败：`Mango resource sync mismatch: Packaged module guarantee depends on [file, system] which this application does not serve (mango.resource.sync.modules=[guarantee*]) and no configured application owns`。这类模块的 `file_storage_config` 等初始化与依赖排序发生在它的提供方进程里，今天是启动成功、几秒后报 `FILE_ASSET storage config is unavailable` 或 `Resource 模块依赖缺失: file -> system`。两个出口：在 `mango.microservice.modules` 里声明提供方（如 `mango-file: mango-file-app`），或确认依赖已手工初始化后设 `mango.resource.sync.allow-missing-dependencies=true`；未声明任何拓扑时只有 WARN。
 

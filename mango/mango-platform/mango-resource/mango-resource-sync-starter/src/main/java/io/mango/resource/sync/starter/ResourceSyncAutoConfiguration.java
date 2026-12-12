@@ -31,8 +31,11 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.ApplicationContext;
 import org.springframework.util.StringUtils;
 
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.springframework.context.annotation.Bean;
@@ -112,11 +115,27 @@ public class ResourceSyncAutoConfiguration {
             ObjectProvider<PersistenceModuleEnablement> moduleEnablement,
             @Value("${spring.application.name:}") String applicationName,
             @Value("${mango.resource.sync.modules:}") List<String> servedModules,
+            @Value("${mango.resource.sync.allow-missing-dependencies:false}") boolean allowMissingDependencies,
             Environment environment) {
         return new ResourceBootstrapStepContributor(
                 properties, collector, resourceDeclarationApi, manifestSerializer,
                 canonicalizer, artifactLoader, moduleEnablement.getIfAvailable(), applicationName,
-                resolveServedModules(environment, applicationName, servedModules));
+                resolveServedModules(environment, applicationName, servedModules),
+                resolveModulesServedElsewhere(environment, applicationName), allowMissingDependencies);
+    }
+
+    /**
+     * 拓扑里归属其它服务的模块编码：本应用若把它们从 {@code mango.resource.sync.modules} 排除，
+     * 它们的存储配置初始化和依赖排序由那个服务负责，不算漏配。
+     */
+    static Set<String> resolveModulesServedElsewhere(Environment environment, String applicationName) {
+        Map<String, String> topologyModules = Binder.get(environment)
+                .bind(MICROSERVICE_MODULES_PREFIX, Bindable.mapOf(String.class, String.class))
+                .orElse(Map.of());
+        return topologyModules.entrySet().stream()
+                .filter(entry -> !applicationName.equals(entry.getValue()))
+                .flatMap(entry -> Stream.of(entry.getKey(), stripModulePrefix(entry.getKey())))
+                .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
     /**

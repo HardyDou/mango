@@ -11,6 +11,20 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class MicroserviceTopologyValidatorTest {
 
+    private static final ModuleMetadataLoader RISKCONTROL_LOADER = new ModuleMetadataLoader() {
+        @Override
+        public List<ModuleMetadata> load() {
+            return List.of(new ModuleMetadata("mango-riskcontrol", "/baohan/riskcontrol", "test"));
+        }
+    };
+
+    private static final ModuleMetadataLoader EMPTY_LOADER = new ModuleMetadataLoader() {
+        @Override
+        public List<ModuleMetadata> load() {
+            return List.of();
+        }
+    };
+
     private static final ModuleMetadataLoader LOADER = new ModuleMetadataLoader() {
         @Override
         public List<ModuleMetadata> load() {
@@ -25,7 +39,49 @@ class MicroserviceTopologyValidatorTest {
                 .withProperty("mango.microservice.services.information-app", "http://127.0.0.1:8084")
                 .withProperty("mango.microservice.services.risk-app", "http://127.0.0.1:5555")
                 .withProperty("mango.microservice.modules.information", "information-app")
-                .withProperty("mango.microservice.modules.riskcontrol", "risk-app");
+                .withProperty("mango.microservice.modules.riskcontrol", "risk-app")
+                .withProperty("mango.web.inner.token", "internal-token");
+
+        assertThatCode(() -> new MicroserviceTopologyValidator(environment, LOADER).afterSingletonsInstantiated())
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    void failsWhenServiceAddressIsNotAnAbsoluteHttpUri() {
+        MockEnvironment environment = new MockEnvironment()
+                .withProperty("mango.microservice.services.information-app", "127.0.0.1:8084")
+                .withProperty("mango.microservice.modules.information", "information-app")
+                .withProperty("mango.web.inner.token", "internal-token");
+
+        assertThatThrownBy(() -> new MicroserviceTopologyValidator(environment, LOADER).afterSingletonsInstantiated())
+                .hasMessageContaining("必须是 http(s) 绝对地址")
+                .hasMessageContaining("information-app");
+    }
+
+    @Test
+    void failsWhenTopologyIsDeclaredWithoutInternalCallToken() {
+        MockEnvironment environment = new MockEnvironment()
+                .withProperty("mango.microservice.services.information-app", "http://127.0.0.1:8084")
+                .withProperty("mango.microservice.modules.information", "information-app");
+
+        assertThatThrownBy(() -> new MicroserviceTopologyValidator(environment, LOADER).afterSingletonsInstantiated())
+                .hasMessageContaining("没有内部调用令牌");
+    }
+
+    @Test
+    void failsWhenServedModulePatternMatchesNoPackagedModule() {
+        MockEnvironment environment = new MockEnvironment()
+                .withProperty("mango.resource.sync.modules", "guarantee*");
+
+        assertThatThrownBy(() -> new MicroserviceTopologyValidator(environment, LOADER).afterSingletonsInstantiated())
+                .hasMessageContaining("guarantee*")
+                .hasMessageContaining("没有匹配到本应用打包的任何模块");
+    }
+
+    @Test
+    void acceptsServedModulePatternThatMatchesAPackagedModule() {
+        MockEnvironment environment = new MockEnvironment()
+                .withProperty("mango.resource.sync.modules", "information,riskcontrol");
 
         assertThatCode(() -> new MicroserviceTopologyValidator(environment, LOADER).afterSingletonsInstantiated())
                 .doesNotThrowAnyException();
@@ -36,6 +92,7 @@ class MicroserviceTopologyValidatorTest {
         MockEnvironment environment = new MockEnvironment()
                 .withProperty("mango.microservice.services.information-app", "http://127.0.0.1:8084")
                 .withProperty("mango.microservice.modules.information", "information-app")
+                .withProperty("mango.web.inner.token", "internal-token")
                 .withProperty("mango.microservice.strict", "true");
 
         assertThatThrownBy(() -> new MicroserviceTopologyValidator(environment, LOADER)
@@ -45,11 +102,25 @@ class MicroserviceTopologyValidatorTest {
     }
 
     @Test
+    void acceptsServedModulePatternWrittenAsShortModuleCode() {
+        // 模块名是 mango-riskcontrol，配置里常用短模块码 riskcontrol*
+        MockEnvironment environment = new MockEnvironment()
+                .withProperty("mango.microservice.services.mango-platform-app", "http://127.0.0.1:8081")
+                .withProperty("mango.microservice.modules.mango-riskcontrol", "mango-platform-app")
+                .withProperty("mango.web.inner.token", "test-token")
+                .withProperty("mango.resource.sync.modules", "riskcontrol*");
+
+        assertThatCode(() -> new MicroserviceTopologyValidator(environment, RISKCONTROL_LOADER)
+                .afterSingletonsInstantiated()).doesNotThrowAnyException();
+    }
+
+    @Test
     void strictModeFailsWhenModulePointsToUndeclaredService() {
         MockEnvironment environment = new MockEnvironment()
                 .withProperty("mango.microservice.services.information-app", "http://127.0.0.1:8084")
                 .withProperty("mango.microservice.modules.information", "information-app")
                 .withProperty("mango.microservice.modules.riskcontrol", "missing-service")
+                .withProperty("mango.web.inner.token", "internal-token")
                 .withProperty("mango.microservice.strict", "true");
 
         assertThatThrownBy(() -> new MicroserviceTopologyValidator(environment, LOADER)
@@ -58,12 +129,25 @@ class MicroserviceTopologyValidatorTest {
     }
 
     @Test
-    void nonStrictModeOnlyWarns() {
+    void nonStrictModeOnlyWarnsAboutUndeclaredServiceWhenNoAddressIsExplicit() {
+        // 未显式声明 services 时视为走服务发现，引用未声明的服务只提示不失败。
         MockEnvironment environment = new MockEnvironment()
-                .withProperty("mango.microservice.modules.riskcontrol", "missing-service");
+                .withProperty("mango.microservice.modules.riskcontrol", "missing-service")
+                .withProperty("mango.web.inner.token", "internal-token");
 
         assertThatCode(() -> new MicroserviceTopologyValidator(environment, LOADER).afterSingletonsInstantiated())
                 .doesNotThrowAnyException();
+    }
+
+    @Test
+    void acceptsTopologyWithoutTokenWhenNoModuleIsPackagedInThisProcess() {
+        // 网关这类无模块进程不参与声明登记，缺令牌只提示。
+        MockEnvironment environment = new MockEnvironment()
+                .withProperty("mango.microservice.services.business-app", "http://127.0.0.1:8082")
+                .withProperty("mango.microservice.modules.mango-system", "business-app");
+
+        assertThatCode(() -> new MicroserviceTopologyValidator(environment, EMPTY_LOADER)
+                .afterSingletonsInstantiated()).doesNotThrowAnyException();
     }
 
     @Test
