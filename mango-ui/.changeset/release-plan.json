@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-12T01:47:30.391Z",
+  "generatedAt": "2026-12-12T02:19:00.697Z",
   "releaseKind": "mixed",
   "release": {
     "tag": "v2026.12.12-maven-1.17.2-microservice-topology-release",
@@ -3729,8 +3729,8 @@
     "docs": null
   },
   "source": {
-    "commit": "cd29233088ed15f3e64c3e570658af88b3ee7dcc",
-    "tree": "7d33cfdb26e86b4daea35deda1799f5fa81430d6"
+    "commit": "89390db1ed009d60f7a1b5583ec9e68b0a995c37",
+    "tree": "51ee10f717c3c594edb47667253712c528a47ac8"
   },
   "sourceFiles": [
     "CHANGELOG.md",
@@ -3745,7 +3745,7 @@
     "mango-docs/plans/2026-12-12-issue-1584-bootstrap-control-database-delivery-record.md",
     "mango-ui/.changeset/microservice-topology.md",
     "mango-ui/.changeset/release-baseline.json",
-    "mango-ui/.changeset/release-batch-1.17.2.md",
+    "mango-ui/.changeset/release-batch-patch.md",
     "mango-ui/.changeset/release-notes.txt",
     "mango-ui/.changeset/release-plan.json",
     "mango-ui/.changeset/shell-runtime-preferences.md",
@@ -3789,8 +3789,8 @@
   ],
   "changesets": [
     {
-      "id": "release-batch-1.17.2",
-      "file": ".changeset/release-batch-1.17.2.md",
+      "id": "release-batch-patch",
+      "file": ".changeset/release-batch-patch.md",
       "sha256": "deeffc2dd5c16a813df44ca14fa8fab4e5a18c958ceee3880dcc30fc68cc3a95"
     },
     {
@@ -3860,7 +3860,7 @@
       "generated": false,
       "reasons": [
         {
-          "source": "changeset:release-batch-1.17.2",
+          "source": "changeset:release-batch-patch",
           "summary": "- `@mango/admin-shell`：壳清单支持 `theme`/`layout`，同一壳产物按部署切换外观（#1581）。\n- `@mango/app-runtime`：同步壳清单字段类型，微前端运行时按新字段解析。\n- `@mango/cli`：迁移/资源/拓扑清单改以 classpath 为准（#1579），业务应用模板同步。"
         },
         {
@@ -4104,7 +4104,7 @@
       "generated": false,
       "reasons": [
         {
-          "source": "changeset:release-batch-1.17.2",
+          "source": "changeset:release-batch-patch",
           "summary": "- `@mango/admin-shell`：壳清单支持 `theme`/`layout`，同一壳产物按部署切换外观（#1581）。\n- `@mango/app-runtime`：同步壳清单字段类型，微前端运行时按新字段解析。\n- `@mango/cli`：迁移/资源/拓扑清单改以 classpath 为准（#1579），业务应用模板同步。"
         },
         {
@@ -4181,7 +4181,7 @@
       "generated": false,
       "reasons": [
         {
-          "source": "changeset:release-batch-1.17.2",
+          "source": "changeset:release-batch-patch",
           "summary": "- `@mango/admin-shell`：壳清单支持 `theme`/`layout`，同一壳产物按部署切换外观（#1581）。\n- `@mango/app-runtime`：同步壳清单字段类型，微前端运行时按新字段解析。\n- `@mango/cli`：迁移/资源/拓扑清单改以 classpath 为准（#1579），业务应用模板同步。"
         }
       ],
@@ -7097,11 +7097,11 @@
   "versionPolicyDigest": "c4c4c80d533dde047a59627c915cf87e3570606c2d329023ce6896544c50ee12",
   "releasePlanIdentity": {
     "schemaVersion": 1,
-    "sourceCommitOid": "cd29233088ed15f3e64c3e570658af88b3ee7dcc",
-    "sourceTreeOid": "7d33cfdb26e86b4daea35deda1799f5fa81430d6",
+    "sourceCommitOid": "89390db1ed009d60f7a1b5583ec9e68b0a995c37",
+    "sourceTreeOid": "51ee10f717c3c594edb47667253712c528a47ac8",
     "catalogDigest": "ff86b2934c9214f8a1c58b2af4d5f0fda34ed3d5d34a107388e694c87e991b43",
     "previousBaselineDigest": "9da3211ccf5ed0f8a26918e028d6a9404782a33266871ca173a4c23f8eb336a4",
-    "changesetsDigest": "cc741210013b578fe6c0e01a67234576424e1c8e6d1126af146bc5c84debde76",
+    "changesetsDigest": "fdd6c6c8afffb0081ae40d27c60f0a79c4a36244029783f05876d675731d5926",
     "releaseNotesDigest": "fa1a33a2ac81611232d1a074777dc719a6d5bfa6d88ca95140919f10c29128b8",
     "versionPolicyDigest": "c4c4c80d533dde047a59627c915cf87e3570606c2d329023ce6896544c50ee12",
     "resolvedTuple": [
@@ -8759,5 +8759,5 @@
       "@mango/cli"
     ]
   },
-  "planDigest": "a24384a658992703cd534c7651141f12bba5d6c346227dc5e055b20c81cbfc56"
+  "planDigest": "fc13d988c20bdb3183c93f8a49aaa3717d26ce59d74c2649765f4541d823db71"
 }
