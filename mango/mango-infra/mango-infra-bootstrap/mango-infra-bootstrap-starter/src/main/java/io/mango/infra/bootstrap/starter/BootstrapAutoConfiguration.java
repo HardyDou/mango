@@ -17,6 +17,8 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.env.Environment;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import javax.sql.DataSource;
@@ -26,6 +28,8 @@ import java.util.List;
 @ConditionalOnBean(DataSource.class)
 @EnableConfigurationProperties({BootstrapProperties.class, MangoReleaseProperties.class})
 public class BootstrapAutoConfiguration {
+
+    private static final Logger LOG = LoggerFactory.getLogger(BootstrapAutoConfiguration.class);
 
     private static final String RESOURCE_BASELINE_ENVIRONMENT = "mango-resource-baseline-build";
 
@@ -55,8 +59,14 @@ public class BootstrapAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
-    JdbcBootstrapRepository jdbcBootstrapRepository(DataSource dataSource) {
-        return new JdbcBootstrapRepository(new JdbcTemplate(dataSource));
+    JdbcBootstrapRepository jdbcBootstrapRepository(DataSource dataSource, BootstrapProperties bootstrapProperties) {
+        DataSource controlDataSource = BootstrapControlStore.resolve(bootstrapProperties);
+        if (controlDataSource == null) {
+            return new JdbcBootstrapRepository(new JdbcTemplate(dataSource));
+        }
+        LOG.info("Mango bootstrap control store uses a dedicated database: url={}",
+                bootstrapProperties.getControl().getUrl());
+        return new JdbcBootstrapRepository(new JdbcTemplate(controlDataSource));
     }
 
     @Bean

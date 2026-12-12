@@ -66,6 +66,8 @@ MangoApplication.run(MyApplication.class, args);
 | `mango.release.revision` | 无 | 必填，制品源码 revision。 |
 | `mango.release.generation` | `0` | 必填且必须为正数。 |
 | `mango.release.fingerprint` | 空 | 可选的构建期预期 fingerprint；填写后严格匹配。 |
+| `mango.bootstrap.control.url` | 空 | 收执库地址。留空时 `mango_bootstrap_control` 写在应用自己的库；每个应用独立库时填平台库，见 6.2。 |
+| `mango.bootstrap.control.username` / `.password` / `.driver-class-name` | `com.mysql.cj.jdbc.Driver` | 收执库连接信息，仅 `url` 非空时生效。 |
 
 ### 6.1 引导上下文与应用自动配置
 
@@ -76,6 +78,31 @@ MangoApplication.run(MyApplication.class, args);
 否则网关应用在引导阶段会报
 `required a bean of type 'org.springframework.boot.autoconfigure.web.ServerProperties'`。
 该排除项只对引导上下文生效（回执、结构校验、迁移照常），运行时上下文不受影响。
+
+### 6.2 收执库（`mango.bootstrap.control.*`）
+
+`mango_bootstrap_control` 是**权威账本**：应用 bootstrap 时写它，平台侧 `JdbcBootstrapRepository.assertAuthoritative`
+在登记资源声明（`POST /resource/declarations/register`）时读它校验 `release id` / `generation` / `fingerprint`。
+
+默认两者都在同一个库，所以单体/共库形态没问题。**每个应用一个独立库**时账本会分裂：
+
+- 应用把控制行写进自己的库；
+- 平台仍读自己的库 → `BOOTSTRAP_RECEIPT_MISSING`（资源声明登记 500，接口因此没有访问模式登记）。
+
+配置 `mango.bootstrap.control.url` 指向平台库即可：应用的表结构（Flyway）仍在自己库，
+只有控制行落到平台库，平台校验才能通过。收执库需已存在 `mango_bootstrap_control`
+表（平台应用 bootstrap 时会建；先起平台、再起业务应用）。
+
+```yaml
+mango:
+  bootstrap:
+    control:
+      url: ${MANGO_BOOTSTRAP_CONTROL_URL:jdbc:mysql://127.0.0.1:3306/mango_dev_mango_001}
+      username: ${MANGO_DB_USERNAME:}
+      password: ${MANGO_DB_PASSWORD:}
+```
+
+启动日志会打印 `Mango bootstrap control store uses a dedicated database: url=…`，便于确认生效。
 
 ## 7. API 与扩展
 
