@@ -1,6 +1,8 @@
 ## v2026.12.12-maven-1.17.2-microservice-topology-release - Mango Maven 1.17.2 收执库与清单推导批次 - 2026-12-12
 
-Status: PENDING_VERIFICATION - 本批 4 个 PR 已进候选，等待发布与消费端验证
+Status: PUBLISHED_AND_VERIFIED - 205 个 Maven 坐标与 19 个 npm 包已发布并完成消费端验证（GitHub Release 2026-12-12T03:00:31Z）
+
+Prepared candidate: 7423617ad78f4f70e22ac1649373cd8065c3380eee5f3d9178bd28fa1cbb5554
 
 ### Pull Requests
 
