@@ -27,6 +27,7 @@ public class BootstrapProperties {
     private Duration runtimeHeartbeatInterval = DEFAULT_RUNTIME_HEARTBEAT_INTERVAL;
     private boolean resourceBaselineBuildEnabled;
     private boolean localStartup;
+    private Control control = new Control();
 
     public BootstrapMode getMode() {
         return mode;
@@ -122,5 +123,60 @@ public class BootstrapProperties {
 
     public void setLocalStartup(boolean localStartup) {
         this.localStartup = localStartup;
+    }
+
+    public Control getControl() {
+        return control;
+    }
+
+    public void setControl(Control control) {
+        this.control = control;
+    }
+
+    /**
+     * 收执库：
+     * <p>
+     * {@code mango_bootstrap_control} 默认写在应用自己的库。每个应用独立库时，平台侧的权威校验读的是平台库，
+     * 应用写在自己库里的控制行平台看不到，登记资源声明会以 {@code BOOTSTRAP_RECEIPT_MISSING} 失败；
+     * 配置本段后控制行统一写入这里指定的库（通常是平台库）。
+     */
+    public static class Control {
+
+        private String url;
+        private String username;
+        private String password;
+        private String driverClassName = "com.mysql.cj.jdbc.Driver";
+
+        public String getUrl() {
+            return url;
+        }
+
+        public void setUrl(String url) {
+            this.url = url;
+        }
+
+        public String getUsername() {
+            return username;
+        }
+
+        public void setUsername(String username) {
+            this.username = username;
+        }
+
+        public String getPassword() {
+            return password;
+        }
+
+        public void setPassword(String password) {
+            this.password = password;
+        }
+
+        public String getDriverClassName() {
+            return driverClassName;
+        }
+
+        public void setDriverClassName(String driverClassName) {
+            this.driverClassName = driverClassName;
+        }
     }
 }

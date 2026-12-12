@@ -25,6 +25,11 @@ spring:
       enabled: true
 
 mango:
+  bootstrap:
+    control:
+      url: ${MANGO_BOOTSTRAP_CONTROL_URL:}
+      username: ${MANGO_DB_USERNAME:}
+      password: ${MANGO_DB_PASSWORD:}
   microservice:
     token: ${MANGO_INTERNAL_CALL_TOKEN:dev-local-internal-token}
     services:
