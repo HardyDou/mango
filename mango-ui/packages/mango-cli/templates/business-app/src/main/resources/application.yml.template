@@ -16,6 +16,23 @@ mango:
   web:
     inner:
       token: ${MANGO_INTERNAL_CALL_TOKEN:}
+  # 拆成独立进程/独立库时：引导收执表统一写平台库，本应用库只放业务表。
+  # 不配置 = 收执表写在本应用库（单应用单库时默认如此）。
+  bootstrap:
+    control:
+      url: ${MANGO_BOOTSTRAP_CONTROL_URL:}
+  # 微服务拓扑。配置后由 MicroserviceTopologyEnvironmentPostProcessor 展开为内部调用令牌、
+  # 服务地址、模块归属与网关路由；启动期拓扑自检会校验地址、归属与模块归属冲突。
+  # 示例：
+  #   microservice:
+  #     token: ${MANGO_INTERNAL_CALL_TOKEN:}
+  #     services:
+  #       platform-app: http://platform-app:8081
+  #     modules:
+  #       {{moduleKebab}}: {{appKebab}}
+  # 一个进程连多个库时用 persistence.datasources.<name> + persistence.module-service 声明归属。
+  microservice:
+    token: ${MANGO_INTERNAL_CALL_TOKEN:}
   kv:
     store:
       type: jdbc
