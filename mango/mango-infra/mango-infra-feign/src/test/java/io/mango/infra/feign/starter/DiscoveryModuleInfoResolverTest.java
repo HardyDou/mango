@@ -127,6 +127,24 @@ class DiscoveryModuleInfoResolverTest {
     }
 
     @Test
+    void appliesServiceContextPathDeclaredByTheInstance() {
+        Map<String, String> metadata = Map.of(
+                DiscoveryModuleInfoResolver.MODULES_METADATA_KEY, "mango-file",
+                DiscoveryModuleInfoResolver.MODULE_PATHS_METADATA_KEY, "mango-file=/file",
+                DiscoveryModuleInfoResolver.CONTEXT_PATH_METADATA_KEY, "/plt");
+        ServiceInstance instance = new DefaultServiceInstance("mango-platform-app-1", "mango-platform-app",
+                "127.0.0.1", 8081, false, metadata);
+        Map<String, List<ServiceInstance>> services = new LinkedHashMap<>();
+        services.put("mango-platform-app", List.of(instance));
+
+        ModuleInfo info = new DiscoveryModuleInfoResolver(provider(client(services)), 30)
+                .resolve("mango-file").orElseThrow();
+
+        assertThat(info.contextPath()).isEqualTo("/plt");
+        assertThat(info.runtimeBasePath()).isEqualTo("/plt");
+    }
+
+    @Test
     void returnsEmptyWithoutRegistryOrMetadata() {
         assertThat(new DiscoveryModuleInfoResolver(provider(), 30).resolve("mango-file")).isEmpty();
 

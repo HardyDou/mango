@@ -24,16 +24,29 @@ class ConfiguredModuleInfoResolverTest {
     }
 
     @Test
-    void appliesConfiguredContextPath() {
+    void appliesConfiguredContextPathOnlyWhenDeployedUnderABase() {
         ConfiguredModuleInfoResolver resolver = new ConfiguredModuleInfoResolver();
-        resolver.setModules(Map.of("guarantee", "baohan-system"));
-        resolver.setModulePaths(Map.of("guarantee", "/guarantee"));
+        resolver.setModules(Map.of("guarantee", "baohan-system", "mango-file", "mango-file-app"));
+        resolver.setModulePaths(Map.of("guarantee", "/guarantee", "mango-file", "/file"));
+        resolver.setContextPaths(Map.of("mango-file", "/plt"));
 
-        ModuleInfo info = resolver.resolve("guarantee").orElseThrow();
+        ModuleInfo guarantee = resolver.resolve("guarantee").orElseThrow();
+        assertThat(guarantee.serviceName()).isEqualTo("baohan-system");
+        assertThat(guarantee.contextPath()).isEmpty();
+        assertThat(guarantee.runtimeBasePath()).isEqualTo("/");
 
-        assertThat(info.serviceName()).isEqualTo("baohan-system");
-        assertThat(info.contextPath()).isEqualTo("/guarantee");
-        assertThat(info.runtimeBasePath()).isEqualTo("/guarantee");
+        ModuleInfo file = resolver.resolve("mango-file").orElseThrow();
+        assertThat(file.contextPath()).isEqualTo("/plt");
+        assertThat(file.runtimeBasePath()).isEqualTo("/plt");
+    }
+
+    @Test
+    void exposesModulePathsForGatewayRoutes() {
+        ConfiguredModuleInfoResolver resolver = new ConfiguredModuleInfoResolver();
+        resolver.setModulePaths(Map.of("mango-file", "/file", "mango-system", "/system"));
+
+        assertThat(resolver.modulePaths()).containsEntry("mango-file", "/file")
+                .containsEntry("mango-system", "/system");
     }
 
     @Test

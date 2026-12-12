@@ -111,28 +111,34 @@ mango:
 
 ### 6.3 网关路由：平台默认 + 业务扩展
 
-平台默认路由写在 `mango-gateway-app` 的 `MangoGatewayRouteDefaults` 里（`/auth/**`、`/system/**`、`/information/**`、`/information/open/**`、`/captcha/**` 等），业务只声明自己新增的前缀，**不需要复制平台前缀，也不会有"漏配一个前缀就 404"**：
+平台默认路由**由模块解析结果生成**，不再写死服务地址与路径：网关启动时向 `ModuleInfoResolver` 查「模块 → 服务」，路径取模块自报的 `module-path`（如 `/file`）加部署 base（`mango-context-path`，如 `/plt`），目标统一是 `lb://<服务名>`。因此：
+
+- 模块新增、搬家、拆到独立服务，网关不需要改配置，重启即生效；
+- 实例由注册中心与 LoadBalancer 处理（多实例分摊、下线自动摘除），路由层不再出现 `http://host:port` 直连地址；
+- 免登录路径是安全策略，显式列在 `mango.gateway.public-paths`（默认 `/captcha/**`、`/information/open/**`）。
+
+业务只声明自己新增的前缀或做显式覆盖：
 
 ```yaml
 mango:
   gateway:
     include-defaults: true          # 默认 true，false 表示完全自管路由
     routes:
-      - id: business-claim            # 新 id = 追加
-        uri: ${MANGO_CLAIM_APP_URI:http://localhost:8085}
+      - id: business-claim                      # 新 id = 追加
+        uri: lb://baohan-claim
         paths: [/claim/**]
-      - id: mango-platform-app      # 与默认同 id = 覆盖
-        uri: ${MANGO_PLATFORM_APP_URI:http://localhost:8081}
-        paths: [/system/**, /authorization/**]
-      - id: mango-business-app      # 关闭默认路由
+      - id: mango-module-mango-system           # 与模块生成的路由同 id = 覆盖
+        uri: lb://mango-system-app
+        paths: [/system/**]
+      - id: mango-module-mango-file             # 关闭某条自动生成的路由
         enabled: false
 ```
 
-规则只有三条：同 `id` 覆盖默认值；`enabled: false` 关闭默认路由；其余按声明顺序追加到默认路由之后。缺 `id`、缺 `uri`、缺 `paths` 会在启动时直接失败，不会静默忽略。
+规则只有三条：同 `id` 覆盖自动生成的路由；`enabled: false` 关闭它；其余按声明顺序追加在后面。自动生成的路由 id 为 `mango-module-<模块名>`，免登录路由 id 为 `mango-public-<序号>`。缺 `id`、缺 `uri`、缺 `paths` 会在启动时直接失败，不会静默忽略。
 
 `accessMode: PUBLIC` 会写成路由 metadata `apiAccessMode`，供 API 资源同步登记为免登录接口（默认只有 `/captcha/**` 与 `/information/open/**`）。
 
-验证方式（本地已实测）：覆盖 `mango-platform-app` 的 uri 指向信息采集 app 后，`/system/**` 立即变成该 app 的 404，`/information/**` 不受影响；去掉覆盖后两者都恢复 200。
+验证方式（本地已实测）：模块实例 metadata 不带 `mango-modules` 时网关启动日志给出 `Mango gateway routes skipped: no module path declared by instances`；带清单与 `mango-module-paths` 后路由数量随模块数变化，`GET /authorization/roles`、`GET /system/dict/type/list` 经网关 200。
 
 ### 6.2 应用镜像中文字体
 

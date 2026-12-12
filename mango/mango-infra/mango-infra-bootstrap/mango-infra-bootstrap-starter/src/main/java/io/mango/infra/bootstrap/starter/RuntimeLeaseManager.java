@@ -90,6 +90,10 @@ final class RuntimeLeaseManager implements ApplicationRunner, DisposableBean, Or
         if (bootstrapProperties.getMode() != BootstrapMode.RUNTIME || leaseRegistered) {
             return;
         }
+        // 参与方（同一库上的非引导应用）不持有收执：ServletContext 初始化与 run() 都要走这个判断。
+        if (!bootstrapProperties.isRuntimeLeaseEnabled()) {
+            return;
+        }
         BootstrapPlan plan = planBuilder.build(
                 releaseProperties.getId(), releaseProperties.getRevision(), contributors);
         String resolvedFingerprint = plan.manifestFingerprint();
