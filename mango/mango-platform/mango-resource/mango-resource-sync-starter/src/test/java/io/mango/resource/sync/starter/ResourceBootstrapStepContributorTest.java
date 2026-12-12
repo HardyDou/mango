@@ -28,6 +28,7 @@ import org.springframework.core.io.ResourceLoader;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -176,6 +177,40 @@ class ResourceBootstrapStepContributorTest {
             assertThat(command.getModuleManifests()).singleElement().satisfies(module ->
                     assertThat(module.getDeclarations()).contains("left opaque until receipt check"));
         });
+    }
+
+    @Test
+    void failsWhenServedModuleDependsOnModuleNoApplicationOwns() {
+        ResourceBootstrapStepContributor contributor = contributorWithDependency(Set.of());
+
+        assertThatThrownBy(contributor::contributeSteps)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Mango resource sync mismatch")
+                .hasMessageContaining("Packaged module information depends on [system]")
+                .hasMessageContaining("allow-missing-dependencies=true");
+    }
+
+    @Test
+    void acceptsDependencyOwnedByTopology() {
+        ResourceBootstrapStepContributor contributor = contributorWithDependency(Set.of("system"));
+
+        assertThat(contributor.contributeSteps()).extracting(BootstrapStep::code)
+                .contains("RESOURCE_REQUIRED");
+    }
+
+    private ResourceBootstrapStepContributor contributorWithDependency(Set<String> ownedElsewhere) {
+        String manifest = """
+                {"schemaVersion":1,"modules":[
+                  {"moduleCode":"information","moduleHash":"%s","dependencies":["system"],
+                   "declarationCount":1,"declarations":[{"id":"9201"}]}
+                ]}
+                """.formatted("e".repeat(64));
+        ResourceManifestArtifactLoader loader = new ResourceManifestArtifactLoader(
+                objectMapper, resourceLoader(manifest));
+        return new ResourceBootstrapStepContributor(new ResourceRegistryProperties(), collector(List::of),
+                command -> R.ok(true), new ResourceManifestSerializer(),
+                new ResourceDeclarationCanonicalizer(objectMapper), loader, null, "app",
+                List.of("information"), ownedElsewhere, false);
     }
 
     @Test
