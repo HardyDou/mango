@@ -1,6 +1,6 @@
 {
   "name": "@mango/admin-pages",
-  "version": "1.3.8",
+  "version": "1.3.9",
   "private": false,
   "type": "module",
   "main": "./dist/index.js",
@@ -47,8 +47,8 @@
   "dependencies": {
     "@mango/auth": "workspace:1.1.1",
     "@mango/common": "workspace:2.4.2",
-    "@mango/rbac": "workspace:1.3.8",
-    "@mango/system": "workspace:1.1.10"
+    "@mango/rbac": "workspace:1.3.9",
+    "@mango/system": "workspace:1.1.11"
   },
   "peerDependencies": {
     "@mango/admin-extension": "workspace:1.1.12",

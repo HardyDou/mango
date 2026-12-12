@@ -4,7 +4,7 @@
     "schemaVersion": 1,
     "workspaceCount": 45
   },
-  "catalogDigest": "05b59e1fa0f6d9744f6d47c461dbcebe487ae8a6c0bfb4366b1134719085125b",
+  "catalogDigest": "ff86b2934c9214f8a1c58b2af4d5f0fda34ed3d5d34a107388e694c87e991b43",
   "maven": {
     "dependencyManagementSets": [
       {
@@ -1435,7 +1435,7 @@
         "digest": "51d4a89a5df22c96acf88eec5578d3bc38d7815dff187c414577d2c5e9dbbb0d"
       }
     ],
-    "excludedCoordinateCount": 30,
+    "excludedCoordinateCount": 31,
     "excludedCoordinates": [
       {
         "artifactId": "mango-app-microservice",
@@ -1453,6 +1453,16 @@
         "extension": "jar",
         "groupId": "io.mango.app.microservice",
         "modulePath": "mango-app/microservice/mango-business-app",
+        "packaging": "jar",
+        "reason": "deployment-app",
+        "version": "1.0.0-SNAPSHOT"
+      },
+      {
+        "artifactId": "mango-file-app",
+        "classifier": null,
+        "extension": "jar",
+        "groupId": "io.mango.app.microservice",
+        "modulePath": "mango-app/microservice/mango-file-app",
         "packaging": "jar",
         "reason": "deployment-app",
         "version": "1.0.0-SNAPSHOT"
@@ -9837,7 +9847,7 @@
         "version": "1.0.0-SNAPSHOT"
       }
     ],
-    "reactorModuleCount": 234,
+    "reactorModuleCount": 235,
     "schemaVersion": 1,
     "sourceModel": "maven-effective-pom"
   },
@@ -10423,7 +10433,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "2.0.17"
+      "version": "2.0.18"
     },
     {
       "name": "@mango/admin-extension",
@@ -10560,7 +10570,7 @@
         }
       ],
       "publicResources": [],
-      "version": "1.3.8"
+      "version": "1.3.9"
     },
     {
       "name": "@mango/admin-shell",
@@ -10732,7 +10742,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.2.1"
+      "version": "1.2.2"
     },
     {
       "name": "@mango/ai",
@@ -10777,7 +10787,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.2.12"
+      "version": "1.2.13"
     },
     {
       "name": "@mango/ai-api",
@@ -10870,7 +10880,7 @@
         }
       ],
       "publicResources": [],
-      "version": "1.0.8"
+      "version": "1.0.9"
     },
     {
       "name": "@mango/auth",
@@ -10969,7 +10979,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.0.65"
+      "version": "1.0.66"
     },
     {
       "name": "@mango/cli",
@@ -10991,7 +11001,7 @@
       "path": "mango-ui/packages/mango-cli",
       "publicEntries": [],
       "publicResources": [],
-      "version": "1.5.1"
+      "version": "1.5.2"
     },
     {
       "name": "@mango/cms",
@@ -11036,7 +11046,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.1.10"
+      "version": "1.1.11"
     },
     {
       "name": "@mango/common",
@@ -11614,7 +11624,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.2.2"
+      "version": "1.2.3"
     },
     {
       "name": "@mango/job",
@@ -11659,7 +11669,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.0.58"
+      "version": "1.0.59"
     },
     {
       "name": "@mango/link",
@@ -11713,7 +11723,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.0.51"
+      "version": "1.0.52"
     },
     {
       "name": "@mango/link-openapi",
@@ -11885,7 +11895,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.0.71"
+      "version": "1.0.72"
     },
     {
       "name": "@mango/numgen",
@@ -11930,7 +11940,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.0.66"
+      "version": "1.0.67"
     },
     {
       "name": "@mango/payment",
@@ -11975,7 +11985,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.0.57"
+      "version": "1.0.58"
     },
     {
       "name": "@mango/pmo",
@@ -12067,7 +12077,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.3.8"
+      "version": "1.3.9"
     },
     {
       "name": "@mango/site-shell",
@@ -12158,7 +12168,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.1.10"
+      "version": "1.1.11"
     },
     {
       "name": "@mango/template",
@@ -12203,7 +12213,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.0.66"
+      "version": "1.0.67"
     },
     {
       "name": "@mango/workflow",
@@ -12275,7 +12285,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.4.2"
+      "version": "1.4.3"
     },
     {
       "name": "@mango/workflow-business-example",
@@ -12320,7 +12330,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.0.76"
+      "version": "1.0.77"
     }
   ],
   "projections": {
