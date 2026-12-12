@@ -94,6 +94,20 @@ mango:
 2. 没有动态 `URI` 时，通过模块注册信息解析 `serviceName` 和 `contextPath`。
 3. 最终请求地址必须包含目标服务的 context path，避免微服务部署下路径缺失。
 
+模块解析器（`ModuleInfoResolver`）可以并存：注册中心/资源中心的动态解析优先，`mango.microservice.modules` 里的部署配置兜底。多个来源由 `CompositeModuleInfoResolver` 合并，动态来源返回空或抛异常时自动落到配置，不再退化成「服务名 = 模块名」去撞 LoadBalancer（否则报 `Load balancer does not contain an instance for the service <module>`）。
+
+```yaml
+mango:
+  microservice:
+    modules:
+      mango-authorization: mango-platform-app
+      guarantee: baohan-system
+    module-paths:
+      guarantee: /guarantee
+```
+
+无注册中心的部署还要把服务地址交给服务发现：`mango.microservice.services` 会展开成 `spring.cloud.discovery.client.simple.instances.*`，同时需要 `spring.cloud.discovery.enabled=true`，否则 Feign 的 LoadBalancer 拿不到实例。
+
 ## 8. 数据与初始化
 无数据库 migration、无 Runner、无 Initializer、无初始化数据。
 
