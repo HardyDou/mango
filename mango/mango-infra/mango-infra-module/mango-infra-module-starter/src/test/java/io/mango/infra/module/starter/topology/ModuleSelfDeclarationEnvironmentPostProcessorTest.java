@@ -3,6 +3,7 @@ package io.mango.infra.module.starter.topology;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -13,6 +14,17 @@ class ModuleSelfDeclarationEnvironmentPostProcessorTest {
         assertThat(ModuleSelfDeclarationEnvironmentPostProcessor.joinModuleNames(
                 List.of("mango-file", "mango-payment", "mango-system")))
                 .isEqualTo("mango-file,mango-payment,mango-system");
+    }
+
+    @Test
+    void joinsModulePathsWithEqualsAndSkipsEmptyPaths() {
+        Map<String, String> declared = new java.util.LinkedHashMap<>();
+        declared.put("mango-file", "/file");
+        declared.put("mango-system", "");
+        declared.put("mango-payment", "/payment");
+
+        assertThat(ModuleSelfDeclarationEnvironmentPostProcessor.joinModulePaths(declared))
+                .isEqualTo("mango-file=/file,mango-payment=/payment");
     }
 
     @Test

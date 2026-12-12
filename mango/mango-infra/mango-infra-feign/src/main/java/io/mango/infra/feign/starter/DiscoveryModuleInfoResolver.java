@@ -34,6 +34,11 @@ public class DiscoveryModuleInfoResolver implements ModuleInfoResolver, Ordered 
      */
     public static final String MODULES_METADATA_KEY = "mango-modules";
 
+    /**
+     * 实例 metadata 里模块的 contextPath：{@code 模块名=contextPath}，逗号分隔。
+     */
+    public static final String MODULE_PATHS_METADATA_KEY = "mango-module-paths";
+
     private static final Logger LOG = LoggerFactory.getLogger(DiscoveryModuleInfoResolver.class);
 
     private final ObjectProvider<DiscoveryClient> discoveryClients;
@@ -41,6 +46,11 @@ public class DiscoveryModuleInfoResolver implements ModuleInfoResolver, Ordered 
     private final long cacheMillis;
 
     private volatile Map<String, ModuleInfo> cachedIndex = Map.of();
+
+    /**
+     * 模块声明的 contextPath 快照，供网关按模块生成路由；不参与 Feign 路径拼接，避免重复前缀。
+     */
+    private volatile Map<String, String> cachedModulePaths = Map.of();
 
     private volatile long cacheExpiresAt;
 
@@ -74,13 +84,23 @@ public class DiscoveryModuleInfoResolver implements ModuleInfoResolver, Ordered 
         if (now < cacheExpiresAt) {
             return cachedIndex;
         }
-        Map<String, ModuleInfo> built = build();
+        Map<String, String> paths = new LinkedHashMap<>();
+        Map<String, ModuleInfo> built = build(paths);
         cachedIndex = built;
+        cachedModulePaths = paths;
         cacheExpiresAt = now + cacheMillis;
         return built;
     }
 
-    private Map<String, ModuleInfo> build() {
+    /**
+     * 模块名到 contextPath 的映射（来自实例 metadata），网关用它把模块路径变成路由。
+     */
+    public Map<String, String> modulePaths() {
+        index();
+        return cachedModulePaths;
+    }
+
+    private Map<String, ModuleInfo> build(Map<String, String> collectedPaths) {
         Map<String, ModuleInfo> index = new LinkedHashMap<>();
         List<DiscoveryClient> clients = discoveryClients.orderedStream().toList();
         if (clients.isEmpty()) {
@@ -95,6 +115,8 @@ public class DiscoveryModuleInfoResolver implements ModuleInfoResolver, Ordered 
                     }
                     String serviceName = instance.getServiceId() == null || instance.getServiceId().isBlank()
                             ? serviceId : instance.getServiceId();
+                    Map<String, String> paths = parsePaths(instance.getMetadata().get(MODULE_PATHS_METADATA_KEY));
+                    paths.forEach(collectedPaths::putIfAbsent);
                     for (String moduleName : declared.split(",")) {
                         String trimmed = moduleName.trim();
                         if (trimmed.isEmpty()) {
@@ -112,6 +134,25 @@ public class DiscoveryModuleInfoResolver implements ModuleInfoResolver, Ordered 
         }
         LOG.debug("Mango module discovery index built: modules={}", index.keySet());
         return index;
+    }
+
+    private static Map<String, String> parsePaths(String declared) {
+        if (declared == null || declared.isBlank()) {
+            return Map.of();
+        }
+        Map<String, String> paths = new LinkedHashMap<>();
+        for (String entry : declared.split(",")) {
+            int split = entry.indexOf('=');
+            if (split <= 0) {
+                continue;
+            }
+            String module = entry.substring(0, split).trim();
+            String path = entry.substring(split + 1).trim();
+            if (!module.isEmpty() && !path.isEmpty()) {
+                paths.put(module, path);
+            }
+        }
+        return paths;
     }
 
     private List<String> safeServices(DiscoveryClient client) {
