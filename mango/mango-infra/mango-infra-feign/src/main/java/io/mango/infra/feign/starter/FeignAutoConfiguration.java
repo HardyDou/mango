@@ -4,6 +4,7 @@ import feign.Logger;
 import feign.Retryer;
 import io.mango.infra.module.api.ModuleInfoResolver;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -12,6 +13,7 @@ import org.springframework.boot.context.properties.bind.Bindable;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
+import org.springframework.cloud.client.discovery.DiscoveryClient;
 import java.util.List;
 
 import org.springframework.core.env.Environment;
@@ -68,6 +70,18 @@ public class FeignAutoConfiguration {
         return Binder.get(environment)
                 .bind("mango.microservice", Bindable.of(ConfiguredModuleInfoResolver.class))
                 .orElseGet(ConfiguredModuleInfoResolver::new);
+    }
+
+    /**
+     * 从注册中心 metadata 反查模块归属；没有注册中心时自然返回空，由配置兜底。
+     */
+    @Bean
+    @ConditionalOnProperty(prefix = "mango.feign", name = "module-discovery-enabled", havingValue = "true",
+            matchIfMissing = true)
+    public DiscoveryModuleInfoResolver discoveryModuleInfoResolver(
+            ObjectProvider<DiscoveryClient> discoveryClients,
+            @Value("${mango.feign.module-discovery-cache-seconds:30}") long cacheSeconds) {
+        return new DiscoveryModuleInfoResolver(discoveryClients, cacheSeconds);
     }
 
     /**

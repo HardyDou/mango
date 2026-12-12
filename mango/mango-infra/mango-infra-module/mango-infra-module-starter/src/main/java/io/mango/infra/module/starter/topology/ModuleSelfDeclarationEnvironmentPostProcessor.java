@@ -1,0 +1,70 @@
+package io.mango.infra.module.starter.topology;
+
+import io.mango.infra.module.starter.ModuleMetadataLoader;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.env.EnvironmentPostProcessor;
+import org.springframework.core.Ordered;
+import org.springframework.core.env.ConfigurableEnvironment;
+import org.springframework.core.env.MapPropertySource;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 把本进程打包的模块清单写进服务注册的 metadata，供其它进程反查「模块住在哪个服务」。
+ * <p>
+ * 只在运行时生效，不需要各应用手写配置：进程里有哪些模块由 classpath 上的
+ * {@code META-INF/mango/module.properties} 决定。显式配置来源优先（属性源追加在最后）。
+ */
+public class ModuleSelfDeclarationEnvironmentPostProcessor implements EnvironmentPostProcessor, Ordered {
+
+    private static final Logger LOG = LoggerFactory.getLogger(ModuleSelfDeclarationEnvironmentPostProcessor.class);
+
+    /**
+     * 注册中心实例 metadata 的键名，值为逗号分隔的模块名。
+     */
+    public static final String METADATA_KEY = "spring.cloud.nacos.discovery.metadata.mango-modules";
+
+    static final String PROPERTY_SOURCE_NAME = "mangoModuleSelfDeclaration";
+
+    @Override
+    public void postProcessEnvironment(ConfigurableEnvironment environment, SpringApplication application) {
+        List<ModuleMetadataLoader.ModuleMetadata> modules = new ModuleMetadataLoader().load();
+        if (modules.isEmpty()) {
+            return;
+        }
+        Map<String, String> declared = new LinkedHashMap<>();
+        for (ModuleMetadataLoader.ModuleMetadata module : modules) {
+            declared.putIfAbsent(module.moduleName(), module.modulePath());
+        }
+        if (declared.isEmpty()) {
+            return;
+        }
+        String moduleNames = joinModuleNames(declared.keySet());
+        Map<String, Object> properties = new LinkedHashMap<>();
+        properties.put(METADATA_KEY, moduleNames);
+        environment.getPropertySources().addLast(new MapPropertySource(PROPERTY_SOURCE_NAME, properties));
+        LOG.info("Mango module self declaration: mango-modules={}", moduleNames);
+    }
+
+    /**
+     * 注册 metadata 里的模块清单格式：逗号分隔、去重、保持 classpath 顺序。
+     */
+    static String joinModuleNames(Iterable<String> moduleNames) {
+        Map<String, String> unique = new LinkedHashMap<>();
+        for (String name : moduleNames) {
+            if (name != null && !name.isBlank()) {
+                unique.putIfAbsent(name.trim(), name);
+            }
+        }
+        return String.join(",", unique.keySet());
+    }
+
+    @Override
+    public int getOrder() {
+        return Ordered.LOWEST_PRECEDENCE;
+    }
+}

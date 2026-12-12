@@ -1,0 +1,132 @@
+package io.mango.infra.feign.starter;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.cloud.client.DefaultServiceInstance;
+import org.springframework.cloud.client.ServiceInstance;
+import org.springframework.cloud.client.discovery.DiscoveryClient;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class DiscoveryModuleInfoResolverTest {
+
+    private static ServiceInstance instance(String service, String declaredModules) {
+        Map<String, String> metadata = declaredModules == null
+                ? Map.of()
+                : Map.of(DiscoveryModuleInfoResolver.MODULES_METADATA_KEY, declaredModules);
+        return new DefaultServiceInstance(service + "-1", service, "127.0.0.1", 8081, false, metadata);
+    }
+
+    private static ObjectProvider<DiscoveryClient> provider(DiscoveryClient... clients) {
+        List<DiscoveryClient> list = List.of(clients);
+        return new ObjectProvider<>() {
+            @Override
+            public DiscoveryClient getObject(Object... args) {
+                return list.get(0);
+            }
+
+            @Override
+            public DiscoveryClient getIfAvailable() {
+                return list.isEmpty() ? null : list.get(0);
+            }
+
+            @Override
+            public DiscoveryClient getIfUnique() {
+                return getIfAvailable();
+            }
+
+            @Override
+            public DiscoveryClient getObject() {
+                return list.get(0);
+            }
+
+            @Override
+            public Stream<DiscoveryClient> orderedStream() {
+                return list.stream();
+            }
+        };
+    }
+
+    private static DiscoveryClient client(Map<String, List<ServiceInstance>> services) {
+        return new DiscoveryClient() {
+            @Override
+            public String description() {
+                return "test";
+            }
+
+            @Override
+            public List<ServiceInstance> getInstances(String serviceId) {
+                return services.getOrDefault(serviceId, List.of());
+            }
+
+            @Override
+            public List<String> getServices() {
+                return new ArrayList<>(services.keySet());
+            }
+        };
+    }
+
+    @Test
+    void resolvesEveryModuleDeclaredByOneService() {
+        Map<String, List<ServiceInstance>> services = new LinkedHashMap<>();
+        services.put("mango-platform-app",
+                List.of(instance("mango-platform-app", "mango-file,mango-payment,mango-system")));
+        DiscoveryModuleInfoResolver resolver = new DiscoveryModuleInfoResolver(provider(client(services)), 30);
+
+        assertThat(resolver.resolve("mango-file").orElseThrow().serviceName()).isEqualTo("mango-platform-app");
+        assertThat(resolver.resolve("mango-payment").orElseThrow().serviceName()).isEqualTo("mango-platform-app");
+        assertThat(resolver.resolve("mango-file").orElseThrow().source()).isEqualTo("discovery");
+    }
+
+    @Test
+    void resolvesModuleHostedByItsOwnService() {
+        Map<String, List<ServiceInstance>> services = new LinkedHashMap<>();
+        services.put("mango-platform-app", List.of(instance("mango-platform-app", "mango-authorization")));
+        services.put("mango-file-app", List.of(instance("mango-file-app", "mango-file")));
+        DiscoveryModuleInfoResolver resolver = new DiscoveryModuleInfoResolver(provider(client(services)), 30);
+
+        assertThat(resolver.resolve("mango-file").orElseThrow().serviceName()).isEqualTo("mango-file-app");
+        assertThat(resolver.resolve("mango-authorization").orElseThrow().serviceName())
+                .isEqualTo("mango-platform-app");
+    }
+
+    @Test
+    void keepsFirstServiceWhenTwoOfferTheSameModule() {
+        Map<String, List<ServiceInstance>> services = new LinkedHashMap<>();
+        services.put("mango-platform-app", List.of(instance("mango-platform-app", "mango-file")));
+        services.put("mango-file-app", List.of(instance("mango-file-app", "mango-file")));
+        DiscoveryModuleInfoResolver resolver = new DiscoveryModuleInfoResolver(provider(client(services)), 30);
+
+        assertThat(resolver.resolve("mango-file").orElseThrow().serviceName()).isEqualTo("mango-platform-app");
+    }
+
+    @Test
+    void returnsEmptyWithoutRegistryOrMetadata() {
+        assertThat(new DiscoveryModuleInfoResolver(provider(), 30).resolve("mango-file")).isEmpty();
+
+        Map<String, List<ServiceInstance>> services = new LinkedHashMap<>();
+        services.put("mango-platform-app", List.of(instance("mango-platform-app", null)));
+        assertThat(new DiscoveryModuleInfoResolver(provider(client(services)), 30).resolve("mango-file")).isEmpty();
+    }
+
+    @Test
+    void servesFromCacheUntilInvalidated() {
+        Map<String, List<ServiceInstance>> services = new LinkedHashMap<>();
+        services.put("mango-platform-app", List.of(instance("mango-platform-app", "mango-file")));
+        DiscoveryModuleInfoResolver resolver = new DiscoveryModuleInfoResolver(provider(client(services)), 60);
+
+        assertThat(resolver.resolve("mango-payment")).isEmpty();
+
+        services.put("mango-platform-app", List.of(instance("mango-platform-app", "mango-file,mango-payment")));
+        assertThat(resolver.resolve("mango-payment")).isEmpty();
+
+        resolver.invalidate();
+        assertThat(resolver.resolve("mango-payment")).isPresent();
+    }
+}
