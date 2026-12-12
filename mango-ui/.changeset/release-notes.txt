@@ -1,61 +1,63 @@
 ## Pull Requests
 
-- #1576 Added - 微服务接线收敛为一段 `mango.microservice` 配置（服务发现、模块归属、网关业务路由、内部令牌），新增 `mango.resource.sync.modules` 让业务应用不再声明他人模块，补齐平台栈镜像与 compose。Packages: `mango-infra-module`, `mango-resource`, `mango-platform-app`, `mango-gateway-app`, `@mango/admin-shell`。Business Adaptation: 微服务部署可把逐进程手写的 `spring.cloud.discovery.client.simple.instances.*`、`mango.module.module-service.modules.*`、`mango.gateway.routes[i].*`、`mango.web.inner.token` 收敛为一份 `mango.microservice`；不配置时行为与之前完全一致。
-- #1575 Changed - 根目录 `.pr-body.md` 不再被跟踪，避免 PR 描述草稿进入版本库。Packages: `mango-docs`。Business Adaptation: 无运行时影响。
-- #1574 Changed - 1.17.0 发布收尾：CHANGELOG 状态改为 `PUBLISHED_AND_VERIFIED`、清理已消费 Changeset、更新发布基线。Packages: `mango-docs`。Business Adaptation: 无运行时影响。
+- #1580 Changed - 迁移、资源与拓扑清单改为以 classpath 与拓扑推导为准，并在启动期点名配置与实际不一致（flyway 模块、资源声明归属）。Packages: `mango-infra-migration`, `mango-resource`, `@mango/cli`。Business Adaptation: 业务应用不再需要手抄 `mango.persistence.flyway.modules` 与 `mango.resource.sync.modules`；显式配置仍优先，配置与实际不一致时启动日志会点名，不再是静默跳过。
+- #1581 Added - 壳清单支持 `theme`/`layout`，同一份壳产物按部署换外观。Packages: `@mango/admin-shell`, `@mango/app-runtime`。Business Adaptation: 需要在同一壳产物上线多套外观的部署，把外观差异写进壳清单的 `theme`/`layout` 字段；不写时沿用原行为。
+- #1582 Added - 新增 `mango-file-app` 文件服务独立部署入口（8085），并修正资源同步在推导归属时只产出模块名、漏掉短模块码的问题。Packages: `mango-app`, `mango-resource`。Business Adaptation: 需要把文件服务从平台进程拆成独立进程的部署，可直接用该 app；不启用时无影响。
+- #1585 Added - 新增 `mango.bootstrap.control.*` 收执库配置：应用独立库时控制行写入平台库，资源声明登记可通过权威校验。Packages: `mango-infra-bootstrap`, `mango-app`。Business Adaptation: 每个应用一个库的微服务部署必须配置 `mango.bootstrap.control.url` 指向平台库，否则登记返回 500 `BOOTSTRAP_RECEIPT_MISSING`；共库/单体不需要配置，行为不变。
 
 ## Changed
 
-- Maven / docs bundle 由 `1.17.0` 升级到 `1.17.1`。
-- 微服务拓扑：一段 `mango.microservice`（`token` / `services` / `modules` / `routes`）由 `MicroserviceTopologyEnvironmentPostProcessor` 展开成低层键，显式写的低层键优先。
-- 资源声明：新增 `mango.resource.sync.modules`（支持 `prefix*`），在"声明清单"与"收执登记"两处过滤，避免业务应用把打包进来的平台模块登记成自己提供（网关因此把 `mango-authorization` 解析到业务进程、返回 `503 访问策略服务暂不可用` 的根因）。
-- 平台应用：`mango-platform-app` 补齐 home/calendar/link/grid-layout/integration/ai 六个 starter，`mango.security.default-chain-enabled: false` 与 `/actuator/health` 白名单写入配置。
-- 壳：微应用挂载前渲染加载占位，挂载成功后移除，避免首屏空白。
-- 部署：新增 `deploy/application-registry.json`、`deploy/docker-compose.yml`、`deploy/docker/mango-microservice.Dockerfile`（`APP_JAR` 支持通配）、`deploy/maven/settings.xml`。
+- Maven / docs bundle 由 `1.17.1` 升级到 `1.17.2`。
+- 引导：`mango_bootstrap_control` 可落到独立收执库（`mango.bootstrap.control.{url,username,password,driver-class-name}`），启动日志打印 `Mango bootstrap control store uses a dedicated database: url=…`。
+- 清单推导：`mango.persistence.flyway.modules`、`mango.resource.sync.modules`、拓扑清单以 classpath 与拓扑推导为准；显式配置优先，不一致时启动期点名。
+- 资源归属：推导同时产出模块名（`mango-file`）与短模块码（`file`），应用不再跳过自己随包的声明。
+- 文件服务：新增 `mango-file-app`（8085，独立库，Flyway 仅 `authorization`/`file`/`kv`，JDBC KV）。
+- 壳：清单新增 `theme`/`layout` 字段，微前端运行时按新字段解析外观。
+- 流程：办理人亲和自动派单取最近办理记录（#1557 已于 1.17.1 发布，本批补登说明），驳回归还派给真正的上一环节办理人。
 
 ## Versions
 
-- 升级前：Maven `1.17.0`，npm `@mango/admin-shell@1.2.0`、`@mango/admin@2.0.16`、`@mango/cli@1.5.0`
-- 升级后：Maven `1.17.1`，npm `@mango/admin-shell@1.2.1`、`@mango/admin@2.0.17`、`@mango/cli@1.5.1`
-- 本批共发布 3 个 npm 包。
+- 升级前：Maven `1.17.1`，npm `@mango/admin-shell@1.2.1`、`@mango/admin@2.0.17`、`@mango/cli@1.5.1`、`@mango/app-runtime@1.0.8`
+- 升级后：Maven `1.17.2`，npm `@mango/admin-shell@1.2.2`、`@mango/admin@2.0.18`、`@mango/cli@1.5.2`、`@mango/app-runtime@1.0.9`
+- 本批共发布 19 个 npm 包。
 
 ## Published Packages
 
-- Maven：全部非应用坐标 `1.17.1`（含 `mango-bom`、`mango-parent`、docs bundle）。
-- npm（3 个）：`@mango/admin-shell@1.2.1`、`@mango/admin@2.0.17`、`@mango/cli@1.5.1`
+- Maven：全部非应用坐标 `1.17.2`（含 `mango-bom`、`mango-parent`、docs bundle）。
+- npm（19 个）：`@mango/app-runtime@1.0.9`、`@mango/ai@1.2.13`、`@mango/information@1.2.3`、`@mango/rbac@1.3.9`、`@mango/system@1.1.11`、`@mango/admin-pages@1.3.9`、`@mango/calendar@1.0.66`、`@mango/cms@1.1.11`、`@mango/job@1.0.59`、`@mango/link@1.0.52`、`@mango/notice@1.0.72`、`@mango/numgen@1.0.67`、`@mango/payment@1.0.58`、`@mango/template@1.0.67`、`@mango/workflow@1.4.3`、`@mango/admin-shell@1.2.2`、`@mango/workflow-business-example@1.0.77`、`@mango/admin@2.0.18`、`@mango/cli@1.5.2`。
 
 ## Business Impact
 
-- 受影响：微服务形态部署（可用一份 `mango.microservice` 替代多处手写配置）；把平台 starter 一起打包进业务应用并做过资源登记的部署（配置 `mango.resource.sync.modules` 后收执表不再出现"业务应用提供平台模块"）。
-- 不受影响：单体部署；未使用 `mango.microservice` 的进程（不生成任何低层键，行为与 1.17.0 一致）。
-- 数据：无 DDL 变更；`resource_module_receipt` 的历史错误行需按部署形态清理（见升级指引）。
-- 契约：`RoleApi`、`DictApi`、`ApiResourceApi`、`ResourceDeclarationApi`、`ModuleInfoResolver` 签名不变；新增 `GET /resource/module-deployments`（内部端点，1.17.0 已随 #1566 发布）。
+- 受影响：每个应用一个库的微服务部署（需配置收执库，否则资源登记 500）；手抄过 `mango.persistence.flyway.modules` / `mango.resource.sync.modules` 且与实际 classpath 不一致的部署（启动日志会点名）；想把文件服务拆成独立进程的部署（可用 `mango-file-app`）。
+- 不受影响：单体部署与共库部署（不配 `mango.bootstrap.control.url` 时行为与 1.17.1 一致）；未使用壳清单 `theme`/`layout` 的前端。
+- 数据：无 DDL 变更；换收执库的既有环境需把 `mango_bootstrap_control` 对应 `environment_key` 的行搬到收执库，否则会报 `BOOTSTRAP_FINGERPRINT_MISMATCH`（见升级指引 §5）。
+- 契约：`RoleApi`、`DictApi`、`ApiResourceApi`、`ResourceDeclarationApi`、`ModuleInfoResolver` 签名不变；新增配置键 `mango.bootstrap.control.*`。
 
 ## Upgrade Estimate
 
-- Audience: 使用 Mango Maven 1.17.0 的业务项目
-- Engineering Effort: 依赖版本替换；微服务部署可选做配置收敛
+- Audience: 使用 Mango Maven 1.17.1 的业务项目
+- Engineering Effort: 依赖版本替换；独立库部署增加一段收执库配置
 - Execution Window: 30 分钟内可完成
 - Service Downtime: 滚动重启；无停机窗口要求
-- Rollback Effort: 回退依赖版本即可，无库结构回滚
-- Assumptions: 升级窗口内不改动既有模块声明
+- Rollback Effort: 回退依赖与配置即可，无库结构回滚
+- Assumptions: Nexus 可访问；数据库账号具备 DML 权限；收执库（如启用）已由平台应用完成 bootstrap 建表
 
 ## Upgrade Notes
 
-1. 将 `pom.xml` 的 `mango.version` 改为 `1.17.1`，重跑 `mvn -U package`。
-2. 微服务部署：把 `spring.cloud.discovery.client.simple.instances.*`、`mango.module.module-service.modules.*`、`mango.gateway.routes[i].*`、`mango.web.inner.token` 合并为一段 `mango.microservice`，示例见 `mango/mango-app/README.md` §9.1。
-3. 业务应用若把平台 starter 打包进来，配置 `mango.resource.sync.modules`（如 `baohan-riskcontrol,riskcontrol*`），并清理已错误登记的收执行：`delete from resource_module_receipt where app_code='baohan-riskcontrol-app' and module_code not in ('baohan-riskcontrol','riskcontrol');`。
-4. 平台应用如仍报 `UnreachableFilterChainException`，确认 `mango.security.default-chain-enabled: false` 写在**已有** `security:` 块内（重复键会被 YAML 覆盖）。
+1. 将 `pom.xml` 的 `mango.version` 改为 `1.17.2`，重跑 `mvn -U package`。
+2. 「每个应用一个库」的部署：在业务应用配置补 `mango.bootstrap.control.url`（指向平台库），启动日志应打印 `Mango bootstrap control store uses a dedicated database: url=…`。
+3. 已有环境切换收执库：把旧库 `mango_bootstrap_control` 中该 `environment_key` 的行搬到收执库，否则同键不同 fingerprint 会报 `BOOTSTRAP_FINGERPRINT_MISMATCH`。
+4. 手抄过 `mango.persistence.flyway.modules` / `mango.resource.sync.modules` 的部署：本版按 classpath 与拓扑推导并在启动期点名不一致，确认日志后移除多余手抄项。
 
 ## Verification
 
 - `curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/actuator/health` → 200
-- 登录：`curl -s -X POST .../auth/login -d '{"username":"admin","password":"***","tenantId":"1","appCode":"internal-admin"}'` → 200 且返回 accessToken
-- 未授权访问业务前缀（经网关）→ 401（不是 403/503）
-- 收执表：`select module_code, service_code from resource_module_receipt where state='FINALIZED';` 中不应出现"业务应用提供平台模块"
+- 启动日志出现 `Mango bootstrap control store uses a dedicated database`（启用收执库时）
+- `select app_code, module_code, state from resource_module_receipt where state='FINALIZED';` 中包含本应用自身模块
+- `select count(*) from authorization_api_resource where path_pattern like '/file/%';` 大于 0（以文件服务为例，换成本应用前缀）
 
 ## Rollback
 
-1. 将 `mango.version` 回退到 `1.17.0` 并重新构建部署；库结构无变更，无需数据回滚。
-2. 若已把配置收敛为 `mango.microservice`，回退后需恢复对应的低层键（服务发现、模块映射、网关路由、内部令牌）为显式配置。
-3. npm 侧回退：`pnpm add @mango/admin-shell@1.2.0 @mango/admin@2.0.16 @mango/cli@1.5.0`。
+1. 将 `mango.version` 回退到 `1.17.1` 并重新构建部署；本批无库结构变更，无需数据回滚。
+2. 收执库：回退后控制行需搬回应用库，或保留配置但旧版本不读该键，控制行会重新写回应用库。
+3. npm 侧回退：`pnpm add @mango/admin-shell@1.2.1 @mango/admin@2.0.17 @mango/cli@1.5.1 @mango/app-runtime@1.0.8`。
