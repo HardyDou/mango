@@ -1,5 +1,6 @@
 package io.mango.infra.feign.starter;
 
+import io.mango.infra.module.api.ModuleInfo;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.cloud.client.DefaultServiceInstance;
@@ -104,6 +105,25 @@ class DiscoveryModuleInfoResolverTest {
         DiscoveryModuleInfoResolver resolver = new DiscoveryModuleInfoResolver(provider(client(services)), 30);
 
         assertThat(resolver.resolve("mango-file").orElseThrow().serviceName()).isEqualTo("mango-platform-app");
+    }
+
+    @Test
+    void appliesContextPathDeclaredAlongsideTheModule() {
+        Map<String, String> metadata = Map.of(
+                DiscoveryModuleInfoResolver.MODULES_METADATA_KEY, "mango-file,mango-system",
+                DiscoveryModuleInfoResolver.MODULE_PATHS_METADATA_KEY, "mango-file=/file,mango-system=/system");
+        ServiceInstance instance = new DefaultServiceInstance("mango-platform-app-1", "mango-platform-app",
+                "127.0.0.1", 8081, false, metadata);
+        Map<String, List<ServiceInstance>> services = new LinkedHashMap<>();
+        services.put("mango-platform-app", List.of(instance));
+
+        DiscoveryModuleInfoResolver resolver = new DiscoveryModuleInfoResolver(provider(client(services)), 30);
+        ModuleInfo info = resolver.resolve("mango-file").orElseThrow();
+
+        assertThat(info.serviceName()).isEqualTo("mango-platform-app");
+        assertThat(info.contextPath()).isEmpty();
+        assertThat(resolver.modulePaths()).containsEntry("mango-file", "/file")
+                .containsEntry("mango-system", "/system");
     }
 
     @Test

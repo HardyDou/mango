@@ -28,6 +28,11 @@ public class ModuleSelfDeclarationEnvironmentPostProcessor implements Environmen
      */
     public static final String METADATA_KEY = "spring.cloud.nacos.discovery.metadata.mango-modules";
 
+    /**
+     * 注册中心实例 metadata 的键名，值为 {@code 模块名=contextPath} 逗号分隔，供网关按模块生成路由。
+     */
+    public static final String PATHS_METADATA_KEY = "spring.cloud.nacos.discovery.metadata.mango-module-paths";
+
     static final String PROPERTY_SOURCE_NAME = "mangoModuleSelfDeclaration";
 
     @Override
@@ -44,10 +49,14 @@ public class ModuleSelfDeclarationEnvironmentPostProcessor implements Environmen
             return;
         }
         String moduleNames = joinModuleNames(declared.keySet());
+        String modulePaths = joinModulePaths(declared);
         Map<String, Object> properties = new LinkedHashMap<>();
         properties.put(METADATA_KEY, moduleNames);
+        if (!modulePaths.isEmpty()) {
+            properties.put(PATHS_METADATA_KEY, modulePaths);
+        }
         environment.getPropertySources().addLast(new MapPropertySource(PROPERTY_SOURCE_NAME, properties));
-        LOG.info("Mango module self declaration: mango-modules={}", moduleNames);
+        LOG.info("Mango module self declaration: mango-modules={}, mango-module-paths={}", moduleNames, modulePaths);
     }
 
     /**
@@ -61,6 +70,24 @@ public class ModuleSelfDeclarationEnvironmentPostProcessor implements Environmen
             }
         }
         return String.join(",", unique.keySet());
+    }
+
+    /**
+     * 注册 metadata 里的模块路径格式：{@code 模块名=contextPath}，逗号分隔；没有 contextPath 的模块不登记。
+     */
+    static String joinModulePaths(Map<String, String> declared) {
+        StringBuilder builder = new StringBuilder();
+        for (Map.Entry<String, String> entry : declared.entrySet()) {
+            String path = entry.getValue();
+            if (path == null || path.isBlank()) {
+                continue;
+            }
+            if (!builder.isEmpty()) {
+                builder.append(',');
+            }
+            builder.append(entry.getKey().trim()).append('=').append(path.trim());
+        }
+        return builder.toString();
     }
 
     @Override
