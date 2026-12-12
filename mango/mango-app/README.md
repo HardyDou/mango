@@ -79,6 +79,23 @@ mvn -f mango/pom.xml -pl :mango-business-app -am spring-boot:run
 
 微服务示例默认使用 H2 内存库并关闭 Flyway，更适合拓扑验证。真实部署需要改为 MySQL、打开目标模块 migration，并补齐注册发现、配置中心、网关路由和安全配置。
 
+**每个应用一个库时的收执库**：`mango_bootstrap_control` 是权威账本，平台侧在处理
+`POST /resource/declarations/register` 时会读它校验 `release id`/`generation`/`fingerprint`。
+应用使用独立库时账本会分裂，必须把控制行指向平台库，否则登记返回 500 `BOOTSTRAP_RECEIPT_MISSING`：
+
+```yaml
+mango:
+  bootstrap:
+    control:
+      url: ${MANGO_BOOTSTRAP_CONTROL_URL:jdbc:mysql://127.0.0.1:3306/mango_platform}
+      username: ${MANGO_DB_USERNAME:}
+      password: ${MANGO_DB_PASSWORD:}
+```
+
+应用自己的表结构与 Flyway 迁移仍留在自己的库；未配置 `mango.bootstrap.control.url` 时行为不变。
+`mango-file-app` 已透出 `MANGO_BOOTSTRAP_CONTROL_URL`，其余 app 按同一段配置即可。
+新环境请先让平台应用完成 bootstrap（控制表由它创建），再启动业务应用。
+
 ### 6.1 Nacos 部署配置
 
 微服务和平台能力 app 提供 `application-nacos.yml`，用于真实注册发现和配置中心部署。Nacos 地址通过环境变量注入：
