@@ -94,7 +94,7 @@ mango:
 2. 没有动态 `URI` 时，通过模块注册信息解析 `serviceName` 和 `contextPath`。
 3. 最终请求地址必须包含目标服务的 context path，避免微服务部署下路径缺失。
 
-模块解析器（`ModuleInfoResolver`）可以并存：注册中心/资源中心的动态解析优先，`mango.microservice.modules` 里的部署配置兜底。多个来源由 `CompositeModuleInfoResolver` 合并，动态来源返回空或抛异常时自动落到配置，不再退化成「服务名 = 模块名」去撞 LoadBalancer（否则报 `Load balancer does not contain an instance for the service <module>`）。
+模块解析器（`ModuleInfoResolver`）可以并存，优先级固定为：**注册中心自报（`DiscoveryModuleInfoResolver`）→ 资源中心（`RemoteModuleInfoResolver`）→ 部署配置**。部署配置只作为最后兜底，一旦真的有模块靠它寻址，启动后会打 WARN 提示改用实例 metadata 自报；不要把 `mango.microservice.modules` 当常规配置维护。多个来源由 `CompositeModuleInfoResolver` 合并，动态来源返回空或抛异常时自动落到配置，不再退化成「服务名 = 模块名」去撞 LoadBalancer（否则报 `Load balancer does not contain an instance for the service <module>`）。
 
 ```yaml
 mango:

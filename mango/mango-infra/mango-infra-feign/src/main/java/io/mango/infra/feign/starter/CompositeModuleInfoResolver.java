@@ -7,6 +7,8 @@ import org.slf4j.LoggerFactory;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 按优先级合并多个模块寻址来源：注册中心/资源中心等动态来源优先，部署配置兜底。
@@ -21,6 +23,8 @@ public final class CompositeModuleInfoResolver implements ModuleInfoResolver {
     private final List<ModuleInfoResolver> delegates;
 
     private final ConfiguredModuleInfoResolver configured;
+
+    private final Set<String> configuredFallbacks = ConcurrentHashMap.newKeySet();
 
     public CompositeModuleInfoResolver(List<ModuleInfoResolver> delegates, ConfiguredModuleInfoResolver configured) {
         this.delegates = delegates == null ? List.of() : List.copyOf(delegates);
@@ -40,6 +44,14 @@ public final class CompositeModuleInfoResolver implements ModuleInfoResolver {
                         moduleName, delegate.getClass().getSimpleName(), e.toString());
             }
         }
-        return configured == null ? Optional.empty() : configured.resolve(moduleName);
+        if (configured == null) {
+            return Optional.empty();
+        }
+        Optional<ModuleInfo> fallback = configured.resolve(moduleName);
+        if (fallback.isPresent() && configuredFallbacks.add(moduleName)) {
+            LOG.warn("Mango module {} resolved from deployment configuration instead of service discovery; "
+                    + "declare it in the serving instance metadata (mango-modules) so it follows the service", moduleName);
+        }
+        return fallback;
     }
 }

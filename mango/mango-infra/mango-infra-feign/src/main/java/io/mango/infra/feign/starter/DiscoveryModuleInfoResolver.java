@@ -7,6 +7,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.cloud.client.ServiceInstance;
 import org.springframework.cloud.client.discovery.DiscoveryClient;
+import org.springframework.core.Ordered;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -21,7 +22,12 @@ import java.util.concurrent.TimeUnit;
  * 这里读回并按模块名建索引：同一服务承载多个模块、迁移期两个服务同时声明同一模块都能表达。
  * 实例下线后 metadata 一起消失，不会留下僵尸地址。
  */
-public class DiscoveryModuleInfoResolver implements ModuleInfoResolver {
+public class DiscoveryModuleInfoResolver implements ModuleInfoResolver, Ordered {
+
+    /**
+     * 注册中心自报是首选来源，排在资源中心与部署配置之前。
+     */
+    public static final int ORDER = Ordered.HIGHEST_PRECEDENCE + 100;
 
     /**
      * 注册中心实例 metadata 的键名，值为逗号分隔的模块名。
@@ -49,6 +55,11 @@ public class DiscoveryModuleInfoResolver implements ModuleInfoResolver {
             return Optional.empty();
         }
         return Optional.ofNullable(index().get(moduleName.trim()));
+    }
+
+    @Override
+    public int getOrder() {
+        return ORDER;
     }
 
     /**
