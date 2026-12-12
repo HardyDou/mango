@@ -106,6 +106,28 @@ mango:
       guarantee: /guarantee
 ```
 
+### 7.2 注册中心自报模块清单
+
+服务启动时把 classpath 上每个 `META-INF/mango/module.properties` 的模块名汇总成一段清单，写进注册中心实例的 metadata（键 `mango-modules`，值为逗号分隔的模块名）：
+
+```yaml
+spring:
+  cloud:
+    nacos:
+      discovery:
+        metadata:
+          mango-modules: mango-authorization,mango-system,mango-organization
+```
+
+`DiscoveryModuleInfoResolver` 读回这份 metadata 建立「模块 → 服务」索引，于是：
+
+- 一个服务承载多个模块，只需一条实例记录；
+- 模块搬到别的服务，客户端代码与配置都不用改；
+- 迁移期两个服务同时声明同一模块，先注册者生效并打 WARN（`Mango module is served by both A and B; keep A`）；
+- 实例下线时 metadata 一起消失，不会留下僵尸地址。
+
+开关与缓存：`mango.feign.module-discovery-enabled`（默认 `true`）、`mango.feign.module-discovery-cache-seconds`（默认 30）。清单由 `ModuleSelfDeclarationEnvironmentPostProcessor` 注入，显式写了 `spring.cloud.nacos.discovery.metadata.mango-modules` 时以显式值为准。
+
 无注册中心的部署还要把服务地址交给服务发现：`mango.microservice.services` 会展开成 `spring.cloud.discovery.client.simple.instances.*`，同时需要 `spring.cloud.discovery.enabled=true`，否则 Feign 的 LoadBalancer 拿不到实例。
 
 ## 8. 数据与初始化

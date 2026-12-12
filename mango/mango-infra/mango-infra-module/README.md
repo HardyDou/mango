@@ -165,6 +165,14 @@ mango:
 
 只有「模块随本应用打包（classpath 上的 `META-INF/mango/module.properties`）但拓扑里没有它的归属」是提示；把 `mango.microservice.strict` 设为 `true` 时它同样升级为启动失败，适合新环境把配置错误全部炸出来。
 
+## 13.2 模块清单自报
+
+`ModuleSelfDeclarationEnvironmentPostProcessor` 在环境准备阶段枚举 classpath 上所有 `META-INF/mango/module.properties`，把模块名汇总成逗号分隔清单写入 `spring.cloud.nacos.discovery.metadata.mango-modules`，注册中心据此让其它服务反查「模块住在哪个服务」。
+
+- 一份清单只描述**本进程**打包了哪些模块，注册与注销都随实例；
+- 显式配置 `spring.cloud.nacos.discovery.metadata.mango-modules` 时不再覆盖；
+- 该清单只在注册中心场景被读取，没有注册中心时由 `mango.microservice.services`/`mango.microservice.modules` 兜底（见 `mango-infra-feign` README §7）。
+
 ## 14. 相关文档
 - [后端模块规范](../../../mango-pmo/rules/backend/05-module.md)
 - [能力说明维护规范](../../../mango-pmo/rules/08-capability-docs.md)
