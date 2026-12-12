@@ -67,6 +67,12 @@ final class RuntimeLeaseManager implements ApplicationRunner, DisposableBean, Or
         if (bootstrapProperties.getMode() != BootstrapMode.RUNTIME) {
             return;
         }
+        if (!bootstrapProperties.isRuntimeLeaseEnabled()) {
+            LOG.info("Mango runtime lease disabled: release={}, environment={} (participant mode, the stable "
+                    + "receipt is owned by the bootstrapping application)",
+                    releaseProperties.getId(), bootstrapProperties.getEnvironmentKey());
+            return;
+        }
         prepareRuntimeLease();
         if (heartbeatExecutor != null) {
             return;

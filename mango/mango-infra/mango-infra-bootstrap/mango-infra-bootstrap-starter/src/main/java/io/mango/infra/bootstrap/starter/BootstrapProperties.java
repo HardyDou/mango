@@ -24,6 +24,8 @@ public class BootstrapProperties {
     private int lockTimeoutSeconds = DEFAULT_LOCK_TIMEOUT_SECONDS;
     private String instanceId;
     private Duration runtimeLeaseTtl = DEFAULT_RUNTIME_LEASE_TTL;
+
+    private boolean runtimeLeaseEnabled = true;
     private Duration runtimeHeartbeatInterval = DEFAULT_RUNTIME_HEARTBEAT_INTERVAL;
     private boolean resourceBaselineBuildEnabled;
     private boolean localStartup;
@@ -91,6 +93,18 @@ public class BootstrapProperties {
 
     public void setInstanceId(String instanceId) {
         this.instanceId = instanceId;
+    }
+
+    /**
+     * 是否为「权威运行时」：只有执行过 bootstrap 的应用持有稳定收执，其他参与方（网关、独立服务）
+     * 的清单指纹必然不同，需要关闭租约与指纹校验，否则启动即 BOOTSTRAP_FINGERPRINT_MISMATCH。
+     */
+    public boolean isRuntimeLeaseEnabled() {
+        return runtimeLeaseEnabled;
+    }
+
+    public void setRuntimeLeaseEnabled(boolean runtimeLeaseEnabled) {
+        this.runtimeLeaseEnabled = runtimeLeaseEnabled;
     }
 
     public Duration getRuntimeLeaseTtl() {

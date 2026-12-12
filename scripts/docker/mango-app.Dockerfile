@@ -8,7 +8,9 @@ ENV SPRING_PROFILES_ACTIVE=nacos \
     MANGO_NACOS_SERVER_ADDR=127.0.0.1:8848 \
     MANGO_NACOS_CONFIG_ENABLED=false \
     JAVA_OPTS="" \
-    APP_ARGS=""
+    # 部署镜像默认以 runtime 模式启动（bootstrap+runtime 一体化进程）。
+    # 不传模式时 MangoApplication 走本地工作区模式，只接受 mango_dev_* 库名，容器里必然失败。
+    APP_ARGS="runtime"
 
 WORKDIR /opt/mango
 

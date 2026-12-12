@@ -8,8 +8,13 @@ import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.context.properties.bind.Bindable;
+import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
+import java.util.List;
+
+import org.springframework.core.env.Environment;
 
 /**
  * Feign auto configuration
@@ -55,13 +60,39 @@ public class FeignAutoConfiguration {
     }
 
     /**
+     * 配置驱动的模块寻址：注册中心不可用、资源中心不可达时，仍能把模块名解析到服务名。
+     * 远程解析器（{@code RemoteModuleInfoResolver}）存在时优先使用它。
+     */
+    @Bean
+    public ConfiguredModuleInfoResolver configuredModuleInfoResolver(Environment environment) {
+        return Binder.get(environment)
+                .bind("mango.microservice", Bindable.of(ConfiguredModuleInfoResolver.class))
+                .orElseGet(ConfiguredModuleInfoResolver::new);
+    }
+
+    /**
+     * 合并动态解析（注册中心/资源中心）与部署配置，动态来源优先。标注 primary 供拦截器取用。
+     */
+    @Bean
+    public CompositeModuleInfoResolver compositeModuleInfoResolver(ObjectProvider<ModuleInfoResolver> resolvers,
+                                                                   ConfiguredModuleInfoResolver configured) {
+        List<ModuleInfoResolver> delegates = resolvers.orderedStream()
+                .filter(resolver -> !(resolver instanceof CompositeModuleInfoResolver))
+                .filter(resolver -> !(resolver instanceof ConfiguredModuleInfoResolver))
+                .toList();
+        return new CompositeModuleInfoResolver(delegates, configured);
+    }
+
+    /**
      * Configure Feign module target interceptor.
      */
     @Bean
     @ConditionalOnMissingBean
     @ConditionalOnProperty(prefix = "mango.feign", name = "module-target-enabled", havingValue = "true", matchIfMissing = true)
-    public ModuleTargetFeignInterceptor moduleTargetFeignInterceptor(ObjectProvider<ModuleInfoResolver> resolverProvider) {
-        return new ModuleTargetFeignInterceptor(resolverProvider);
+    public ModuleTargetFeignInterceptor moduleTargetFeignInterceptor(
+            ObjectProvider<CompositeModuleInfoResolver> compositeProvider,
+            ObjectProvider<ModuleInfoResolver> resolverProvider) {
+        return new ModuleTargetFeignInterceptor(compositeProvider, resolverProvider);
     }
 
     /**
@@ -70,8 +101,11 @@ public class FeignAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean
     @ConditionalOnProperty(prefix = "mango.feign", name = "module-target-enabled", havingValue = "true", matchIfMissing = true)
-    public ModuleTargetResolver moduleTargetResolver(ObjectProvider<ModuleInfoResolver> resolverProvider) {
-        return new ModuleTargetResolver(resolverProvider);
+    public ModuleTargetResolver moduleTargetResolver(ObjectProvider<CompositeModuleInfoResolver> compositeProvider,
+                                                       ObjectProvider<ModuleInfoResolver> resolverProvider) {
+        return new ModuleTargetResolver(compositeProvider.getIfAvailable() != null
+                ? () -> compositeProvider.getIfAvailable()
+                : resolverProvider::getIfAvailable);
     }
 
     /**
