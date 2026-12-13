@@ -296,3 +296,7 @@ mango dev start microservice   # 微服务形态（当前受限，见下）
 
 鉴权仍走 `/authorization/api-resources/access-decision`：网关是 WebFlux 应用，Feign 客户端由
 `DiscoveryInstanceFeignClient` 按注册中心实例寻址（见 `mango-infra-feign` README §7.3）。
+
+### 6.6 预览服务的 Office 转换来源
+
+`mango-file-preview-app` 默认走 fileproc 的 Aspose 转换（`office.plugin.enabled: ${KK_OFFICE_PLUGIN_ENABLED:false}`），镜像不需要安装 LibreOffice；已有 LibreOffice 的部署把 `KK_OFFICE_PLUGIN_ENABLED` 设为 `true` 即可切回引擎插件。

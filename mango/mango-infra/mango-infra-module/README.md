@@ -224,3 +224,7 @@ Nacos 对单实例 metadata 有 1024 字节上限。聚合型应用（如打包 
 - `ModulePaths.join(contextPath, modulePath)`：部署基准与模块前缀拼接，折叠重复斜杠、去掉末尾斜杠。
 
 判定只有这一份实现；新增调用方时不要另写归一化或拼接。
+
+### 实例 metadata 的预算裁剪顺序
+
+实例 metadata 服务端上限 1024 字节，自报按「模块名 → 契约版本 → 模块路径」顺序填充；模块路径超出 900 字节预算时先保留非 `mango-infra-*` 的业务模块前缀（基础设施模块本身没有对外 HTTP 入口），其余由 `mango.microservice.module-paths` 或资源中心补齐，并打 WARN。
