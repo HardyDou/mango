@@ -17,6 +17,17 @@ class ModuleSelfDeclarationEnvironmentPostProcessorTest {
     }
 
     @Test
+    void joinsModuleContractsWithEqualsAndSkipsBlankNames() {
+        Map<String, String> contracts = new java.util.LinkedHashMap<>();
+        contracts.put("mango-file", "2");
+        contracts.put(" ", "9");
+        contracts.put("mango-system", "1");
+
+        assertThat(ModuleSelfDeclarationEnvironmentPostProcessor.joinModuleContracts(contracts))
+                .isEqualTo("mango-file=2,mango-system=1");
+    }
+
+    @Test
     void joinsModulePathsWithEqualsAndSkipsEmptyPaths() {
         Map<String, String> declared = new java.util.LinkedHashMap<>();
         declared.put("mango-file", "/file");

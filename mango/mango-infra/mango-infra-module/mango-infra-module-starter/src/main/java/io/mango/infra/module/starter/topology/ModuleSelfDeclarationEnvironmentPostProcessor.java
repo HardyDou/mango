@@ -39,6 +39,11 @@ public class ModuleSelfDeclarationEnvironmentPostProcessor implements Environmen
      */
     public static final String CONTEXT_PATH_METADATA_KEY = "spring.cloud.nacos.discovery.metadata.mango-context-path";
 
+    /**
+     * 注册中心实例 metadata 的键名，值为 {@code 模块名=契约版本} 逗号分隔，供消费者启动期比对。
+     */
+    public static final String CONTRACTS_METADATA_KEY = "spring.cloud.nacos.discovery.metadata.mango-module-contracts";
+
     static final String PROPERTY_SOURCE_NAME = "mangoModuleSelfDeclaration";
 
     @Override
@@ -56,8 +61,15 @@ public class ModuleSelfDeclarationEnvironmentPostProcessor implements Environmen
         }
         String moduleNames = joinModuleNames(declared.keySet());
         String modulePaths = joinModulePaths(declared);
+        Map<String, String> contracts = new LinkedHashMap<>();
+        for (ModuleMetadataLoader.ModuleMetadata module : modules) {
+            contracts.putIfAbsent(module.moduleName(), Integer.toString(module.contractVersion()));
+        }
         Map<String, Object> properties = new LinkedHashMap<>();
         properties.put(METADATA_KEY, moduleNames);
+        if (!contracts.isEmpty()) {
+            properties.put(CONTRACTS_METADATA_KEY, joinModuleContracts(contracts));
+        }
         if (!modulePaths.isEmpty()) {
             properties.put(PATHS_METADATA_KEY, modulePaths);
         }
@@ -67,6 +79,23 @@ public class ModuleSelfDeclarationEnvironmentPostProcessor implements Environmen
         }
         environment.getPropertySources().addLast(new MapPropertySource(PROPERTY_SOURCE_NAME, properties));
         LOG.info("Mango module self declaration: mango-modules={}, mango-module-paths={}", moduleNames, modulePaths);
+    }
+
+    /**
+     * 注册 metadata 里的模块契约格式：{@code 模块名=契约版本}，逗号分隔。
+     */
+    static String joinModuleContracts(Map<String, String> contracts) {
+        StringBuilder builder = new StringBuilder();
+        for (Map.Entry<String, String> entry : contracts.entrySet()) {
+            if (entry.getKey() == null || entry.getKey().isBlank()) {
+                continue;
+            }
+            if (!builder.isEmpty()) {
+                builder.append(',');
+            }
+            builder.append(entry.getKey().trim()).append('=').append(entry.getValue());
+        }
+        return builder.toString();
     }
 
     /**
