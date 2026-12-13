@@ -300,3 +300,7 @@ mango dev start microservice   # 微服务形态（当前受限，见下）
 ### 6.6 预览服务的 Office 转换来源
 
 `mango-file-preview-app` 默认走 fileproc 的 Aspose 转换（`office.plugin.enabled: ${KK_OFFICE_PLUGIN_ENABLED:false}`），镜像不需要安装 LibreOffice；已有 LibreOffice 的部署把 `KK_OFFICE_PLUGIN_ENABLED` 设为 `true` 即可切回引擎插件。
+
+### 6.7 路由刷新
+
+模块路由由 `MangoModuleRouteDefinitionLocator` 持有快照，默认每 30 秒重建并发布 `RefreshRoutesEvent`（`mango.gateway.route-refresh-seconds`，0 表示只在启动期计算一次）。滚动发布时新实例上线、老实例下线都会改变「模块 → 服务」的答案，启动期只算一次会让新服务必须重启网关才可达；解析失败时保留上一份快照并告警。
