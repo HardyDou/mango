@@ -2,6 +2,7 @@ package io.mango.infra.feign.starter;
 
 import io.mango.infra.module.api.ModuleInfo;
 import io.mango.infra.module.api.ModuleInfoResolver;
+import io.mango.infra.module.api.ModuleContractProvider;
 import io.mango.infra.module.api.ModulePathProvider;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -23,7 +24,7 @@ import java.util.concurrent.TimeUnit;
  * 这里读回并按模块名建索引：同一服务承载多个模块、迁移期两个服务同时声明同一模块都能表达。
  * 实例下线后 metadata 一起消失，不会留下僵尸地址。
  */
-public class DiscoveryModuleInfoResolver implements ModuleInfoResolver, ModulePathProvider, Ordered {
+public class DiscoveryModuleInfoResolver implements ModuleInfoResolver, ModulePathProvider, ModuleContractProvider, Ordered {
 
     /**
      * 注册中心自报是首选来源，排在资源中心与部署配置之前。
@@ -33,6 +34,8 @@ public class DiscoveryModuleInfoResolver implements ModuleInfoResolver, ModulePa
     /**
      * 注册中心实例 metadata 的键名，值为逗号分隔的模块名。
      */
+    public static final String CONTRACTS_METADATA_KEY = "mango-module-contracts";
+
     public static final String MODULES_METADATA_KEY = "mango-modules";
 
     /**
@@ -57,6 +60,8 @@ public class DiscoveryModuleInfoResolver implements ModuleInfoResolver, ModulePa
      * 模块声明的 contextPath 快照，供网关按模块生成路由；不参与 Feign 路径拼接，避免重复前缀。
      */
     private volatile Map<String, String> cachedModulePaths = Map.of();
+
+    private volatile Map<String, String> cachedContractVersions = Map.of();
 
     private volatile long cacheExpiresAt;
 
@@ -91,9 +96,11 @@ public class DiscoveryModuleInfoResolver implements ModuleInfoResolver, ModulePa
             return cachedIndex;
         }
         Map<String, String> paths = new LinkedHashMap<>();
-        Map<String, ModuleInfo> built = build(paths);
+        Map<String, String> contracts = new LinkedHashMap<>();
+        Map<String, ModuleInfo> built = build(paths, contracts);
         cachedIndex = built;
         cachedModulePaths = paths;
+        cachedContractVersions = contracts;
         cacheExpiresAt = now + cacheMillis;
         return built;
     }
@@ -107,7 +114,16 @@ public class DiscoveryModuleInfoResolver implements ModuleInfoResolver, ModulePa
         return cachedModulePaths;
     }
 
-    private Map<String, ModuleInfo> build(Map<String, String> collectedPaths) {
+    /**
+     * 模块名到提供方契约版本的映射（来自实例 metadata）。
+     */
+    @Override
+    public Map<String, String> contractVersions() {
+        index();
+        return cachedContractVersions;
+    }
+
+    private Map<String, ModuleInfo> build(Map<String, String> collectedPaths, Map<String, String> collectedContracts) {
         Map<String, ModuleInfo> index = new LinkedHashMap<>();
         List<DiscoveryClient> clients = discoveryClients.orderedStream().toList();
         if (clients.isEmpty()) {
@@ -125,6 +141,8 @@ public class DiscoveryModuleInfoResolver implements ModuleInfoResolver, ModulePa
                     Map<String, String> paths = parsePaths(instance.getMetadata().get(MODULE_PATHS_METADATA_KEY));
                     String contextPath = instance.getMetadata().getOrDefault(CONTEXT_PATH_METADATA_KEY, "");
                     paths.forEach(collectedPaths::putIfAbsent);
+                    parseContracts(instance.getMetadata().get(CONTRACTS_METADATA_KEY))
+                            .forEach(collectedContracts::putIfAbsent);
                     for (String moduleName : declared.split(",")) {
                         String trimmed = moduleName.trim();
                         if (trimmed.isEmpty()) {
@@ -142,6 +160,21 @@ public class DiscoveryModuleInfoResolver implements ModuleInfoResolver, ModulePa
         }
         LOG.debug("Mango module discovery index built: modules={}", index.keySet());
         return index;
+    }
+
+    private static Map<String, String> parseContracts(String declared) {
+        Map<String, String> contracts = new LinkedHashMap<>();
+        if (declared == null || declared.isBlank()) {
+            return contracts;
+        }
+        for (String entry : declared.split(",")) {
+            int separator = entry.indexOf('=');
+            if (separator <= 0 || separator == entry.length() - 1) {
+                continue;
+            }
+            contracts.putIfAbsent(entry.substring(0, separator).trim(), entry.substring(separator + 1).trim());
+        }
+        return contracts;
     }
 
     private static Map<String, String> parsePaths(String declared) {

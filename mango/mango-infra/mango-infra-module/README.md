@@ -174,6 +174,20 @@ mango:
 - 显式配置 `spring.cloud.nacos.discovery.metadata.mango-modules` 时不再覆盖；
 - 该清单只在注册中心场景被读取，没有注册中心时由 `mango.microservice.services`/`mango.microservice.modules` 兜底（见 `mango-infra-feign` README §7）。
 
+### 13.2 模块契约版本
+
+模块对外暴露的 `<module>-api` 语义变化（方法增删、DTO 字段语义变更）时，提供方在自己的
+`META-INF/mango/module.properties` 里递增 `contract-version`（缺省 `1`）；消费者在
+`META-INF/mango/module-contracts.properties` 里声明自己编译时针对的版本：
+
+```properties
+mango-file=1
+```
+
+提供方的版本随实例注册到注册中心（实例 metadata `mango-module-contracts=mango-file=1`），
+消费者启动期比对：不一致默认打 `Mango module contract mismatch: …` WARN，
+`mango.microservice.strict=true` 时启动失败。提供方未申报（无注册中心、单体形态）不视为不一致。
+
 ## 14. 相关文档
 - [后端模块规范](../../../mango-pmo/rules/backend/05-module.md)
 - [能力说明维护规范](../../../mango-pmo/rules/08-capability-docs.md)

@@ -24,6 +24,17 @@ class DiscoveryModuleInfoResolverTest {
         return new DefaultServiceInstance(service + "-1", service, "127.0.0.1", 8081, false, metadata);
     }
 
+    private static ServiceInstance instanceWithContracts(String service, String declaredModules, String contracts) {
+        Map<String, String> metadata = new LinkedHashMap<>();
+        if (declaredModules != null) {
+            metadata.put(DiscoveryModuleInfoResolver.MODULES_METADATA_KEY, declaredModules);
+        }
+        if (contracts != null) {
+            metadata.put(DiscoveryModuleInfoResolver.CONTRACTS_METADATA_KEY, contracts);
+        }
+        return new DefaultServiceInstance(service + "-1", service, "127.0.0.1", 8081, false, metadata);
+    }
+
     private static ObjectProvider<DiscoveryClient> provider(DiscoveryClient... clients) {
         List<DiscoveryClient> list = List.of(clients);
         return new ObjectProvider<>() {
@@ -166,5 +177,14 @@ class DiscoveryModuleInfoResolverTest {
 
         resolver.invalidate();
         assertThat(resolver.resolve("mango-payment")).isPresent();
+    }
+
+    @Test
+    void exposesContractVersionsFromInstanceMetadata() {
+        DiscoveryModuleInfoResolver resolver = new DiscoveryModuleInfoResolver(
+                provider(client(Map.of("mango-file-app",
+                        List.of(instanceWithContracts("mango-file-app", "mango-file", "mango-file=3"))))), 30);
+
+        assertThat(resolver.contractVersions()).containsEntry("mango-file", "3");
     }
 }
