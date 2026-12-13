@@ -8,7 +8,8 @@ spring:
 mango:
   kv:
     store:
-      type: jdbc
+      # 预览服务无持久化存储，KV 用进程内存（jdbc 会在无数据源时回落到 H2 并因缺表 500）
+      type: memory
     capability:
       enabled: true
       locker: true
