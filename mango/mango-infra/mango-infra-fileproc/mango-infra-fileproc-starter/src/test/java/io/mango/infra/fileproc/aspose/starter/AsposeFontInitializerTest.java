@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -129,5 +130,16 @@ class AsposeFontInitializerTest {
         // 字体目录留空：不触碰 Aspose 进程级全局字体设置。
         asposeProperties.setFontsFolders(List.of());
         return new AsposeFontInitializer(convertProperties, asposeProperties, licenseApi, availability, applier);
+    }
+
+    @Test
+    void check_treatsMissingFontsAsCoveredWhenSubstitutionMapsToAvailableFont() {
+        asposeProperties.setFontCheckFatal(true);
+        Set<String> available = new LinkedHashSet<>(REQUIRED_FONTS);
+        available.remove("SimSun");
+        available.add("Noto Serif CJK SC");
+        asposeProperties.setFontSubstitutions(Map.of("SimSun", List.of("Noto Serif CJK SC")));
+
+        assertThatCode(() -> initializer(available, true, false).check()).doesNotThrowAnyException();
     }
 }

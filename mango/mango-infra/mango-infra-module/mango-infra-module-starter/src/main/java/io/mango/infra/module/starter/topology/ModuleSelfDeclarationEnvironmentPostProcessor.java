@@ -52,6 +52,8 @@ public class ModuleSelfDeclarationEnvironmentPostProcessor implements Environmen
      */
     static final int METADATA_BUDGET = 900;
 
+    private static final String INFRA_MODULE_PREFIX = "mango-infra-";
+
     @Override
     public void postProcessEnvironment(ConfigurableEnvironment environment, SpringApplication application) {
         List<ModuleMetadataLoader.ModuleMetadata> modules = new ModuleMetadataLoader().load();
@@ -74,6 +76,25 @@ public class ModuleSelfDeclarationEnvironmentPostProcessor implements Environmen
      * 必需品，必须保留；模块路径与契约版本按预算裁剪：先丢路径（资源中心或部署配置仍能提供），
      * 再丢契约版本（退化为按 classpath 声明校验）。</p>
      */
+    /**
+     * 业务模块优先：平台基础设施模块（{@code mango-infra-*}）本身没有对外 HTTP 前缀，
+     * metadata 预算不足时先裁剪它们，避免真正对外的路径被整段丢弃。
+     */
+    private static Map<String, String> prioritizeBusinessModules(Map<String, String> paths) {
+        Map<String, String> ordered = new LinkedHashMap<>();
+        paths.forEach((module, path) -> {
+            if (!module.startsWith(INFRA_MODULE_PREFIX)) {
+                ordered.put(module, path);
+            }
+        });
+        paths.forEach((module, path) -> {
+            if (module.startsWith(INFRA_MODULE_PREFIX)) {
+                ordered.put(module, path);
+            }
+        });
+        return ordered;
+    }
+
     static Map<String, Object> declaredMetadata(List<ModuleMetadataLoader.ModuleMetadata> modules, String contextPath) {
         Map<String, String> declared = new LinkedHashMap<>();
         Map<String, String> contracts = new LinkedHashMap<>();
@@ -98,12 +119,29 @@ public class ModuleSelfDeclarationEnvironmentPostProcessor implements Environmen
                     + "(modules={}, contracts={})", METADATA_BUDGET, moduleNames.length(), contractText.length());
         }
         if (!modulePaths.isEmpty()) {
-            if (used + modulePaths.length() <= METADATA_BUDGET) {
-                properties.put(PATHS_METADATA_KEY, modulePaths);
-            } else {
+            int pathsUsed = used;
+            Map<String, String> fittedPaths = new LinkedHashMap<>();
+            for (Map.Entry<String, String> entry : prioritizeBusinessModules(declared).entrySet()) {
+                int candidateLength = fittedPaths.isEmpty()
+                        ? entry.getKey().length() + entry.getValue().length() + 1
+                        : entry.getKey().length() + entry.getValue().length() + 2;
+                if (pathsUsed + candidateLength > METADATA_BUDGET) {
+                    continue;
+                }
+                fittedPaths.put(entry.getKey(), entry.getValue());
+                pathsUsed += candidateLength;
+            }
+            if (fittedPaths.isEmpty()) {
                 LOG.warn("Mango module self declaration omits module paths: metadata budget {} exceeded "
                         + "(modules={}, paths={}); declare them in mango.microservice.module-paths or let the "
                         + "resource center provide them", METADATA_BUDGET, moduleNames.length(), modulePaths.length());
+            } else {
+                properties.put(PATHS_METADATA_KEY, joinModulePaths(fittedPaths));
+                if (fittedPaths.size() < declared.size()) {
+                    LOG.warn("Mango module self declaration ships partial module paths: kept {}/{} (business first), "
+                            + "dropped infra-only prefixes; declare the rest in mango.microservice.module-paths",
+                            fittedPaths.size(), declared.size());
+                }
             }
         }
         if (!contextPath.isEmpty()) {
