@@ -36,8 +36,6 @@ public class MangoModuleRouteDefinitionLocator implements RouteDefinitionLocator
 
     private final Supplier<List<MangoGatewayRoutes.ResolvedRoute>> resolvedRoutes;
 
-    private final long refreshSeconds;
-
     private final ApplicationEventPublisher eventPublisher;
 
     private final ScheduledExecutorService scheduler;
@@ -53,7 +51,6 @@ public class MangoModuleRouteDefinitionLocator implements RouteDefinitionLocator
         this.resolvedRoutes = () -> MangoGatewayRoutes.resolve(properties, environment,
                 MangoModuleRoutes.routes(resolver, pathProviders, properties.getPublicPaths()));
         this.eventPublisher = eventPublisher;
-        this.refreshSeconds = refreshSeconds;
         this.scheduler = Executors.newSingleThreadScheduledExecutor(runnable -> {
             Thread thread = new Thread(runnable, "mango-gateway-route-refresh");
             thread.setDaemon(true);
