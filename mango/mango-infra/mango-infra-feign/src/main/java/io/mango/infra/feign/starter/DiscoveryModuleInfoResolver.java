@@ -2,6 +2,7 @@ package io.mango.infra.feign.starter;
 
 import io.mango.infra.module.api.ModuleInfo;
 import io.mango.infra.module.api.ModuleInfoResolver;
+import io.mango.infra.module.api.ModulePathProvider;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -22,7 +23,7 @@ import java.util.concurrent.TimeUnit;
  * 这里读回并按模块名建索引：同一服务承载多个模块、迁移期两个服务同时声明同一模块都能表达。
  * 实例下线后 metadata 一起消失，不会留下僵尸地址。
  */
-public class DiscoveryModuleInfoResolver implements ModuleInfoResolver, Ordered {
+public class DiscoveryModuleInfoResolver implements ModuleInfoResolver, ModulePathProvider, Ordered {
 
     /**
      * 注册中心自报是首选来源，排在资源中心与部署配置之前。
@@ -38,6 +39,11 @@ public class DiscoveryModuleInfoResolver implements ModuleInfoResolver, Ordered 
      * 实例 metadata 里模块的 contextPath：{@code 模块名=contextPath}，逗号分隔。
      */
     public static final String MODULE_PATHS_METADATA_KEY = "mango-module-paths";
+
+    /**
+     * 实例 metadata 里服务部署的 contextPath（例如 {@code /plt}），模块调用时拼在路径前。
+     */
+    public static final String CONTEXT_PATH_METADATA_KEY = "mango-context-path";
 
     private static final Logger LOG = LoggerFactory.getLogger(DiscoveryModuleInfoResolver.class);
 
@@ -93,8 +99,9 @@ public class DiscoveryModuleInfoResolver implements ModuleInfoResolver, Ordered 
     }
 
     /**
-     * 模块名到 contextPath 的映射（来自实例 metadata），网关用它把模块路径变成路由。
+     * 模块名到模块 path 的映射（来自实例 metadata），网关用它把模块路径变成路由。
      */
+    @Override
     public Map<String, String> modulePaths() {
         index();
         return cachedModulePaths;
@@ -116,6 +123,7 @@ public class DiscoveryModuleInfoResolver implements ModuleInfoResolver, Ordered 
                     String serviceName = instance.getServiceId() == null || instance.getServiceId().isBlank()
                             ? serviceId : instance.getServiceId();
                     Map<String, String> paths = parsePaths(instance.getMetadata().get(MODULE_PATHS_METADATA_KEY));
+                    String contextPath = instance.getMetadata().getOrDefault(CONTEXT_PATH_METADATA_KEY, "");
                     paths.forEach(collectedPaths::putIfAbsent);
                     for (String moduleName : declared.split(",")) {
                         String trimmed = moduleName.trim();
@@ -123,7 +131,7 @@ public class DiscoveryModuleInfoResolver implements ModuleInfoResolver, Ordered 
                             continue;
                         }
                         ModuleInfo existing = index.putIfAbsent(trimmed,
-                                new ModuleInfo(trimmed, serviceName, "", "/", "discovery"));
+                                new ModuleInfo(trimmed, serviceName, contextPath, "/", "discovery"));
                         if (existing != null && !existing.serviceName().equals(serviceName)) {
                             LOG.warn("Mango module {} is served by both {} and {}; keep {}",
                                     trimmed, existing.serviceName(), serviceName, existing.serviceName());

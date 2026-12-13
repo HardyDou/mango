@@ -170,6 +170,7 @@ mango:
 `ModuleSelfDeclarationEnvironmentPostProcessor` 在环境准备阶段枚举 classpath 上所有 `META-INF/mango/module.properties`，把模块名汇总成逗号分隔清单写入 `spring.cloud.nacos.discovery.metadata.mango-modules`，注册中心据此让其它服务反查「模块住在哪个服务」。
 
 - 一份清单只描述**本进程**打包了哪些模块，注册与注销都随实例；
+- 同时登记两条部署属性：`mango-module-paths`（模块身份路径，如 `mango-file=/file`，随模块固定）与 `mango-context-path`（服务部署的 base，如 `/plt`，默认 `/` 时不登记）；
 - 显式配置 `spring.cloud.nacos.discovery.metadata.mango-modules` 时不再覆盖；
 - 该清单只在注册中心场景被读取，没有注册中心时由 `mango.microservice.services`/`mango.microservice.modules` 兜底（见 `mango-infra-feign` README §7）。
 

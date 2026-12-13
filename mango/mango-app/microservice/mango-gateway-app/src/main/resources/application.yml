@@ -13,8 +13,10 @@ spring:
       maximum-pool-size: 5
       minimum-idle: 1
   cloud:
+    # 网关路由按「模块 → 服务」解析结果生成（lb://），因此必须启用服务发现；
+    # 没有注册中心时由 mango.microservice.services 注册静态实例。
     discovery:
-      enabled: false
+      enabled: true
     nacos:
       discovery:
         enabled: false

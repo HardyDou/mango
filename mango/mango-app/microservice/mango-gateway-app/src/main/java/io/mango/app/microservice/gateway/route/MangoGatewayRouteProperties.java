@@ -8,13 +8,13 @@ import java.util.List;
 /**
  * 业务可配置的网关路由。
  *
- * <p>平台默认路由由 {@link MangoGatewayRouteDefaults} 提供，业务只需要声明自己新增的前缀：
+ * <p>平台默认路由由模块解析结果生成（见 {@link MangoModuleRoutes}），业务只需要声明自己新增的前缀：
  * <pre>
  * mango:
  *   gateway:
  *     routes:
  *       - id: baohan-claim
- *         uri: ${MANGO_CLAIM_APP_URI:http://localhost:8085}
+ *         uri: lb://baohan-claim
  *         paths: [/claim/**]
  * </pre>
  * 与默认路由同 id 的配置覆盖默认值，{@code enabled: false} 关闭默认路由。</p>
@@ -30,9 +30,23 @@ public class MangoGatewayRouteProperties {
     private boolean includeDefaults = true;
 
     /**
+     * 免登录路径，形如 {@code /captcha/**}。平台默认只放行验证码与信息采集的公开接口，
+     * 其余路径一律要求登录；访问模式属于安全策略，必须显式声明。
+     */
+    private List<String> publicPaths = new ArrayList<>(List.of("/captcha/**", "/information/open/**"));
+
+    /**
      * 业务追加或覆盖的路由。
      */
     private List<Route> routes = new ArrayList<>();
+
+    public List<String> getPublicPaths() {
+        return publicPaths;
+    }
+
+    public void setPublicPaths(List<String> publicPaths) {
+        this.publicPaths = publicPaths == null ? new ArrayList<>() : new ArrayList<>(publicPaths);
+    }
 
     public boolean isIncludeDefaults() {
         return includeDefaults;

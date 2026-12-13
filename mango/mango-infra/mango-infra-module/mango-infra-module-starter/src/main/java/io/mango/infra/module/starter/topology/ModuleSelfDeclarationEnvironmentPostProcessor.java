@@ -33,6 +33,12 @@ public class ModuleSelfDeclarationEnvironmentPostProcessor implements Environmen
      */
     public static final String PATHS_METADATA_KEY = "spring.cloud.nacos.discovery.metadata.mango-module-paths";
 
+    /**
+     * 注册中心实例 metadata 的键名，值为本服务部署的 contextPath（例如网关把平台挂在 {@code /plt} 下时是 {@code /plt}）。
+     * 取 {@code server.servlet.context-path}，是部署属性而不是模块属性。
+     */
+    public static final String CONTEXT_PATH_METADATA_KEY = "spring.cloud.nacos.discovery.metadata.mango-context-path";
+
     static final String PROPERTY_SOURCE_NAME = "mangoModuleSelfDeclaration";
 
     @Override
@@ -54,6 +60,10 @@ public class ModuleSelfDeclarationEnvironmentPostProcessor implements Environmen
         properties.put(METADATA_KEY, moduleNames);
         if (!modulePaths.isEmpty()) {
             properties.put(PATHS_METADATA_KEY, modulePaths);
+        }
+        String contextPath = normalizeContextPath(environment.getProperty("server.servlet.context-path", ""));
+        if (!contextPath.isEmpty()) {
+            properties.put(CONTEXT_PATH_METADATA_KEY, contextPath);
         }
         environment.getPropertySources().addLast(new MapPropertySource(PROPERTY_SOURCE_NAME, properties));
         LOG.info("Mango module self declaration: mango-modules={}, mango-module-paths={}", moduleNames, modulePaths);
@@ -88,6 +98,23 @@ public class ModuleSelfDeclarationEnvironmentPostProcessor implements Environmen
             builder.append(entry.getKey().trim()).append('=').append(path.trim());
         }
         return builder.toString();
+    }
+
+    /**
+     * 服务部署的 contextPath：去掉尾部斜杠，根路径归一成空串。
+     */
+    static String normalizeContextPath(String contextPath) {
+        if (contextPath == null || contextPath.isBlank() || "/".equals(contextPath.trim())) {
+            return "";
+        }
+        String trimmed = contextPath.trim();
+        if (!trimmed.startsWith("/")) {
+            trimmed = "/" + trimmed;
+        }
+        while (trimmed.length() > 1 && trimmed.endsWith("/")) {
+            trimmed = trimmed.substring(0, trimmed.length() - 1);
+        }
+        return trimmed;
     }
 
     @Override

@@ -28,6 +28,14 @@ class ModuleSelfDeclarationEnvironmentPostProcessorTest {
     }
 
     @Test
+    void normalizesServiceContextPath() {
+        assertThat(ModuleSelfDeclarationEnvironmentPostProcessor.normalizeContextPath("/plt/")).isEqualTo("/plt");
+        assertThat(ModuleSelfDeclarationEnvironmentPostProcessor.normalizeContextPath("plt")).isEqualTo("/plt");
+        assertThat(ModuleSelfDeclarationEnvironmentPostProcessor.normalizeContextPath("/")).isEmpty();
+        assertThat(ModuleSelfDeclarationEnvironmentPostProcessor.normalizeContextPath(null)).isEmpty();
+    }
+
+    @Test
     void skipsBlanksAndDuplicates() {
         assertThat(ModuleSelfDeclarationEnvironmentPostProcessor.joinModuleNames(
                 List.of("mango-file", " ", "mango-file", "mango-payment")))

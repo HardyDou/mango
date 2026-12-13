@@ -81,6 +81,21 @@ class RuntimeLeaseManagerTest {
     }
 
     @Test
+    void participantModeSkipsLeaseEvenWhenServletContextInitializerRuns() {
+        BootstrapProperties bootstrap = bootstrapProperties();
+        bootstrap.setRuntimeLeaseEnabled(false);
+        BootstrapPlanBuilder planBuilder = mock(BootstrapPlanBuilder.class);
+        JdbcBootstrapRepository repository = mock(JdbcBootstrapRepository.class);
+        RuntimeLeaseManager manager = new RuntimeLeaseManager(
+                bootstrap, releaseProperties(FINGERPRINT), planBuilder, List.of(), repository,
+                mock(ApplicationEventPublisher.class));
+
+        manager.prepareRuntimeLease();
+
+        verifyNoInteractions(planBuilder, repository);
+    }
+
+    @Test
     void servletInitializerPreparesLeaseOnlyAfterServletContextIsAvailable() throws Exception {
         @SuppressWarnings("unchecked")
         ObjectProvider<RuntimeLeaseManager> provider = mock(ObjectProvider.class);
