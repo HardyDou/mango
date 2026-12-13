@@ -60,6 +60,7 @@ MangoApplication.run(MyApplication.class, args);
 | `mango.bootstrap.environment-key` | `default` | 同一环境的锁、回执和 Runtime lease 作用域。 |
 | `mango.bootstrap.lock-timeout-seconds` | `30` | 获取数据库级 Bootstrap 锁的最长时间。 |
 | `mango.bootstrap.instance-id` | 自动生成 | Runtime 实例 lease 标识。 |
+| `mango.bootstrap.runtime-lease-enabled` | `true` | `false` 表示参与方模式：本应用不申请、不续租 Runtime lease，收执由引导方（例如平台应用）持有。多个应用共用同一个库时必须为其余应用关闭；该开关在 `run()` 与 Web 容器初始化（`RuntimeReceiptServletContextInitializer`）两处都生效。 |
 | `mango.bootstrap.runtime-lease-ttl` | `30s` | Runtime lease 过期时间。 |
 | `mango.bootstrap.runtime-heartbeat-interval` | `10s` | Runtime lease 续租间隔。 |
 | `mango.release.id` | 无 | 必填，当前发布标识。 |
