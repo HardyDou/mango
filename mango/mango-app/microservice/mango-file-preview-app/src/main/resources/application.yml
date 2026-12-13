@@ -26,3 +26,9 @@ springdoc:
     enabled: true
     path: /v3/api-docs
   packages-to-scan: io.mango
+
+# Office 预览默认走 fileproc 的 Aspose 转换（DefaultConvertApi 的第一个提供者），
+# 不依赖容器内安装 LibreOffice；有 LibreOffice 的部署用 KK_OFFICE_PLUGIN_ENABLED=true 打开引擎插件。
+office:
+  plugin:
+    enabled: ${KK_OFFICE_PLUGIN_ENABLED:false}
