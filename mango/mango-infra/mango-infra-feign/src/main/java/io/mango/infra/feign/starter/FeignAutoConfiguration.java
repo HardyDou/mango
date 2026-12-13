@@ -15,6 +15,7 @@ import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.cloud.client.discovery.DiscoveryClient;
+import org.springframework.cloud.client.loadbalancer.LoadBalancerClient;
 import java.util.List;
 
 import org.springframework.core.env.Environment;
@@ -39,10 +40,11 @@ public class FeignAutoConfiguration {
     @ConditionalOnMissingBean(Client.class)
     @ConditionalOnProperty(prefix = "mango.feign", name = "discovery-instance-enabled", havingValue = "true",
             matchIfMissing = true)
-    public Client discoveryInstanceFeignClient(ObjectProvider<DiscoveryClient> discoveryClients) {
+    public Client discoveryInstanceFeignClient(ObjectProvider<DiscoveryClient> discoveryClients,
+                                               ObjectProvider<LoadBalancerClient> loadBalancerClients) {
         DiscoveryClient discoveryClient = discoveryClients.getIfAvailable();
         return discoveryClient == null ? new Client.Default(null, null)
-                : new DiscoveryInstanceFeignClient(discoveryClient);
+                : new DiscoveryInstanceFeignClient(discoveryClient, loadBalancerClients.getIfAvailable());
     }
 
     @Bean
@@ -100,12 +102,14 @@ public class FeignAutoConfiguration {
      */
     @Bean
     public CompositeModuleInfoResolver compositeModuleInfoResolver(ObjectProvider<ModuleInfoResolver> resolvers,
-                                                                   ConfiguredModuleInfoResolver configured) {
+                                                                   ConfiguredModuleInfoResolver configured,
+                                                                   @Value("${mango.microservice.strict:false}")
+                                                                   boolean strict) {
         List<ModuleInfoResolver> delegates = resolvers.orderedStream()
                 .filter(resolver -> !(resolver instanceof CompositeModuleInfoResolver))
                 .filter(resolver -> !(resolver instanceof ConfiguredModuleInfoResolver))
                 .toList();
-        return new CompositeModuleInfoResolver(delegates, configured);
+        return new CompositeModuleInfoResolver(delegates, configured, strict);
     }
 
     /**

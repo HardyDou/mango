@@ -192,6 +192,7 @@ mvn -f mango/pom.xml \
 
 Spring Cloud 只在阻塞式 Web 应用里创建阻塞 `LoadBalancerClient`；网关是 WebFlux 应用，Feign 拿不到它，
 `http://<服务名>` 会退化成 DNS 解析并失败（容器内报 `Connection refused`）。
-`mango-infra-feign-starter` 因此提供 `DiscoveryInstanceFeignClient`：请求发出前用 `DiscoveryClient`
-把服务名换成实例的 `host:port` 并按轮询选实例，阻塞式应用同样适用。
+`mango-infra-feign-starter` 因此提供 `DiscoveryInstanceFeignClient`：请求发出前把服务名换成实例的
+`host:port`。选实例优先交给标准 `LoadBalancerClient`（阻塞式应用有它），没有时按 `DiscoveryClient`
+实例轮询（WebFlux 应用走这条）；两种情况的实例来源都是注册中心。
 开关 `mango.feign.discovery-instance-enabled`（默认 `true`），无 `DiscoveryClient` 时退回默认客户端。

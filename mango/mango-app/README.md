@@ -291,5 +291,8 @@ mango dev start microservice   # 微服务形态（当前受限，见下）
 - 目标统一是 `lb://<服务名>`，实例由注册中心给出；服务实例下线时对应模块路由立即 503，其它模块不受影响；
 - 部署基准目录看 `spec` 中的 `base`（如文件服务放在 `/plt` 下则前缀为 `/plt/file/**`）。
 
+前缀拼接（部署基准 + 模块路径）与模块编号归一化的实现在 `mango-infra-module-api` 的
+`ModulePaths.join` 与 `ModuleCodes.normalize`，网关与 Feign 共用同一份，不再各写一套。
+
 鉴权仍走 `/authorization/api-resources/access-decision`：网关是 WebFlux 应用，Feign 客户端由
 `DiscoveryInstanceFeignClient` 按注册中心实例寻址（见 `mango-infra-feign` README §7.3）。

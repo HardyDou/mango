@@ -214,3 +214,13 @@ Nacos 对单实例 metadata 有 1024 字节上限。聚合型应用（如打包 
 开启服务发现（`spring.cloud.discovery.enabled=true` 或 `spring.cloud.nacos.discovery.enabled=true`）时，
 拓扑校验不再要求把每个模块指向的服务写进 `mango.microservice.services`——地址来自注册中心；
 同时模块名比对会归一化 `mango-` 前缀，短模块码与全名都能匹配。
+
+### 13.4 模块编号与路径工具
+
+`mango-infra-module-api` 提供两个纯函数，网关、Feign、拓扑校验与资源收执共用：
+
+- `ModuleCodes.normalize(moduleCode)` / `ModuleCodes.same(left, right)`：去掉 `mango-` 前缀，
+  让短码（`file`）与全名（`mango-file`）可以互通比较。
+- `ModulePaths.join(contextPath, modulePath)`：部署基准与模块前缀拼接，折叠重复斜杠、去掉末尾斜杠。
+
+判定只有这一份实现；新增调用方时不要另写归一化或拼接。

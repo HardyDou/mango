@@ -2,6 +2,7 @@ package io.mango.app.microservice.gateway.route;
 
 import io.mango.infra.module.api.ModuleInfo;
 import io.mango.infra.module.api.ModuleInfoResolver;
+import io.mango.infra.module.api.ModulePaths;
 import io.mango.infra.module.api.ModulePathProvider;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -65,7 +66,7 @@ final class MangoModuleRoutes {
                     ? info.contextPath()
                     : contextPaths.getOrDefault(module, "");
             for (String rawPath : splitPaths(entry.getValue())) {
-                modules.put(joinPath(base, rawPath), new ServiceRoute(module, info.serviceName()));
+                modules.put(ModulePaths.join(base, rawPath), new ServiceRoute(module, info.serviceName()));
             }
         }
         List<MangoGatewayRoutes.ResolvedRoute> routes = new ArrayList<>();
@@ -189,16 +190,6 @@ final class MangoModuleRoutes {
         int wildcard = pattern.indexOf("/*");
         String base = wildcard >= 0 ? pattern.substring(0, wildcard) : pattern;
         return base.length() > 1 && base.endsWith("/") ? base.substring(0, base.length() - 1) : base;
-    }
-
-    private static String joinPath(String contextPath, String path) {
-        String left = StringUtils.hasText(contextPath) ? contextPath.trim() : "";
-        String right = StringUtils.hasText(path) ? path.trim() : "";
-        String joined = (left + "/" + right).replaceAll("/{2,}", "/");
-        if (joined.length() > 1 && joined.endsWith("/")) {
-            joined = joined.substring(0, joined.length() - 1);
-        }
-        return joined.isEmpty() ? "/" : joined;
     }
 
     private record ServiceRoute(String module, String serviceName) {

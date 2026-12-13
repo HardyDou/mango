@@ -1,5 +1,6 @@
 package io.mango.infra.module.starter.topology;
 
+import io.mango.infra.module.api.ModuleCodes;
 import io.mango.infra.module.starter.ModuleMetadataLoader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -94,8 +95,7 @@ public class MicroserviceTopologyValidator implements SmartInitializingSingleton
 
     /** 去掉 {@code mango-} 前缀，让短模块码与带前缀的模块名可比。 */
     static String normalizeModuleCode(String moduleName) {
-        String trimmed = moduleName == null ? "" : moduleName.trim();
-        return trimmed.startsWith("mango-") ? trimmed.substring("mango-".length()) : trimmed;
+        return ModuleCodes.normalize(moduleName);
     }
 
     /** 服务发现开启时，模块指向的服务不必出现在 {@code mango.microservice.services} 里。 */
