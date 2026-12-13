@@ -263,3 +263,9 @@ Maven `1.0.30`/`1.0.3x` 业务仓升级必须消费 Maven `1.0.31`、`@mango/pmo
 既有环境按 `plan -> apply --strategy=rolling -> verify -> runtime -> finalize` 执行。`apply` 只写入候选 generation，确认新 Runtime receipt 的 environment、revision、generation、fingerprint 和 fencing token 一致且旧 lease 排空后才可 finalize。finalize 前失败使用 `abort`，它清除 candidate、恢复 stable 写权并递增 fencing token；finalize 开始后只能续跑 finalize。Runtime 不执行 Flyway、Resource 初始化或自动修复缺失回执。
 
 Maven `1.0.31` 的 Resource 步骤 fingerprint 使用独立的 canonical JSON mapper，不再受 Bootstrap 非 Web 与 Runtime Web/HTTP Jackson 序列化差异影响。诊断时可开启 DEBUG 查看 Runtime 总 fingerprint、逐步骤 hash、Resource 模块数和声明数；日志不输出完整业务声明或敏感字段。
+
+### 6.3 关闭引导
+
+无持久化需求的服务（文件预览引擎、纯网关等）设置 `mango.bootstrap.enabled=false` 后，
+引导自动装配整体不生效：不建表、不写收执行、不做运行期租约，也不会因为 classpath 上碰巧存在 H2
+而把内存库当成正式库。默认 `true`，缺省行为不变。

@@ -47,6 +47,10 @@
             <artifactId>mango-file-preview-starter</artifactId>
         </dependency>
         <dependency>
+            <groupId>io.mango.infra.fileproc</groupId>
+            <artifactId>mango-infra-fileproc-starter</artifactId>
+        </dependency>
+        <dependency>
             <groupId>io.mango.infra.doc</groupId>
             <artifactId>mango-infra-doc-starter</artifactId>
         </dependency>

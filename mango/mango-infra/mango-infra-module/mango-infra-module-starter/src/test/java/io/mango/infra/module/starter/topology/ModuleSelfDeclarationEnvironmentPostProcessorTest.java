@@ -3,6 +3,7 @@ package io.mango.infra.module.starter.topology;
 import io.mango.infra.module.starter.ModuleMetadataLoader;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -87,5 +88,19 @@ class ModuleSelfDeclarationEnvironmentPostProcessorTest {
 
     private static ModuleMetadataLoader.ModuleMetadata module(String name, String path) {
         return new ModuleMetadataLoader.ModuleMetadata(name, path, "test");
+    }
+
+    @Test
+    void keepsBusinessModulePathsWhenInfraModulesExceedBudget() {
+        List<ModuleMetadataLoader.ModuleMetadata> modules = new ArrayList<>();
+        for (int index = 0; index < 30; index++) {
+            modules.add(module("mango-infra-module-" + index, "/infra-module-" + index));
+        }
+        modules.add(module("mango-file-preview", "/file-preview"));
+
+        Map<String, Object> metadata = ModuleSelfDeclarationEnvironmentPostProcessor.declaredMetadata(modules, "/");
+
+        String paths = String.valueOf(metadata.get(ModuleSelfDeclarationEnvironmentPostProcessor.PATHS_METADATA_KEY));
+        assertThat(paths).contains("mango-file-preview=/file-preview");
     }
 }
