@@ -178,3 +178,13 @@ mvn -f mango/pom.xml \
 
 ## 14. 补充资料
 - [Mango 能力地图](../../../mango-docs/capabilities/README.md)
+
+### 7.2 模块契约版本
+
+远端适配器在 `META-INF/mango/module-contracts.properties` 声明自己编译时针对的模块契约版本
+（`模块名=版本`），提供方在 `META-INF/mango/module.properties` 用 `contract-version` 声明同一版本，
+并通过实例 metadata `mango-module-contracts` 上报。启动期由 `mango-infra-module-starter` 的
+`ModuleContractValidator` 比对：不一致默认 WARN，`mango.microservice.strict=true` 时失败；提供方未申报
+（无注册中心、单体形态）不视为不一致。寻址与契约是两件事：前者决定请求发往哪个实例，后者决定双方
+是否还能按同一份 DTO 语义通信。
+
