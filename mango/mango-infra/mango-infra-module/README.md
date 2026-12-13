@@ -195,3 +195,22 @@ mango-file=1
 
 ## 15. 补充资料
 - [能力地图](../../../mango-docs/capabilities/README.md)
+
+### 13.3 自报实例 metadata
+
+启动时把本进程打包的模块写进注册中心实例 metadata，供网关与 Feign 解析「模块 → 服务」：
+
+| 键 | 内容 | 是否必留 |
+|---|---|---|
+| `mango-modules` | 模块名逗号串 | 必留（寻址必需） |
+| `mango-module-contracts` | `模块=契约版本` 逗号串 | 放得下才留 |
+| `mango-module-paths` | `模块=路径` 逗号串 | 放得下才留 |
+
+Nacos 对单实例 metadata 有 1024 字节上限。聚合型应用（如打包 34 个模块的 `mango-platform-app`）会超限，
+于是按「模块名 → 契约 → 路径」的优先级裁剪，被裁掉时打
+`Mango module self declaration omits …` WARN；被裁掉的路由前缀改由部署配置
+`mango.microservice.module-paths` 提供（网关侧与 metadata 取并集）。
+
+开启服务发现（`spring.cloud.discovery.enabled=true` 或 `spring.cloud.nacos.discovery.enabled=true`）时，
+拓扑校验不再要求把每个模块指向的服务写进 `mango.microservice.services`——地址来自注册中心；
+同时模块名比对会归一化 `mango-` 前缀，短模块码与全名都能匹配。

@@ -13,14 +13,17 @@ spring:
       maximum-pool-size: 5
       minimum-idle: 2
   cloud:
+    # 默认按「被入口固定寻址」部署；交给注册中心做寻址时用环境变量打开（与 platform-app 一致）
     nacos:
       discovery:
-        enabled: false
+        enabled: ${MANGO_NACOS_DISCOVERY_ENABLED:false}
+        register-enabled: ${MANGO_NACOS_DISCOVERY_ENABLED:false}
+        server-addr: ${MANGO_NACOS_SERVER_ADDR:127.0.0.1:8848}
       config:
         enabled: false
     service-registry:
       auto-registration:
-        enabled: false
+        enabled: ${MANGO_NACOS_DISCOVERY_ENABLED:false}
     discovery:
       enabled: true
 
