@@ -60,8 +60,9 @@ public class MicroserviceTopologyValidator implements SmartInitializingSingleton
         modules.forEach((module, service) -> {
             if (!StringUtils.hasText(service)) {
                 errors.add("mango.microservice.modules." + module + " 没有配置 service 名");
-            } else if (!services.isEmpty() && !services.containsKey(service)) {
-                // 显式声明了服务地址即等于选择了固定寻址，此时引用未声明的服务一定会调用失败。
+            } else if (!services.isEmpty() && !discoveryEnabled() && !services.containsKey(service)) {
+                // 显式声明了服务地址即等于选择了固定寻址，此时引用未声明的服务一定会调用失败；
+                // 开启服务发现（Nacos）时地址由注册中心给出，无需在拓扑里逐个声明。
                 errors.add("mango.microservice.modules." + module + " 指向未声明的服务 " + service
                         + "，服务发现不会生成该地址，跨进程调用会失败");
             }
@@ -79,13 +80,28 @@ public class MicroserviceTopologyValidator implements SmartInitializingSingleton
             }
         }
         errors.addAll(unmatchedServedModulePatterns(localModules));
+        Set<String> declaredModuleKeys = new LinkedHashSet<>();
+        modules.keySet().forEach(key -> declaredModuleKeys.add(normalizeModuleCode(key)));
         for (String module : localModules) {
-            if (!modules.isEmpty() && !modules.containsKey(module)) {
+            // 配置里模块名常带 mango- 前缀，本地模块码是短名（information / riskcontrol），比对时统一归一化。
+            if (!modules.isEmpty() && !declaredModuleKeys.contains(normalizeModuleCode(module))) {
                 hints.add("模块 " + module + " 随本应用打包，但 mango.microservice.modules 未声明归属，"
                         + "其它服务按模块名跨进程调用时解析不到地址");
             }
         }
         report(modules, services, errors, hints);
+    }
+
+    /** 去掉 {@code mango-} 前缀，让短模块码与带前缀的模块名可比。 */
+    static String normalizeModuleCode(String moduleName) {
+        String trimmed = moduleName == null ? "" : moduleName.trim();
+        return trimmed.startsWith("mango-") ? trimmed.substring("mango-".length()) : trimmed;
+    }
+
+    /** 服务发现开启时，模块指向的服务不必出现在 {@code mango.microservice.services} 里。 */
+    private boolean discoveryEnabled() {
+        return Boolean.TRUE.equals(environment.getProperty("spring.cloud.discovery.enabled", Boolean.class)) 
+                || Boolean.TRUE.equals(environment.getProperty("spring.cloud.nacos.discovery.enabled", Boolean.class));
     }
 
     private void report(Map<String, String> modules, Map<String, String> services, List<String> errors,

@@ -279,3 +279,17 @@ mango dev start microservice   # 微服务形态（当前受限，见下）
 ### Issue #1167 单体 Flyway 模块声明与冷基线
 
 单体 `application.yml` 不再声明没有 migration 的 `notification` 模块；`mango.persistence.flyway.modules` 只列真实拥有 `db/migration/<module>` 的模块。启用构建期冷基线时，声明了空模块会在空库 fail closed。单体启动、模块顺序、已有库增量迁移和现有配置项均不变。
+
+### 6.4 网关路由的来源
+
+网关启动时按模块解析结果生成路由，不再手写前缀表：
+
+- 「模块 → 服务」来自注册中心实例 metadata（`mango-modules`）或部署配置 `mango.microservice.modules`；
+- 「模块 → 路径前缀」来自 metadata（`mango-module-paths`）与部署配置 `mango.microservice.module-paths` 的并集
+  （聚合型应用 metadata 放不下全部前缀，需要用配置补齐，否则日志出现
+  `Mango gateway routes skipped module …`）；
+- 目标统一是 `lb://<服务名>`，实例由注册中心给出；服务实例下线时对应模块路由立即 503，其它模块不受影响；
+- 部署基准目录看 `spec` 中的 `base`（如文件服务放在 `/plt` 下则前缀为 `/plt/file/**`）。
+
+鉴权仍走 `/authorization/api-resources/access-decision`：网关是 WebFlux 应用，Feign 客户端由
+`DiscoveryInstanceFeignClient` 按注册中心实例寻址（见 `mango-infra-feign` README §7.3）。

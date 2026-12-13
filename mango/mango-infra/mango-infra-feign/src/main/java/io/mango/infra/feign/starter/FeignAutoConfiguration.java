@@ -1,5 +1,6 @@
 package io.mango.infra.feign.starter;
 
+import feign.Client;
 import feign.Logger;
 import feign.Retryer;
 import io.mango.infra.module.api.ModuleInfoResolver;
@@ -34,6 +35,16 @@ public class FeignAutoConfiguration {
     /**
      * Configure Feign retryer based on properties
      */
+    @Bean
+    @ConditionalOnMissingBean(Client.class)
+    @ConditionalOnProperty(prefix = "mango.feign", name = "discovery-instance-enabled", havingValue = "true",
+            matchIfMissing = true)
+    public Client discoveryInstanceFeignClient(ObjectProvider<DiscoveryClient> discoveryClients) {
+        DiscoveryClient discoveryClient = discoveryClients.getIfAvailable();
+        return discoveryClient == null ? new Client.Default(null, null)
+                : new DiscoveryInstanceFeignClient(discoveryClient);
+    }
+
     @Bean
     @ConditionalOnMissingBean
     public Retryer feignRetryer(FeignProperties properties) {

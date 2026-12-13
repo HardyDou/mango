@@ -1,5 +1,6 @@
 package io.mango.infra.module.starter.topology;
 
+import io.mango.infra.module.starter.ModuleMetadataLoader;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -51,5 +52,40 @@ class ModuleSelfDeclarationEnvironmentPostProcessorTest {
         assertThat(ModuleSelfDeclarationEnvironmentPostProcessor.joinModuleNames(
                 List.of("mango-file", " ", "mango-file", "mango-payment")))
                 .isEqualTo("mango-file,mango-payment");
+    }
+
+    @Test
+    void keepsNamesOnlyWhenManifestExceedsMetadataBudget() {
+        List<ModuleMetadataLoader.ModuleMetadata> modules = new java.util.ArrayList<>();
+        for (int index = 0; index < 60; index++) {
+            modules.add(module("mango-module-" + index, "/a-rather-long-module-path-" + index));
+        }
+
+        Map<String, Object> metadata = ModuleSelfDeclarationEnvironmentPostProcessor.declaredMetadata(modules, "");
+
+        assertThat(metadata).containsKey(ModuleSelfDeclarationEnvironmentPostProcessor.METADATA_KEY);
+        assertThat(metadata).doesNotContainKey(ModuleSelfDeclarationEnvironmentPostProcessor.PATHS_METADATA_KEY);
+        assertThat(metadata).doesNotContainKey(ModuleSelfDeclarationEnvironmentPostProcessor.CONTRACTS_METADATA_KEY);
+        assertThat(((String) metadata.get(ModuleSelfDeclarationEnvironmentPostProcessor.METADATA_KEY)))
+                .startsWith("mango-module-0,mango-module-1");
+    }
+
+    @Test
+    void keepsPathsWhenTheyFitBudget() {
+        List<ModuleMetadataLoader.ModuleMetadata> modules = List.of(
+                module("mango-file", "/file"), module("mango-system", "/system"));
+
+        Map<String, Object> metadata = ModuleSelfDeclarationEnvironmentPostProcessor.declaredMetadata(modules, "/plt");
+
+        assertThat(metadata.get(ModuleSelfDeclarationEnvironmentPostProcessor.PATHS_METADATA_KEY))
+                .isEqualTo("mango-file=/file,mango-system=/system");
+        assertThat(metadata.get(ModuleSelfDeclarationEnvironmentPostProcessor.CONTRACTS_METADATA_KEY))
+                .isEqualTo("mango-file=1,mango-system=1");
+        assertThat(metadata.get(ModuleSelfDeclarationEnvironmentPostProcessor.CONTEXT_PATH_METADATA_KEY))
+                .isEqualTo("/plt");
+    }
+
+    private static ModuleMetadataLoader.ModuleMetadata module(String name, String path) {
+        return new ModuleMetadataLoader.ModuleMetadata(name, path, "test");
     }
 }

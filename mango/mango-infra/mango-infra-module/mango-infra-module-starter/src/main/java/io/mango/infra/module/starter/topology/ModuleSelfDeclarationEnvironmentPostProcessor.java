@@ -46,39 +46,70 @@ public class ModuleSelfDeclarationEnvironmentPostProcessor implements Environmen
 
     static final String PROPERTY_SOURCE_NAME = "mangoModuleSelfDeclaration";
 
+    /**
+     * Nacos 对实例 metadata 的总长度有限制（服务端校验 1024 字符），超出后注册直接 400。
+     * 这里按保守预算裁剪：先丢模块路径（可由资源中心或部署配置提供），再丢契约版本；模块清单本身必须保留。
+     */
+    static final int METADATA_BUDGET = 900;
+
     @Override
     public void postProcessEnvironment(ConfigurableEnvironment environment, SpringApplication application) {
         List<ModuleMetadataLoader.ModuleMetadata> modules = new ModuleMetadataLoader().load();
         if (modules.isEmpty()) {
             return;
         }
+        String contextPath = normalizeContextPath(environment.getProperty("server.servlet.context-path", ""));
+        Map<String, Object> properties = declaredMetadata(modules, contextPath);
+        if (properties.isEmpty()) {
+            return;
+        }
+        environment.getPropertySources().addLast(new MapPropertySource(PROPERTY_SOURCE_NAME, properties));
+        LOG.info("Mango module self declaration: {}", properties);
+    }
+
+    /**
+     * 生成本进程要写进注册中心 metadata 的键值。
+     *
+     * <p>Nacos 对实例 metadata 总长度有上限（服务端 1024 字符），超出后注册直接被拒。模块清单是寻址的
+     * 必需品，必须保留；模块路径与契约版本按预算裁剪：先丢路径（资源中心或部署配置仍能提供），
+     * 再丢契约版本（退化为按 classpath 声明校验）。</p>
+     */
+    static Map<String, Object> declaredMetadata(List<ModuleMetadataLoader.ModuleMetadata> modules, String contextPath) {
         Map<String, String> declared = new LinkedHashMap<>();
+        Map<String, String> contracts = new LinkedHashMap<>();
         for (ModuleMetadataLoader.ModuleMetadata module : modules) {
             declared.putIfAbsent(module.moduleName(), module.modulePath());
+            contracts.putIfAbsent(module.moduleName(), Integer.toString(module.contractVersion()));
         }
         if (declared.isEmpty()) {
-            return;
+            return Map.of();
         }
         String moduleNames = joinModuleNames(declared.keySet());
         String modulePaths = joinModulePaths(declared);
-        Map<String, String> contracts = new LinkedHashMap<>();
-        for (ModuleMetadataLoader.ModuleMetadata module : modules) {
-            contracts.putIfAbsent(module.moduleName(), Integer.toString(module.contractVersion()));
-        }
+        String contractText = joinModuleContracts(contracts);
         Map<String, Object> properties = new LinkedHashMap<>();
         properties.put(METADATA_KEY, moduleNames);
-        if (!contracts.isEmpty()) {
-            properties.put(CONTRACTS_METADATA_KEY, joinModuleContracts(contracts));
+        int used = moduleNames.length();
+        if (!contractText.isEmpty() && used + contractText.length() <= METADATA_BUDGET) {
+            properties.put(CONTRACTS_METADATA_KEY, contractText);
+            used += contractText.length();
+        } else if (!contractText.isEmpty()) {
+            LOG.warn("Mango module self declaration omits contract versions: metadata budget {} exceeded "
+                    + "(modules={}, contracts={})", METADATA_BUDGET, moduleNames.length(), contractText.length());
         }
         if (!modulePaths.isEmpty()) {
-            properties.put(PATHS_METADATA_KEY, modulePaths);
+            if (used + modulePaths.length() <= METADATA_BUDGET) {
+                properties.put(PATHS_METADATA_KEY, modulePaths);
+            } else {
+                LOG.warn("Mango module self declaration omits module paths: metadata budget {} exceeded "
+                        + "(modules={}, paths={}); declare them in mango.microservice.module-paths or let the "
+                        + "resource center provide them", METADATA_BUDGET, moduleNames.length(), modulePaths.length());
+            }
         }
-        String contextPath = normalizeContextPath(environment.getProperty("server.servlet.context-path", ""));
         if (!contextPath.isEmpty()) {
             properties.put(CONTEXT_PATH_METADATA_KEY, contextPath);
         }
-        environment.getPropertySources().addLast(new MapPropertySource(PROPERTY_SOURCE_NAME, properties));
-        LOG.info("Mango module self declaration: mango-modules={}, mango-module-paths={}", moduleNames, modulePaths);
+        return properties;
     }
 
     /**

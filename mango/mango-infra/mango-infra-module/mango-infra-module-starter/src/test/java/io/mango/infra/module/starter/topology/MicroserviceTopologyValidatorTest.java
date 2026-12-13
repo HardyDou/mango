@@ -155,4 +155,20 @@ class MicroserviceTopologyValidatorTest {
         assertThatCode(() -> new MicroserviceTopologyValidator(new MockEnvironment(), LOADER)
                 .afterSingletonsInstantiated()).doesNotThrowAnyException();
     }
+
+    @Test
+    void acceptsUndeclaredServiceWhenDiscoveryIsEnabled() {
+        // 开启服务发现时地址来自注册中心，模块指向的服务不必写进 mango.microservice.services
+        MockEnvironment environment = new MockEnvironment()
+                .withProperty("spring.cloud.discovery.enabled", "true")
+                .withProperty("mango.microservice.services.mango-platform-app", "http://127.0.0.1:8081")
+                .withProperty("mango.microservice.modules.mango-file", "mango-file-app")
+                .withProperty("mango.microservice.modules.mango-information", "mango-platform-app")
+                .withProperty("mango.microservice.modules.mango-riskcontrol", "mango-platform-app")
+                .withProperty("mango.web.inner.token", "test-token")
+                .withProperty("mango.microservice.strict", "true");
+
+        assertThatCode(() -> new MicroserviceTopologyValidator(environment, LOADER)
+                .afterSingletonsInstantiated()).doesNotThrowAnyException();
+    }
 }

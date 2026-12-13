@@ -41,7 +41,9 @@ public class MangoGatewayRouteConfiguration {
                                                 ObjectProvider<ModuleInfoResolver> moduleInfoResolver,
                                                 ObjectProvider<ModulePathProvider> modulePathProviders) {
         RouteLocatorBuilder.Builder routes = builder.routes();
-        var defaults = MangoModuleRoutes.routes(moduleInfoResolver.getIfAvailable(),
+        // 按 @Order 取：发现解析器最优先，其次配置兜底；单取 getIfAvailable() 会拿到 @Primary 的实现而漏掉发现
+        ModuleInfoResolver resolver = moduleInfoResolver.orderedStream().findFirst().orElse(null);
+        var defaults = MangoModuleRoutes.routes(resolver,
                 modulePathProviders.orderedStream().toList(), properties.getPublicPaths());
         for (MangoGatewayRoutes.ResolvedRoute route : MangoGatewayRoutes.resolve(properties, environment, defaults)) {
             routes.route(route.id(), spec -> {

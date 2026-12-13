@@ -41,6 +41,8 @@ RUN chmod 0755 /usr/local/bin/verify-office-fonts.sh \
 
 RUN groupadd --system mango \
     && useradd --system --gid mango --create-home --home-dir /home/mango --shell /usr/sbin/nologin mango \
+    # 日志默认写 ./logs，镜像里必须先建好并归属运行用户，否则 logback 初始化失败
+    && mkdir -p /opt/mango/logs \
     && chown -R mango:mango /opt/mango
 
 COPY ${JAR_FILE} /opt/mango/app.jar

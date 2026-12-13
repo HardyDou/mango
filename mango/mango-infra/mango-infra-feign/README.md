@@ -188,3 +188,10 @@ mvn -f mango/pom.xml \
 （无注册中心、单体形态）不视为不一致。寻址与契约是两件事：前者决定请求发往哪个实例，后者决定双方
 是否还能按同一份 DTO 语义通信。
 
+### 7.3 无阻塞负载均衡时的实例解析
+
+Spring Cloud 只在阻塞式 Web 应用里创建阻塞 `LoadBalancerClient`；网关是 WebFlux 应用，Feign 拿不到它，
+`http://<服务名>` 会退化成 DNS 解析并失败（容器内报 `Connection refused`）。
+`mango-infra-feign-starter` 因此提供 `DiscoveryInstanceFeignClient`：请求发出前用 `DiscoveryClient`
+把服务名换成实例的 `host:port` 并按轮询选实例，阻塞式应用同样适用。
+开关 `mango.feign.discovery-instance-enabled`（默认 `true`），无 `DiscoveryClient` 时退回默认客户端。
