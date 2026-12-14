@@ -3,6 +3,7 @@ package io.mango.infra.feign.starter;
 import io.mango.infra.module.api.ModuleInfo;
 import io.mango.infra.module.api.ModuleInfoResolver;
 import io.mango.infra.module.api.ModuleContractProvider;
+import io.mango.infra.module.api.ModuleInventory;
 import io.mango.infra.module.api.ModulePathProvider;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,6 +15,7 @@ import org.springframework.core.Ordered;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 
@@ -24,7 +26,8 @@ import java.util.concurrent.TimeUnit;
  * 这里读回并按模块名建索引：同一服务承载多个模块、迁移期两个服务同时声明同一模块都能表达。
  * 实例下线后 metadata 一起消失，不会留下僵尸地址。
  */
-public class DiscoveryModuleInfoResolver implements ModuleInfoResolver, ModulePathProvider, ModuleContractProvider, Ordered {
+public class DiscoveryModuleInfoResolver
+        implements ModuleInfoResolver, ModulePathProvider, ModuleContractProvider, ModuleInventory, Ordered {
 
     /**
      * 注册中心自报是首选来源，排在资源中心与部署配置之前。
@@ -112,6 +115,14 @@ public class DiscoveryModuleInfoResolver implements ModuleInfoResolver, ModulePa
     public Map<String, String> modulePaths() {
         index();
         return cachedModulePaths;
+    }
+
+    /**
+     * 本次发现到的模块清单，网关据此为未上报例外的模块推导默认路径。
+     */
+    @Override
+    public Set<String> moduleNames() {
+        return index().keySet();
     }
 
     /**

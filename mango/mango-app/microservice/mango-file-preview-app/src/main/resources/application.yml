@@ -14,6 +14,15 @@ mango:
       enabled: true
       locker: true
       token-store: true
+  resource:
+    sync:
+      # 预览服务没有自己的数据库，声明由参与方上报通道登记到平台
+      modules: file-preview
+      participant-enabled: true
+  web:
+    inner:
+      # 调平台内部接口（资源声明登记）用
+      token: ${MANGO_INTERNAL_CALL_TOKEN:}
   file:
     enabled: true
   file-preview:

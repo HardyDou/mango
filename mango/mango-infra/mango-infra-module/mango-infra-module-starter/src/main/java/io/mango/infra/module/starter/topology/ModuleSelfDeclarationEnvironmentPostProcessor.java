@@ -1,5 +1,6 @@
 package io.mango.infra.module.starter.topology;
 
+import io.mango.infra.module.api.ModuleCodes;
 import io.mango.infra.module.starter.ModuleMetadataLoader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -96,17 +97,26 @@ public class ModuleSelfDeclarationEnvironmentPostProcessor implements Environmen
     }
 
     static Map<String, Object> declaredMetadata(List<ModuleMetadataLoader.ModuleMetadata> modules, String contextPath) {
-        Map<String, String> declared = new LinkedHashMap<>();
+        Map<String, String> allModules = new LinkedHashMap<>();
+        Map<String, String> pathExceptions = new LinkedHashMap<>();
         Map<String, String> contracts = new LinkedHashMap<>();
         for (ModuleMetadataLoader.ModuleMetadata module : modules) {
-            declared.putIfAbsent(module.moduleName(), module.modulePath());
+            if (allModules.putIfAbsent(module.moduleName(), module.modulePath()) != null) {
+                continue;
+            }
+            // metadata 只有 1024 字节：路径与模块短码一致的模块不上报，网关按短码推导
+            String defaultPath = "/" + ModuleCodes.normalize(module.moduleName());
+            if (!defaultPath.equals(module.modulePath())) {
+                pathExceptions.put(module.moduleName(), module.modulePath());
+            }
             contracts.putIfAbsent(module.moduleName(), Integer.toString(module.contractVersion()));
         }
-        if (declared.isEmpty()) {
+        if (allModules.isEmpty()) {
             return Map.of();
         }
-        String moduleNames = joinModuleNames(declared.keySet());
-        String modulePaths = joinModulePaths(declared);
+        Map<String, String> declared = pathExceptions;
+        String moduleNames = joinModuleNames(allModules.keySet());
+        String modulePaths = joinModulePaths(pathExceptions);
         String contractText = joinModuleContracts(contracts);
         Map<String, Object> properties = new LinkedHashMap<>();
         properties.put(METADATA_KEY, moduleNames);

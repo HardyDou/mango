@@ -72,18 +72,28 @@ class ModuleSelfDeclarationEnvironmentPostProcessorTest {
     }
 
     @Test
-    void keepsPathsWhenTheyFitBudget() {
+    void omitsPathsThatMatchModuleShortName() {
         List<ModuleMetadataLoader.ModuleMetadata> modules = List.of(
                 module("mango-file", "/file"), module("mango-system", "/system"));
 
         Map<String, Object> metadata = ModuleSelfDeclarationEnvironmentPostProcessor.declaredMetadata(modules, "/plt");
 
-        assertThat(metadata.get(ModuleSelfDeclarationEnvironmentPostProcessor.PATHS_METADATA_KEY))
-                .isEqualTo("mango-file=/file,mango-system=/system");
+        assertThat(metadata).doesNotContainKey(ModuleSelfDeclarationEnvironmentPostProcessor.PATHS_METADATA_KEY);
         assertThat(metadata.get(ModuleSelfDeclarationEnvironmentPostProcessor.CONTRACTS_METADATA_KEY))
                 .isEqualTo("mango-file=1,mango-system=1");
         assertThat(metadata.get(ModuleSelfDeclarationEnvironmentPostProcessor.CONTEXT_PATH_METADATA_KEY))
                 .isEqualTo("/plt");
+    }
+
+    @Test
+    void keepsPathsThatDifferFromModuleShortName() {
+        List<ModuleMetadataLoader.ModuleMetadata> modules = List.of(
+                module("mango-org", "/org,/post"), module("mango-file", "/file"));
+
+        Map<String, Object> metadata = ModuleSelfDeclarationEnvironmentPostProcessor.declaredMetadata(modules, "/");
+
+        assertThat(metadata.get(ModuleSelfDeclarationEnvironmentPostProcessor.PATHS_METADATA_KEY))
+                .isEqualTo("mango-org=/org,/post");
     }
 
     private static ModuleMetadataLoader.ModuleMetadata module(String name, String path) {
@@ -96,11 +106,11 @@ class ModuleSelfDeclarationEnvironmentPostProcessorTest {
         for (int index = 0; index < 30; index++) {
             modules.add(module("mango-infra-module-" + index, "/infra-module-" + index));
         }
-        modules.add(module("mango-file-preview", "/file-preview"));
+        modules.add(module("mango-file-preview", "/preview"));
 
         Map<String, Object> metadata = ModuleSelfDeclarationEnvironmentPostProcessor.declaredMetadata(modules, "/");
 
         String paths = String.valueOf(metadata.get(ModuleSelfDeclarationEnvironmentPostProcessor.PATHS_METADATA_KEY));
-        assertThat(paths).contains("mango-file-preview=/file-preview");
+        assertThat(paths).contains("mango-file-preview=/preview");
     }
 }
