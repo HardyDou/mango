@@ -53,7 +53,10 @@ public class ApiResourceAuthorizationManager implements AuthorizationManager<Req
         boolean granted = switch (accessMode) {
             case PUBLIC -> true;
             case LOGIN -> isAuthenticated(authenticationSupplier.get());
-            case PERMISSION -> hasPermission(authenticationSupplier.get(), resolveRequiredPermission(decision.permissionCode()));
+            // 服务间调用以内部令牌作为服务身份：微服务拆分后业务服务在启动/后台任务里没有用户身份，
+            // 平台侧的管理类接口只能对集群内已验签的服务放行。
+            case PERMISSION -> isVerifiedInternalCall(request)
+                    || hasPermission(authenticationSupplier.get(), resolveRequiredPermission(decision.permissionCode()));
             case INTERNAL -> isVerifiedInternalCall(request);
         };
         return new AuthorizationDecision(granted);

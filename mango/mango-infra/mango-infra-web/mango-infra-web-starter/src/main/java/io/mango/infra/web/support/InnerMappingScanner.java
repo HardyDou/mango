@@ -37,7 +37,8 @@ public class InnerMappingScanner {
         Set<String> paths = new LinkedHashSet<>();
         for (Map.Entry<RequestMappingInfo, org.springframework.web.method.HandlerMethod> entry
                 : handlerMapping.getHandlerMethods().entrySet()) {
-            if (isInner(entry.getValue().getBeanType(), entry.getValue().getMethod())) {
+            if (isInner(entry.getValue().getBeanType(), entry.getValue().getMethod())
+                    || isInternalAccess(entry.getValue().getBeanType(), entry.getValue().getMethod())) {
                 paths.addAll(extractPaths(entry.getKey()));
             }
         }
@@ -49,6 +50,47 @@ public class InnerMappingScanner {
         return hasInner(targetType)
                 || hasInner(handlerMethod)
                 || hasInnerOnInterface(targetType, handlerMethod);
+    }
+
+    /**
+     * 内部访问标记的注解全名；用名字判断避免 infra-web 反向依赖平台模块。
+     */
+    private static final String INTERNAL_ACCESS_ANNOTATION =
+            "io.mango.authorization.api.annotation.InternalAccess";
+
+    private boolean isInternalAccess(Class<?> handlerType, Method handlerMethod) {
+        Class<?> targetType = AopUtils.getTargetClass(handlerType);
+        return hasInternalAccess(targetType) || hasInternalAccess(handlerMethod)
+                || interfaces(targetType).stream()
+                .map(interfaceType -> interfaceMethod(interfaceType, handlerMethod))
+                .anyMatch(InnerMappingScanner::hasInternalAccess);
+    }
+
+    private static boolean hasInternalAccess(java.lang.reflect.AnnotatedElement element) {
+        if (element == null) {
+            return false;
+        }
+        for (java.lang.annotation.Annotation annotation : element.getAnnotations()) {
+            if (INTERNAL_ACCESS_ANNOTATION.equals(annotation.annotationType().getName())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static java.util.List<Class<?>> interfaces(Class<?> type) {
+        return type == null ? java.util.List.of() : java.util.List.of(type.getInterfaces());
+    }
+
+    private static Method interfaceMethod(Class<?> interfaceType, Method handlerMethod) {
+        if (handlerMethod == null) {
+            return null;
+        }
+        try {
+            return interfaceType.getMethod(handlerMethod.getName(), handlerMethod.getParameterTypes());
+        } catch (NoSuchMethodException ignored) {
+            return null;
+        }
     }
 
     private boolean hasInner(Class<?> type) {

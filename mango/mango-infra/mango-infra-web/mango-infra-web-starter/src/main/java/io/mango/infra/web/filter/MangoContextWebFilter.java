@@ -43,15 +43,38 @@ public class MangoContextWebFilter implements Filter {
             throws IOException, ServletException {
         try {
             RequestContextSnapshot requestContext = currentContext(request);
+            // 网关完成认证后由 X-Mango-* 头下发主体，下游服务据此还原用户上下文；
+            // 直接访问下游端口只在内网可信，网关会先清空外部伪造的同名头。
             MangoContextHolder.set(MangoContextSnapshot.request(
                     requestContext.requestId(),
                     requestContext.traceId(),
                     header(requestContext.headers(), MangoContextHeaders.TENANT_ID),
                     header(requestContext.headers(), MangoContextHeaders.APP_CODE),
-                    requestContext.clientIp()));
+                    requestContext.clientIp())
+                    .withSecurity(
+                            longHeader(requestContext.headers(), MangoContextHeaders.USER_ID),
+                            longHeader(requestContext.headers(), MangoContextHeaders.MEMBER_ID),
+                            header(requestContext.headers(), MangoContextHeaders.TENANT_ID),
+                            header(requestContext.headers(), MangoContextHeaders.PRINCIPAL_NAME),
+                            header(requestContext.headers(), MangoContextHeaders.ACTOR_TYPE),
+                            header(requestContext.headers(), MangoContextHeaders.PARTY_TYPE),
+                            longHeader(requestContext.headers(), MangoContextHeaders.PARTY_ID),
+                            header(requestContext.headers(), MangoContextHeaders.APP_CODE)));
             chain.doFilter(request, response);
         } finally {
             MangoContextHolder.clear();
+        }
+    }
+
+    private Long longHeader(Map<String, String> headers, String name) {
+        String value = header(headers, name);
+        if (value == null) {
+            return null;
+        }
+        try {
+            return Long.valueOf(value);
+        } catch (NumberFormatException ignored) {
+            return null;
         }
     }
 
