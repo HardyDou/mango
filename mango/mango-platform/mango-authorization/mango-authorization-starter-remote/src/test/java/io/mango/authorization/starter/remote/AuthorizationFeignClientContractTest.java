@@ -1,5 +1,7 @@
 package io.mango.authorization.starter.remote;
 
+import io.mango.authorization.api.AuthorizationApi;
+import io.mango.authorization.api.DataScopeApi;
 import io.mango.authorization.api.RoleBindingApi;
 import org.junit.jupiter.api.Test;
 import org.springframework.cloud.openfeign.FeignClient;
@@ -29,7 +31,9 @@ class AuthorizationFeignClientContractTest {
     private static final Map<Class<?>, Class<?>> CLIENTS = new LinkedHashMap<>();
 
     static {
-        // 只覆盖本次交付的契约；AuthorizationApi/DataScopeApi 已有远程客户端仍有未映射方法，单独处理。
+        // 只覆盖本次交付的契约。
+        CLIENTS.put(AuthorizationApi.class, AuthorizationFeignClient.class);
+        CLIENTS.put(DataScopeApi.class, DataScopeFeignClient.class);
         CLIENTS.put(RoleBindingApi.class, RoleBindingFeignClient.class);
     }
 

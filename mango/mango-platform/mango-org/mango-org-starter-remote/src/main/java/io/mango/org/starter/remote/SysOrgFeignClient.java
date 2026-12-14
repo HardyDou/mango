@@ -25,7 +25,7 @@ import java.util.List;
 /**
  * 组织管理远程适配器。
  */
-@FeignClient(name = "mango-org", contextId = "orgFeignClient", path = "/org")
+@FeignClient(name = "mango-org", contextId = "sysOrgFeignClient", path = "/org")
 public interface SysOrgFeignClient extends SysOrgApi {
 
     @Override

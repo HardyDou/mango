@@ -33,21 +33,9 @@
 
         <!-- Mango 基础 Feign Starter -->
         <dependency>
-            <groupId>io.mango.infra.context</groupId>
-            <artifactId>mango-infra-context-api</artifactId>
-        </dependency>
-        <dependency>
             <groupId>io.mango.infra.feign</groupId>
             <artifactId>mango-infra-feign-starter</artifactId>
             <version>${project.version}</version>
-        </dependency>
-
-        <!-- 数据权限扩展点（编译期需要，运行期由接入方提供） -->
-        <dependency>
-            <groupId>io.mango.infra.persistence</groupId>
-            <artifactId>mango-infra-persistence-api</artifactId>
-            <version>${project.version}</version>
-            <optional>true</optional>
         </dependency>
     </dependencies>
 

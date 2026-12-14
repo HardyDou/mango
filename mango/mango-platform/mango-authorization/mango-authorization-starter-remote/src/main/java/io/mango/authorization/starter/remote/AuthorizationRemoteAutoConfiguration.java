@@ -1,7 +1,7 @@
 package io.mango.authorization.starter.remote;
 
 import io.mango.authorization.api.AuthorizationQuery;
-import io.mango.authorization.api.ISecurityContextProvider;
+import io.mango.authorization.api.DataScopeApi;
 import io.mango.authorization.api.RoleApi;
 import io.mango.authorization.api.RoleBindingApi;
 import io.mango.authorization.api.vo.AuthorizationSnapshotVO;
@@ -14,24 +14,26 @@ import io.mango.infra.kv.api.IKvStore;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.cloud.openfeign.EnableFeignClients;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
 
 /**
  * 授权远程自动配置，启用 Feign 客户端。
  *
+ * <p>数据权限（{@code DataScopeApi}）与安全上下文（{@code ISecurityContextProvider}）
+ * 的本地实现不在本模块：前者依赖持久化扩展点、后者依赖运行时上下文，
+ * 由接入方应用自行提供。</p>
+ *
  * @author Mango
  */
-@AutoConfiguration(beforeName = "io.mango.infra.persistence.starter.PersistenceAutoConfiguration")
+@AutoConfiguration
 @EnableFeignClients(basePackages = "io.mango.authorization.starter.remote")
 public class AuthorizationRemoteAutoConfiguration {
 
     @Bean
-    @ConditionalOnMissingBean(ISecurityContextProvider.class)
-    public ISecurityContextProvider securityContextProvider() {
-        return new MangoContextSecurityContextProvider();
+    @ConditionalOnMissingBean(DataScopeApi.class)
+    public DataScopeApi dataScopeApi(DataScopeFeignClient dataScopeFeignClient) {
+        return dataScopeFeignClient;
     }
 
     @Bean
@@ -71,22 +73,6 @@ public class AuthorizationRemoteAutoConfiguration {
             return response != null && response.isSuccess() && response.getData() != null
                     ? response.getData() : AuthorizationSnapshotVO.empty();
         };
-    }
-
-
-    /**
-     * 数据权限远程实现：只在接入方存在持久化数据权限扩展点时启用。
-     */
-    @Configuration(proxyBeanMethods = false)
-    @ConditionalOnClass(name = "io.mango.infra.persistence.api.scope.DataScopeProvider")
-    static class DataScopeConfiguration {
-
-        @Bean
-        @ConditionalOnMissingBean(type = "io.mango.infra.persistence.api.scope.DataScopeProvider")
-        public RemoteDataScopeProvider remoteDataScopeProvider(
-                ObjectProvider<AuthorizationFeignClient> authorizationFeignClient) {
-            return new RemoteDataScopeProvider(authorizationFeignClient);
-        }
     }
 
 }
