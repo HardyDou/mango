@@ -86,6 +86,11 @@ mango:
         default-tenant-id: ${MANGO_DEFAULT_TENANT_ID:1}
     flyway:
       modules:
+        # cms 与信息采集合并进平台应用部署，迁移随平台库一起执行
+        mango-cms:
+          enabled: true
+        mango-information:
+          enabled: true
         system:
           enabled: true
           out-of-order: true
