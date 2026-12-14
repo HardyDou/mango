@@ -19,6 +19,7 @@ import io.mango.resource.api.command.ResourceModuleManifestCommand;
 import io.mango.resource.support.model.ResourceDeclaration;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.util.StringUtils;
 
 import java.util.Comparator;
@@ -32,6 +33,12 @@ import java.util.stream.Collectors;
 public final class ResourceBootstrapStepContributor implements BootstrapStepContributor {
 
     private static final Logger LOG = LoggerFactory.getLogger(ResourceBootstrapStepContributor.class);
+
+    /**
+     * 参与方（与引导方共用注册中心、但有自己的库/收执）没有平台的写授权，平台只接受不带代际与 fencing 的声明载荷。
+     */
+    @Value("${mango.resource.sync.participant-enabled:false}")
+    private boolean participantEnabled;
 
     private final ResourceRegistryProperties properties;
     private final ResourceDeclarationCollector collector;
@@ -338,10 +345,12 @@ public final class ResourceBootstrapStepContributor implements BootstrapStepCont
             command.setModuleCodes(prepared.moduleCodes());
             command.setDeclarations(prepared.json());
             command.setModuleManifests(prepared.moduleManifests());
-            command.setEnvironmentKey(context.environmentKey());
-            command.setGeneration(context.generation());
-            command.setManifestFingerprint(context.manifestFingerprint());
-            command.setFencingToken(context.fencingToken());
+            if (!participantEnabled) {
+                command.setEnvironmentKey(context.environmentKey());
+                command.setGeneration(context.generation());
+                command.setManifestFingerprint(context.manifestFingerprint());
+                command.setFencingToken(context.fencingToken());
+            }
             command.setApplyMode(applyMode);
             R<Boolean> response = declarationApi.registerDeclarations(command);
             if (response == null || !response.isSuccess() || !Boolean.TRUE.equals(response.getData())) {
