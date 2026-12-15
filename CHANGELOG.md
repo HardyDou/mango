@@ -1,3 +1,83 @@
+## v2026.12.15-maven-1.17.3-remote-starters-release - Mango Maven 1.17.3 参与方登记与远程资源派发批次 - 2026-12-15
+
+Status: PENDING_VERIFICATION - 本批 13 个 PR 已进候选，等待发布与消费端验证
+
+### Pull Requests
+
+- #1589 Changed - 启动期拓扑自检改为分级失败：配置与实际拓扑不一致按级别报错或告警。Packages: `mango-infra-module`, `mango-app`。Business Adaptation: 微服务部署若配置的服务/模块列表与实际不符，启动日志会按级别点名，不再静默通过；一致时无影响。
+- #1594 Added - Feign 模块寻址支持部署配置兜底：注册中心找不到模块对应服务时按 `mango.microservice` 配置解析。Packages: `mango-infra-feign`。Business Adaptation: 未接入注册中心的部署可继续用配置寻址，无影响。
+- #1596 Added - 服务启动时在注册中心自报模块清单（metadata `mango-modules`），模块归属由 metadata 反查。Packages: `mango-infra-module`, `mango-app`。Business Adaptation: 微服务部署无需再手写每个服务包含哪些模块，网关与平台按自报结果解析；显式配置仍优先。
+- #1597 Changed - 注册中心自报升为模块寻址首选来源，部署配置兜底生效时打印告警。Packages: `mango-infra-feign`。Business Adaptation: 同时存在自报与手写配置时以自报为准，不一致会告警提示。
+- #1598 Changed - 自报元数据带上模块 `contextPath`，供网关生成路由。Packages: `mango-infra-module`, `mango-gateway`。Business Adaptation: 模块部署在子路径下时网关自动生成对应路由，无需手写路由。
+- #1600 Added - 网关路由按模块解析结果生成，统一走 LoadBalancer（不再依赖写死的服务 URI 配置）。Packages: `mango-gateway`, `mango-infra-module`。Business Adaptation: 网关业务路由改由模块归属推导，新增或迁移服务只需服务自报模块。
+- #1602 Added - 模块对外契约版本化（`module.properties` 的 `contract-version` 与 `META-INF/mango/module-contracts.properties`），启动期校验版本一致。Packages: `mango-infra-module`。Business Adaptation: 自研模块可声明契约版本；未声明时按版本 1 处理，不匹配默认告警，严格模式下拒绝启动。
+- #1604 Changed - Nacos 实测收口：模块 metadata 只上报与默认路径不同的例外（控制在注册中心元数据预算内）、拓扑校验分级、网关模块解析器调整、无阻塞负载均衡的实例解析。Packages: `mango-infra-module`, `mango-infra-feign`, `mango-gateway`。Business Adaptation: 使用 Nacos 的微服务部署须升级到本批，否则模块元数据可能因超出预算被拒。
+- #1606 Changed - 模块寻址逻辑收敛：共享模块编号/路径工具、来源冲突检测、优先使用标准负载均衡。Packages: `mango-infra-module`, `mango-infra-feign`, `mango-gateway`。Business Adaptation: 无运行时行为变化，寻址来源冲突时启动日志点名。
+- #1608 Added - 新增 `mango.bootstrap.enabled=false`，无持久化服务（如文件预览）不再误跑引导。Packages: `mango-infra-bootstrap`。Business Adaptation: 无数据库的服务设该开关即可跳过引导与收执初始化。
+- #1609 Added - 网关模块路由每 `mango.gateway.route-refresh-seconds`（默认 30 秒）定期重建，新增服务无需重启网关。Packages: `mango-gateway`。Business Adaptation: 新上线业务服务最多一个刷新周期后即可经网关访问。
+- #1611 Changed - 文件预览服务 KV 默认使用进程内存，无数据源时不再回落到 H2。Packages: `mango-file-preview-app`。Business Adaptation: 预览服务不再依赖 H2 依赖与数据源配置，直接以 `runtime` 启动。
+- #1612 Added - 非引导方微服务以参与方身份登记资源声明（不带代际与围栏），平台与业务应用装配远程资源派发，补齐 system/identity/org/workflow 等远程 starter 客户端与 bean，业务进程从主体头还原用户上下文，`@InternalAccess` 端点纳入内部路径扫描。Packages: `mango-resource`, `mango-authorization`, `mango-infra-web`, `mango-infra-module`, `mango-platform-app`。Business Adaptation: 独立库的业务微服务设 `mango.resource.sync.participant-enabled=true` 后即可把菜单与接口登记到平台；平台侧按 `mango.microservice.modules` 把业务模块派发到对应服务。
+
+### Changed
+
+- Maven / docs bundle 由 `1.17.2` 升级到 `1.17.3`。
+- 模块寻址：注册中心自报 `mango-modules` / `mango-module-paths` / `mango-module-contracts` / `mango-context-path` 成为首选来源，部署配置兜底并告警；模块清单收敛为共享工具，来源冲突启动期点名。
+- 网关：业务路由按模块解析结果生成并统一走 LoadBalancer，每 `mango.gateway.route-refresh-seconds`（默认 30 秒）重建。
+- 契约：新增模块契约版本与 `META-INF/mango/module-contracts.properties`，启动期校验；`mango.microservice.strict=true` 时不匹配直接失败。
+- 引导：`mango.bootstrap.enabled=false` 让无持久化服务跳过引导；`ResourceBootstrapStepContributor` 在参与方模式下不再上报代际与围栏字段；新增 `mango.resource.sync.bootstrap-enabled` 开关。
+- 资源登记：平台 `registerDeclarations` 接受无代际、无围栏的参与方声明；文件资源在平台不可读时回退到声明的 sha256；平台应用装配 `mango-resource-starter-remote` 以远程派发业务模块资源。
+- 远程 starter：补齐 `SysConfigFeignClient`、`AdminBrandingFeignClient`、`DataScopeFeignClient`、`RoleFeignClient`、`WorkflowTaskRuntimeFeignClient` 及对应自动配置 bean；`SysOrgFeignClient` 更名为 `OrgFeignClient` 的 Bean 名对齐 `sysOrgFeignClient`。
+- 内部调用：`InnerMappingScanner` 把 `@InternalAccess` 端点纳入内部路径；`MangoContextWebFilter` 在 `mango.web.gateway-trust-headers=true` 时从 `X-Mango-*` 主体头还原用户上下文。
+- 预览服务：KV 默认进程内存，删除无效的 `spring.cloud.nacos.discovery.secret` 配置键。
+
+### Versions
+
+- 升级前：Maven `1.17.2`，npm `@mango/cli@1.5.2`
+- 升级后：Maven `1.17.3`，npm `@mango/cli@1.5.3`
+- 本批共发布 1 个 npm 包。
+
+### Published Packages
+
+- Maven：全部非应用坐标 `1.17.3`（含 `mango-bom`、`mango-parent`、docs bundle）。
+- npm（1 个）：`@mango/cli@1.5.3`。
+
+### Business Impact
+
+- 受影响：微服务部署（需按注册中心自报模块与服务名解析，Nacos 元数据预算限制生效）；独立库业务微服务（使用参与方登记与远程资源派发）；网关（路由改为按模块解析生成并定期刷新）。
+- 不受影响：单体与共库部署（不配置 `mango.microservice` 与 `mango.resource.sync.participant-enabled` 时行为与 1.17.2 一致）；未启用内部路径扫描的服务。
+- 数据：无 DDL 变更。
+- 契约：`AuthorizationApi`、`DataScopeApi`、`RoleApi`、`SysOrgApi`、`SysConfigApi`、`AdminBrandingApi`、`WorkflowTaskRuntimeApi` 方法签名不变；新增配置键 `mango.bootstrap.enabled`、`mango.resource.sync.bootstrap-enabled`、`mango.web.gateway-trust-headers`、`mango.gateway.route-refresh-seconds`、`mango.microservice.strict`。
+
+### Upgrade Estimate
+
+- Audience: 使用 Mango Maven 1.17.2 的业务项目
+- Engineering Effort: 替换依赖版本并按需补充微服务模块/开关配置
+- Execution Window: 30 分钟内可完成
+- Service Downtime: 滚动重启；无停机窗口要求
+- Rollback Effort: 回退依赖与配置即可，无库结构回滚
+- Assumptions: Nexus 可访问；Nacos 为 2.x；每个服务能解析到 `mango.microservice.modules` 的对应服务
+
+### Upgrade Notes
+
+1. 将 `pom.xml` 的 `mango.version` 改为 `1.17.3`，重跑 `mvn -U package`。
+2. 微服务部署确认每个服务都能解析到 `mango.microservice.modules` 对应的服务名（注册中心或配置）；Nacos 下模块元数据仅上报与默认不同的路径例外。
+3. 独立库的业务微服务：设 `mango.resource.sync.participant-enabled=true`；bootstrap 阶段设 `mango.resource.sync.bootstrap-enabled=false` 只迁移不上报。
+4. 网关之后需要读取用户上下文的业务服务：设 `mango.web.gateway-trust-headers=true`，并确保外部请求不能绕过网关直连这些端口。
+5. 无数据库的预览服务：设 `mango.bootstrap.enabled=false`。
+
+### Verification
+
+- `curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/actuator/health` → 200
+- 启动日志出现 `Mango gateway routes refreshed: routes=` 且业务模块路由可由模块解析得到
+- `select app_code, module_code, state from resource_module_receipt where state='FINALIZED';` 中包含业务应用自身模块
+- 网关访问业务模块前缀路径返回业务响应（非 404/503）
+
+### Rollback
+
+1. 将 `mango.version` 回退到 `1.17.2` 并重新构建部署；本批无库结构变更，无需数据回滚。
+2. 微服务部署回退时，网关路由回到手写路由配置；移除本次新增的开关与配置键即可。
+3. npm 侧回退：`pnpm add @mango/cli@1.5.2`。
+
 ## v2026.12.12-maven-1.17.2-microservice-topology-release - Mango Maven 1.17.2 收执库与清单推导批次 - 2026-12-12
 
 Status: PUBLISHED_AND_VERIFIED - 205 个 Maven 坐标与 19 个 npm 包已发布并完成消费端验证（GitHub Release 2026-12-12T03:00:31Z）
