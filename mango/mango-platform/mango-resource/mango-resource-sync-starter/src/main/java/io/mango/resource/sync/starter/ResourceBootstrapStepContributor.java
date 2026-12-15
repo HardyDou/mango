@@ -339,18 +339,21 @@ public final class ResourceBootstrapStepContributor implements BootstrapStepCont
 
         @Override
         public BootstrapStepResult execute(BootstrapExecutionContext context) {
+            // 参与方模式下由 ResourceParticipantRegistrar 独占登记通道，避免与 bootstrap 步骤双写同一批声明。
+            if (participantEnabled) {
+                return new BootstrapStepResult("Resource participant mode: bootstrap registration skipped",
+                        Map.of("declarations", prepared.declarationCount()));
+            }
             RegisterResourceDeclarationsCommand command = new RegisterResourceDeclarationsCommand();
             command.setAppCode(appCode());
             command.setServiceCode(serviceCode());
             command.setModuleCodes(prepared.moduleCodes());
             command.setDeclarations(prepared.json());
             command.setModuleManifests(prepared.moduleManifests());
-            if (!participantEnabled) {
-                command.setEnvironmentKey(context.environmentKey());
-                command.setGeneration(context.generation());
-                command.setManifestFingerprint(context.manifestFingerprint());
-                command.setFencingToken(context.fencingToken());
-            }
+            command.setEnvironmentKey(context.environmentKey());
+            command.setGeneration(context.generation());
+            command.setManifestFingerprint(context.manifestFingerprint());
+            command.setFencingToken(context.fencingToken());
             command.setApplyMode(applyMode);
             R<Boolean> response = declarationApi.registerDeclarations(command);
             if (response == null || !response.isSuccess() || !Boolean.TRUE.equals(response.getData())) {

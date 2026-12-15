@@ -34,7 +34,7 @@ mango:
       username: ${MANGO_DB_USERNAME:}
       password: ${MANGO_DB_PASSWORD:}
   microservice:
-    token: ${MANGO_INTERNAL_CALL_TOKEN:dev-local-internal-token}
+    token: ${MANGO_INTERNAL_CALL_TOKEN:}
     services:
       mango-platform-app: ${MANGO_PLATFORM_APP_URI:http://127.0.0.1:8081}
     modules:

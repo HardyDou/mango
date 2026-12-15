@@ -47,13 +47,13 @@ public class ApiResourceController implements ApiResourceApi {
 
     @InternalAccess(desc = "查询 API 资源访问决策")
     @GetMapping("/api-resources/access-decision")
-    @ApiAccess(mode = ApiResourceAccessMode.PUBLIC)
     @Operation(summary = "解析 API 访问决策", description = "根据 HTTP 方法和请求路径解析访问模式与权限码")
     @Override
     public R<ApiResourceAccessDecisionVO> resolveAccessDecision(@ParameterObject ApiResourceAccessDecisionQuery query) {
         return R.ok(apiResourceService.resolveAccessDecision(query.getHttpMethod(), query.getPath()));
     }
 
+    @InternalAccess(desc = "刷新 API 资源缓存")
     @PostMapping("/api-resources/cache/refresh")
     @Operation(summary = "刷新 API 资源缓存", description = "清理运行时 API 资源访问决策缓存")
     @Override

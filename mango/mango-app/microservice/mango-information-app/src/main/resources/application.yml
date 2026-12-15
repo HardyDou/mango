@@ -35,7 +35,7 @@ spring:
 
   web:
     inner:
-      token: ${MANGO_INTERNAL_CALL_TOKEN:dev-local-internal-token}
+      token: ${MANGO_INTERNAL_CALL_TOKEN:}
 mango:
   persistence:
     mybatis-plus:
