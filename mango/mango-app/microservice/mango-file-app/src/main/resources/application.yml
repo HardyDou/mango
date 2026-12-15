@@ -33,6 +33,9 @@ mango:
       url: ${MANGO_BOOTSTRAP_CONTROL_URL:}
       username: ${MANGO_DB_USERNAME:}
       password: ${MANGO_DB_PASSWORD:}
+  web:
+    # 部署在网关之后：信任网关清空外部同名头后下发的主体头
+    gateway-trust-headers: true
   microservice:
     token: ${MANGO_INTERNAL_CALL_TOKEN:}
     services:

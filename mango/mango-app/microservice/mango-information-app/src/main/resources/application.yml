@@ -34,6 +34,8 @@ spring:
               - uri: ${MANGO_SYSTEM_SERVICE_URL:http://127.0.0.1:8081}
 
   web:
+    # 部署在网关之后：信任网关清空外部同名头后下发的主体头
+    gateway-trust-headers: true
     inner:
       token: ${MANGO_INTERNAL_CALL_TOKEN:}
 mango:
