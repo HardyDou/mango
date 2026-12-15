@@ -34,7 +34,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
                 "spring.main.banner-mode=off",
                 "mango.context.executor.core-pool-size=1",
                 "mango.context.executor.max-pool-size=1",
-                "mango.context.executor.thread-name-prefix=context-e2e-"
+                "mango.context.executor.thread-name-prefix=context-e2e-",
+                "mango.web.gateway-trust-headers=true"
         })
 class MangoContextPropagationE2ETest {
 

@@ -32,10 +32,16 @@ public class MangoContextWebFilter implements Filter {
 
     private final IRequestContextProvider requestContextProvider;
     private final WebTraceIdResolver traceIdResolver;
+    private final boolean gatewayTrustHeaders;
 
     public MangoContextWebFilter(IRequestContextProvider requestContextProvider) {
+        this(requestContextProvider, false);
+    }
+
+    public MangoContextWebFilter(IRequestContextProvider requestContextProvider, boolean gatewayTrustHeaders) {
         this.requestContextProvider = Objects.requireNonNull(requestContextProvider, "requestContextProvider");
         this.traceIdResolver = new WebTraceIdResolver();
+        this.gatewayTrustHeaders = gatewayTrustHeaders;
     }
 
     @Override
@@ -43,15 +49,41 @@ public class MangoContextWebFilter implements Filter {
             throws IOException, ServletException {
         try {
             RequestContextSnapshot requestContext = currentContext(request);
-            MangoContextHolder.set(MangoContextSnapshot.request(
+            // 网关完成认证后由 X-Mango-* 头下发主体；只有显式开启 mango.web.gateway-trust-headers 的服务才采信，
+            // 单体或可直接访问端口的服务默认不读这些头，避免外部伪造身份。
+            MangoContextSnapshot snapshot = MangoContextSnapshot.request(
                     requestContext.requestId(),
                     requestContext.traceId(),
-                    header(requestContext.headers(), MangoContextHeaders.TENANT_ID),
-                    header(requestContext.headers(), MangoContextHeaders.APP_CODE),
-                    requestContext.clientIp()));
+                    gatewayTrustHeaders ? header(requestContext.headers(), MangoContextHeaders.TENANT_ID) : null,
+                    gatewayTrustHeaders ? header(requestContext.headers(), MangoContextHeaders.APP_CODE) : null,
+                    requestContext.clientIp());
+            if (gatewayTrustHeaders) {
+                snapshot = snapshot.withSecurity(
+                        longHeader(requestContext.headers(), MangoContextHeaders.USER_ID),
+                        longHeader(requestContext.headers(), MangoContextHeaders.MEMBER_ID),
+                        header(requestContext.headers(), MangoContextHeaders.TENANT_ID),
+                        header(requestContext.headers(), MangoContextHeaders.PRINCIPAL_NAME),
+                        header(requestContext.headers(), MangoContextHeaders.ACTOR_TYPE),
+                        header(requestContext.headers(), MangoContextHeaders.PARTY_TYPE),
+                        longHeader(requestContext.headers(), MangoContextHeaders.PARTY_ID),
+                        header(requestContext.headers(), MangoContextHeaders.APP_CODE));
+            }
+            MangoContextHolder.set(snapshot);
             chain.doFilter(request, response);
         } finally {
             MangoContextHolder.clear();
+        }
+    }
+
+    private Long longHeader(Map<String, String> headers, String name) {
+        String value = header(headers, name);
+        if (value == null) {
+            return null;
+        }
+        try {
+            return Long.valueOf(value);
+        } catch (NumberFormatException ignored) {
+            return null;
         }
     }
 

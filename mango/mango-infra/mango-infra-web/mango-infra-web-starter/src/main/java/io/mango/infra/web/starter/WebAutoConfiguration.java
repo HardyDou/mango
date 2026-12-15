@@ -170,9 +170,10 @@ public class WebAutoConfiguration implements WebMvcConfigurer {
     @Bean
     @ConditionalOnBean(IRequestContextProvider.class)
     @ConditionalOnProperty(prefix = "mango.web.context", name = "enabled", havingValue = "true", matchIfMissing = true)
-    public FilterRegistrationBean<MangoContextWebFilter> mangoContextWebFilter(IRequestContextProvider requestContextProvider) {
+    public FilterRegistrationBean<MangoContextWebFilter> mangoContextWebFilter(IRequestContextProvider requestContextProvider,
+                                                                               MangoWebProperties properties) {
         FilterRegistrationBean<MangoContextWebFilter> registration = new FilterRegistrationBean<>();
-        registration.setFilter(new MangoContextWebFilter(requestContextProvider));
+        registration.setFilter(new MangoContextWebFilter(requestContextProvider, properties.isGatewayTrustHeaders()));
         registration.addUrlPatterns("/*");
         registration.setName("mangoContextWebFilter");
         registration.setOrder(Integer.MIN_VALUE + CONTEXT_FILTER_ORDER_OFFSET);

@@ -2,11 +2,13 @@ package io.mango.infra.feign.starter;
 
 import io.mango.infra.module.api.ModuleInfo;
 import io.mango.infra.module.api.ModuleInfoResolver;
+import io.mango.infra.module.api.ModuleInventory;
 import io.mango.infra.module.api.ModulePathProvider;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.Optional;
 
 /**
@@ -24,7 +26,7 @@ import java.util.Optional;
  * 模块搬家时只改部署配置，Feign 客户端里的模块名不用动。
  */
 @ConfigurationProperties(prefix = "mango.microservice")
-public class ConfiguredModuleInfoResolver implements ModuleInfoResolver, ModulePathProvider {
+public class ConfiguredModuleInfoResolver implements ModuleInfoResolver, ModulePathProvider, ModuleInventory {
 
     /**
      * 模块名 → 承载该模块的服务名。
@@ -62,6 +64,11 @@ public class ConfiguredModuleInfoResolver implements ModuleInfoResolver, ModuleP
 
     public void setModules(Map<String, String> modules) {
         this.modules = modules == null ? new LinkedHashMap<>() : modules;
+    }
+
+    @Override
+    public Set<String> moduleNames() {
+        return modules.keySet();
     }
 
     @Override

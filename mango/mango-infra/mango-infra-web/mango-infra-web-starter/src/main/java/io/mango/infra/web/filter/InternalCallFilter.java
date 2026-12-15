@@ -1,5 +1,6 @@
 package io.mango.infra.web.filter;
 
+import io.mango.infra.context.api.MangoContextHeaders;
 import io.mango.infra.web.api.IInternalPathProvider;
 import io.mango.infra.web.starter.MangoWebProperties;
 import io.mango.infra.web.support.InternalCallAttributes;
@@ -43,7 +44,7 @@ import java.util.List;
 @Slf4j
 public class InternalCallFilter implements Filter, Ordered {
 
-    private static final String INTERNAL_CALL_HEADER = "X-Internal-Call";
+    private static final String INTERNAL_CALL_HEADER = MangoContextHeaders.INTERNAL_CALL;
     private static final String TOKEN_SEPARATOR = ",";
     private static final PathPatternParser PATH_PATTERN_PARSER = new PathPatternParser();
 

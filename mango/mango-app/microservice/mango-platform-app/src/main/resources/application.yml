@@ -33,8 +33,10 @@ mango:
   captcha:
     required-paths: []
   web:
+    # 部署在网关之后：信任网关清空外部同名头后下发的主体头
+    gateway-trust-headers: true
     inner:
-      token: ${MANGO_INTERNAL_CALL_TOKEN:dev-local-internal-token}
+      token: ${MANGO_INTERNAL_CALL_TOKEN:}
       additional-paths:
         - /resource/declarations/register
   gateway:
@@ -86,6 +88,11 @@ mango:
         default-tenant-id: ${MANGO_DEFAULT_TENANT_ID:1}
     flyway:
       modules:
+        # cms 与信息采集合并进平台应用部署，迁移随平台库一起执行
+        mango-cms:
+          enabled: true
+        mango-information:
+          enabled: true
         system:
           enabled: true
           out-of-order: true

@@ -22,7 +22,7 @@ class MangoContextWebFilterTest {
 
     @Test
     void shouldReadServletRequestHeadersWithoutRequestContextHolder() throws Exception {
-        MangoContextWebFilter filter = new MangoContextWebFilter(RequestContextSnapshot::empty);
+        MangoContextWebFilter filter = new MangoContextWebFilter(RequestContextSnapshot::empty, true);
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/file/files/page");
         request.addHeader(MangoContextHeaders.REQUEST_ID, "request-1");
         request.addHeader(MangoContextHeaders.TRACE_ID, "trace-1");
@@ -45,4 +45,22 @@ class MangoContextWebFilterTest {
         assertNull(MangoContextHolder.tenantId());
     }
 
+
+    @Test
+    void shouldIgnorePrincipalHeadersByDefault() throws Exception {
+        MangoContextWebFilter filter = new MangoContextWebFilter(RequestContextSnapshot::empty);
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/file/files/page");
+        request.addHeader(MangoContextHeaders.USER_ID, "42");
+        request.addHeader(MangoContextHeaders.TENANT_ID, "1");
+        AtomicReference<Long> userId = new AtomicReference<>();
+        AtomicReference<String> tenantId = new AtomicReference<>();
+
+        filter.doFilter(request, new MockHttpServletResponse(), (servletRequest, servletResponse) -> {
+            userId.set(MangoContextHolder.userId());
+            tenantId.set(MangoContextHolder.tenantId());
+        });
+
+        assertNull(userId.get());
+        assertNull(tenantId.get());
+    }
 }

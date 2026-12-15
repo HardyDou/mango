@@ -3,6 +3,7 @@ package io.mango.identity.starter.remote;
 import io.mango.common.result.R;
 import io.mango.identity.api.AuthIdentitySecurityProvider;
 import io.mango.identity.api.AuthUserProvider;
+import io.mango.identity.api.IdentityUserApi;
 import io.mango.identity.api.TenantMemberProvider;
 import io.mango.identity.api.command.AddTenantMemberOrgCommand;
 import io.mango.identity.api.command.ChangeRequiredPasswordCommand;
@@ -43,6 +44,12 @@ public class IdentityRemoteAutoConfiguration {
     public AuthIdentitySecurityProvider authIdentitySecurityProvider(
             ObjectProvider<AuthIdentityFeignClient> authIdentityFeignClient) {
         return new RemoteAuthIdentitySecurityProvider(authIdentityFeignClient);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    public IdentityUserApi identityUserApi(IdentityUserFeignClient identityUserFeignClient) {
+        return identityUserFeignClient;
     }
 
     @Bean

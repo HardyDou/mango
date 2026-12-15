@@ -1,0 +1,91 @@
+mango:
+  resource:
+    schema-version: 1
+    module-code: file-preview
+    module-name: mango-file-preview
+    declarations:
+      API_RESOURCE:
+        - id: "2961200000000011001"
+          version: 1
+          biz-key: api.mango-file-preview.GET.file-preview.files.preview-entry
+          name: 文件预览临时入口
+          target-module: authorization
+          fields:
+            moduleName: { type: STRING, value: mango-file-preview }
+            httpMethod: { type: STRING, value: GET }
+            pathPattern: { type: STRING, value: /file-preview/files/preview-entry }
+            resourceCode: { type: STRING, value: "GET:/file-preview/files/preview-entry" }
+            accessMode: { type: STRING, value: PUBLIC }
+            handlerClass: { type: STRING, value: io.mango.file.preview.starter.controller.FilePreviewPageController }
+            handlerMethod: { type: STRING, value: redirectPreviewEntry }
+            description: { type: STRING, value: 用短期令牌换取预览页，令牌即凭证 }
+        - id: "2961200000000011002"
+          version: 1
+          biz-key: api.mango-file-preview.GET.file-preview.files.preview-progress
+          name: 文件预览转换状态
+          target-module: authorization
+          fields:
+            moduleName: { type: STRING, value: mango-file-preview }
+            httpMethod: { type: STRING, value: GET }
+            pathPattern: { type: STRING, value: /file-preview/files/preview-progress }
+            resourceCode: { type: STRING, value: "GET:/file-preview/files/preview-progress" }
+            accessMode: { type: STRING, value: PUBLIC }
+            handlerClass: { type: STRING, value: io.mango.file.preview.starter.controller.FilePreviewPageController }
+            handlerMethod: { type: STRING, value: previewProgress }
+            description: { type: STRING, value: 预览页轮询转换状态，令牌即凭证 }
+        - id: "2961200000000011003"
+          version: 1
+          biz-key: api.mango-file-preview.GET.file-preview.files.preview-artifact
+          name: 文件预览已生成产物
+          target-module: authorization
+          fields:
+            moduleName: { type: STRING, value: mango-file-preview }
+            httpMethod: { type: STRING, value: GET }
+            pathPattern: { type: STRING, value: /file-preview/files/preview-artifact }
+            resourceCode: { type: STRING, value: "GET:/file-preview/files/preview-artifact" }
+            accessMode: { type: STRING, value: PUBLIC }
+            handlerClass: { type: STRING, value: io.mango.file.preview.starter.controller.FilePreviewPageController }
+            handlerMethod: { type: STRING, value: previewArtifact }
+            description: { type: STRING, value: 预览页读取已生成 PDF，令牌即凭证 }
+        - id: "2961200000000011004"
+          version: 1
+          biz-key: api.mango-file-preview.GET.file-preview.files.preview-content
+          name: 文件预览原始内容
+          target-module: authorization
+          fields:
+            moduleName: { type: STRING, value: mango-file-preview }
+            httpMethod: { type: STRING, value: GET }
+            pathPattern: { type: STRING, value: /file-preview/files/preview-content }
+            resourceCode: { type: STRING, value: "GET:/file-preview/files/preview-content" }
+            accessMode: { type: STRING, value: PUBLIC }
+            handlerClass: { type: STRING, value: io.mango.file.preview.starter.controller.FilePreviewPageController }
+            handlerMethod: { type: STRING, value: previewContent }
+            description: { type: STRING, value: 预览页读取原文件内容，令牌即凭证 }
+        - id: "2961200000000011005"
+          version: 1
+          biz-key: api.mango-file-preview.GET.file-preview.sources
+          name: 读取预览源文件
+          target-module: authorization
+          fields:
+            moduleName: { type: STRING, value: mango-file-preview }
+            httpMethod: { type: STRING, value: GET }
+            pathPattern: { type: STRING, value: /file-preview/sources }
+            resourceCode: { type: STRING, value: "GET:/file-preview/sources" }
+            accessMode: { type: STRING, value: PUBLIC }
+            handlerClass: { type: STRING, value: io.mango.file.preview.starter.controller.FilePreviewSourceController }
+            handlerMethod: { type: STRING, value: source }
+            description: { type: STRING, value: 预览引擎按令牌读取源文件 }
+        - id: "2961200000000011006"
+          version: 1
+          biz-key: api.mango-file-preview.GET.file-preview.generated
+          name: 读取转换后的预览文件
+          target-module: authorization
+          fields:
+            moduleName: { type: STRING, value: mango-file-preview }
+            httpMethod: { type: STRING, value: GET }
+            pathPattern: { type: STRING, value: /file-preview/generated }
+            resourceCode: { type: STRING, value: "GET:/file-preview/generated" }
+            accessMode: { type: STRING, value: PUBLIC }
+            handlerClass: { type: STRING, value: io.mango.file.preview.starter.controller.FilePreviewSourceController }
+            handlerMethod: { type: STRING, value: generated }
+            description: { type: STRING, value: 预览页读取转换产物，令牌即凭证 }

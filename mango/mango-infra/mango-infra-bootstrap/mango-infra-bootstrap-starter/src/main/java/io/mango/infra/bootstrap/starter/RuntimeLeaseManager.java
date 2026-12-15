@@ -74,6 +74,9 @@ final class RuntimeLeaseManager implements ApplicationRunner, DisposableBean, Or
             return;
         }
         prepareRuntimeLease();
+        if (!leaseRegistered) {
+            return;
+        }
         if (heartbeatExecutor != null) {
             return;
         }
@@ -154,6 +157,9 @@ final class RuntimeLeaseManager implements ApplicationRunner, DisposableBean, Or
     }
 
     private synchronized void safeHeartbeat() {
+        if (manifestFingerprint == null) {
+            return;
+        }
         try {
             repository.assertRuntimeAllowed(bootstrapProperties.getEnvironmentKey(),
                     releaseProperties.getGeneration(), manifestFingerprint);

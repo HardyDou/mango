@@ -1,5 +1,6 @@
 package io.mango.resource.starter.controller;
 
+import io.mango.authorization.api.annotation.InternalAccess;
 import io.mango.common.result.R;
 import io.mango.resource.api.ResourceDeclarationApi;
 import io.mango.resource.api.command.RegisterResourceDeclarationsCommand;
@@ -26,6 +27,7 @@ public class ResourceDeclarationController implements ResourceDeclarationApi {
     private final IResourceRegistryService resourceRegistryService;
 
     @Override
+    @InternalAccess(desc = "注册远程资源声明")
     @PostMapping("/declarations/register")
     @Operation(summary = "注册远程资源声明", description = "接收内部服务上报的资源声明并执行注册同步")
     public R<Boolean> registerDeclarations(

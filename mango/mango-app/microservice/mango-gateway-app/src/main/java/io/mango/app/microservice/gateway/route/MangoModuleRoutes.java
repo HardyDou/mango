@@ -2,6 +2,8 @@ package io.mango.app.microservice.gateway.route;
 
 import io.mango.infra.module.api.ModuleInfo;
 import io.mango.infra.module.api.ModuleInfoResolver;
+import io.mango.infra.module.api.ModuleCodes;
+import io.mango.infra.module.api.ModuleInventory;
 import io.mango.infra.module.api.ModulePaths;
 import io.mango.infra.module.api.ModulePathProvider;
 import org.slf4j.Logger;
@@ -12,6 +14,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 
 /**
@@ -47,11 +50,12 @@ final class MangoModuleRoutes {
             LOG.warn("Mango gateway routes skipped: no ModuleInfoResolver bean");
             return List.of();
         }
-        Map<String, String> modulePaths = mergeModulePaths(pathProviders);
+        Map<String, String> declaredPaths = mergeModulePaths(pathProviders);
         Map<String, String> contextPaths = mergeContextPaths(pathProviders);
+        Map<String, String> modulePaths = withDefaultPaths(declaredPaths, resolver);
         if (modulePaths.isEmpty()) {
-            LOG.warn("Mango gateway routes skipped: no module path declared by instances "
-                    + "(mango-module-paths metadata)");
+            LOG.warn("Mango gateway routes skipped: no module declared by instances "
+                    + "(mango-modules metadata)");
             return List.of();
         }
         Map<String, ServiceRoute> modules = new TreeMap<>();
@@ -89,6 +93,28 @@ final class MangoModuleRoutes {
                     route.id(), route.uri(), route.paths(), route.accessMode()));
         }
         return List.copyOf(routes);
+    }
+
+    /**
+     * 补齐默认路径：声明方只上报与 {@code /<模块短码>} 不同的例外，其余模块按短码推导。
+     */
+    private static Map<String, String> withDefaultPaths(Map<String, String> declaredPaths,
+                                                        ModuleInfoResolver resolver) {
+        Map<String, String> paths = new LinkedHashMap<>(declaredPaths);
+        if (resolver instanceof ModuleInventory inventory) {
+            Set<String> names;
+            try {
+                names = inventory.moduleNames();
+            } catch (RuntimeException e) {
+                LOG.debug("Mango module inventory failed: resolver={}, reason={}",
+                        resolver.getClass().getSimpleName(), e.toString());
+                names = Set.of();
+            }
+            for (String module : names) {
+                paths.computeIfAbsent(module, key -> "/" + ModuleCodes.normalize(key));
+            }
+        }
+        return paths;
     }
 
     private static void appendPublicRoutes(List<MangoGatewayRoutes.ResolvedRoute> routes,
