@@ -1,6 +1,8 @@
 ## v2026.12.15-maven-1.17.3-remote-starters-release - Mango Maven 1.17.3 参与方登记与远程资源派发批次 - 2026-12-15
 
-Status: PENDING_VERIFICATION - 本批 13 个 PR 已进候选，等待发布与消费端验证
+Status: PUBLISHED_AND_VERIFIED - 205 个 Maven 坐标与 1 个 npm 包已发布并完成消费端验证（GitHub Release 2026-12-15T04:37:28Z）
+
+Prepared candidate: 7a4758c71bf8fa528df04a6029165e3cef38f517e1f8e8e27e54725e7e88f44c
 
 ### Pull Requests
 
