@@ -13,6 +13,8 @@ import cn.keking.utils.FileConvertStatusManager;
 import cn.keking.utils.KkFileUtils;
 import cn.keking.utils.OfficeUtils;
 import cn.keking.utils.WebUtils;
+import cn.keking.spi.OfficePdfConvertException;
+import cn.keking.spi.OfficePdfConverters;
 import cn.keking.web.filter.BaseUrlFilter;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import org.jodconverter.core.office.InstalledOfficeManagerHolder;
@@ -95,7 +97,7 @@ public class OfficeFilePreviewImpl implements FilePreview {
         if (webPreview != null) {
             return webPreview;
         }
-        if (!isOfficeManagerAvailable()) {
+        if (!isOfficeManagerAvailable() && OfficePdfConverters.find(fileAttribute.getSuffix()) == null) {
             return otherFilePreview.notSupportedFile(model, fileAttribute, "Mango 文件预览暂未启用 Office 转换能力，请下载文件查看，或联系管理员启用文档转换服务");
         }
         String imagePreview = handleImagePreview(model, fileAttribute, officePreviewType);
@@ -303,7 +305,12 @@ public class OfficeFilePreviewImpl implements FilePreview {
             throws OfficeException, IOException {
         String temporaryOutputPath = temporaryOutputPath(outFilePath);
         try {
-            officeToPdfService.openOfficeToPDF(filePath, temporaryOutputPath, fileAttribute);
+            if (isOfficeManagerAvailable()) {
+                officeToPdfService.openOfficeToPDF(filePath, temporaryOutputPath, fileAttribute);
+            } else {
+                OfficePdfConverters.convert(fileAttribute.getSuffix(), fileAttribute.getName(),
+                        Path.of(filePath), Path.of(temporaryOutputPath));
+            }
             moveOutputAtomically(temporaryOutputPath, outFilePath);
         } finally {
             KkFileUtils.deleteFileByPath(temporaryOutputPath);
@@ -482,6 +489,10 @@ public class OfficeFilePreviewImpl implements FilePreview {
             if (cause instanceof OfficeException) {
                 return handleOfficeConversionException(model, fileAttribute, filePath, filePassword,
                         isPwdProtectedOffice);
+            }
+            if (cause instanceof OfficePdfConvertException convertException) {
+                LOGGER.error("Office转换执行失败: {}", cacheName, convertException);
+                return otherFilePreview.notSupportedFile(model, fileAttribute, convertException.getMessage());
             }
             if (cause instanceof IOException ioException) {
                 LOGGER.error("Office转换结果写入失败: {}", cacheName, ioException);

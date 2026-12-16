@@ -44,7 +44,7 @@
 | `pdf` | PDF.js 直接读取 `/file-preview/files/preview-content` | 否 | 加密 PDF 需要密码；超大 PDF 首屏依赖分页加载 |
 | 图片（`jpg`、`png`、`gif`、`webp`、`bmp`、`svg` 等） | 引擎 `/picturesPreview` 直接展示（`svg` 走 `svg.ftl`） | 否 | `heic`/`heif` 走 `heic.ftl`、`avif` 归入图片通道，均依赖浏览器解码能力；浏览器不支持时需前端转码或降级为下载 |
 | `mp4` | 引擎 `media.ftl` 以 HTML5 `<video>` 播放 | 否 | 仅 H.264 视频 + AAC 音频的组合在各浏览器稳定可播；其它编码（H.265/HEVC、AV1、ProRes 等）可能只有声音或直接黑屏 |
-| `zip`（及 `rar`、`7z` 等压缩包） | 引擎压缩包页 `compress.ftl`，内部文件通过 `/compressed-file` 读取 | 否（不进入平台 PDF 转换队列） | 加密压缩包需要密码；解包落在 `file-dir` 之外的解包目录（默认同级 `_extracted`），占用该目录磁盘空间 |
+| `zip`（及 `rar`、`7z` 等压缩包） | 引擎压缩包页 `compress.ftl`，内部文件通过 `/compressed-file` 读取；包内 `doc`/`docx`/`ppt`/`pptx`/`odt`/`ods`/`odp` 条目由引擎转 PDF 展示（kk Office 插件未启用时回退平台 `ConvertApi`） | 否（整体不进平台 PDF 转换队列；包内 Office 条目由引擎转换） | 加密压缩包需要密码；解包落在 `file-dir` 之外的解包目录（默认同级 `_extracted`），占用该目录磁盘空间；包内 Office 条目的转换可用性取决于引擎侧 Office 插件或平台 `ConvertApi` 是否支持该后缀 |
 
 ### 2.3 能力边界
 
@@ -285,6 +285,8 @@ cache:
 
 `FilePreviewOfficeConversionSelfCheck` 在启动期自检：kk 插件开启时不做任何提示；关闭时逐个 `PDF_CONVERSION` 扩展名（doc/docx/ppt/pptx/odt/ods/odp）询问 `ConvertApi` 能否转 PDF，只要仍有不可转换的扩展名就 `WARN` 一次，并指名具体扩展名、两族开关和端口冲突，避免用户点开文件才看到「未启用 Office 转换」。
 
+引擎侧预览 Office 文件时（含压缩包内 Office 条目）优先使用 kk Office 插件；插件未启用或不可用时，经 `cn.keking.spi.OfficePdfConverters` 回退到平台 `ConvertApi` 转 PDF（`mango-file-preview-starter` 在存在 `ConvertApi` 时注册 `FilePreviewEngineOfficePdfConverter` 并在销毁时注销）。若没有任何可用的转换实现，才返回「暂未启用 Office 转换能力」并在失败页保留下载入口；转换失败返回对应失败文案，不再落到「版本不兼容」误导文案。失败页（`fileNotSupported.ftl`）以及压缩包条目下载通过源文件 token 的 `GET /file-preview/files/preview-source?token=...` 提供附件下载。
+
 ## 7. YAML 配置字段
 
 | 配置项 | 默认值 | 含义 |
@@ -399,6 +401,7 @@ HTTP 接口前缀是 `/file-preview`。
 | GET | `/file-preview/files/preview-progress?token=...` | PUBLIC | 查询 Office 转换进度 |
 | GET | `/file-preview/files/preview-content?token=...` | PUBLIC | 原生 PDF 读取原文件交给 PDF.js |
 | GET | `/file-preview/files/preview-artifact?token=...` | PUBLIC | Office 转换产物读取（同为 token 鉴权） |
+| GET | `/file-preview/files/preview-source?token=...` | PUBLIC | 预览失败页/压缩包条目的原文件附件下载（源文件 token 鉴权，`Content-Disposition: attachment`） |
 | GET | `/file-preview/sources?token=...` | PUBLIC | 预览引擎读取源文件流 |
 | GET | `/file-preview/generated?token=...&fileName=...` | PUBLIC | 在 source token 有效期内读取对应的转换 PDF |
 
@@ -425,7 +428,7 @@ token 行为：
 
 Office 转换统一使用 LibreOffice/JODConverter；只有显式关闭 `mango.fileproc.convert.office-to-pdf-enabled` 时才回退 Aspose。XLSX/CSV 的引擎 Web 预览不依赖引擎 Office 插件。
 
-压缩包（`zip`、`rar`、`7z` 等）由引擎的压缩包预览页渲染，内部文件通过 `/compressed-file` 读取，不再进入 PDF 转换队列。
+压缩包（`zip`、`rar`、`7z` 等）由引擎的压缩包预览页渲染，内部文件通过 `/compressed-file` 读取，不再进入 PDF 转换队列；包内 Office 条目转换失败或类型不支持时，失败页与条目下载走 `/compressed-file?...&download=true` 或 `/file-preview/files/preview-source` 的附件入口。
 
 ## 9. 返回字段
 
