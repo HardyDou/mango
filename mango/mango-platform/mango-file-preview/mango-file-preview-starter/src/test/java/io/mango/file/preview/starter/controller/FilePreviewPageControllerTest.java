@@ -3,6 +3,7 @@ package io.mango.file.preview.starter.controller;
 import io.mango.file.preview.api.enums.FilePreviewTaskStatus;
 import io.mango.file.preview.api.vo.FilePreviewLinkVO;
 import io.mango.file.preview.api.vo.FilePreviewTaskVO;
+import io.mango.file.preview.core.config.FilePreviewProperties;
 import io.mango.file.preview.core.service.IFilePreviewService;
 import io.mango.file.preview.core.service.model.FilePreviewMode;
 import io.mango.file.preview.core.service.model.FilePreviewSource;
@@ -31,8 +32,9 @@ class FilePreviewPageControllerTest {
 
     private final IFilePreviewService filePreviewService = mock(IFilePreviewService.class);
     private final IFilePreviewTaskService previewTaskService = mock(IFilePreviewTaskService.class);
+    private final FilePreviewProperties properties = new FilePreviewProperties();
     private final FilePreviewPageController controller =
-            new FilePreviewPageController(filePreviewService, previewTaskService);
+            new FilePreviewPageController(filePreviewService, previewTaskService, properties);
 
     @Test
     void archiveSkipsConversionAndRedirectsToEngine() throws Exception {
@@ -81,6 +83,16 @@ class FilePreviewPageControllerTest {
         assertThat(page.body()).contains("文件正在转换");
         // 独立部署配置了引擎对外地址时，转换页仍由应用出，不得跳到引擎 origin。
         verify(filePreviewService, never()).createEnginePreviewByToken(anyString());
+    }
+
+    @Test
+    void enginePublicBaseUrlPathPrefixIsUsedForPdfViewer() throws Exception {
+        properties.setEnginePublicBaseUrl("http://preview.example.com/preview");
+        when(filePreviewService.previewMode(TOKEN)).thenReturn(FilePreviewMode.NATIVE_PDF);
+
+        RenderedPage page = render(controller.redirectPreviewEntry(TOKEN, false, false));
+
+        assertThat(page.body()).contains("/preview/pdfjs/web/viewer.html?file=");
     }
 
     @Test

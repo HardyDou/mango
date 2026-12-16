@@ -5,6 +5,7 @@ import io.mango.common.contract.NativeHttpAdapter;
 import io.mango.authorization.api.annotation.ApiAccess;
 import io.mango.authorization.api.enums.ApiResourceAccessMode;
 import io.mango.file.preview.api.vo.FilePreviewLinkVO;
+import io.mango.file.preview.core.config.FilePreviewProperties;
 import io.mango.file.preview.core.service.IFilePreviewService;
 import io.mango.file.preview.core.service.model.FilePreviewMode;
 import io.mango.file.preview.core.service.model.FilePreviewSource;
@@ -46,6 +47,7 @@ public class FilePreviewPageController {
 
     private final IFilePreviewService filePreviewService;
     private final IFilePreviewTaskService previewTaskService;
+    private final FilePreviewProperties properties;
 
     @GetMapping("/files/preview")
     @ApiAccess(mode = ApiResourceAccessMode.LOGIN)
@@ -195,6 +197,8 @@ public class FilePreviewPageController {
                 + (artifact ? "preview-artifact" : "preview-content")
                 + "?token=" + urlEncode(token);
         String safeArtifactPath = artifactPath.replace("\\", "\\\\").replace("'", "\\'");
+        String viewerPath = properties.enginePublicPathPrefix() + "/pdfjs/web/viewer.html?file=";
+        String safeViewerPath = viewerPath.replace("\\", "\\\\").replace("'", "\\'");
         String htmlTemplate = """
                 <!doctype html><html lang='zh-CN'><head><meta charset='UTF-8'><meta name='viewport' content='width=device-width,initial-scale=1'>
                 <title>文件预览</title><style>html,body{width:100%%;height:100%%;margin:0;overflow:hidden;background:#2b2b2b}iframe{width:100%%;height:100%%;border:0}</style>
@@ -202,7 +206,7 @@ public class FilePreviewPageController {
                 const artifactPath='%s';
                 const artifactUrl=new URL(artifactPath,window.location.href).href;
                 const viewer=document.getElementById('pdf-viewer');
-                viewer.src='/pdfjs/web/viewer.html?file='+encodeURIComponent(artifactUrl)+'#pagemode=none';
+                viewer.src='%s'+encodeURIComponent(artifactUrl)+'#pagemode=none';
                 function applyDefaultView(){
                   const app=viewer.contentWindow && viewer.contentWindow.PDFViewerApplication;
                   if(!app || !app.pdfViewer){setTimeout(applyDefaultView,200);return;}
@@ -212,7 +216,7 @@ public class FilePreviewPageController {
                 viewer.addEventListener('load',()=>{applyDefaultView();setTimeout(applyDefaultView,500);});
                 </script></body></html>
                 """;
-        String html = htmlTemplate.replace("\n", "%n").formatted(safeArtifactPath);
+        String html = htmlTemplate.replace("\n", "%n").formatted(safeArtifactPath, safeViewerPath);
         View view = (model, request, response) -> {
             response.setContentType(MediaType.TEXT_HTML_VALUE + ";charset=UTF-8");
             response.getWriter().write(html);

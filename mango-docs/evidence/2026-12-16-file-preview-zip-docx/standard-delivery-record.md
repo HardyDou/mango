@@ -48,7 +48,7 @@
 
 | 要求 ID | 验证方式 | 命令或步骤 | 结果 | 证据 |
 |---|---|---|---|---|
-| R1 | 模块单测 | `mvn -o -pl mango-platform/mango-file-preview/mango-file-preview-engine,mango-platform/mango-file-preview/mango-file-preview-starter test` | PASS：engine 114 tests、starter 65 tests，0 failures/errors | surefire 报告（构建目录） |
+| R1 | 模块单测 | `mvn -o -pl mango-platform/mango-file-preview/mango-file-preview-engine,mango-platform/mango-file-preview/mango-file-preview-starter test` | PASS：engine 114 tests、starter 66 tests，0 failures/errors | surefire 报告（构建目录） |
 | R1 | 真实服务复测 | 18017 上传含 `合同样例.docx` 的 zip（fileId 2133071702890094594）→ `/file-preview/files/preview-link` → `preview-entry` → `onlinePreview` → `/directory?urls=base64(http://fileTree)` → docx 条目 `onlinePreview?url=` | PASS：目录树含 docx，docx 返回 5494 字符 PDF.js 预览页，产物 `合同样例docx.pdf` 7416 字节 `%PDF-1.7` | 本记录与命令日志 `/tmp` 临时输出 |
 | R2 | 真实服务复测 | 上传 `未知格式.xyz1`（fileId 2133073444063113217）→ `preview-link` → `preview-entry` → `onlinePreview` → 跟随下载链接 | PASS：失败页含下载链接，GET `preview-source` 200，`Content-Disposition: attachment; filename*=UTF-8''%E6%9C%AA%E7%9F%A5%E6%A0%BC%E5%BC%8F.xyz1`，正文 `hello-not-supported-file` | 本记录 |
 | R3 | 单元测试 | `mvn test -Dtest=OfficePdfConvertersTest,OtherFilePreviewImplDownloadUrlTest,FilePreviewEngineOfficePdfConverterTest`、`FilePreviewMessageTests` | PASS：覆盖无实现/实现/异常包装、下载地址、模板下载链接断言 | surefire 报告 |

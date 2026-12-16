@@ -6,6 +6,8 @@ import lombok.Setter;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
+import java.net.URI;
+
 /**
  * 文件预览配置。
  */
@@ -48,6 +50,26 @@ public class FilePreviewProperties {
      * 与 {@code mango.file-preview.remote.base-url}（引擎回打应用的地址）语义不同，不可互相替代。</p>
      */
     private String enginePublicBaseUrl;
+
+    /**
+     * 引擎对外地址中的部署上下文前缀（如 {@code /preview}），无前缀时返回空串。
+     *
+     * <p>引擎静态资源（PDF.js 等）在页面里按根路径引用，浏览器侧前缀必须与 {@link #enginePublicBaseUrl} 一致。</p>
+     */
+    public String enginePublicPathPrefix() {
+        if (enginePublicBaseUrl == null || enginePublicBaseUrl.isBlank()) {
+            return "";
+        }
+        try {
+            String path = URI.create(enginePublicBaseUrl.trim()).getPath();
+            if (path == null || path.isEmpty() || "/".equals(path)) {
+                return "";
+            }
+            return path.endsWith("/") ? path.substring(0, path.length() - 1) : path;
+        } catch (IllegalArgumentException e) {
+            return "";
+        }
+    }
 
     /** 源文件临时访问路径。 */
     private String sourcePath = "/file-preview/sources";

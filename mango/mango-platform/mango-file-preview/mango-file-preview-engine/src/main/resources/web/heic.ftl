@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, user-scalable=yes, initial-scale=1.0">
     <#include "*/commonHeader.ftl">
    <script src="js/base64.min.js" type="text/javascript"></script>
-   <script src="/heic/src/index.js" type="text/javascript"></script>
+   <script src="${baseUrl}heic/src/index.js" type="text/javascript"></script>
    <style>
      :root {
         --primary-bg: #1a1a1a;
