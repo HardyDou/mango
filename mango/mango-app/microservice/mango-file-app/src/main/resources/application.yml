@@ -4,6 +4,11 @@ server:
 spring:
   application:
     name: mango-file-app
+  servlet:
+    multipart:
+      # 与 platform-app 一致：默认 1MB 会让多文件上传/预览产物保存全部 3406
+      max-file-size: 10GB
+      max-request-size: 10GB
   datasource:
     url: ${MANGO_DB_URL:jdbc:mysql://127.0.0.1:3306/mango_dev_file_app?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai}
     driver-class-name: ${MANGO_DB_DRIVER:com.mysql.cj.jdbc.Driver}
