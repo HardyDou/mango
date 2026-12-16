@@ -343,3 +343,4 @@ import { WorkflowLayout, WorkflowSidebar } from '@mango/workflow';
 | Issue #732                          | 新增 `assignmentMode` 和三种自动派单策略；候选项改为单次 Provider 查询，权限由后端校验。                                          |
 | Issue #890                          | `tenants()` 改用 `/workflow/templates/tenant-options`，仅打开推送弹窗时请求。                                                     |
 | `@mango/workflow@1.0.27` / `1.0.37` | 对齐依赖版本；页面 key、API、组件、权限和租户语义保持不变。                                                                       |
+| Issue #1529                         | `WorkflowApprovalTimeline` 不再把内部 `taskDefinitionKey` 渲染为用户可见文案；仅展示操作人、动作和意见。 |
