@@ -19,7 +19,7 @@
     </script>
 
     <!--[if lt IE 9]>
-    <script src="/static/bootstrap/js/html5shiv.js"></script>
+    <script src="${baseUrl}static/bootstrap/js/html5shiv.js"></script>
     <![endif]-->
 </head>
 

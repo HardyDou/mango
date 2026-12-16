@@ -82,6 +82,7 @@
 - 压缩包条目统一走 `GET /compressed-file`（`FileController`）：`kkCompressfileKey` 是解包键（`bundle.zip_`，嵌套包再加 `_decompression` 前缀），`kkCompressfilepath` 是包内相对路径；`CompressFileEntryService#resolveEntryPath` 先做非法字符、`kkCompressfilepath` 必须位于 `kkCompressfileKey/` 之下、解析后必须仍在解包根内三层校验，再 `Files.newInputStream` 流式返回，越界返回 400、条目不存在返回 404。
 - `FilePreviewPermitPathBeanPostProcessor#PERMIT_PATHS` 里**只有** `/preview-file/**` 这一个根级文件前缀；禁止改成 `/**`、`/file-*`、`/**/*.mp4` 这类宽匹配，否则整个引擎落盘目录都会变成匿名可读。放行清单由 `FilePreviewEngineResourceRegistrarTest#permitPaths_allowOnlyTheSinglePublicFilePrefixForEngineFiles` 锁定：以 `/preview-file` 开头的条目必须恰好一条。
 - `previewUrl`/`preview-entry` 返回的地址带网关前缀 `/api`（网关据此路由到 `mango-file-preview`）。单进程直连（不走网关，直接用 `http://127.0.0.1:<port>` 访问应用）时需剥掉 `/api` 前缀，否则 404。
+- 统一前缀部署：入口把 `/preview/` 反向代理到本应用并剥掉前缀，同时传 `X-Forwarded-Prefix: /preview`（以及带端口的 `X-Forwarded-Host`），`mango.file-preview.engine-public-base-url` 配成 `https://<host>/preview`。引擎页面按 `baseUrl` 自动带前缀，平台 PDF 查看页按 `engine-public-base-url` 的路径拼 `/preview/pdfjs/web/viewer.html`；这样根级白名单只剩 `X-Forwarded-Prefix` 对应的那一个前缀。
 
 
 ### 独立部署的路由表
@@ -294,7 +295,7 @@ cache:
 | `mango.file-preview.entry-path` | `/api/file-preview/files/preview-entry` | 预览入口地址（浏览器侧相对路径，可写完整 URL）。默认带 `/api` 是因为标准部署经前端代理访问；直连后端或代理前缀不是 `/api` 的部署必须覆盖，否则签发出来的 `previewUrl` 会 404 |
 | `mango.file-preview.source-path` | `/file-preview/sources` | `url` 兜底通道下预览引擎读取源文件的短期 URL 前缀 |
 | `mango.file-preview.source-base-url` | 无（`url` 兜底时必填） | 仅供 `url` 兜底通道使用：引擎经该地址访问 Mango 的 `/file-preview/sources`。**不再从当前请求地址推断**：走 `url` 兜底但未配置时报 `180004`，不会静默回退。其 host 会自动加入引擎信任列表，无需重复写 `trust.host` |
-| `mango.file-preview.engine-public-base-url` | 空 | 引擎对外地址的**纯 origin**（可选带部署上下文，如 `https://engine.example.com/engine`）；**不要填 `/api`**（`/api` 是应用网关前缀，独立部署时平台自动剥离），也不要填 `engine-path` |
+| `mango.file-preview.engine-public-base-url` | 空 | 引擎对外地址的**纯 origin**（可选带部署上下文，如 `https://engine.example.com/engine`，该路径前缀同时用于 PDF 查看页 `/pdfjs/web/viewer.html`）；**不要填 `/api`**（`/api` 是应用网关前缀，独立部署时平台自动剥离），也不要填 `engine-path` |
 | `mango.file-preview.remote.base-url` | 无（开启远程直取时必填） | **引擎回打应用的地址**（引擎侧配置）。`mango.file-preview.remote.enabled=true` 时必填（缺失时引擎侧启动失败并点名该配置项）；`engine-public-base-url` 未配置不会失败，应用产出相对地址，仅内嵌部署正确 |
 | `mango.file-preview.source-token-expire-seconds` | `86400` | 入口 token 和源文件 token 有效期，单位秒 |
 | `mango.file-preview.standalone-ui-enabled` | `false` | 是否允许访问 kkFileView 独立首页和演示文件管理入口 |
