@@ -53,6 +53,8 @@ class FileHandlerServicePublicPathTest {
     void keepsExactlyOneSlashBetweenPrefixAndRelativePath() {
         assertThat(FileHandlerService.toPublicPath("/file-1-abc.png")).isEqualTo("/preview-file/file-1-abc.png");
         assertThat(FileHandlerService.toPublicPath("file-1-abc.png")).isEqualTo("/preview-file/file-1-abc.png");
+        assertThat(FileHandlerService.toPublicPath("/preview-file/file-1-abc.png"))
+                .isEqualTo("/preview-file/file-1-abc.png");
     }
 
     @Test

@@ -261,13 +261,13 @@ public class PdfFilePreviewImpl implements FilePreview {
                 if (response.isFailure()) {
                     return otherFilePreview.notSupportedFile(model, fileAttribute, response.getMsg());
                 }
-                model.addAttribute("pdfUrl", fileHandlerService.getRelativePath(response.getContent()));
+                model.addAttribute("pdfUrl", fileHandlerService.getPublicPath(response.getContent()));
                 if (ConfigConstants.isCacheEnabled()) {
                     // 加入缓存
                     fileHandlerService.addConvertedFile(pdfName, fileHandlerService.getRelativePath(outFilePath));
                 }
             } else {
-                model.addAttribute("pdfUrl", WebUtils.encodeFileName(pdfName));
+                model.addAttribute("pdfUrl", FileHandlerService.toPublicPath(WebUtils.encodeFileName(pdfName)));
             }
         } else {
             model.addAttribute("pdfUrl", url);

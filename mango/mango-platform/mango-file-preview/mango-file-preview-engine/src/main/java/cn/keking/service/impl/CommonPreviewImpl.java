@@ -43,7 +43,7 @@ public class CommonPreviewImpl implements FilePreview {
                 return otherFilePreview.notSupportedFile(model, fileAttribute, response.getMsg());
             } else {
                 String file = fileHandlerService.getRelativePath(response.getContent());
-                model.addAttribute("currentUrl", file);
+                model.addAttribute("currentUrl", FileHandlerService.toPublicPath(file));
                 if (ConfigConstants.isCacheEnabled()) {
                     fileHandlerService.addConvertedFile(fileName, file);
                 }
@@ -53,7 +53,7 @@ public class CommonPreviewImpl implements FilePreview {
         }
         return null;
     }
-        model.addAttribute("currentUrl", fileHandlerService.getConvertedFile(fileName));
+        model.addAttribute("currentUrl", FileHandlerService.toPublicPath(fileHandlerService.getConvertedFile(fileName)));
         return null;
     }
 }

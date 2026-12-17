@@ -175,7 +175,7 @@ public class TifToPdfService {
 
                             // 构建URL
                             String relativePath = fileName.replace(FILE_DIR, "");
-                            String url = baseUrl + WebUtils.encodeFileName(relativePath);
+                            String url = FileHandlerService.toPublicPath(WebUtils.encodeFileName(relativePath));
                             imageUrls.add(url);
 
                         } catch (Exception e) {
