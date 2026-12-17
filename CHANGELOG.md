@@ -1,3 +1,65 @@
+## v2026.12.17-maven-1.17.4-file-preview-release - Mango Maven 1.17.4 文件预览链路修复批次 - 2026-12-17
+
+Status: PENDING_VERIFICATION - 本批 1 个 PR 已进候选，等待发布与消费端验证
+
+### Pull Requests
+
+- #1616 Changed - 修复独立部署文件预览链路：远程预览产物上传的 Feign 客户端声明 multipart 表单类型、预览服务统一路径前缀（PDF 查看器使用 `engine-public-base-url` 的路径前缀，heic/ppt 模板改用 baseUrl）、文件服务补齐 10GB multipart 上限。Packages: `mango-file-starter-remote`, `mango-file-preview-core`, `mango-file-preview-starter`, `mango-file-preview-engine`, `mango-file-app`。Business Adaptation: 独立部署文件预览时设 `mango.file-preview.engine-public-base-url`（可带上下文前缀，如 `https://preview.example.com/preview`），入口用统一前缀反代并传 `X-Forwarded-Prefix`；Office 转换产物可正常保存与预览；文件服务上传大文件不再受 1MB 默认 multipart 限制。
+
+### Changed
+- Maven / docs bundle 由 `1.17.3` 升级到 `1.17.4`。
+- 文件预览：`FilePreviewProperties` 新增 `enginePublicPathPrefix()`；PDF 查看页的 `/pdfjs/web/viewer.html` 按统一前缀生成；`heic.ftl`、`ppt.ftl` 硬编码根路径改为 `${baseUrl}`；README 补充统一前缀部署说明。
+- 远程文件 starter：`FileBinaryFeignClient` 的 `upload` 与 `uploadPreviewArtifact` 声明 `consumes = MediaType.MULTIPART_FORM_DATA_VALUE`，修复预览产物保存时 Jackson 序列化 multipart 文件失败。
+- 文件服务：`mango-file-app` 的 `spring.servlet.multipart.max-file-size` 与 `max-request-size` 设为 `10GB`，与平台应用保持一致。
+
+### Versions
+
+- 升级前：Maven `1.17.3`，npm `@mango/cli@1.5.3`
+- 升级后：Maven `1.17.4`，npm `@mango/cli@1.5.4`
+- 本批共发布 1 个 npm 包。
+
+### Published Packages
+
+- Maven：全部非应用坐标 `1.17.4`（含 `mango-bom`、`mango-parent`、docs bundle）。
+- npm（1 个）：`@mango/cli@1.5.4`。
+
+### Business Impact
+
+- 受影响：独立部署或通过统一前缀访问文件预览的业务项目；使用远程文件服务的业务应用（预览产物保存）；上传大于 1MB 文件的文件服务。
+- 不受影响：未启用文件预览或未使用远程文件服务的部署行为不变。
+- 数据：无 DDL 变更。
+- 契约：无公共 API 方法签名变化；`FilePreviewProperties.enginePublicBaseUrl` 支持带路径前缀的部署上下文；新增预览前缀单元测试。
+
+### Upgrade Estimate
+
+- Audience: 使用 Mango Maven 1.17.3 的业务项目
+- Engineering Effort: 替换依赖版本；独立部署预览时设置 `engine-public-base-url` 与入口前缀反代
+- Execution Window: 30 分钟内可完成
+- Service Downtime: 滚动重启；无停机窗口要求
+- Rollback Effort: 回退依赖与配置即可，无库结构回滚
+- Assumptions: Nexus 可访问；文件服务使用标准 Spring multipart 配置
+
+### Upgrade Notes
+
+1. 将 `pom.xml` 的 `mango.version` 改为 `1.17.4`，重跑 `mvn -U package`。
+2. 独立部署文件预览：入口以统一前缀（如 `/preview/`）反代预览服务并设置 `X-Forwarded-Prefix: /preview`，业务应用配置 `mango.file-preview.engine-public-base-url=https://preview.example.com/preview`。
+3. 使用远程文件服务的业务应用升级到本批，修复预览产物保存时的 multipart 编码失败。
+4. 如自定义覆盖了 `spring.servlet.multipart.max-file-size`，确认文件服务上限满足业务文件大小（应用默认 10GB）。
+
+### Verification
+
+- `curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/actuator/health` → 200
+- 预览入口 `/api/file-preview/files/preview-entry` 重定向到统一前缀地址，`/preview/pdfjs/web/viewer.html` 与 `/preview/js/watermark.js` 返回 200
+- 上传文档、ZIP、CSV 触发预览，`preview-status` 为 SUCCEEDED 且 `preview-artifact` 返回 application/pdf
+- 上传大于 1MB 的文件成功（返回 200，非 3406）
+
+### Rollback
+
+1. 将 `mango.version` 回退到 `1.17.3` 并重新构建部署；本批无库结构变更，无需数据回滚。
+2. 预览入口还原旧路径配置，移除统一前缀反代与 `engine-public-base-url` 的前缀配置。
+3. npm 侧回退：`pnpm add @mango/cli@1.5.3`。
+
+
 ## v2026.12.15-maven-1.17.3-remote-starters-release - Mango Maven 1.17.3 参与方登记与远程资源派发批次 - 2026-12-15
 
 Status: PUBLISHED_AND_VERIFIED - 205 个 Maven 坐标与 1 个 npm 包已发布并完成消费端验证（GitHub Release 2026-12-15T04:37:28Z）

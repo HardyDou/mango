@@ -1,6 +1,6 @@
 {
   "maven": {
-    "mangoBackend": "1.17.3"
+    "mangoBackend": "1.17.4"
   },
   "npm": {
     "@mango/ai": "1.2.13",
@@ -34,7 +34,7 @@
     "@mango/template": "1.0.67",
     "@mango/workflow": "1.4.3",
     "@mango/workflow-business-example": "1.0.77",
-    "@mango/cli": "1.5.3",
+    "@mango/cli": "1.5.4",
     "@mango/home": "1.0.37",
     "@mango/http-client": "1.1.1",
     "@mango/api-schema": "1.0.4"
