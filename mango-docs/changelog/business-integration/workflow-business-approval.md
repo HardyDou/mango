@@ -6,6 +6,8 @@
 
 - 2026-12-16 Issue #1529：审批时间线 `WorkflowApprovalTimeline` 不再把内部 `taskDefinitionKey` 作为用户可见文案渲染，仅展示操作人、动作、意见等可读字段。接口返回字段、权限、租户隔离与数据不变。
 
+- 2026-12-16 Issue #1613：`POST /workflow/tasks/page-by-business-key` 的 `sortBy=claimTime` 改为与展示值同口径排序（`coalesce(引擎 CLAIM_TIME_, 申请当前任务快照 claim_time)`），平台派单任务（`assignSource=DEFINITION`）不再因引擎认领时间为空全部落到 `ID_` 兜底，`asc`/`desc` 排序正确翻转。请求参数、响应字段、权限码、租户隔离与数据库结构不变。
+
 - Issue #1556 把节点亲和 `NODE_AFFINITY` 的历史办理人取值从「最早」改为「最近」：同实例同节点按 `workflow_task_record` 的 `created_time`、`id` 倒序取最近办理人；`nodeAffinityScope=BUSINESS_KEY|AFFINITY_KEY` 的跨实例回溯仍先取最近一次申请，再取该申请内最近办理人。典型影响：节点 1 上 A 领取后释放、B 领取后驳回，业务重新提交（同一 `businessKey`）时任务派回 B，不再派回最先接手的 A；同一实例内退回后重新到达该节点时也派给最后一次处理该节点的人。`nodeAffinityScope`、`nodeAffinityFallback`、候选集校验、三层回溯顺序与 200 条回溯上限、`AFFINITY`/`ROUND_ROBIN`/`LEAST_TASKS` 行为、权限码、租户隔离与数据库结构均不变，无需升级动作。
 
 - Issue #1437 把 `POST /workflow/tasks/page-by-business-key` 的状态参数从三态改为「分组值 + 细状态值」双入口：`statuses` 仍接受 `TODO`、`DONE`、`CANCELED` 三个分组，也可直接传 `COMPLETED`、`REJECTED`、`RETURNED`、`WITHDRAWN`、`TERMINATED` 五个细状态，多值取并集。`DONE` 现在包含本人驳回或退回、随后流程实例被删除的任务（依据任务级处理记录判定），被他人驳回牵连作废的任务仍归 `CANCELED`；五个细状态互斥且覆盖全量（`TERMINATED` 兜底「他人驳回导致本任务被作废」），`statuses=[DONE, CANCELED]` 与不传状态的行集完全一致。返回的 `status` 仍是三态，`cancelCause` 继续只用于展示（`DONE` 行也可能带 `cancelCause`）。处理人部门档改由平台数据范围（资源码 `workflow:task:list`）按登录人下发，业务不再传 `deptIds`（该参数废弃，传入会被拒绝），`scope=ORG` 改为报错并提示改用数据范围；数据范围配置为「全部」但用户缺少 `workflow:task:all` 时退化成本人范围并记 WARN，`TENANT`、`CUSTOM` 同样退化为 `SELF`。不传 `statuses` 与 `scope` 时生成的 SQL 与 `1.15.0` 逐字节一致，权限码、租户隔离、分页排序与错误码不变。

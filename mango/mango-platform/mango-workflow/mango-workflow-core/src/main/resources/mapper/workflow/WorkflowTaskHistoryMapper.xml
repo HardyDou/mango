@@ -372,8 +372,8 @@
         order by
         <choose>
             <when test="c.sortColumn == 'claimTime'">
-                case when t.CLAIM_TIME_ is null then 1 else 0 end asc,
-                t.CLAIM_TIME_
+                case when coalesce(t.CLAIM_TIME_, ct.claim_time) is null then 1 else 0 end asc,
+                coalesce(t.CLAIM_TIME_, ct.claim_time)
             </when>
             <when test="c.sortColumn == 'applyTime'">
                 a.created_time

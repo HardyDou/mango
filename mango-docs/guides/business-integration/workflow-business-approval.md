@@ -190,7 +190,7 @@ mango:
 - 退回后同一 `taskDefinitionKey` 会再次出现（初审 → 复审 → 退回 → 初审），这是正常返回，按 `endTime` / `claimTime` 取最新。
 - `applyAttributeFilters`：可选，按业务登记在申请上的可筛属性精确筛选，条件之间为「且」、同一条件的多个值为「或」，最多 10 个条件、单条件最多 50 个值。它替代「先查业务表 → 拼 `businessKeys`」的绕法：没有再枚举上限，`total` 就是过滤后的真实任务数。没有该属性的申请不匹配，存量申请需要先回填。
 - `applyTimeBegin` / `applyTimeEnd`：可选，按申请创建时间闭区间过滤，与任务创建/处理时间互不影响。
-- 排序：`createTime`、`endTime`、`claimTime`、`applyTime`；`endTime` 与 `claimTime` 为空的任务在升序和降序下都排在最后；时间相同的任务按任务 ID 升序，翻页不重不漏。平台不设默认时间窗，默认时间范围由业务自己决定。
+- 排序：`createTime`、`endTime`、`claimTime`、`applyTime`；`endTime` 与 `claimTime` 为空的任务在升序和降序下都排在最后；时间相同的任务按任务 ID 升序，翻页不重不漏。平台不设默认时间窗，默认时间范围由业务自己决定。`claimTime` 按与展示一致的口径排序：平台派单任务取 `workflow_business_apply_current_task.claim_time` 快照，升降序均正确生效。
 - 该查询直接读取 Flowable 引擎表，租户由 `workflow_business_apply.tenant_id` 收敛；平台租户插件按 `act_*` 前缀跳过引擎表，业务项目不需要再往 `mango.persistence.mybatis-plus.tenant.excluded-tables` 复制引擎表。
 
 权限分工：`workflow:task:list` 控制能否调用接口；`workflow:task:all` 控制能否使用 `ALL` 范围。业务侧按自己的角色矩阵把后一个权限码只授予主管/经理等需要全量视图的角色。
@@ -348,3 +348,4 @@ pnpm -F @mango/workflow-business-example build
 > Issue #1445 影响说明：`workflow:definition:list = ALL` 的管理员数据范围改为正式资源声明，不再依赖 demo 开关；业务方的流程定义声明与审批接口行为不变。
 
 > Issue #1529 影响说明（展示修正，调用契约不变）：审批时间线组件 `WorkflowApprovalTimeline` 不再把内部 `taskDefinitionKey`（如 `risk_specialist_review`）渲染为操作人后面的用户可见文案，仅展示操作人、动作与意见等可读字段；审批接口返回的 `taskDefinitionKey`、`taskName` 字段和数据结构不变，需要节点名称时使用 `taskName` 或 `WorkflowNodeTimeline`。
+> Issue #1613 影响说明（调用契约不变）：平台任务分页 `POST /workflow/tasks/page-by-business-key` 按 `sortBy=claimTime` 排序时，派单任务（`assignSource=DEFINITION`，引擎 `CLAIM_TIME_` 为空）按 `workflow_business_apply_current_task.claim_time` 快照参与排序，与列表返回的 `claimTime` 显示值同口径，`asc`/`desc` 均正确翻转，不再退化为按任务 ID 排序。请求参数、响应字段、权限码与租户隔离不变；已按 `claimTime` 排序的调用方结果顺序会在派单任务上变得更合理，无需改代码。

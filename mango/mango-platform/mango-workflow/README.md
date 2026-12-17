@@ -619,7 +619,7 @@ mango-workflow-starter/src/main/resources/META-INF/mango/resources/workflow-comm
 - 数据范围配置为「全部」但当前用户没有 `workflow:task:all` 时，平台退化成本人范围并记一条 WARN，避免只配了列表权限的用户看到全租户任务；`TENANT` / `CUSTOM` 两种模式在本接口一律退化成本人范围并记 WARN（不做静默放开，也不让列表页 500）。
 - `scope=ALL` 表示调用方明确要跨人视图，服务端仍校验 `workflow:task:all`，缺少权限返回 `TASK_QUERY_FORBIDDEN`。
 - 业务申请可见性只在传入 `businessKeys` 且业务模块注册了 `WorkflowBusinessApplyDataPermissionProvider` 时参与收窄；不传 `businessKeys` 时不做逐申请 Provider 过滤，范围由租户、`scope` 和权限码决定。未注册 Provider 时本接口不做"申请人本人"兜底，因为该兜底属于按 ID 读详情的语义，与批量管理视图不兼容。
-- 排序 `NULL` 归尾：`endTime`、`claimTime` 为空的任务在 `asc` 和 `desc` 下都排在最后。
+- 排序 `NULL` 归尾：`endTime`、`claimTime` 为空的任务在 `asc` 和 `desc` 下都排在最后。`claimTime` 与列表展示值同口径：任务无 `ACT_HI_TASKINST.CLAIM_TIME_` 时（平台派单任务）取 `workflow_business_apply_current_task.claim_time` 快照参与排序。
 - `returned` 表示该申请是否发生过退回（依据 `workflow_task_record.action = 'RETURN'`）。退回不改变 `apply_status`，因此"退回待修改"用 `applyStatus=IN_APPROVAL + returned=true` 表达，不新增平台状态值。
 - `lastReturnAt` / `lastReturnTarget` 表示该申请最近一次退回的时间和目标节点，取自最新一条 `RETURN` 动作记录的 `variables_json.targetTaskDefinitionKey`。
 - `cancelCause` 是机器可读的原因：`CANCELED` 任务恒有值（`REJECTED` = 所在申请被驳回、`WITHDRAWN` = 申请已撤回、`TERMINATED` = 流程已终止/取消、`OTHER` = 被牵连作废等其他终止），`DONE` 任务在该任务上有驳回/退回处理记录时也有值（`REJECTED` / `RETURNED`），其余状态为 `null`。`deleteReason` 保留引擎原始文案，只能用于排查，不能用于状态判断。
@@ -631,7 +631,7 @@ mango-workflow-starter/src/main/resources/META-INF/mango/resources/workflow-comm
   - 五个细状态互斥且覆盖全量：`TERMINATED` 是「有 `DELETE_REASON_`、本人既没驳回也没退回、申请状态不是 `WITHDRAWN`」的兜底桶，因此任意一行任务恰好命中一个细状态，`statuses=[DONE, CANCELED]` 与不限状态的行集完全一致（集成测试用「六态计数之和 == 总数 + 两两行集不相交」钉住这条性质）。
 - `statuses=[DONE]` 返回「本人办过」的任务：常规完成，外加**本人驳回或退回、随后流程实例被删除**的任务；本人未办理、被牵连终止的任务落在 `CANCELED` / `TERMINATED`，不会混进「已办理」。
 - `assigneeIds` 接受业务 `user_id`：引擎 `ASSIGNEE_` 存的是用户名时，平台通过 `identity_user.username` 映射，并强制经 `tenant_member` 校验该用户属于任务所在租户，跨租户同名用户不会串号。
-- `sortBy=claimTime` 在本接口的 SQL 层可排序（与引擎 API 不同），仍保持空值归尾。
+- `sortBy=claimTime` 在本接口的 SQL 层可排序（与引擎 API 不同），仍保持空值归尾；排序键用 `coalesce(ACT_HI_TASKINST.CLAIM_TIME_, workflow_business_apply_current_task.claim_time)`，平台派单任务按快照时间升降序正确翻转，不会因引擎认领时间为空全部落到 `ID_` 兜底。
 - 本接口按行同时填充用户态字段 `claimable`、`unclaimable`、`releasable`：`releasable` 只取决于任务事实，`claimable`、`unclaimable` 取决于调用者，与 `scope` 取值无关（`scope=ALL` 时他人任务也会给出自己的 `claimable`，`unclaimable` 恒为 `false`）。`claimStatus=NONE` 表示未认领且候选用户、候选组都为空，即「当前无人可领」，与运行态任务详情一致。
 - `applyKeyword` 可选：模糊匹配申请编号（`apply_code`）、申请标题（`apply_title`）、申请摘要（`apply_summary`）三列中的任意一列；输入里的 `%`、`_`、`\` 按字面匹配。它和 `keyword` 互不替代，可以同时传：`keyword` 只匹配任务名称和节点定义 Key。
 - 业务需要按自己的业务字段（保函种类、受益人、版本状态等）精确多选筛选时，创建申请时通过 `filterAttributes` 登记键值，列表查询用 `applyAttributeFilters`；版本状态这类提交后会变化的值用 `PUT /workflow/business-applies/filter-attributes`（请求体传 `applyId` 与新的属性数组）整体覆盖刷新。属性按申请保存，同一业务键多轮申请各自保留自己的值，查 V2 的属性只返回 V2 的任务。属性由业务写入，平台不做业务表回读，业务漏更新会被筛选结果直接体现。
