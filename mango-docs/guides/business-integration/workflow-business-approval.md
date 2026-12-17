@@ -347,4 +347,5 @@ pnpm -F @mango/workflow-business-example build
 > Issue #1346 影响说明：`WORKFLOW_DEFINITION` 声明现在按租户与流程编码派生分类、流程定义与流程版本主键，空库回放得到相同主键；本指南描述的接口入参、返回字段、权限码与任务语义均无变化，已发布流程定义的主键保持不变。
 > Issue #1445 影响说明：`workflow:definition:list = ALL` 的管理员数据范围改为正式资源声明，不再依赖 demo 开关；业务方的流程定义声明与审批接口行为不变。
 
+> Issue #1529 影响说明（展示修正，调用契约不变）：审批时间线组件 `WorkflowApprovalTimeline` 不再把内部 `taskDefinitionKey`（如 `risk_specialist_review`）渲染为操作人后面的用户可见文案，仅展示操作人、动作与意见等可读字段；审批接口返回的 `taskDefinitionKey`、`taskName` 字段和数据结构不变，需要节点名称时使用 `taskName` 或 `WorkflowNodeTimeline`。
 > Issue #1613 影响说明（调用契约不变）：平台任务分页 `POST /workflow/tasks/page-by-business-key` 按 `sortBy=claimTime` 排序时，派单任务（`assignSource=DEFINITION`，引擎 `CLAIM_TIME_` 为空）按 `workflow_business_apply_current_task.claim_time` 快照参与排序，与列表返回的 `claimTime` 显示值同口径，`asc`/`desc` 均正确翻转，不再退化为按任务 ID 排序。请求参数、响应字段、权限码与租户隔离不变；已按 `claimTime` 排序的调用方结果顺序会在派单任务上变得更合理，无需改代码。
