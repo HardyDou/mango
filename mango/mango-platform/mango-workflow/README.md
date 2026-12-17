@@ -413,6 +413,8 @@ registerMangoWorkflowAdminPages();
 | `components/businessApply` | `business-component` | 业务申请组件导出。 |
 | `components/businessApproval` | `business-component` | 业务审批组件导出。 |
 
+`WorkflowApprovalTimeline` 只展示操作人、动作（`actionName`）、意见等可读字段，不渲染内部 `taskDefinitionKey`；节点名称请用 `taskName` 或 `WorkflowNodeTimeline`。
+
 页面注册 key：
 
 | 页面 key | 用途 |

@@ -42,6 +42,30 @@ describe('workflow approval comments', () => {
     expect(wrapper.find('[data-testid="rich-text-viewer"]').html()).toContain('<p>补充材料</p>');
   });
 
+  it('does not render the internal task definition key as a user-facing label', () => {
+    const wrapper = mount(WorkflowApprovalTimeline, {
+      props: {
+        records: [
+          {
+            processInstanceId: 'process-1',
+            taskName: '初审',
+            taskDefinitionKey: 'risk_specialist_review',
+            action: 'CLAIM',
+            actionName: '认领',
+            operatorName: '韩子琦',
+            comment: '<p>认领任务</p>',
+          },
+        ],
+      },
+      global: { stubs },
+    });
+
+    const text = wrapper.text();
+    expect(text).toContain('初审');
+    expect(text).toContain('韩子琦');
+    expect(text).not.toContain('risk_specialist_review');
+  });
+
   it('renders approval timeline comments through the shared rich-text viewer', () => {
     const wrapper = mount(WorkflowApprovalTimeline, {
       props: {
