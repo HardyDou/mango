@@ -1,6 +1,7 @@
 ## v2026.12.17-maven-1.17.4-file-preview-release - Mango Maven 1.17.4 文件预览链路修复批次 - 2026-12-17
 
-Status: PENDING_VERIFICATION - 本批 1 个 PR 已进候选，等待发布与消费端验证
+Status: PUBLISHED_AND_VERIFIED - 205 个 Maven 坐标与 1 个 npm 包已发布并完成消费端验证（GitHub Release 2026-12-17T02:04:56Z）
+Prepared candidate: ecf9e63c2e71187c76d2113f0e633fce71bdb9f2637b08fbd3cead199f15073d
 
 ### Pull Requests
 
