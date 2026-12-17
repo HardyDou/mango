@@ -51,6 +51,19 @@ class FilePreviewEngineDownloaderTest {
     }
 
     @Test
+    void downloadUrl_为带源标识的属性生成公开下载地址() {
+        assertThat(downloader.downloadUrl(attribute("source-1")))
+                .isEqualTo("file-preview/files/preview-source?token=source-1");
+    }
+
+    @Test
+    void downloadUrl_无源标识时不提供地址() {
+        assertThat(downloader.downloadUrl(new FileAttribute(FileType.SIMTEXT, "txt", "demo.txt", "http://x/demo.txt")))
+                .isNull();
+        assertThat(downloader.downloadUrl(null)).isNull();
+    }
+
+    @Test
     void verify_委托服务判断票据是否仍可用() {
         when(filePreviewService.isSourceTokenValid("ticket-1")).thenReturn(true);
         when(filePreviewService.isSourceTokenValid("ticket-2")).thenReturn(false);

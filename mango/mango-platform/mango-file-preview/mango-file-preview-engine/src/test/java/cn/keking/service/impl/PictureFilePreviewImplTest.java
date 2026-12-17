@@ -67,8 +67,7 @@ class PictureFilePreviewImplTest {
 
         assertThat(view).isEqualTo(FilePreview.PICTURE_FILE_PREVIEW_PAGE);
         assertThat(model.getAttribute("imgUrls")).isEqualTo("/preview-file/demo.png");
-        // 引擎内部相对路径不含前导斜杠，对外地址由 toPublicPath 统一补全。
-        assertThat(model.getAttribute("currentUrl")).isEqualTo("demo.png");
+        assertThat(model.getAttribute("currentUrl")).isEqualTo("/preview-file/demo.png");
         assertThat(Files.isRegularFile(fileDir.resolve("demo.png"))).isTrue();
     }
 

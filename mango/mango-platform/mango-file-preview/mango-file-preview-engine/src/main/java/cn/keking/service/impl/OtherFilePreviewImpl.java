@@ -2,9 +2,14 @@ package cn.keking.service.impl;
 
 import cn.keking.model.FileAttribute;
 import cn.keking.service.FilePreview;
+import cn.keking.spi.FileDownloaders;
 import cn.keking.utils.KkFileUtils;
+import cn.keking.web.filter.BaseUrlFilter;
 import org.springframework.stereotype.Service;
 import org.springframework.ui.Model;
+
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 
 /**
  * Created by kl on 2018/1/17.
@@ -30,7 +35,32 @@ public class OtherFilePreviewImpl implements FilePreview {
      * @return 页面
      */
     public String notSupportedFile(Model model, FileAttribute fileAttribute, String errMsg) {
+        String downloadUrl = downloadUrl(fileAttribute);
+        if (downloadUrl != null) {
+            model.addAttribute("downloadUrl", KkFileUtils.htmlEscape(downloadUrl));
+        }
         return this.notSupportedFile(model, fileAttribute.getSuffix(), errMsg);
+    }
+
+    private String downloadUrl(FileAttribute fileAttribute) {
+        if (fileAttribute == null) {
+            return null;
+        }
+        String baseUrl = BaseUrlFilter.getBaseUrl();
+        if (baseUrl == null) {
+            baseUrl = "";
+        }
+        if (fileAttribute.isCompressFile()) {
+            String fileName = encode(fileAttribute.getName());
+            return baseUrl + "compressed-file?kkCompressfileKey=" + encode(fileAttribute.getCompressFileKey())
+                    + "&kkCompressfilepath=" + fileName + "&fullfilename=" + fileName + "&download=true";
+        }
+        String path = FileDownloaders.downloadUrl(fileAttribute);
+        return path == null ? null : baseUrl + path;
+    }
+
+    private static String encode(String value) {
+        return URLEncoder.encode(value == null ? "" : value, StandardCharsets.UTF_8).replace("+", "%20");
     }
 
     /**

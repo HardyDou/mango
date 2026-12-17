@@ -29,6 +29,8 @@ import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -757,12 +759,18 @@ public class FileController {
     public void compressedFile(@RequestParam("kkCompressfileKey") String compressFileKey,
                                @RequestParam("kkCompressfilepath") String compressFilePath,
                                @RequestParam(value = "fullfilename", required = false) String fullFileName,
+                               @RequestParam(value = "download", defaultValue = "false") boolean download,
                                HttpServletResponse response) throws IOException {
         try {
             Path entryPath = CompressFileEntryService.resolveEntryPath(compressFileKey, compressFilePath);
             String contentType = CompressFileEntryService.contentType(fullFileName, compressFilePath);
             if (contentType != null) {
                 response.setContentType(contentType);
+            }
+            if (download) {
+                response.setHeader("Content-Disposition", "attachment; filename*=UTF-8''"
+                        + URLEncoder.encode(entryFileName(fullFileName, compressFilePath), StandardCharsets.UTF_8)
+                        .replace("+", "%20"));
             }
             response.setHeader("Cache-Control", "private, max-age=86400");
             try (InputStream inputStream = Files.newInputStream(entryPath)) {
@@ -773,6 +781,14 @@ public class FileController {
         } catch (IllegalArgumentException | SecurityException e) {
             response.sendError(HttpServletResponse.SC_BAD_REQUEST, "压缩包内文件路径不合法");
         }
+    }
+
+    private static String entryFileName(String fullFileName, String compressFilePath) {
+        if (fullFileName != null && !fullFileName.isBlank()) {
+            return fullFileName;
+        }
+        int slash = compressFilePath == null ? -1 : compressFilePath.lastIndexOf('/');
+        return slash >= 0 ? compressFilePath.substring(slash + 1) : compressFilePath;
     }
 
     private boolean existsFile(String fileName, String path) {

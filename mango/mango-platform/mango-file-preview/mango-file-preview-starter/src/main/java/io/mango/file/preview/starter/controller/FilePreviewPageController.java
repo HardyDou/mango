@@ -8,6 +8,7 @@ import io.mango.file.preview.api.vo.FilePreviewLinkVO;
 import io.mango.file.preview.core.config.FilePreviewProperties;
 import io.mango.file.preview.core.service.IFilePreviewService;
 import io.mango.file.preview.core.service.model.FilePreviewMode;
+import io.mango.file.preview.core.service.model.FilePreviewSource;
 import io.mango.file.preview.core.task.IFilePreviewTaskService;
 import io.mango.file.preview.api.vo.FilePreviewTaskVO;
 import io.mango.common.result.R;
@@ -154,6 +155,35 @@ public class FilePreviewPageController {
         response.setHeader("Content-Disposition", "inline; filename*=UTF-8''"
                 + urlEncode(download.fileName() == null ? "preview-file" : download.fileName()));
         try (var input = download.inputStream()) {
+            input.transferTo(response.getOutputStream());
+        }
+    }
+
+    @GetMapping(value = "/files/preview-source")
+    @ApiAccess(mode = ApiResourceAccessMode.PUBLIC, desc = "文件预览源文件下载")
+    @Operation(summary = "下载预览源文件", description = "公开接口。按取源票据下载预览源文件，用于预览失败时的下载入口")
+    public void previewSource(
+            @Parameter(description = "文件预览取源票据", required = true)
+            @RequestParam("token") @NotBlank(message = "取源票据不能为空") String token,
+            HttpServletResponse response) throws IOException {
+        FilePreviewSource source;
+        try {
+            source = filePreviewService.openSource(token);
+        } catch (RuntimeException exception) {
+            response.sendError(HttpServletResponse.SC_NOT_FOUND);
+            return;
+        }
+        if (source == null || source.inputStream() == null) {
+            response.sendError(HttpServletResponse.SC_NOT_FOUND);
+            return;
+        }
+        response.setContentType(source.contentType() == null ? "application/octet-stream" : source.contentType());
+        if (source.contentLength() >= 0) {
+            response.setContentLengthLong(source.contentLength());
+        }
+        response.setHeader("Content-Disposition", "attachment; filename*=UTF-8''"
+                + urlEncode(source.fileName() == null ? "download" : source.fileName()));
+        try (var input = source.inputStream()) {
             input.transferTo(response.getOutputStream());
         }
     }

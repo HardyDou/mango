@@ -18,6 +18,8 @@ import org.springframework.util.StringUtils;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 
 /**
  * 内嵌引擎的取源下载器：引擎收到带 {@code fileId} 的请求时走本实现，在同进程内读取源文件，
@@ -48,6 +50,15 @@ public class FilePreviewEngineDownloader implements FileDownloader, PreviewSourc
     @Override
     public boolean verify(String sourceId) {
         return filePreviewService.isSourceTokenValid(sourceId);
+    }
+
+    @Override
+    public String downloadUrl(FileAttribute fileAttribute) {
+        if (fileAttribute == null || !StringUtils.hasText(fileAttribute.getSourceId())) {
+            return null;
+        }
+        return "file-preview/files/preview-source?token=" + URLEncoder.encode(
+                fileAttribute.getSourceId(), StandardCharsets.UTF_8).replace("+", "%20");
     }
 
     @Override

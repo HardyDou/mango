@@ -127,6 +127,9 @@ public class FileHandlerService {
             return withBaseUrl(path);
         }
         String normalized = relativePath.startsWith("/") ? relativePath : "/" + relativePath;
+        if (normalized.equals(path) || normalized.startsWith(path + "/")) {
+            return withBaseUrl(normalized);
+        }
         return withBaseUrl(path + normalized);
     }
 
@@ -229,7 +232,6 @@ public class FileHandlerService {
      * @return 图片访问地址
      */
     public String getPdf2jpgUrl(String pdfFilePath, int index) {
-        String baseUrl = BaseUrlFilter.getBaseUrl();
         pdfFilePath = pdfFilePath.replace(fileDir, "");
         String pdfFolder = pdfFilePath.substring(0, pdfFilePath.length() - 4);
         // 对整个路径进行编码，包括特殊字符
@@ -239,7 +241,7 @@ public class FileHandlerService {
                 .replaceAll("%5C", "/")  // 恢复反斜杠
                 .replaceAll("\\+", "%20");  // 空格处理
         // 构建URL：使用_作为分隔符（这是kkFileView压缩包预览的常见格式）
-        String url = baseUrl + encodedPath + "/" + index + PDF2JPG_IMAGE_FORMAT;
+        String url = toPublicPath(encodedPath + "/" + index + PDF2JPG_IMAGE_FORMAT);
         return url;
 
     }

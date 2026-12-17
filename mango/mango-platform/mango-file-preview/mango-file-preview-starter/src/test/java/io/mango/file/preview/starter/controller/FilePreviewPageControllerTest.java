@@ -6,11 +6,15 @@ import io.mango.file.preview.api.vo.FilePreviewTaskVO;
 import io.mango.file.preview.core.config.FilePreviewProperties;
 import io.mango.file.preview.core.service.IFilePreviewService;
 import io.mango.file.preview.core.service.model.FilePreviewMode;
+import io.mango.file.preview.core.service.model.FilePreviewSource;
 import io.mango.file.preview.core.task.IFilePreviewTaskService;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.web.servlet.ModelAndView;
+
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -140,6 +144,32 @@ class FilePreviewPageControllerTest {
                 .contains("NOT_SUPPORTED")
                 .doesNotContain("转换为 PDF");
         verify(filePreviewService, never()).createEnginePreviewByToken(anyString());
+    }
+
+    @Test
+    void previewSourceStreamsSourceAsAttachment() throws Exception {
+        when(filePreviewService.openSource("source-token")).thenReturn(new FilePreviewSource(
+                new ByteArrayInputStream("hello".getBytes(StandardCharsets.UTF_8)), "合同 1.txt", "text/plain", 5L));
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        controller.previewSource("source-token", response);
+
+        assertThat(response.getStatus()).isEqualTo(200);
+        assertThat(response.getContentAsString()).isEqualTo("hello");
+        assertThat(response.getContentType()).isEqualTo("text/plain");
+        assertThat(response.getContentLength()).isEqualTo(5);
+        assertThat(response.getHeader("Content-Disposition"))
+                .isEqualTo("attachment; filename*=UTF-8''%E5%90%88%E5%90%8C%201.txt");
+    }
+
+    @Test
+    void previewSourceReturns404WhenSourceTokenInvalid() throws Exception {
+        when(filePreviewService.openSource("bad-token")).thenThrow(new IllegalArgumentException("bad"));
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        controller.previewSource("bad-token", response);
+
+        assertThat(response.getStatus()).isEqualTo(404);
     }
 
     private RenderedPage render(ModelAndView modelAndView) throws Exception {
