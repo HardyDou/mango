@@ -4,7 +4,7 @@
     "schemaVersion": 1,
     "workspaceCount": 45
   },
-  "catalogDigest": "e21b07b5192d30cf4560451c3043f464e28e3ed169ac00a112e544aef4648e8a",
+  "catalogDigest": "955167755bfe0dadc74abad04ab469a6ea6cbbc31759ecc682da16996cdf39f3",
   "maven": {
     "dependencyManagementSets": [
       {
@@ -11001,7 +11001,7 @@
       "path": "mango-ui/packages/mango-cli",
       "publicEntries": [],
       "publicResources": [],
-      "version": "1.5.3"
+      "version": "1.5.4"
     },
     {
       "name": "@mango/cms",
