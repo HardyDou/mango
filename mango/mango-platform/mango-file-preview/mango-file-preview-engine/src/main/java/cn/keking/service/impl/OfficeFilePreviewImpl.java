@@ -529,8 +529,8 @@ public class OfficeFilePreviewImpl implements FilePreview {
         return cause;
     }
 
-    private String renderRegularPreview(Model model, String cacheName, boolean isHtmlView) {
-        model.addAttribute("pdfUrl", WebUtils.encodeFileName(cacheName));
+    static String renderRegularPreview(Model model, String cacheName, boolean isHtmlView) {
+        model.addAttribute("pdfUrl", FileHandlerService.toPublicPath(WebUtils.encodeFileName(cacheName)));
         return isHtmlView ? EXEL_FILE_PREVIEW_PAGE : PDF_FILE_PREVIEW_PAGE;
     }
 

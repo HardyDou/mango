@@ -12,7 +12,7 @@
 ## 2. 目标与范围
 
 - 目标：压缩包内 `doc`/`docx`/`ppt`/`pptx`/`odt`/`ods`/`odp` 条目与单独上传的 Office 文件同等预览；所有预览失败页保留原文件下载入口，并区分「未启用转换」「取不到源文件」「类型不支持」。
-- 成功条件：真实启动单体服务后上传含 docx 的 zip，压缩包页目录树正常，点击 docx 渲染 PDF；不支持类型失败页点击「下载文件」返回 `attachment` 原文；模块测试与门禁全绿。
+- 成功条件：真实启动单体服务后上传含 docx 的 zip，压缩包页目录树正常，点击 docx 在浏览器内通过 PDF.js 实际渲染 PDF 分页；不支持类型失败页点击「下载文件」返回 `attachment` 原文；模块测试与门禁全绿。
 - 处理范围：`mango-file-preview-engine`（Office 预览回退 SPI、失败页下载地址、`/compressed-file` 附件参数、模板）与 `mango-file-preview-starter`（平台 `ConvertApi` 适配器、`preview-source` 附件下载端点、资源与白名单注册）。
 - 不处理范围：不改 `mango-file` 上传/下载 API、不改权限码与租户隔离、不改变 `fileId`/`fileIds` 契约、不改变独立引擎远程直取协议。
 
@@ -33,6 +33,7 @@
 | D2 | R1 | starter 新增 `FilePreviewEngineOfficePdfConverter` 适配 `ConvertApi`（`ConvertFormat.parse` + `canConvert(PDF)` + `convert` 写 targetPath），存在 `ConvertApi` 时注册、销毁时注销 | `FilePreviewAutoConfiguration`、`FilePreviewEngineOfficePdfConverter` | 移除 bean 与适配器类，引擎回退无实现时返回原「暂未启用 Office 转换能力」 |
 | D3 | R2、R4 | 新增 `FileDownloader.downloadUrl` 默认方法；`OtherFilePreviewImpl` 生成下载地址（压缩包条目走 `/compressed-file?...&download=true`，其余经 `FileDownloaders.downloadUrl` 走 `preview-source`）；`/file-preview/files/preview-source` 作为 PUBLIC 端点使用源文件 token 并强制 `attachment` | `spi/FileDownloader(s)`、`OtherFilePreviewImpl`、`FileController`、`fileNotSupported.ftl`、starter controller/registrar/permit | 回退时可保留旧模板不带下载按钮，删除 `preview-source` 映射与白名单项 |
 | D4 | R2 | 下载端点复用 `IFilePreviewService.openSource(sourceToken)`，不新增令牌、不绕过权限与租户（源 token 本身即短期凭据）；自动配置中 `FilePreviewEngineOfficePdfConverter` 使用 `ObjectProvider<ConvertApi>` 可空 | 安全与权限、资源注册 | 移除端点与注册，恢复旧失败页 |
+| D5 | R1 | `OfficeFilePreviewImpl#renderRegularPreview` 的 `pdfUrl` 改为 `FileHandlerService.toPublicPath(...)`，让引擎落盘 PDF 走安全放行的 `/preview-file/**`（修复浏览器 PDF.js 取根级转换产物返回 401） | `mango-file-preview-engine` 的 `OfficeFilePreviewImpl`、`README.md` | 回滚该行即回到根级路径（浏览器 401） |
 
 ## 5. 实施清单
 
@@ -42,7 +43,8 @@
 | W2 | D2 | 2 | `mango/mango-platform/mango-file-preview/mango-file-preview-starter/src/main/java/io/mango/file/preview/starter/FilePreviewEngineOfficePdfConverter.java`、`FilePreviewAutoConfiguration.java` | 存在 `ConvertApi` 注册、销毁注销，单测通过 |
 | W3 | D3、D4 | 3 | `spi/FileDownloader.java`、`spi/FileDownloaders.java`、`service/impl/OtherFilePreviewImpl.java`、`web/controller/FileController.java`、`resources/web/fileNotSupported.ftl`、starter `FilePreviewEngineDownloader.java`、`controller/FilePreviewPageController.java`、`FilePreviewEngineResourceRegistrar.java`、`FilePreviewPermitPathBeanPostProcessor.java` | 下载地址生成、附件响应头、资源与 permit 白名单单测通过 |
 | W4 | D3 | 4 | `mango/mango-platform/mango-file-preview/README.md`、`mango-docs/guides/business-integration/file-upload-form.md`、`mango-docs/changelog/business-integration/file-upload-form.md`、本记录 | 文档门禁通过 |
-| W5 | D1-D4 | 5 | 引擎与 starter 测试类（`FilePreviewMessageTests`、`FilePreviewEngineDownloaderTest`、`FilePreviewPageControllerTest`、新增 3 个测试类） | `mvn test` 全绿 |
+| W5 | D1-D4 | 5 | 引擎与 starter 测试类（`FilePreviewMessageTests`、`FilePreviewEngineDownloaderTest`、`FilePreviewPageControllerTest`、新增测试类） | `mvn test` 全绿 |
+| W6 | D5 | 6 | `OfficeFilePreviewImpl#renderRegularPreview`、`OfficeFilePreviewImplPdfUrlTest`、`README.md` | 单测通过，浏览器 PDF.js 渲染出页面 |
 
 ## 6. 验收映射与结果
 
@@ -50,8 +52,10 @@
 |---|---|---|---|---|
 | R1 | 模块单测 | `mvn -o -pl mango-platform/mango-file-preview/mango-file-preview-engine,mango-platform/mango-file-preview/mango-file-preview-starter test` | PASS：engine 114 tests、starter 66 tests，0 failures/errors | surefire 报告（构建目录） |
 | R1 | 真实服务复测 | 18017 上传含 `合同样例.docx` 的 zip（fileId 2133071702890094594）→ `/file-preview/files/preview-link` → `preview-entry` → `onlinePreview` → `/directory?urls=base64(http://fileTree)` → docx 条目 `onlinePreview?url=` | PASS：目录树含 docx，docx 返回 5494 字符 PDF.js 预览页，产物 `合同样例docx.pdf` 7416 字节 `%PDF-1.7` | 本记录与命令日志 `/tmp` 临时输出 |
+| R1 | 真实浏览器渲染 | 后端 18017 + 前端 vite 30017，Playwright 打开压缩包预览页并点击 `合同样例.docx`（脚本 `/tmp/verify1532-browser.mjs`） | PASS：PDF.js 帧 `of 1`，`canvas=2`，控制台错误 0（修复前 401、`of 0`、canvas=0） | `/tmp/1532-browser-zip.png` |
 | R2 | 真实服务复测 | 上传 `未知格式.xyz1`（fileId 2133073444063113217）→ `preview-link` → `preview-entry` → `onlinePreview` → 跟随下载链接 | PASS：失败页含下载链接，GET `preview-source` 200，`Content-Disposition: attachment; filename*=UTF-8''%E6%9C%AA%E7%9F%A5%E6%A0%BC%E5%BC%8F.xyz1`，正文 `hello-not-supported-file` | 本记录 |
-| R3 | 单元测试 | `mvn test -Dtest=OfficePdfConvertersTest,OtherFilePreviewImplDownloadUrlTest,FilePreviewEngineOfficePdfConverterTest`、`FilePreviewMessageTests` | PASS：覆盖无实现/实现/异常包装、下载地址、模板下载链接断言 | surefire 报告 |
+| R2 | 真实浏览器渲染 | Playwright 打开未知类型失败页，点击 `a.download-link`（`/tmp/verify1532-browser.mjs`） | PASS：真实下载事件，`未知格式(3).xyz1` 24 字节 `hello-not-supported-file`，控制台错误 0 | `/tmp/1532-browser-bad.png` |
+| R3 | 单元测试 | `mvn test -Dtest=OfficePdfConvertersTest,OtherFilePreviewImplDownloadUrlTest,FilePreviewEngineOfficePdfConverterTest,OfficeFilePreviewImplPdfUrlTest`、`FilePreviewMessageTests` | PASS：覆盖无实现/实现/异常包装、下载地址、模板下载链接断言、转换产物 `/preview-file/` 路径 | surefire 报告 |
 | R4 | 单元测试 | `FilePreviewPageControllerTest`、`FileController` 相关测试 | PASS：`preview-source` 200/404 与 `compressed-file?download=true` attachment 断言 | surefire 报告 |
 
 ## 7. 例外与剩余风险
@@ -60,3 +64,4 @@
 - "取不到源文件"（`DownloadUtils` / `CompressFileEntryService`）分支在本次只做了代码路径复用，未在真实服务构造删除文件场景；失败文案分级不变。
 - 平台 `ConvertApi` 缺失时回到「暂未启用 Office 转换能力」提示并保留下载入口；该场景未真实关闭转换器复测。
 - 未在独立引擎部署（starter-remote）下复测回退，仅验证单体/同进程形态（与用户要求的真实启动服务一致）。
+- 本轮浏览器测试暴露并修复了引擎转换产物未走 `/preview-file/**` 导致的 401（D5）；`TiffFilePreviewImpl`/`PdfFilePreviewImpl`/`CadFilePreviewImpl` 仍有同类根级 `pdfUrl` 写法，非本 Issue 路径，未在本次改动范围。
