@@ -3,7 +3,6 @@ package cn.keking.service;
 import cn.keking.config.ConfigConstants;
 import cn.keking.utils.FileConvertStatusManager;
 import cn.keking.utils.WebUtils;
-import cn.keking.web.filter.BaseUrlFilter;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.apache.commons.imaging.Imaging;
@@ -94,7 +93,6 @@ public class TifToPdfService {
                                                           String cacheName) throws Exception {
         Instant totalStart = Instant.now();
 
-        String baseUrl = BaseUrlFilter.getBaseUrl();
         String outputDirPath = strOutputFile.substring(0, strOutputFile.lastIndexOf('.'));
 
         File tiffFile = new File(strInputFile);
@@ -123,7 +121,7 @@ public class TifToPdfService {
             return Collections.emptyList();
         }
         FileConvertStatusManager.updateProgress(cacheName, "正在转换TIF为PDF", 50);
-        List<String> result = convertPagesVirtualThreads(images, outputDirPath, baseUrl, forceUpdatedCache);
+        List<String> result = convertPagesVirtualThreads(images, outputDirPath, forceUpdatedCache);
 
         Duration totalTime = Duration.between(totalStart, Instant.now());
         logger.info("TIF转换PNG完成，总页数: {}, 总耗时: {}ms", pageCount, totalTime.toMillis());
@@ -135,7 +133,7 @@ public class TifToPdfService {
      * 使用虚拟线程并行转换页面
      */
     private List<String> convertPagesVirtualThreads(List<BufferedImage> images, String outputDirPath,
-                                                    String baseUrl, boolean forceUpdatedCache) {
+                                                    boolean forceUpdatedCache) {
         int pageCount = images.size();
         AtomicInteger successCount = new AtomicInteger(0);
         AtomicInteger skipCount = new AtomicInteger(0);

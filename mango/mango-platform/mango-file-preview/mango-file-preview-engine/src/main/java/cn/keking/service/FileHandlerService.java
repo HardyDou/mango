@@ -232,7 +232,6 @@ public class FileHandlerService {
      * @return 图片访问地址
      */
     public String getPdf2jpgUrl(String pdfFilePath, int index) {
-        String baseUrl = BaseUrlFilter.getBaseUrl();
         pdfFilePath = pdfFilePath.replace(fileDir, "");
         String pdfFolder = pdfFilePath.substring(0, pdfFilePath.length() - 4);
         // 对整个路径进行编码，包括特殊字符
