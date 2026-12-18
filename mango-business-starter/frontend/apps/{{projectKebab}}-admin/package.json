@@ -9,9 +9,9 @@
   },
   "dependencies": {
     "@{{projectKebab}}/{{moduleKebab}}": "{{projectVersion}}",
-    "@mango/admin": "2.0.18",
+    "@mango/admin": "2.0.19",
     "@mango/app-runtime": "1.0.9",
-    "@mango/common": "2.4.2",
+    "@mango/common": "2.4.3",
     "@mango/http-client": "1.1.1",
     "element-plus": "2.14.1",
     "pinia": "2.0.32",

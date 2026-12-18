@@ -1,3 +1,8 @@
+## 1.5.5
+
+- 随 Mango 1.17.5 发布：内部调用统一鉴权、bootstrap finalize 运行时资源保护、Feign 异常统一返回、工作流访问降级、主题 light-5 修复与文件预览引擎修复。
+- Maven 版本矩阵锁定到 Maven `1.17.5` 与同批次发布坐标；`@mango/pmo` 无本批变更。
+
 ## 1.5.4
 
 - 随 Mango 1.17.4 发布：文件预览链路修复（统一预览前缀、远程预览产物 multipart 上传、文件服务 10GB multipart 上限）。

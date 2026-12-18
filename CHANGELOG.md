@@ -1,3 +1,83 @@
+## v2026.12.18-maven-1.17.5-microservice-fixes-release - Mango Maven 1.17.5 微服务修复批次 - 2026-12-18
+
+Status: PENDING_VERIFICATION - 本批 8 个 PR 已进候选，等待发布与消费端验证
+
+### Pull Requests
+
+- #1618 Fixed - 修复工作流派单任务按领取时间排序时与展示时间不一致：派单任务缺少当前任务领取时间时回退当前任务快照领取时间。Packages: `mango-workflow-core`。Business Adaptation: 无需业务改造；升级 Maven 依赖后工作流任务列表按 CLAIMED_AT 排序与展示时间保持一致。
+- #1619 Fixed - 审批时间线不再把 taskDefinitionKey 直接渲染为用户文案。Packages: `@mango/workflow`、`mango-workflow`。Business Adaptation: 升级 `@mango/workflow` 到 1.4.4 并重建前端；审批时间线显示可读的审批节点名称。
+- #1620 Fixed - 文件预览引擎 Office 预览回退平台转换，并补齐转换失败页下载入口。Packages: `mango-file-preview-engine`、`mango-file-preview-starter`。Business Adaptation: 升级 Maven 依赖并重建预览服务；压缩包与 Office 文件转换失败时页面提供下载/回退入口。
+- #1624 Fixed - 修复 Element Plus primary-light-5 被映射为浅底背景色导致链接按钮 hover 文字接近白色不可读。Packages: `@mango/common` 及其依赖包。Business Adaptation: 升级本批前端依赖并重建前端，无需修改业务样式。
+- #1625 Changed - 工作流业务申请读取在缺少业务 Provider 时降级为同租户登录用户可读，保留跨租户拒绝与已有 Provider 的细粒度权限。Packages: `mango-workflow-core`。Business Adaptation: 微服务部署无需业务侧额外注册 Provider；同租户用户可正常查看流程与业务申请详情。
+- #1626 Changed - 内部调用携带有效 X-Internal-Call 令牌后不再套用外部 PUBLIC/LOGIN/PERMISSION 权限校验，非内部路径携带令牌同样校验。Packages: `mango-infra-web-starter`、`mango-authorization-resource-access-starter`。Business Adaptation: 所有服务间调用统一配置相同的 MANGO_INTERNAL_CALL_TOKEN 与 mango.web.inner.token；不要把内部令牌暴露给浏览器或外部调用方。
+- #1628 Fixed - bootstrap finalize 在非 Web 上下文没有运行时 Provider 时不再回收 RUNTIME_EVENTUAL 的 API_RESOURCE 资源。Packages: `mango-resource-core`、`mango-resource-support`。Business Adaptation: 1.17.5 增量升级不会再误删运行时 API 资源；1.17.4 已被误删的资源需按升级指南重启平台运行时恢复登记。
+- #1629 Fixed - Feign 下游异常统一转换：502/503/504 转 ServiceUnavailableException 并返回 HTTP 503 与统一 code 503，响应体 JSON 业务码转 BizException。Packages: `mango-common`、`mango-infra-feign`、`mango-infra-web-starter`。Business Adaptation: 无需改动业务接口签名；业务自定义全局异常处理器如需覆盖统一返回需保留 ServiceUnavailableException 处理。
+
+### Fixed
+
+- 工作流派单任务 CLAIMED_AT 排序回退快照领取时间。
+- 审批时间线不再展示 taskDefinitionKey 原始值。
+- 文件预览引擎 Office 转换回退与失败页下载入口。
+- Element Plus light-5 主题色映射修正，链接按钮 hover 文本可读。
+- bootstrap finalize 不误删非 Web 上下文运行时 API 资源。
+- Feign 下游 5xx 与业务异常统一转换。
+
+### Changed
+
+- Maven / docs bundle 由 `1.17.4` 升级到 `1.17.5`。
+- 内部调用令牌统一鉴权：有效内部调用不再受外部 API 权限注解限制。
+- 工作流业务申请读取缺少 Provider 时按同租户可读降级。
+
+### Versions
+
+- 升级前：Maven `1.17.4`，npm `@mango/cli@1.5.4`、`@mango/common@2.4.2`、`@mango/workflow@1.4.3`
+- 升级后：Maven `1.17.5`，npm 27 个包（见 Published Packages）
+- 本批共发布 27 个 npm 包。
+
+### Published Packages
+
+- Maven：全部非应用坐标 `1.17.5`（共 205 个坐标，含 `mango-bom`、`mango-parent`、docs bundle）。
+- npm（27 个）：`@mango/common@2.4.3`、`@mango/admin-extension@1.1.13`、`@mango/ai@1.2.14`、`@mango/auth@1.1.2`、`@mango/file@1.4.4`、`@mango/detail@1.1.19`、`@mango/grid-layout@1.0.39`、`@mango/grid-widgets@1.0.45`、`@mango/home@1.0.38`、`@mango/information@1.2.4`、`@mango/rbac@1.3.10`、`@mango/site-shell@2.0.11`、`@mango/system@1.1.12`、`@mango/admin-pages@1.3.10`、`@mango/calendar@1.0.67`、`@mango/cms@1.1.12`、`@mango/job@1.0.60`、`@mango/link@1.0.53`、`@mango/notice@1.0.73`、`@mango/numgen@1.0.68`、`@mango/payment@1.0.59`、`@mango/template@1.0.68`、`@mango/workflow@1.4.4`、`@mango/admin-shell@1.2.3`、`@mango/workflow-business-example@1.0.78`、`@mango/admin@2.0.19`、`@mango/cli@1.5.5`。
+
+### Business Impact
+
+- 受影响：使用 Mango Maven 1.17.4 的业务项目；使用 `@mango/common`、`@mango/workflow` 及其依赖前端包的前端项目；使用服务间 Feign 调用、内部调用鉴权、工作流业务申请读取与文件预览的业务系统。
+- 不受影响：未升级依赖的项目保持原行为；未配置内部调用令牌的外部请求仍按 PUBLIC/LOGIN/PERMISSION 外部权限规则执行。
+- 数据：无 DDL 变更；1.17.4 被误删的运行时 API 资源需重启平台运行时重新登记。
+- 契约：新增 `ServiceUnavailableException` 与 `CommonCode.SERVICE_UNAVAILABLE`；`@PublicAccess`/`@ApiAccess` 对外部请求语义不变；内部调用使用统一静态内部令牌。
+
+### Upgrade Estimate
+
+- Audience: 使用 Mango Maven 1.17.4 与前端包 1.17.4 版本的业务项目
+- Engineering Effort: 替换 Maven 版本与 npm 依赖，按升级指南配置内部调用令牌并重建应用
+- Execution Window: 30 分钟到 1 小时可按服务分批完成
+- Service Downtime: 滚动重启；内部调用令牌需各服务一致后一起生效
+- Rollback Effort: 回退依赖版本与前端包即可，无库结构回滚
+- Assumptions: Nexus 与 npm 仓库可访问；各服务配置同一内部调用令牌
+
+### Upgrade Notes
+
+1. 将业务项目 `pom.xml` 的 `mango.version` 改为 `1.17.5`，执行 `mvn -U package` 并通过重建镜像发布平台与应用服务。
+2. 前端项目按版本矩阵升级 27 个 npm 包中实际使用的包，重新构建壳与微应用产物；重点包含 `@mango/common@2.4.3`、`@mango/workflow@1.4.4`、`@mango/admin@2.0.19`、`@mango/admin-shell@1.2.3`、`@mango/cli@1.5.5`。
+3. 所有微服务统一配置同一 `MANGO_INTERNAL_CALL_TOKEN`（对应 `mango.web.inner.token`）；内部 Feign 请求由框架自动附带 X-Internal-Call，不要将令牌透传给浏览器或外部。
+4. 升级 1.17.5 时按 bootstrap plan、apply、finalize、verify 顺序执行；1.17.4 已被误删的 authorization 运行时 API 资源通过重启 platform 运行时重新扫描并恢复登记。
+5. 如业务项目自定义全局异常处理或 Feign 错误解码，保留对 ServiceUnavailableException 与 HTTP 503 统一返回的处理。
+
+### Verification
+
+- 执行 Maven 单元与集成测试：InternalCallFilterTest 10 项、ApiResourceAuthorizationManagerTest 11 项、ResourceDeclarationCollectorTest 与 ResourceRegistrySyncServiceIntegrationTest 75 项、MangoFeignErrorHandlingTest、FeignAutoConfigurationTest、GlobalExceptionHandlerTest 全部通过。
+- 发布准备阶段执行 release:prepare 的打包与消费端验证，确认 Maven 1.17.5 坐标与 npm 27 个包可解析。
+- 升级到 1.17.5 后验证服务间 Feign 调用携带 X-Internal-Call 时可访问内部接口，缺少或错误令牌返回 403。
+- 验证工作流任务列表按 CLAIMED_AT 排序与展示时间一致，审批时间线可读，同租户用户可读取流程详情。
+- 验证 bootstrap finalize 后 authorization 运行时 API 资源保持 ACTIVE，不产生 REMOVED 或 DELETE 记录。
+
+### Rollback
+
+1. 将业务项目 `mango.version` 回退到 1.17.4 并重建部署应用与平台镜像；本批无 DDL 变更，无需数据回滚。
+2. 前端依赖回退到升级前版本并重新构建发布壳与微应用；`@mango/cli` 回退到 1.5.4。
+3. 若升级期间发生内部调用令牌不一致，将所有服务的 `MANGO_INTERNAL_CALL_TOKEN` 恢复为原共享值并滚动重启。
+4. 若 1.17.5 的 bootstrap finalize 之后需要回到 1.17.4，确认运行时 API 资源已重新登记后再执行回退。
+
 ## v2026.12.17-maven-1.17.4-file-preview-release - Mango Maven 1.17.4 文件预览链路修复批次 - 2026-12-17
 
 Status: PUBLISHED_AND_VERIFIED - 205 个 Maven 坐标与 1 个 npm 包已发布并完成消费端验证（GitHub Release 2026-12-17T02:04:56Z）
