@@ -171,6 +171,7 @@ class ResourceRegistrySyncServiceIntegrationTest {
         rebuildTables();
         provider.setDeclaration(activeDeclaration(1, "提交申请"));
         runtimeOnlyProvider.clear();
+        runtimeOnlyProvider.setRuntimeProviderEnabled(true);
         handler.resetBlocking();
         handler.resetUpsertCount();
         handler.resetPreservation();
@@ -1134,6 +1135,31 @@ class ResourceRegistrySyncServiceIntegrationTest {
         assertThat(registry.getResourceVersion()).isEqualTo(1);
         assertThat(stringValue("message_template", "title")).isEqualTo("提交申请");
         assertThat(count("resource_sync_log")).isEqualTo(2);
+    }
+
+    @Test
+    void finalizeSkipsRuntimeApiResourcesWhenRuntimeProviderUnavailable() {
+        jdbcTemplate.update("""
+                insert into resource_registry (
+                    id, resource_id, resource_version, app_code, service_code, resource_type,
+                    module_code, biz_key, name, target_module, target_table, target_id,
+                    source_hash, sync_mode, ownership, status
+                ) values (
+                    90010, '1900000000000000099', 1, 'test-app', 'test-service', 'API_RESOURCE',
+                    'guarantee', 'api.guarantee.GET./guarantee/public', '公开接口', 'authorization',
+                    'authorization_api_resource', 90010, 'runtime-hash', 'SYNC_ALWAYS',
+                    'RESOURCE_MANAGED', 'ACTIVE'
+                )
+                """);
+        runtimeOnlyProvider.setRuntimeProviderEnabled(false);
+        ResourceDeclaration bootstrap = activeDeclaration(
+                "1900000000000000098", 1, "guarantee.bootstrap.only", "启动声明");
+
+        assertThat(syncService.registerDeclarations(moduleCommand(
+                ResourceApplyMode.FINALIZE, "guarantee", List.of(bootstrap)))).isTrue();
+
+        assertThat(registryStatus("1900000000000000099")).isEqualTo("ACTIVE");
+        assertThat(disableLogCount("1900000000000000099")).isZero();
     }
 
     @Test
@@ -2396,6 +2422,12 @@ class ResourceRegistrySyncServiceIntegrationTest {
     static class RuntimeOnlyResourceProvider implements ResourceProvider {
 
         private final AtomicReference<List<ResourceDeclaration>> declarations = new AtomicReference<>(List.of());
+        private final java.util.concurrent.atomic.AtomicBoolean runtimeProviderEnabled =
+                new java.util.concurrent.atomic.AtomicBoolean(true);
+
+        void setRuntimeProviderEnabled(boolean enabled) {
+            this.runtimeProviderEnabled.set(enabled);
+        }
 
         void setDeclarations(List<ResourceDeclaration> declarations) {
             this.declarations.set(List.copyOf(declarations));
@@ -2407,7 +2439,7 @@ class ResourceRegistrySyncServiceIntegrationTest {
 
         @Override
         public boolean participatesInBootstrap() {
-            return false;
+            return !runtimeProviderEnabled.get();
         }
 
         @Override

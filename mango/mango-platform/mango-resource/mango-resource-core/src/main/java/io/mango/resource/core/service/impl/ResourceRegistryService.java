@@ -12,6 +12,7 @@ import io.mango.resource.api.command.ResourceModuleManifestCommand;
 import io.mango.resource.api.enums.ResourceApplyMode;
 import io.mango.resource.api.enums.ResourceCode;
 import io.mango.resource.support.ResourceHandler;
+import io.mango.resource.support.ResourceTypes;
 import io.mango.resource.support.ResourceBaselinePolicy;
 import io.mango.resource.support.ResourceTargetDispatcher;
 import io.mango.resource.api.enums.ResourceFieldType;
@@ -1479,6 +1480,8 @@ public class ResourceRegistryService implements IResourceRegistryService, SmartL
         Map<String, Long> unprovenByType = new LinkedHashMap<>();
         Map<String, Integer> reclaimedByModule = new LinkedHashMap<>();
         Set<String> runtimeBizKeys = runtimeDeclaredBizKeys();
+        boolean runtimeProviderAvailable = collector.hasRuntimeProviders();
+        int skippedRuntimeResources = 0;
         for (ResourceRegistryRow row : repository.listBySourceAndModules(appCode, serviceCode, managedModules)) {
             assertOperationCanContinue();
             String identity = resourceIdentity(row.getResourceType(), row.getBizKey());
@@ -1486,6 +1489,12 @@ public class ResourceRegistryService implements IResourceRegistryService, SmartL
                     || seenBizKeys.contains(identity)
                     || runtimeBizKeys.contains(identity)
                     || row.getSyncMode() != ResourceSyncMode.SYNC_ALWAYS) {
+                continue;
+            }
+            // bootstrap 非 Web 上下文没有 RequestMappingHandlerMapping，ApiAccessResourceProvider 不会创建，
+            // 此时无法枚举 RUNTIME_EVENTUAL 的 API 资源，不能把未知的运行时资源当成缺失回收。
+            if (!runtimeProviderAvailable && ResourceTypes.API_RESOURCE.equals(row.getResourceType())) {
+                skippedRuntimeResources++;
                 continue;
             }
             boolean unknownOwnership = row.getOwnership() == ResourceOwnership.UNKNOWN;
@@ -1522,6 +1531,11 @@ public class ResourceRegistryService implements IResourceRegistryService, SmartL
             log.warn("Mango resource ownership unproven: {} missing rows stay untouched, reason=UNKNOWN/MANUAL_TAKEOVER; "
                             + "appCode={}, serviceCode={}, byType={}",
                     unproven, appCode, serviceCode, unprovenByType);
+        }
+        if (skippedRuntimeResources > 0) {
+            log.info("Mango resource missing cleanup skipped runtime-owned rows: count={}, reason=no runtime provider "
+                            + "in current context, appCode={}, serviceCode={}",
+                    skippedRuntimeResources, appCode, serviceCode);
         }
     }
 
