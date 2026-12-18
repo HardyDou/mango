@@ -12,6 +12,7 @@ import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.boot.context.properties.bind.Bindable;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -52,7 +53,7 @@ public class FeignAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean
     public Retryer feignRetryer(FeignProperties properties) {
-        return new MangoFeignRetryer(properties.getConnectTimeout(),
+        return new Retryer.Default(properties.getConnectTimeout(),
                 properties.getReadTimeout(),
                 properties.getRetry());
     }
@@ -61,6 +62,13 @@ public class FeignAutoConfiguration {
     @ConditionalOnMissingBean
     public ErrorDecoder feignErrorDecoder(ObjectProvider<ObjectMapper> objectMapperProvider) {
         return new MangoFeignErrorDecoder(objectMapperProvider.getIfAvailable(ObjectMapper::new));
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
+    public MangoFeignExceptionHandler mangoFeignExceptionHandler() {
+        return new MangoFeignExceptionHandler();
     }
 
     /**

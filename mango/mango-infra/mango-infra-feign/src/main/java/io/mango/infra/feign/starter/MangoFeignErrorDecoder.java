@@ -28,22 +28,28 @@ public class MangoFeignErrorDecoder implements ErrorDecoder {
 
     @Override
     public Exception decode(String methodKey, Response response) {
-        byte[] body = readBody(response);
-        Response buffered = response.toBuilder().body(body.length == 0 ? null : body).build();
-        Exception fallback = delegate.decode(methodKey, buffered);
-        RemoteError remote = parseError(body);
-        int status = response.status();
-        if (status == 502 || status == 503 || status == 504) {
-            String message = hasText(remote.message()) ? remote.message()
-                    : CommonCode.SERVICE_UNAVAILABLE.getMessage();
-            return new ServiceUnavailableException(message, fallback);
+        try (Response original = response;
+             Response buffered = response.toBuilder()
+                     .body(readBody(response))
+                     .build()) {
+            byte[] body = buffered.body() == null ? new byte[0] : Util.toByteArray(buffered.body().asInputStream());
+            Exception fallback = delegate.decode(methodKey, buffered);
+            RemoteError remote = parseError(body);
+            int status = original.status();
+            if (status == 502 || status == 503 || status == 504) {
+                String message = hasText(remote.message()) ? remote.message()
+                        : CommonCode.SERVICE_UNAVAILABLE.getMessage();
+                return new ServiceUnavailableException(message, fallback);
+            }
+            if (remote.code() != null) {
+                String message = hasText(remote.message()) ? remote.message() : "远程服务调用失败";
+                return new BizException(remote.code(), message, fallback);
+            }
+            int code = status >= 400 ? status : CommonCode.SERVER_ERROR.getCode();
+            return new BizException(code, "远程服务调用失败", fallback);
+        } catch (IOException e) {
+            return new ServiceUnavailableException(CommonCode.SERVICE_UNAVAILABLE.getMessage(), e);
         }
-        if (remote.code() != null) {
-            String message = hasText(remote.message()) ? remote.message() : "远程服务调用失败";
-            return new BizException(remote.code(), message, fallback);
-        }
-        int code = status >= 400 ? status : CommonCode.SERVER_ERROR.getCode();
-        return new BizException(code, "远程服务调用失败", fallback);
     }
 
     private static byte[] readBody(Response response) {

@@ -41,11 +41,12 @@ class FeignAutoConfigurationTest {
     }
 
     @Test
-    void autoConfiguration_registersUnifiedErrorDecoderAndRetryer() {
+    void autoConfiguration_registersUnifiedErrorHandling() {
         contextRunner.run(context -> {
             assertThat(context).hasSingleBean(ErrorDecoder.class);
             assertThat(context.getBean(ErrorDecoder.class)).isInstanceOf(MangoFeignErrorDecoder.class);
-            assertThat(context.getBean(Retryer.class)).isInstanceOf(MangoFeignRetryer.class);
+            assertThat(context).hasSingleBean(MangoFeignExceptionHandler.class);
+            assertThat(context.getBean(Retryer.class)).isInstanceOf(Retryer.Default.class);
         });
     }
 

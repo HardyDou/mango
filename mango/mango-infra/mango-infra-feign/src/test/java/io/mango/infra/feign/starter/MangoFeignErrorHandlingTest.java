@@ -6,13 +6,15 @@ import feign.Response;
 import feign.RetryableException;
 import io.mango.common.exception.BizException;
 import io.mango.common.exception.ServiceUnavailableException;
+import io.mango.common.result.R;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class MangoFeignErrorHandlingTest {
 
@@ -54,16 +56,18 @@ class MangoFeignErrorHandlingTest {
     }
 
     @Test
-    void exhaustedRetryableExceptionBecomesServiceUnavailable() {
+    void transportFailureReturnsUnifiedServiceUnavailable() {
         Request request = Request.create(Request.HttpMethod.GET, "http://svc/api", Map.of(), null, StandardCharsets.UTF_8);
         RetryableException failure = new RetryableException(-1, "connection refused",
                 Request.HttpMethod.GET, (Long) null, request);
-        MangoFeignRetryer retryer = new MangoFeignRetryer(1, 1, 1);
 
-        assertThatThrownBy(() -> retryer.continueOrPropagate(failure))
-                .isInstanceOf(ServiceUnavailableException.class)
-                .hasMessage("服务暂不可用，请稍后重试")
-                .hasCause(failure);
+        ResponseEntity<R<Void>> response = new MangoFeignExceptionHandler().handleRetryableException(failure);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getCode()).isEqualTo(503);
+        assertThat(response.getBody().isSuccess()).isFalse();
+        assertThat(response.getBody().getMsg()).isEqualTo("服务暂不可用，请稍后重试");
     }
 
     private static Response response(int status, String body) {
