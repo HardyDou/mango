@@ -130,8 +130,9 @@ const passthroughSlotNames = computed(() =>
   Object.keys(slots).filter((name) => name !== 'default' && name !== 'actions'),
 );
 const hasItems = computed(() => (props.items?.length ?? 0) > 0);
-const EMPTY_MODEL: Record<string, unknown> = {};
-const searchModel = computed(() => props.model ?? EMPTY_MODEL);
+// 未传 model 时的兜底对象按实例创建, 避免同页多个面板共写同一个模块级对象
+const localModel = ref<Record<string, unknown>>({});
+const searchModel = computed(() => props.model ?? localModel.value);
 
 const fieldsRef = ref<HTMLElement>();
 const expanded = ref(props.defaultExpanded);
@@ -345,6 +346,7 @@ onBeforeUnmount(() => {
 }
 
 .mango-search-panel__fields :deep(.el-input),
+.mango-search-panel__fields :deep(.el-input-number),
 .mango-search-panel__fields :deep(.el-select),
 .mango-search-panel__fields :deep(.el-date-editor),
 .mango-search-panel__fields :deep(.el-cascader) {
