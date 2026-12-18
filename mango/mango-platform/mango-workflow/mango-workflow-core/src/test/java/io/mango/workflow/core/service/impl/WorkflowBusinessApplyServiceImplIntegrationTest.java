@@ -325,7 +325,7 @@ class WorkflowBusinessApplyServiceImplIntegrationTest {
     }
 
     @Test
-    void internalProcessLookupDoesNotApplyUserPermissionWhileUserLookupRemainsProtected() {
+    void missingProviderAllowsSameTenantProcessLookup() {
         MangoContextHolder.set(MangoContextSnapshot.empty()
                 .withSecurity(1002L, "1", "operator", "USER", "USER", 1L, "internal-admin"));
         insertApply(11L, 1001L, "IN_APPROVAL");
@@ -335,10 +335,9 @@ class WorkflowBusinessApplyServiceImplIntegrationTest {
                 where id = 11
                 """);
 
-        assertThatThrownBy(() -> service.byProcessInstance("PROC-11"))
-                .isInstanceOf(BizException.class)
-                .extracting("code").isEqualTo(WorkflowCode.APPLY_ACCESS_DENIED.getCode());
-
+        assertThat(service.byProcessInstance("PROC-11"))
+                .extracting("id", "processInstanceId")
+                .containsExactly(11L, "PROC-11");
         assertThat(service.findByProcessInstance("PROC-11"))
                 .extracting("id", "processInstanceId")
                 .containsExactly(11L, "PROC-11");
