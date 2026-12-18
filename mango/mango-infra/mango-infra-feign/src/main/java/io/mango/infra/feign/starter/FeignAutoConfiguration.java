@@ -3,6 +3,8 @@ package io.mango.infra.feign.starter;
 import feign.Client;
 import feign.Logger;
 import feign.Retryer;
+import feign.codec.ErrorDecoder;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.mango.infra.module.api.ModuleInfoResolver;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
@@ -50,9 +52,15 @@ public class FeignAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean
     public Retryer feignRetryer(FeignProperties properties) {
-        return new Retryer.Default(properties.getConnectTimeout(),
+        return new MangoFeignRetryer(properties.getConnectTimeout(),
                 properties.getReadTimeout(),
                 properties.getRetry());
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    public ErrorDecoder feignErrorDecoder(ObjectProvider<ObjectMapper> objectMapperProvider) {
+        return new MangoFeignErrorDecoder(objectMapperProvider.getIfAvailable(ObjectMapper::new));
     }
 
     /**

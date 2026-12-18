@@ -1,5 +1,7 @@
 package io.mango.infra.feign.starter;
 
+import feign.Retryer;
+import feign.codec.ErrorDecoder;
 import jakarta.servlet.Filter;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
@@ -36,6 +38,15 @@ class FeignAutoConfigurationTest {
                             "feignTokenFilter", FilterRegistrationBean.class);
                     assertThat(registration.getFilter()).isInstanceOf(FeignTokenFilter.class);
                 });
+    }
+
+    @Test
+    void autoConfiguration_registersUnifiedErrorDecoderAndRetryer() {
+        contextRunner.run(context -> {
+            assertThat(context).hasSingleBean(ErrorDecoder.class);
+            assertThat(context.getBean(ErrorDecoder.class)).isInstanceOf(MangoFeignErrorDecoder.class);
+            assertThat(context.getBean(Retryer.class)).isInstanceOf(MangoFeignRetryer.class);
+        });
     }
 
     @Configuration(proxyBeanMethods = false)
