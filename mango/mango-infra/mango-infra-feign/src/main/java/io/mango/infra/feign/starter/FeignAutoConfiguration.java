@@ -3,6 +3,8 @@ package io.mango.infra.feign.starter;
 import feign.Client;
 import feign.Logger;
 import feign.Retryer;
+import feign.codec.ErrorDecoder;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.mango.infra.module.api.ModuleInfoResolver;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
@@ -10,6 +12,7 @@ import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.boot.context.properties.bind.Bindable;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -53,6 +56,19 @@ public class FeignAutoConfiguration {
         return new Retryer.Default(properties.getConnectTimeout(),
                 properties.getReadTimeout(),
                 properties.getRetry());
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    public ErrorDecoder feignErrorDecoder(ObjectProvider<ObjectMapper> objectMapperProvider) {
+        return new MangoFeignErrorDecoder(objectMapperProvider.getIfAvailable(ObjectMapper::new));
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
+    public MangoFeignExceptionHandler mangoFeignExceptionHandler() {
+        return new MangoFeignExceptionHandler();
     }
 
     /**

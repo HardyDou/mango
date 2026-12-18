@@ -3,6 +3,7 @@ package io.mango.infra.web.starter;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.mango.common.exception.ServiceUnavailableException;
 import io.mango.common.result.R;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -33,6 +34,16 @@ class GlobalExceptionHandlerTest {
         assertFalse(response.toString().contains("bad"));
         assertFalse(response.toString().contains(sensitiveValue));
         assertFalse(response.toString().contains("com.fasterxml.jackson"));
+    }
+
+    @Test
+    void serviceUnavailableReturnsUnifiedReport() {
+        R<Void> response = new GlobalExceptionHandler().handleServiceUnavailableException(
+                new ServiceUnavailableException("服务暂不可用，请稍后重试"));
+
+        assertEquals(503, response.getCode());
+        assertFalse(response.isSuccess());
+        assertEquals("服务暂不可用，请稍后重试", response.getMsg());
     }
 
     private record Payload(Integer count) {
