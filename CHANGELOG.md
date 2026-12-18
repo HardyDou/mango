@@ -1,6 +1,7 @@
 ## v2026.12.18-maven-1.17.5-microservice-fixes-release - Mango Maven 1.17.5 微服务修复批次 - 2026-12-18
 
-Status: PENDING_VERIFICATION - 本批 8 个 PR 已进候选，等待发布与消费端验证
+Status: PUBLISHED_AND_VERIFIED - 205 个 Maven 坐标与 27 个 npm 包已发布并完成消费端验证（GitHub Release 2026-12-18T06:52:35Z）
+Prepared candidate: ae22b51c569d13026e4e327028a104d657e29533f7e2d6f6a8de79b7aaf6e400
 
 ### Pull Requests
 
