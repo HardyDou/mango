@@ -2,7 +2,7 @@
 
 ## 1. 概览
 
-`mango-infra-event` 提供 Mango 领域事件基础设施，覆盖事件契约、进程内发布订阅、KV Outbox 可靠投递、Redis Stream 跨进程传输和系统事件运维接口。
+`mango-infra-event` 提供 Mango 领域事件基础设施，覆盖事件契约、进程内发布订阅、KV Outbox 可靠投递和 Redis Stream 跨进程传输。系统事件运维接口、Controller 及其菜单/权限资源已归属平台 `mango-system` 模块。
 
 ## 2. 功能清单
 
@@ -11,7 +11,6 @@
 | 业务模块需要在领域动作完成后发布事件，降低模块间同步调用耦合 | Maven 依赖 / starter / Java API |
 | 订阅者失败后需要重试，不希望事件直接丢失                     | Maven 依赖 / starter / Java API |
 | 微服务部署下需要用 Redis Stream 做轻量跨进程传输             | Maven 依赖 / starter / Java API |
-| 运维人员需要查询失败事件并手工触发重新投递                   | Maven 依赖 / starter / Java API |
 
 ## 3. 能力边界
 
@@ -22,9 +21,9 @@
 
 ## 4. 模块入口
 
-- `mango-infra-event-api`：`DomainEvent`、发布器、总线、订阅者和系统事件 API 契约。
-- `mango-infra-event-core`：内存事件总线、Outbox dispatcher、Redis Stream transport、系统事件查询服务。
-- `mango-infra-event-starter`：自动装配 publisher、dispatcher、scheduler、transport 和 `/system/events` Controller。
+- `mango-infra-event-api`：`DomainEvent`、发布器、总线、订阅者和通用事件契约。
+- `mango-infra-event-core`：内存事件总线、Outbox dispatcher、Redis Stream transport。
+- `mango-infra-event-starter`：自动装配 publisher、dispatcher、scheduler、transport；纯依赖库不注册 HTTP 模块。
 
 业务模块负责定义事件类型、payload 字段、订阅者逻辑、失败补偿和幂等键。
 
@@ -143,26 +142,15 @@ Redis Stream 使用 consumer group 和 pending reclaim 提供至少一次投递�
 - `DomainEventSubscriber`：订阅者接口，`eventType()` 返回 `*` 可订阅所有事件。
 - `DomainEventHandler`：事件处理扩展契约。
 - `DomainEventTransport`：跨进程传输扩展契约。
-- `SystemEventApi`：系统事件运维 API 契约。
-- `SystemEventController`：路径 `/system/events`，仅在 `outbox.enabled` 为 true 时注册。
-
-系统事件接口：
-
-| 方法   | 路径                       | 权限码                   | 用途                                                                                        |
-| ------ | -------------------------- | ------------------------ | ------------------------------------------------------------------------------------------- |
-| `GET`  | `/system/events`           | `system:event:list`      | 分页查询 `domain-event` topic；可按异常状态、类型和业务键筛选。                             |
-| `GET`  | `/system/events/detail`    | `system:event:detail`    | 按 message id 查询 `domain-event` 投递详情和错误信息。                                      |
-| `POST` | `/system/events/reconsume` | `system:event:reconsume` | 把非成功的 `domain-event` 重新放回待投递队列。成功事件、其他 topic 和不存在的消息会被拒绝。 |
+系统事件运维 API（`/system/events`）已迁到平台 `mango-system` 模块；本库只保留事件发布、订阅、Outbox 和传输扩展。
 
 ## 8. 数据与初始化
 
 本模块没有独立 SQL migration、Runner 或 Initializer。可靠投递写入 `mango-infra-kv` 提供的 Outbox store；接入 outbox 前必须确认宿主应用已接入 KV/Outbox 所需存储。
 
-系统事件运维入口依赖 authorization 模块的历史 Flyway migration `V47__system_event_menu.sql` 完成菜单和权限初始化。也就是说：event 模块提供 Controller 和权限标注，菜单、权限数据入库由 authorization migration 承担；新环境启动后要确认该 migration 已执行。
-
 ## 9. 管理入口
 
-系统事件页面和权限资源当前在 authorization 历史 Flyway migration `V47__system_event_menu.sql` 中登记，权限码为 `system:event:list`、`system:event:detail`、`system:event:reconsume`。本模块 Controller 通过 `@ApiAccess` 标注这些权限。
+系统事件页面和权限资源由平台 system/authorization 侧管理；本模块不声明 HTTP 模块元数据，也不依赖平台授权模块。
 
 事件对象不会自动注入租户。发布方需要把 tenant id、user id、业务幂等键等写入 headers 或 payload；订阅方必须校验租户边界，避免跨租户处理。
 
@@ -172,14 +160,12 @@ Redis Stream 使用 consumer group 和 pending reclaim 提供至少一次投递�
 2. 发布方通过 `IDomainEventPublisher` 发布 `DomainEvent`，写清 business key、aggregate id、tenant id 和幂等键。
 3. 订阅方实现 `DomainEventSubscriber`，按 event id 或业务幂等键防重复处理。
 4. 需要可靠投递时开启 outbox，并确认 KV store 可用。
-5. 需要运维入口时，确认系统事件菜单和权限已初始化到 authorization。
 6. 业务发布领域事件应使用 `IDomainEventPublisher`，不要手写无 topic 的 `OutboxMessage`。
 
 ## 11. 问题排查
 
 - 事件没有被订阅：检查订阅者是否是 Spring Bean，`eventType()` 是否和发布事件类型一致。
 - outbox 开启后没有投递：检查 `outbox.dispatch-enabled`、KV store、dispatcher 日志和 max attempts。
-- 系统事件菜单请求 404：`SystemEventController` 只在 `mango.event.outbox.enabled=true` 时注册；同时确认宿主已接入 KV Outbox 存储。
 - domain-event worker 处理到通知或实时消息：确认已升级到 topic 隔离版本，且没有自定义 dispatcher 继续调用无 topic 的旧 claim API。
 - reconsume 不能修复业务数据：它只重新投递事件，业务 handler 仍要处理数据状态和幂等。
 - 多服务重复消费：订阅者必须按 event id 或业务键幂等。
@@ -189,7 +175,7 @@ Redis Stream 使用 consumer group 和 pending reclaim 提供至少一次投递�
 - 内存事件契约：发布/订阅、防御性复制、通配订阅、取消订阅和失败聚合。
 - Outbox 自动配置：内存 KV 的成功、重试、最终失败和系统事件运维链路。
 - Redis Stream：连接真实 Redis，验证消费组、并发消费、pending 恢复与重启续投。
-- 系统事件服务：真实 `KvOutboxStore`，验证 topic 隔离、重投约束、API 参数校验和 JSON 协议兼容。
+- 系统事件服务测试在平台 `mango-system` 模块，使用真实 `KvOutboxStore` 验证 topic 隔离、重投约束、API 参数校验和 JSON 协议兼容。
 - 新库端到端：宿主应用连接全新 MySQL，通过真实登录、HTTP API 和系统事件页面完成查询、详情及重投。
 
 ## 13. 相关文档

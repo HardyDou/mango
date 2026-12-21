@@ -48,7 +48,7 @@
 
 - 测试资产目录归属遵循 `mango-pmo/rules/04-test-assets.md`。
 - `common`：测试放各模块 `src/test/java`，只测公共规则、通用工具、SPI 契约和高复用基础逻辑，以 `UnitTest` 为主。
-- `infra`：模块内 `src/test/java` 只放少量复杂局部逻辑测试；跨 `api/support/core/starter/starter-remote` 的能力链路、单体真实链路、多服务协作链路统一放 `mango-infra-test`。
+- `infra`：模块内 `src/test/java` 放模块自身局部逻辑与组件内链路测试；`infra` 是纯依赖框架库，不设统一聚合测试模块，不声明 `META-INF/mango/module.properties`。跨服务协作链路放实际平台/app 宿主模块的 `src/test/java`。
 - `platform`：测试放各模块 `src/test/java`，主要验证业务规则、command/query/usecase/service 链路和模块内部协作，以 `IntegrationTest` 为主。
 - `app`：测试放各 app 模块 `src/test/java`，主要验证应用入口和关键业务主链路，以 `FlowTest` 为主；存量 `E2ETest` 在修改时迁移。
 

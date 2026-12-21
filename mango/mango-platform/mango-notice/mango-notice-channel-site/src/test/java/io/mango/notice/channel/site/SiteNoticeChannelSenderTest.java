@@ -1,7 +1,7 @@
 package io.mango.notice.channel.site;
 
-import io.mango.infra.realtime.api.RealtimeApi;
-import io.mango.infra.realtime.api.dto.RealtimeOutboundMessage;
+import io.mango.realtime.api.RealtimeApi;
+import io.mango.realtime.api.dto.RealtimeOutboundMessage;
 import io.mango.notice.api.enums.NoticeChannelType;
 import io.mango.notice.api.enums.NoticePriority;
 import io.mango.notice.support.channel.NoticeChannelMessage;

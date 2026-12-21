@@ -56,7 +56,7 @@
                     <!-- CI selects an audited affected Reactor for normal PRs and a full Reactor for governance scans. -->
                     <lockFullReactor>false</lockFullReactor>
                     <allowedReverseControllers>
-                        <allowedReverseController>io.mango.infra.realtime.starter.remote.RealtimeInboundRemoteController</allowedReverseController>
+                        <allowedReverseController>io.mango.realtime.starter.remote.RealtimeInboundRemoteController</allowedReverseController>
                         <allowedReverseController>io.mango.resource.starter.remote.ResourceTargetController</allowedReverseController>
                         <allowedReverseController>io.mango.job.starter.remote.MangoJobWorkerInternalController</allowedReverseController>
                     </allowedReverseControllers>

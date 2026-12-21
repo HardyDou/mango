@@ -274,7 +274,7 @@ PDF/DOCX 中的表格、图片、可见印章和已有签名外观会作为页�
 - `AsposeFontFolderRegistrar`：把 `mango.fileproc.aspose.fonts-folders` 追加到现有字体来源，留空时不触碰进程级 `FontSettings`。
 - `AsposeFontSubstitutionInitializer`：把 `mango.fileproc.aspose.font-substitutions` 与 `default-font-name` 写入字体替换表，同样留空时不触碰进程级 `FontSettings`。
 
-模块元数据位于 `mango-infra-fileproc-starter/src/main/resources/META-INF/mango/module.properties`。
+fileproc 是纯 infra 依赖库，不在自身声明 `META-INF/mango/module.properties`；`/fileproc` 等访问路径由实际提供 HTTP 入口的平台或业务模块注册。
 
 ## 9. 管理入口
 本模块没有菜单和权限码。

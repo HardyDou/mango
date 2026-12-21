@@ -72,13 +72,6 @@
             <version>${project.version}</version>
         </dependency>
 
-        <!-- Mango token propagation contract -->
-        <dependency>
-            <groupId>io.mango.platform.authorization</groupId>
-            <artifactId>mango-authorization-api</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-
         <!-- Mango 模块信息 -->
         <dependency>
             <groupId>io.mango.infra.module</groupId>

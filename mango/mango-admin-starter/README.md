@@ -81,7 +81,7 @@ Maven 依赖：
 - `mango-infra-kv-starter`
 - `mango-infra-event-starter`
 - `mango-infra-ip-location-starter`
-- `mango-infra-realtime-starter`
+- `mango-realtime-starter`
 - `mango-infra-persistence-web-starter`
 - `mango-infra-doc-starter`
 - `mango-infra-web-starter`
