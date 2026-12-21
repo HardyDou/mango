@@ -2,7 +2,6 @@ package io.mango.workflow.core.support;
 
 import io.mango.common.result.Require;
 import io.mango.identity.api.enums.UserAttendanceStatus;
-import io.mango.identity.api.vo.AuthUserVO;
 import io.mango.infra.context.api.MangoContextHolder;
 import io.mango.system.api.spi.SystemConfigProvider;
 import io.mango.workflow.api.enums.WorkflowAssignmentMode;
