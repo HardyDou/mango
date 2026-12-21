@@ -14,7 +14,6 @@ import io.mango.identity.api.AuthUserProvider;
 import io.mango.identity.api.TenantMemberProvider;
 import io.mango.identity.api.vo.AuthUserVO;
 import io.mango.identity.api.vo.TenantMemberVO;
-import io.mango.identity.api.enums.UserAttendanceStatus;
 import io.mango.system.api.spi.SystemConfigProvider;
 import io.mango.workflow.api.enums.WorkflowCode;
 import io.mango.workflow.api.command.AddSignWorkflowTaskCommand;
@@ -37,7 +36,6 @@ import io.mango.workflow.api.enums.WorkflowTaskClaimStatus;
 import io.mango.workflow.api.enums.WorkflowTaskRuntimeStatus;
 import io.mango.workflow.api.enums.WorkflowParticipantType;
 import io.mango.workflow.api.enums.WorkflowAssignmentMode;
-import io.mango.workflow.api.enums.WorkflowAssignmentModeSwitchType;
 import io.mango.workflow.api.enums.WorkflowAutoAssignmentStrategy;
 import io.mango.workflow.api.enums.WorkflowNodeAffinityFallback;
 import io.mango.workflow.api.enums.WorkflowNodeAffinityScope;
@@ -83,6 +81,7 @@ import io.mango.workflow.core.service.IWorkflowParticipationService;
 import io.mango.workflow.core.service.WorkflowTaskAdvanceResult;
 import io.mango.workflow.core.support.WorkflowNodeActionConfigResolver;
 import io.mango.workflow.core.support.WorkflowReturnTargetSupport;
+import io.mango.workflow.core.support.WorkflowRuntimeAssignmentSupport;
 import io.mango.workflow.core.support.WorkflowTaskAssigneeSourceResolver;
 import io.mango.workflow.core.support.WorkflowTaskCompletionSupport;
 import lombok.RequiredArgsConstructor;
@@ -789,7 +788,8 @@ public class WorkflowTaskRuntimeService implements IWorkflowTaskRuntimeService {
             return false;
         }
         List<String> users = config.isAttendanceFilterEnabled()
-                ? filterOnDutyIdentifiers(resolved.users()) : resolved.users();
+                ? WorkflowRuntimeAssignmentSupport.filterOnDutyIdentifiers(jdbcTemplate, currentTenantId(),
+                        resolved.users(), this::resolveUserId) : resolved.users();
         boolean usersChanged = candidateLinker.applyUsers(task, users);
         boolean groupsChanged = candidateLinker.applyGroups(task, resolved.groups());
         return usersChanged || groupsChanged;
@@ -1418,15 +1418,16 @@ public class WorkflowTaskRuntimeService implements IWorkflowTaskRuntimeService {
             return false;
         }
         Map<String, Object> variables = readStoredVariables(task.getProcessInstanceId());
-        WorkflowAssignmentMode effectiveMode = effectiveAssignmentMode(task, config, variables);
+        WorkflowAssignmentMode effectiveMode = WorkflowRuntimeAssignmentSupport.effectiveAssignmentMode(
+                task, config, variables, systemConfigProvider, runtimeService);
         if (effectiveMode == WorkflowAssignmentMode.AUTO) {
             return autoAssign(task, config, variables);
         }
-        if (hasRuntimeAssignmentSwitch(config)) {
+        if (WorkflowRuntimeAssignmentSupport.hasRuntimeAssignmentSwitch(config)) {
             return linkNodeCandidates(task);
         }
         if (WorkflowAssigneeCollection.EMPTY_ASSIGNEE.equals(task.getAssignee())) {
-            if (isEmptyStrategyPool(config)) {
+            if (WorkflowRuntimeAssignmentSupport.isEmptyStrategyPool(config)) {
                 return linkNodeCandidates(task);
             }
             return resolveEmptyRuntimeAssignee(task, config);
@@ -1467,11 +1468,11 @@ public class WorkflowTaskRuntimeService implements IWorkflowTaskRuntimeService {
                 ? WorkflowNodeAffinityFallback.CLAIM : config.getNodeAffinityFallback();
         WorkflowNodeAffinityScope nodeAffinityScope = config.getNodeAffinityScope() == null
                 ? WorkflowNodeAffinityScope.PROCESS_INSTANCE : config.getNodeAffinityScope();
-        boolean poolStrategy = isEmptyStrategyPool(config);
+        boolean poolStrategy = WorkflowRuntimeAssignmentSupport.isEmptyStrategyPool(config);
         // NODE_AFFINITY 显式声明 CLAIM 或配置留池策略时，空候选按待领取处理，不能阻断业务提交。
         if (!poolStrategy && (strategy != WorkflowAutoAssignmentStrategy.NODE_AFFINITY
                 || nodeAffinityFallback != WorkflowNodeAffinityFallback.CLAIM)) {
-            requireCandidates(candidates, task, config);
+            WorkflowRuntimeAssignmentSupport.requireCandidates(candidates, task, config);
         }
         if (candidates.isEmpty() && poolStrategy) {
             linkNodeCandidates(task);
@@ -1488,7 +1489,8 @@ public class WorkflowTaskRuntimeService implements IWorkflowTaskRuntimeService {
         if (selected == null) {
             candidateLinker.applyGroups(task, resolved.groups());
             candidateLinker.applyUsers(task, config.isAttendanceFilterEnabled()
-                    ? filterOnDutyIdentifiers(resolved.users()) : resolved.users());
+                    ? WorkflowRuntimeAssignmentSupport.filterOnDutyIdentifiers(jdbcTemplate, currentTenantId(),
+                            resolved.users(), this::resolveUserId) : resolved.users());
             return false;
         }
         if (state != null) {
@@ -1528,110 +1530,7 @@ public class WorkflowTaskRuntimeService implements IWorkflowTaskRuntimeService {
         List<Long> candidates = new java.util.ArrayList<>();
         addUserCandidates(candidates, resolved.users());
         addGroupCandidates(candidates, resolved.groups());
-        if (config == null || config.isAttendanceFilterEnabled()) {
-            candidates = new java.util.ArrayList<>(filterOnDuty(candidates));
-        }
-        candidates.sort(Long::compareTo);
-        return candidates;
-    }
-
-    private List<Long> filterOnDuty(List<Long> userIds) {
-        if (userIds == null || userIds.isEmpty()) {
-            return userIds == null ? List.of() : userIds;
-        }
-        try {
-            String placeholders = String.join(",", java.util.Collections.nCopies(userIds.size(), "?"));
-            LocalDateTime now = LocalDateTime.now();
-            List<Object> args = new java.util.ArrayList<>();
-            args.add(currentTenantId());
-            args.addAll(userIds);
-            args.add(now);
-            args.add(now);
-            List<Map<String, Object>> rows = jdbcTemplate.queryForList(
-                    "select user_id, attendance_status from identity_user_attendance "
-                            + "where tenant_id = ? and user_id in (" + placeholders + ") "
-                            + "and effective_from <= ? and (effective_to is null or effective_to > ?) "
-                            + "order by effective_from desc, id desc", args.toArray());
-            Map<Long, String> statusByUser = new java.util.HashMap<>();
-            for (Map<String, Object> row : rows) {
-                Object userId = row.get("user_id");
-                if (userId instanceof Number number) {
-                    statusByUser.putIfAbsent(number.longValue(), String.valueOf(row.get("attendance_status")));
-                }
-            }
-            return userIds.stream()
-                    .filter(userId -> UserAttendanceStatus.isOnDuty(statusByUser.get(userId)))
-                    .toList();
-        } catch (RuntimeException ignored) {
-            // 出勤表尚未迁移或极端查询失败时保守失败开放，不阻断原有派单。
-            return userIds;
-        }
-    }
-
-    private List<String> filterOnDutyIdentifiers(List<String> users) {
-        if (users == null || users.isEmpty()) {
-            return users;
-        }
-        List<Long> ids = new java.util.ArrayList<>();
-        for (String user : users) {
-            Long id = resolveUserId(user);
-            if (id != null) {
-                ids.add(id);
-            }
-        }
-        Set<Long> onDuty = new java.util.HashSet<>(filterOnDuty(ids));
-        return users.stream().filter(user -> {
-            Long id = resolveUserId(user);
-            return id == null || onDuty.contains(id);
-        }).toList();
-    }
-
-    private boolean isEmptyStrategyPool(WorkflowApprovalNodeConfig config) {
-        if (config == null) {
-            return false;
-        }
-        return config.getEmptyAssigneeStrategy() != null && config.getEmptyAssigneeStrategy().isPool();
-    }
-
-    private boolean hasRuntimeAssignmentSwitch(WorkflowApprovalNodeConfig config) {
-        return config != null && config.getAssignmentModeSwitchType() != null
-                && StringUtils.hasText(config.getAssignmentModeSwitchKey());
-    }
-
-    private WorkflowAssignmentMode effectiveAssignmentMode(Task task, WorkflowApprovalNodeConfig config,
-                                                          Map<String, Object> variables) {
-        WorkflowAssignmentMode fallback = config.getAssignmentMode() == null
-                ? WorkflowAssignmentMode.CLAIM : config.getAssignmentMode();
-        if (!hasRuntimeAssignmentSwitch(config)) {
-            return fallback;
-        }
-        String key = config.getAssignmentModeSwitchKey().trim();
-        String raw = null;
-        if (config.getAssignmentModeSwitchType() == WorkflowAssignmentModeSwitchType.SYSTEM_CONFIG) {
-            SystemConfigProvider provider = systemConfigProvider.getIfAvailable();
-            raw = provider == null ? null : provider.getValue(key);
-        } else {
-            try {
-                Object variable = runtimeService.getVariable(task.getProcessInstanceId(), key);
-                raw = variable == null ? null : String.valueOf(variable);
-            } catch (RuntimeException ignored) {
-                raw = null;
-            }
-            if (raw == null && variables != null && variables.get(key) != null) {
-                raw = String.valueOf(variables.get(key));
-            }
-        }
-        if (!StringUtils.hasText(raw)) {
-            return fallback;
-        }
-        String normalized = raw.trim().toLowerCase();
-        if ("true".equals(normalized) || "1".equals(normalized) || "yes".equals(normalized) || "on".equals(normalized)) {
-            return WorkflowAssignmentMode.AUTO;
-        }
-        if ("false".equals(normalized) || "0".equals(normalized) || "no".equals(normalized) || "off".equals(normalized)) {
-            return WorkflowAssignmentMode.CLAIM;
-        }
-        return fallback;
+        return WorkflowRuntimeAssignmentSupport.resolveCandidates(jdbcTemplate, currentTenantId(), candidates, config);
     }
 
     private void addUserCandidates(List<Long> candidates, List<String> users) {
@@ -1663,20 +1562,6 @@ public class WorkflowTaskRuntimeService implements IWorkflowTaskRuntimeService {
 
     private boolean isEligibleCandidate(Long userId, AuthUserVO user) {
         return user != null && user.getStatus() == 1 && activeMemberId(userId) != null;
-    }
-
-    private void requireCandidates(List<Long> candidates, Task task, WorkflowApprovalNodeConfig config) {
-        if (!candidates.isEmpty()) {
-            return;
-        }
-        String message = "tenant=" + MangoContextHolder.tenantId()
-                + ", processDefinitionId=" + task.getProcessDefinitionId()
-                + ", nodeKey=" + task.getTaskDefinitionKey()
-                + ", nodeName=" + task.getName()
-                + ", assigneeType=" + (config.getAssigneeType() == null ? "UNKNOWN" : config.getAssigneeType().name())
-                + ", candidateSource=resolvedUsers";
-        Require.isTrue(false, WorkflowCode.AUTO_ASSIGN_NO_CANDIDATE,
-                WorkflowCode.AUTO_ASSIGN_NO_CANDIDATE.getMessage() + "（" + message + "）");
     }
 
     private WorkflowAutoAssignmentStateEntity loadAssignmentState(Task task) {
@@ -1711,16 +1596,6 @@ public class WorkflowTaskRuntimeService implements IWorkflowTaskRuntimeService {
         }
     }
 
-    static Long nextRoundRobinCandidate(List<Long> sortedCandidates, Long previous) {
-        if (previous != null) {
-            for (Long candidate : sortedCandidates) {
-                if (candidate.compareTo(previous) > 0) {
-                    return candidate;
-                }
-            }
-        }
-        return sortedCandidates.get(0);
-    }
     private boolean resolveEmptyRuntimeAssignee(Task task, WorkflowApprovalNodeConfig config) {
         WorkflowEmptyAssigneeStrategy strategy = config.getEmptyAssigneeStrategy() == null
                 ? WorkflowEmptyAssigneeStrategy.TO_ADMIN

@@ -1,6 +1,7 @@
 package io.mango.workflow.core.service.impl;
 
 import io.mango.infra.context.api.MangoContextHolder;
+import io.mango.workflow.core.support.WorkflowRuntimeAssignmentSupport;
 import io.mango.workflow.api.enums.WorkflowAutoAssignmentStrategy;
 import io.mango.workflow.api.enums.WorkflowNodeAffinityFallback;
 import io.mango.workflow.api.enums.WorkflowNodeAffinityScope;
@@ -68,7 +69,7 @@ final class WorkflowAutoAssignmentSelector {
                 || resolved == WorkflowAutoAssignmentStrategy.AFFINITY) {
             return new Decision(leastTasksCandidate(candidates), null);
         }
-        return new Decision(WorkflowTaskRuntimeService.nextRoundRobinCandidate(candidates, previous), null);
+        return new Decision(WorkflowRuntimeAssignmentSupport.nextRoundRobinCandidate(candidates, previous), null);
     }
 
     private Long fallbackCandidate(List<Long> candidates, Long previous, WorkflowNodeAffinityFallback fallback) {
@@ -77,7 +78,7 @@ final class WorkflowAutoAssignmentSelector {
         return switch (resolved) {
             case CLAIM -> null;
             case RANDOM -> randomCandidate(candidates);
-            case ROUND_ROBIN -> WorkflowTaskRuntimeService.nextRoundRobinCandidate(candidates, previous);
+            case ROUND_ROBIN -> WorkflowRuntimeAssignmentSupport.nextRoundRobinCandidate(candidates, previous);
             case LEAST_TASKS -> leastTasksCandidate(candidates);
         };
     }

@@ -34,6 +34,7 @@ import io.mango.workflow.api.enums.WorkflowTaskAction;
 import io.mango.workflow.api.query.WorkflowBusinessApplyPageQuery;
 import io.mango.workflow.api.request.WorkflowBusinessApplyProgressBatchRequest;
 import io.mango.workflow.api.vo.WorkflowBusinessApplyProgressBatchVO;
+import io.mango.workflow.core.support.WorkflowRuntimeAssignmentSupport;
 import io.mango.workflow.api.query.WorkflowTaskPageQuery;
 import io.mango.workflow.api.vo.WorkflowBusinessApplyCurrentTaskVO;
 import io.mango.workflow.api.vo.WorkflowBusinessApplyProgressVO;
@@ -922,11 +923,11 @@ class WorkflowTaskRuntimeServiceImplIntegrationTest {
 
     @Test
     void roundRobinSelectsFirstCandidateGreaterThanRemovedPreviousCandidate() {
-        assertThat(WorkflowTaskRuntimeService.nextRoundRobinCandidate(List.of(100L, 300L, 500L), 200L))
+        assertThat(WorkflowRuntimeAssignmentSupport.nextRoundRobinCandidate(List.of(100L, 300L, 500L), 200L))
                 .isEqualTo(300L);
-        assertThat(WorkflowTaskRuntimeService.nextRoundRobinCandidate(List.of(100L, 300L, 500L), 500L))
+        assertThat(WorkflowRuntimeAssignmentSupport.nextRoundRobinCandidate(List.of(100L, 300L, 500L), 500L))
                 .isEqualTo(100L);
-        assertThat(WorkflowTaskRuntimeService.nextRoundRobinCandidate(List.of(100L, 300L, 500L), null))
+        assertThat(WorkflowRuntimeAssignmentSupport.nextRoundRobinCandidate(List.of(100L, 300L, 500L), null))
                 .isEqualTo(100L);
     }
 
