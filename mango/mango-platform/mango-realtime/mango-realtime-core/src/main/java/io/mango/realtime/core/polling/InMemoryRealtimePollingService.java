@@ -292,7 +292,7 @@ public class InMemoryRealtimePollingService implements RealtimePollingService {
         if (subscriberWaiters == null) {
             return;
         }
-        subscriberWaiters.removeIf(candidate -> candidate.result() == waiter);
+        subscriberWaiters.removeIf(candidate -> candidate.result().equals(waiter));
         if (subscriberWaiters.isEmpty()) {
             waiters.remove(subscriberId, subscriberWaiters);
         }

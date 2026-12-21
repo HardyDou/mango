@@ -88,13 +88,6 @@ public class PollingRealtimeController {
         return Math.min(value, maxTimeoutMillis);
     }
 
-    private String normalizeTenantId(String tenantId) {
-        if (tenantId == null || tenantId.isBlank()) {
-            return "default";
-        }
-        return tenantId;
-    }
-
     private String firstText(String... values) {
         for (String value : values) {
             if (value != null && !value.isBlank()) {
