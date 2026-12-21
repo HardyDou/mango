@@ -2724,7 +2724,7 @@ public class CheckMojo extends AbstractMojo {
             if (artifactId == null || classifyModule(artifactId) != ModuleType.STARTER) {
                 return;
             }
-            if ("mango-infra-module-starter".equals(artifactId)) {
+            if (artifactId.startsWith("mango-infra-")) {
                 return;
             }
 

@@ -3075,6 +3075,27 @@ class CheckMojoTest {
     }
 
     @Test
+    void checkModuleInfo_withInfraStarterWithoutModuleProperties_passes() throws Exception {
+        Path infraDir = tempDir.resolve("mango-infra-kv-starter");
+        Files.createDirectories(infraDir);
+        Files.writeString(infraDir.resolve("pom.xml"), """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <project>
+                    <groupId>io.mango.infra.kv</groupId>
+                    <artifactId>mango-infra-kv-starter</artifactId>
+                    <version>1.0.0</version>
+                </project>
+                """);
+
+        CheckMojo mojo = new CheckMojo();
+        setField(mojo, "rule", "module-info");
+        setField(mojo, "baseDir", tempDir.toString());
+        setField(mojo, "session", null);
+
+        assertDoesNotThrow(() -> mojo.execute());
+    }
+
+    @Test
     void checkModuleInfo_withInfraStarterModuleProperties_reportsIssue() throws Exception {
         Path infraDir = tempDir.resolve("mango-infra-kv-starter");
         Files.createDirectories(infraDir.resolve("src/main/resources/META-INF/mango"));
