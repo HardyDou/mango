@@ -1,3 +1,8 @@
+## 1.5.6
+
+- 随 Mango 1.17.6 发布：CLI 生成与检查使用的 Maven 依赖坐标同步为 `io.mango.platform.realtime:mango-realtime-*`，并更新事件与授权 OpenAPI 文档模块路径。
+- Maven 版本矩阵锁定到 Maven `1.17.6` 与同批次 205 个发布坐标；`@mango/pmo` 升级到 `1.7.3`。
+
 ## 1.5.5
 
 - 随 Mango 1.17.5 发布：内部调用统一鉴权、bootstrap finalize 运行时资源保护、Feign 异常统一返回、工作流访问降级、主题 light-5 修复与文件预览引擎修复。

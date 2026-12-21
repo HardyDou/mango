@@ -4,7 +4,7 @@
     "schemaVersion": 1,
     "workspaceCount": 45
   },
-  "catalogDigest": "f7c035398c394958ae0c1630a3b016e30f41ea3dd709a34532775c24e225c431",
+  "catalogDigest": "c651aea0b02657e1a99c3a53b59e11e93db8e7e29575bf2193edb1ca7f4235e8",
   "maven": {
     "dependencyManagementSets": [
       {
@@ -11093,7 +11093,7 @@
       "path": "mango-ui/packages/mango-cli",
       "publicEntries": [],
       "publicResources": [],
-      "version": "1.5.5"
+      "version": "1.5.6"
     },
     {
       "name": "@mango/cms",
@@ -12133,7 +12133,7 @@
           "subpath": "./skills/*"
         }
       ],
-      "version": "1.7.2"
+      "version": "1.7.3"
     },
     {
       "name": "@mango/rbac",
