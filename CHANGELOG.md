@@ -1,6 +1,7 @@
 ## v2026.12.21-maven-1.17.6-infra-module-boundary-release - Mango Maven 1.17.6 infra 模块边界收口批次 - 2026-12-21
 
-Status: PENDING_VERIFICATION - 本批 1 个 PR 已进候选，等待发布与消费端验证
+Status: PUBLISHED_AND_VERIFIED - 206 个 Maven 坐标与 2 个 npm 包已发布并完成消费端验证；Tag 与 GitHub Release CREATED_AND_VERIFIED（2026-12-21T07:14:47Z）
+Prepared candidate: a3ae2d3c4f27c34afea42a45c40c81686d42c8f1a1e2233a9defacd6121f953a
 
 ### Pull Requests
 
@@ -18,11 +19,11 @@ Status: PENDING_VERIFICATION - 本批 1 个 PR 已进候选，等待发布与消
 
 - 升级前：Maven `1.17.5`，npm `@mango/pmo@1.7.2`、`@mango/cli@1.5.5`
 - 升级后：Maven `1.17.6`，npm `@mango/pmo@1.7.3`、`@mango/cli@1.5.6`
-- 本批发布 205 个 Maven 坐标与 2 个 npm 包。
+- 本批发布 206 个 Maven 坐标与 2 个 npm 包。
 
 ### Published Packages
 
-- Maven：全部非应用坐标 `1.17.6`（共 205 个坐标，含 `mango-bom`、`mango-parent`、docs bundle）。
+- Maven：全部非应用坐标 `1.17.6`（共 206 个坐标，含 `mango-bom`、`mango-parent`、docs bundle）。
 - 新增 Maven 坐标：`io.mango.platform.realtime:mango-realtime`、`mango-realtime-api`、`mango-realtime-core`、`mango-realtime-support`、`mango-realtime-starter`、`mango-realtime-starter-remote`，以及 `io.mango.platform.authorization:mango-authorization-doc-starter`。
 - 移除 Maven 坐标：`io.mango.infra.realtime:mango-infra-realtime`、`mango-infra-realtime-api`、`mango-infra-realtime-core`、`mango-infra-realtime-support`、`mango-infra-realtime-starter`、`mango-infra-realtime-starter-remote`。
 - npm（2 个）：`@mango/pmo@1.7.3`、`@mango/cli@1.5.6`。
