@@ -81,9 +81,9 @@ describe('user management API contracts', () => {
   });
 
   it('loads and maintains user attendance through batch and history endpoints', async () => {
-    vi.mocked(get).mockResolvedValueOnce({ '1001': { attendanceStatus: 'LEAVE' } });
+    vi.mocked(post).mockResolvedValueOnce([{ userId: '1001', attendanceStatus: 'LEAVE' }]);
     vi.mocked(get).mockResolvedValueOnce([{ id: '9', attendanceStatus: 'LEAVE' }]);
-    vi.mocked(post).mockResolvedValue('9');
+    vi.mocked(post).mockResolvedValueOnce('9');
     vi.mocked(del).mockResolvedValue(true);
 
     await attendanceApi.currentBatch(['1001', '1002']);
@@ -97,11 +97,11 @@ describe('user management API contracts', () => {
     });
     await attendanceApi.remove('9');
 
-    expect(get).toHaveBeenNthCalledWith(1, '/identity/user-attendances/current-batch', {
-      params: { userIds: '1001,1002' },
+    expect(post).toHaveBeenNthCalledWith(1, '/identity/user-attendances/current-batch', {
+      userIds: ['1001', '1002'],
     });
-    expect(get).toHaveBeenNthCalledWith(2, '/identity/user-attendances/list', { params: { userId: '1001' } });
-    expect(post).toHaveBeenCalledWith('/identity/user-attendances/save', {
+    expect(get).toHaveBeenCalledWith('/identity/user-attendances/list', { params: { userId: '1001' } });
+    expect(post).toHaveBeenNthCalledWith(2, '/identity/user-attendances/save', {
       userId: '1001',
       attendanceStatus: 'LEAVE',
       effectiveFrom: '2026-12-21 09:00:00',

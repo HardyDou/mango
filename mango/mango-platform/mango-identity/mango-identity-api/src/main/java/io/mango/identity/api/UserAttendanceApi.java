@@ -2,23 +2,25 @@ package io.mango.identity.api;
 
 import io.mango.common.result.R;
 import io.mango.identity.api.command.SaveUserAttendanceCommand;
+import io.mango.identity.api.request.UserAttendanceBatchRequest;
 import io.mango.identity.api.vo.UserAttendanceVO;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 
 import java.util.List;
-import java.util.Map;
 
 /**
  * 用户出勤状态接口。
  */
 public interface UserAttendanceApi {
 
-    R<Long> save(SaveUserAttendanceCommand command);
+    R<Long> save(@Valid SaveUserAttendanceCommand command);
 
-    R<UserAttendanceVO> current(Long userId);
+    R<UserAttendanceVO> current(@NotNull Long userId);
 
-    R<Map<Long, UserAttendanceVO>> currentBatch(List<Long> userIds);
+    R<List<UserAttendanceVO>> currentBatch(@Valid UserAttendanceBatchRequest request);
 
-    R<List<UserAttendanceVO>> list(Long userId);
+    R<List<UserAttendanceVO>> list(@NotNull Long userId);
 
-    R<Boolean> delete(Long id);
+    R<Boolean> delete(@NotNull Long id);
 }

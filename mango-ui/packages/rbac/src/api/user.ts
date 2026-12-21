@@ -186,9 +186,7 @@ interface BackendPageResult<T> {
 
 export const attendanceApi = {
   currentBatch: (userIds: ApiId[]) =>
-    get<Record<string, UserAttendanceVO>>('/identity/user-attendances/current-batch', {
-      params: { userIds: userIds.join(',') },
-    }),
+    post<UserAttendanceVO[]>('/identity/user-attendances/current-batch', { userIds }),
   list: (userId: ApiId) =>
     get<UserAttendanceVO[]>('/identity/user-attendances/list', { params: { userId } }),
   save: (data: SaveUserAttendanceCommand) => post<ApiId>('/identity/user-attendances/save', data),

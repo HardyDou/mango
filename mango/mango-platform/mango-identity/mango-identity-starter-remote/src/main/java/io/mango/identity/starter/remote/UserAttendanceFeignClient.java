@@ -3,6 +3,7 @@ package io.mango.identity.starter.remote;
 import io.mango.common.result.R;
 import io.mango.identity.api.UserAttendanceApi;
 import io.mango.identity.api.command.SaveUserAttendanceCommand;
+import io.mango.identity.api.request.UserAttendanceBatchRequest;
 import io.mango.identity.api.vo.UserAttendanceVO;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -12,7 +13,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.List;
-import java.util.Map;
 
 /**
  * 用户出勤状态远程客户端。
@@ -29,8 +29,8 @@ public interface UserAttendanceFeignClient extends UserAttendanceApi {
     R<UserAttendanceVO> current(@RequestParam("userId") Long userId);
 
     @Override
-    @GetMapping("/user-attendances/current-batch")
-    R<Map<Long, UserAttendanceVO>> currentBatch(@RequestParam("userIds") List<Long> userIds);
+    @PostMapping("/user-attendances/current-batch")
+    R<List<UserAttendanceVO>> currentBatch(@RequestBody UserAttendanceBatchRequest request);
 
     @Override
     @GetMapping("/user-attendances/list")

@@ -12,6 +12,7 @@ import io.mango.identity.core.entity.TenantMemberEntity;
 import io.mango.identity.core.entity.UserAttendanceEntity;
 import io.mango.identity.core.mapper.TenantMemberMapper;
 import io.mango.identity.core.mapper.UserAttendanceMapper;
+import io.mango.identity.core.service.IUserAttendanceService;
 import io.mango.infra.context.api.MangoContextHolder;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -31,7 +32,7 @@ import java.util.Objects;
 @Service
 @RequiredArgsConstructor(onConstructor_ = @SuppressFBWarnings(value = "EI_EXPOSE_REP2",
         justification = "Spring singleton mappers are injected dependencies"))
-public class UserAttendanceService {
+public class UserAttendanceService implements IUserAttendanceService {
 
     private final UserAttendanceMapper userAttendanceMapper;
     private final TenantMemberMapper tenantMemberMapper;
@@ -94,13 +95,14 @@ public class UserAttendanceService {
         return entity == null ? null : toVo(entity);
     }
 
-    public Map<Long, UserAttendanceVO> currentBatch(Collection<Long> userIds) {
+    @Override
+    public List<UserAttendanceVO> currentBatch(Collection<Long> userIds) {
         if (userIds == null || userIds.isEmpty()) {
-            return Map.of();
+            return List.of();
         }
         List<Long> ids = userIds.stream().filter(Objects::nonNull).distinct().toList();
         if (ids.isEmpty()) {
-            return Map.of();
+            return List.of();
         }
         LocalDateTime now = LocalDateTime.now();
         List<UserAttendanceEntity> entities = userAttendanceMapper.selectList(new LambdaQueryWrapper<UserAttendanceEntity>()
@@ -115,7 +117,7 @@ public class UserAttendanceService {
         for (UserAttendanceEntity entity : entities) {
             result.putIfAbsent(entity.getUserId(), toVo(entity));
         }
-        return result;
+        return List.copyOf(result.values());
     }
 
     public List<UserAttendanceVO> list(Long userId) {

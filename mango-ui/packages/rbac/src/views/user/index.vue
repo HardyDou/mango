@@ -1083,16 +1083,17 @@ async function loadData() {
     const data = await userApi.page(query);
     const memberIds = data.list.map((item) => item.memberId).filter(Boolean) as ApiId[];
     const userIds = data.list.map((item) => item.userId).filter(Boolean) as ApiId[];
-    const [summaries, attendanceMap] = await Promise.all([
+    const [summaries, attendance] = await Promise.all([
       memberIds.length ? roleApi.getSubjectRolesBatch(memberIds) : Promise.resolve([]),
       userIds.length
-        ? attendanceApi.currentBatch(userIds).catch(() => ({} as Record<string, UserAttendanceVO>))
-        : Promise.resolve({} as Record<string, UserAttendanceVO>),
+        ? attendanceApi.currentBatch(userIds).catch(() => [] as UserAttendanceVO[])
+        : Promise.resolve([] as UserAttendanceVO[]),
     ]);
     if (sequence !== loadSequence) return;
+    const attendanceMap = new Map(attendance.map((item) => [String(item.userId), item]));
     const rolesByMemberId = new Map(summaries.map((item) => [String(item.subjectId), item.roles]));
     tableData.value = data.list.map((item) => {
-      const attendance = item.userId ? attendanceMap[String(item.userId)] : undefined;
+      const attendance = item.userId ? attendanceMap.get(String(item.userId)) : undefined;
       return {
         ...item,
         roleNames: item.memberId ? rolesByMemberId.get(String(item.memberId))?.map((role) => role.roleName) || [] : [],

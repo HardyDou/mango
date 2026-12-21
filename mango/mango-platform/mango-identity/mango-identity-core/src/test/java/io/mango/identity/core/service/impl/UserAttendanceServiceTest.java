@@ -131,11 +131,11 @@ class UserAttendanceServiceTest {
         other.setEffectiveFrom(LocalDateTime.now().minusHours(1));
         when(attendanceMapper.selectList(any())).thenReturn(List.of(latest, older, other));
 
-        Map<Long, UserAttendanceVO> result = service.currentBatch(List.of(1001L, 1002L));
+        List<UserAttendanceVO> result = service.currentBatch(List.of(1001L, 1002L));
 
-        assertThat(result).containsOnlyKeys(1001L, 1002L);
-        assertThat(result.get(1001L).getAttendanceStatus()).isEqualTo("LEAVE");
-        assertThat(result.get(1002L).getAttendanceStatusLabel()).isEqualTo("出差");
+        assertThat(result).extracting(UserAttendanceVO::getUserId).containsExactly(1001L, 1002L);
+        assertThat(result.get(0).getAttendanceStatus()).isEqualTo("LEAVE");
+        assertThat(result.get(1).getAttendanceStatusLabel()).isEqualTo("出差");
         assertThat(service.currentBatch(List.of())).isEmpty();
     }
 
