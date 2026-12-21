@@ -524,6 +524,16 @@ class WorkflowBusinessApplyServiceImplIntegrationTest {
     }
 
     @Test
+    void lockWithdrawalTargetOnlyReturnsApplyInCurrentTenant() {
+        MangoContextHolder.set(MangoContextSnapshot.empty()
+                .withSecurity(1001L, "1", "operator", "USER", "USER", 1L, "internal-admin"));
+        insertApply(20L, 2002L, "IN_APPROVAL");
+        jdbcTemplate.update("update workflow_business_apply set tenant_id = 2 where id = 20");
+
+        assertThat(service.lockWithdrawalTarget(20L, null)).isNull();
+    }
+
+    @Test
     void markWithdrawnPersistsTerminalStateClearsTasksAndWritesAuditLogThroughRealMappers() {
         MangoContextHolder.set(MangoContextSnapshot.empty()
                 .withSecurity(1001L, "1", "applicant", "USER", "USER", 1L, "internal-admin"));

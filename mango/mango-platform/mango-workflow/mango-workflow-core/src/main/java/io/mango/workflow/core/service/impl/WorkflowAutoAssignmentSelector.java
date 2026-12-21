@@ -46,6 +46,9 @@ final class WorkflowAutoAssignmentSelector {
     Decision decide(Task task, List<Long> candidates, Long previous, WorkflowAutoAssignmentStrategy strategy,
                     WorkflowNodeAffinityFallback nodeAffinityFallback,
                     WorkflowNodeAffinityScope nodeAffinityScope) {
+        if (candidates == null || candidates.isEmpty()) {
+            return new Decision(null, null);
+        }
         WorkflowAutoAssignmentStrategy resolved = strategy == null
                 ? WorkflowAutoAssignmentStrategy.ROUND_ROBIN : strategy;
         if (resolved == WorkflowAutoAssignmentStrategy.NODE_AFFINITY) {

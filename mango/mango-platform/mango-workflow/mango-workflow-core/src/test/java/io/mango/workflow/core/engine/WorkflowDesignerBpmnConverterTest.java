@@ -214,6 +214,45 @@ class WorkflowDesignerBpmnConverterTest {
         assertThat(task.getAssignee()).isNull();
     }
 
+    @Test
+    void toModel_shouldDeferRuntimeSwitchAndPreserveAttendanceFilter() throws Exception {
+        UserTask task = approvalTask("""
+                {
+                  "assignmentMode": "AUTO",
+                  "attendanceFilterEnabled": false,
+                  "assignmentModeSwitchType": "SYSTEM_CONFIG",
+                  "assignmentModeSwitchKey": "risk.initial.auto.dispatch",
+                  "assigneeIds": ["1001"]
+                }
+                """);
+
+        assertThat(task.getAssignee()).isNull();
+        WorkflowApprovalNodeConfig config = new ObjectMapper().readValue(
+                task.getExtensionElements().get("mangoApprovalConfig").get(0).getElementText(),
+                WorkflowApprovalNodeConfig.class);
+        assertThat(config.isAttendanceFilterEnabled()).isFalse();
+        assertThat(config.getAssignmentModeSwitchType().name()).isEqualTo("SYSTEM_CONFIG");
+        assertThat(config.getAssignmentModeSwitchKey()).isEqualTo("risk.initial.auto.dispatch");
+    }
+
+    @Test
+    void toModel_shouldDeferStaticClaimWithProcessVariableSwitch() throws Exception {
+        UserTask task = approvalTask("""
+                {
+                  "assignmentMode": "CLAIM",
+                  "assignmentModeSwitchType": "PROCESS_VARIABLE",
+                  "assignmentModeSwitchKey": "autoFlag",
+                  "assigneeIds": ["1001"]
+                }
+                """);
+
+        assertThat(task.getAssignee()).isNull();
+        WorkflowApprovalNodeConfig config = new ObjectMapper().readValue(
+                task.getExtensionElements().get("mangoApprovalConfig").get(0).getElementText(),
+                WorkflowApprovalNodeConfig.class);
+        assertThat(config.getAssignmentModeSwitchKey()).isEqualTo("autoFlag");
+    }
+
     private UserTask approvalTask(String approvalConfigJson) {
         String designerJson = """
                 {

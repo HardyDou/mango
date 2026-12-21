@@ -344,3 +344,4 @@ import { WorkflowLayout, WorkflowSidebar } from '@mango/workflow';
 | Issue #890                          | `tenants()` 改用 `/workflow/templates/tenant-options`，仅打开推送弹窗时请求。                                                     |
 | `@mango/workflow@1.0.27` / `1.0.37` | 对齐依赖版本；页面 key、API、组件、权限和租户语义保持不变。                                                                       |
 | Issue #1529                         | `WorkflowApprovalTimeline` 不再把内部 `taskDefinitionKey` 渲染为用户可见文案；仅展示操作人、动作和意见。 |
+| Issue #1636                         | 节点审批配置新增出勤过滤开关及系统参数/流程变量派单开关字段；流程撤回入口按同租户用户权限控制，未改页面 key 与租户边界。 |

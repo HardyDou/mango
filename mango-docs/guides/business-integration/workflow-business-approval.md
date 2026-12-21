@@ -349,3 +349,4 @@ pnpm -F @mango/workflow-business-example build
 
 > Issue #1529 影响说明（展示修正，调用契约不变）：审批时间线组件 `WorkflowApprovalTimeline` 不再把内部 `taskDefinitionKey`（如 `risk_specialist_review`）渲染为操作人后面的用户可见文案，仅展示操作人、动作与意见等可读字段；审批接口返回的 `taskDefinitionKey`、`taskName` 字段和数据结构不变，需要节点名称时使用 `taskName` 或 `WorkflowNodeTimeline`。
 > Issue #1613 影响说明（调用契约不变）：平台任务分页 `POST /workflow/tasks/page-by-business-key` 按 `sortBy=claimTime` 排序时，派单任务（`assignSource=DEFINITION`，引擎 `CLAIM_TIME_` 为空）按 `workflow_business_apply_current_task.claim_time` 快照参与排序，与列表返回的 `claimTime` 显示值同口径，`asc`/`desc` 均正确翻转，不再退化为按任务 ID 排序。请求参数、响应字段、权限码与租户隔离不变；已按 `claimTime` 排序的调用方结果顺序会在派单任务上变得更合理，无需改代码。
+> Issue #1636 影响说明：节点可配置按成员出勤过滤候选人、无候选人时进入待领取池，以及通过系统参数或流程变量切换自动派单/待领取；流程撤回改为同租户用户具备流程撤回权限即可，跨租户仍不可撤回。业务审批接口入参、返回字段和权限码不变，节点配置项与流程变量见 Workflow 模块 README。

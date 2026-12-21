@@ -252,7 +252,12 @@ public class WorkflowBusinessApplyService implements IWorkflowBusinessApplyServi
 
     @Override
     public WorkflowBusinessApplyVO lockWithdrawalTarget(Long applyId, String processInstanceId) {
+        String tenantId = trim(MangoContextHolder.tenantId());
+        if (!StringUtils.hasText(tenantId)) {
+            return null;
+        }
         LambdaQueryWrapper<WorkflowBusinessApplyEntity> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(WorkflowBusinessApplyEntity::getTenantId, tenantId);
         if (applyId != null) {
             wrapper.eq(WorkflowBusinessApplyEntity::getId, applyId);
         } else {

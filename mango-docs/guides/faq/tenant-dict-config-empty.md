@@ -131,3 +131,7 @@ pnpm -F @mango/admin-shell build
 模块寻址的编号归一化与路径拼接收敛到 `mango-infra-module-api` 的 `ModuleCodes` / `ModulePaths`，
 只影响网关路由前缀生成与模块间调用的目标地址，**不改变**租户隔离、字典解析链路与
 `tenant-dict-config-empty` 所述的任何配置项；本文档的排查步骤与结论保持有效。
+
+## Issue #1636 影响说明
+
+identity 新增 `user_attendance` 迁移和出勤维护接口，出勤记录按当前租户隔离；无记录按在岗处理，不修改租户、字典或系统配置初始化。工作流运行时派单开关读取系统参数失败时回退节点静态配置，不阻断现有字典和配置排查。
