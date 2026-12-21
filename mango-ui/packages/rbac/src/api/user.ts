@@ -54,6 +54,31 @@ export interface IdentityUserVO {
   createTime?: string;
   updateTime?: string;
   roleNames?: string[];
+  attendanceStatus?: UserAttendanceStatus;
+  attendanceStatusLabel?: string;
+}
+
+export type UserAttendanceStatus = 'ON_DUTY' | 'BUSINESS_TRIP' | 'LEAVE' | 'VACATION' | 'OFF_DUTY';
+
+export interface UserAttendanceVO {
+  id?: ApiId;
+  userId?: ApiId;
+  attendanceStatus: UserAttendanceStatus;
+  attendanceStatusLabel?: string;
+  effectiveFrom?: string;
+  effectiveTo?: string;
+  remark?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface SaveUserAttendanceCommand {
+  id?: ApiId;
+  userId: ApiId;
+  attendanceStatus: UserAttendanceStatus;
+  effectiveFrom: string;
+  effectiveTo?: string;
+  remark?: string;
 }
 
 export interface IdentityAccountAvailabilityVO {
@@ -158,6 +183,15 @@ interface BackendPageResult<T> {
   pageNum?: number | string;
   pageSize?: number | string;
 }
+
+export const attendanceApi = {
+  currentBatch: (userIds: ApiId[]) =>
+    post<UserAttendanceVO[]>('/identity/user-attendances/current-batch', { userIds }),
+  list: (userId: ApiId) =>
+    get<UserAttendanceVO[]>('/identity/user-attendances/list', { params: { userId } }),
+  save: (data: SaveUserAttendanceCommand) => post<ApiId>('/identity/user-attendances/save', data),
+  remove: (id: ApiId) => del<boolean>('/identity/user-attendances/delete', { params: { id } }),
+};
 
 export const userApi = {
   page(params?: UserQuery) {

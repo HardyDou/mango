@@ -8,8 +8,6 @@ import io.mango.system.api.DictApi;
 import io.mango.system.api.SysTenantApi;
 import io.mango.workflow.api.WorkflowDesignerOptionProvider;
 import io.mango.workflow.api.WorkflowTemplateTenantOptionProvider;
-import io.mango.workflow.core.identity.IWorkflowAssigneeIdentityProvider;
-import io.mango.workflow.core.identity.WorkflowAssigneeIdentityService;
 import io.mango.workflow.core.mapper.WorkflowDefinitionMapper;
 import io.mango.workflow.starter.provider.WorkflowPlatformApiDesignerOptionProvider;
 import io.mango.workflow.starter.provider.WorkflowPlatformApiTemplateTenantOptionProvider;
@@ -34,13 +32,6 @@ import org.springframework.context.annotation.ComponentScan;
         "io.mango.workflow.starter"
 })
 public class WorkflowAutoConfiguration {
-
-    @Bean
-    @ConditionalOnMissingBean
-    public WorkflowAssigneeIdentityService workflowAssigneeIdentityService(
-            ObjectProvider<IWorkflowAssigneeIdentityProvider> identityProviders) {
-        return new WorkflowAssigneeIdentityService(identityProviders);
-    }
 
     @Bean
     @ConditionalOnMissingBean(WorkflowDesignerOptionProvider.class)

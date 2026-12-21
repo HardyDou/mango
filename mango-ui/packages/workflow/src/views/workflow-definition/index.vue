@@ -1,4 +1,5 @@
 <template>
+  <!-- mango-page-baseline-exception all: 工作流定义页内嵌流程设计器画布和配置弹框，使用自定义设计器布局而非标准列表/详情页骨架 -->
   <div class="workflow-page">
     <div v-if="designerMode" class="workflow-builder">
       <div class="builder-header">
@@ -3641,6 +3642,9 @@ function collectApprovalConfigErrors(node: WorkflowDesignerNode, errors: string[
   }
   if (config.emptyAssigneeStrategy === 'TO_USER' && !(config.emptyAssigneeUserIds || []).length) {
     errors.push(`${nodeName} 审批人为空时未选择指定人员`);
+  }
+  if (config.assignmentModeSwitchType && !config.assignmentModeSwitchKey?.trim()) {
+    errors.push(`${nodeName} 已启用运行时开关但未填写参数名`);
   }
 }
 

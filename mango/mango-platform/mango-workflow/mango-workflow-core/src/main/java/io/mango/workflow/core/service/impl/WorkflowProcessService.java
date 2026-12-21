@@ -224,8 +224,6 @@ public class WorkflowProcessService implements IWorkflowProcessService {
         WorkflowBusinessApplyVO apply = workflowBusinessApplyService.lockWithdrawalTarget(
                 command.getApplyId(), requestedProcessInstanceId);
         Require.notNull(apply, WorkflowCode.APPLY_NOT_FOUND);
-        Require.isTrue(Objects.equals(MangoContextHolder.userId(), apply.getApplicantId()),
-                WorkflowCode.PROCESS_WITHDRAW_FORBIDDEN);
         if (command.getApplyId() != null && requestedProcessInstanceId != null) {
             Require.isTrue(Objects.equals(command.getApplyId(), apply.getId())
                             && requestedProcessInstanceId.equals(apply.getProcessInstanceId()),

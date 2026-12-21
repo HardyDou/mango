@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { get, post } from '@mango/common/utils/request';
+import { del, get, post } from '@mango/common/utils/request';
 import { orgApi } from '../org';
 import { roleApi } from '../role';
-import { userApi } from '../user';
+import { attendanceApi, userApi } from '../user';
 
 vi.mock('@mango/common/utils/request', () => ({
   del: vi.fn(),
@@ -78,6 +78,37 @@ describe('user management API contracts', () => {
     expect(post).toHaveBeenCalledWith('/authorization/roles/subjects/batch', {
       subjectIds: ['2001', '2002'],
     });
+  });
+
+  it('loads and maintains user attendance through batch and history endpoints', async () => {
+    vi.mocked(post).mockResolvedValueOnce([{ userId: '1001', attendanceStatus: 'LEAVE' }]);
+    vi.mocked(get).mockResolvedValueOnce([{ id: '9', attendanceStatus: 'LEAVE' }]);
+    vi.mocked(post).mockResolvedValueOnce('9');
+    vi.mocked(del).mockResolvedValue(true);
+
+    await attendanceApi.currentBatch(['1001', '1002']);
+    await attendanceApi.list('1001');
+    await attendanceApi.save({
+      userId: '1001',
+      attendanceStatus: 'LEAVE',
+      effectiveFrom: '2026-12-21 09:00:00',
+      effectiveTo: '2026-12-21 18:00:00',
+      remark: '事假',
+    });
+    await attendanceApi.remove('9');
+
+    expect(post).toHaveBeenNthCalledWith(1, '/identity/user-attendances/current-batch', {
+      userIds: ['1001', '1002'],
+    });
+    expect(get).toHaveBeenCalledWith('/identity/user-attendances/list', { params: { userId: '1001' } });
+    expect(post).toHaveBeenNthCalledWith(2, '/identity/user-attendances/save', {
+      userId: '1001',
+      attendanceStatus: 'LEAVE',
+      effectiveFrom: '2026-12-21 09:00:00',
+      effectiveTo: '2026-12-21 18:00:00',
+      remark: '事假',
+    });
+    expect(del).toHaveBeenCalledWith('/identity/user-attendances/delete', { params: { id: '9' } });
   });
 
   it('previews and executes a selected-member batch role assignment', async () => {

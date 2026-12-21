@@ -148,17 +148,20 @@ class WorkflowProcessWithdrawalTest {
     }
 
     @Test
-    void withdraw_otherApplicantsApply_rejectsWithoutRuntimeSideEffects() {
+    void withdraw_otherUsersApplyInSameTenant_isAllowed() {
         useApplicantContext();
         WorkflowBusinessApplyVO apply = apply(WorkflowApplyStatus.IN_APPROVAL);
         apply.setApplicantId(2002L);
         when(workflowBusinessApplyService.lockWithdrawalTarget(1001L, null)).thenReturn(apply);
+        processQuery(mock(ProcessInstance.class));
+        formInstanceMapperStub.setSelected(formInstance());
+        WorkflowBusinessApplyVO withdrawn = apply(WorkflowApplyStatus.WITHDRAWN);
+        when(workflowBusinessApplyService.markWithdrawn("proc-1", "代撤回")).thenReturn(withdrawn);
 
-        assertThatThrownBy(() -> service.withdraw(command(1001L, null, "申请人撤回")))
-                .hasMessageContaining("当前用户无权撤回该流程");
+        var result = service.withdraw(command(1001L, null, "代撤回"));
 
-        verifyNoInteractions(runtimeService, workflowEventPublisher);
-        verify(workflowBusinessApplyService, never()).markWithdrawn(any(), any());
+        assertSuccessfulResult(result);
+        verify(workflowBusinessApplyService).markWithdrawn("proc-1", "代撤回");
     }
 
     @Test

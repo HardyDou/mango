@@ -65,6 +65,46 @@
           <el-radio label="AFFINITY_KEY">同亲和键</el-radio>
         </el-radio-group>
       </div>
+      <div class="assignment-mode-row">
+        <span class="assignment-mode-label">出勤过滤</span>
+        <el-switch
+          :model-value="config.attendanceFilterEnabled !== false"
+          active-text="过滤不在岗候选人"
+          data-field="workflow.attendance-filter-enabled"
+          @change="(value: boolean) => $emit('update-config', { attendanceFilterEnabled: Boolean(value) })"
+        />
+      </div>
+      <div class="assignment-mode-row">
+        <span class="assignment-mode-label">运行时开关</span>
+        <el-select
+          :model-value="config.assignmentModeSwitchType"
+          clearable
+          placeholder="不启用（按节点静态办理方式）"
+          data-field="workflow.assignment-mode-switch-type"
+          @change="
+            (value: WorkflowAssignmentModeSwitchType | '') =>
+              $emit('update-config', {
+                assignmentModeSwitchType: value || undefined,
+                assignmentModeSwitchKey: value ? config.assignmentModeSwitchKey : undefined,
+              })
+          "
+        >
+          <el-option label="系统参数" value="SYSTEM_CONFIG" />
+          <el-option label="流程变量" value="PROCESS_VARIABLE" />
+        </el-select>
+        <el-input
+          v-if="config.assignmentModeSwitchType"
+          :model-value="config.assignmentModeSwitchKey"
+          class="assignment-switch-key-input"
+          :placeholder="
+            config.assignmentModeSwitchType === 'SYSTEM_CONFIG'
+              ? '系统参数名，如 risk.initial.auto.dispatch'
+              : '流程变量名，如 autoDispatch'
+          "
+          data-field="workflow.assignment-mode-switch-key"
+          @input="(value: string) => $emit('update-config', { assignmentModeSwitchKey: value })"
+        />
+      </div>
       <el-radio-group
         :model-value="config.assigneeType"
         class="approval-radio-grid assignee-grid"
@@ -271,6 +311,7 @@
           <el-radio label="AUTO_END">自动结束</el-radio>
           <el-radio label="TO_ADMIN">转交管理员</el-radio>
           <el-radio label="TO_USER">指定人员</el-radio>
+          <el-radio label="FALLBACK_TO_CLAIM">留在待领取池</el-radio>
         </el-radio-group>
         <div v-if="config.emptyAssigneeStrategy === 'TO_USER'" class="approval-target-block">
           <el-select
@@ -310,6 +351,7 @@
 import type {
   WorkflowApprovalNodeConfig,
   WorkflowAssignmentMode,
+  WorkflowAssignmentModeSwitchType,
   WorkflowAutoAssignmentStrategy,
   WorkflowNodeAffinityFallback,
   WorkflowNodeAffinityScope,

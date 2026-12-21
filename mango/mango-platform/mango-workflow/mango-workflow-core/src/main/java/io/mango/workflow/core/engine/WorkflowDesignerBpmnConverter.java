@@ -8,6 +8,7 @@ import io.mango.workflow.api.enums.WorkflowCode;
 import io.mango.workflow.api.enums.WorkflowApprovalMode;
 import io.mango.workflow.api.enums.WorkflowAssigneeType;
 import io.mango.workflow.api.enums.WorkflowAssignmentMode;
+import io.mango.workflow.api.enums.WorkflowAssignmentModeSwitchType;
 import io.mango.workflow.api.enums.WorkflowAutoAssignmentStrategy;
 import io.mango.workflow.api.enums.WorkflowEmptyAssigneeStrategy;
 import io.mango.workflow.api.enums.WorkflowFormPermission;
@@ -135,8 +136,9 @@ public class WorkflowDesignerBpmnConverter {
         WorkflowApprovalNodeConfig config = approvalConfig(node);
         Map<String, Object> properties = node.getProperties() == null ? Map.of() : node.getProperties();
         WorkflowAssigneeResolver.ResolvedAssignees resolved = designTimeAssignees(config, node);
-        if (config != null && config.getAssignmentMode() == WorkflowAssignmentMode.AUTO) {
-            // Keep the Flowable task unassigned until the runtime service selects the tenant candidate atomically.
+        if (config != null && (config.getAssignmentMode() == WorkflowAssignmentMode.AUTO
+                || hasRuntimeAssignmentSwitch(config))) {
+            // Keep the Flowable task unassigned until the runtime service resolves the effective mode.
             task.setAssignee(null);
         } else if (isRuntimeResolved(config)) {
             applyRuntimeUserTaskProperties(task, config);
@@ -155,6 +157,11 @@ public class WorkflowDesignerBpmnConverter {
             applyLegacyUserTaskProperties(task, properties);
         }
         task.getExtensionElements().put("mangoApprovalConfig", List.of(extension("mangoApprovalConfig", resolveApprovalConfigJson(config))));
+    }
+
+    private boolean hasRuntimeAssignmentSwitch(WorkflowApprovalNodeConfig config) {
+        return config != null && config.getAssignmentModeSwitchType() != null
+                && StringUtils.hasText(config.getAssignmentModeSwitchKey());
     }
 
     private WorkflowAssigneeResolver.ResolvedAssignees designTimeAssignees(WorkflowApprovalNodeConfig config, WorkflowDesignerNode node) {
@@ -283,6 +290,20 @@ public class WorkflowDesignerBpmnConverter {
         config.setAssigneeType(WorkflowAssigneeType.fromCode(text(properties, "assigneeType"), config.getAssigneeType()));
         config.setApprovalMode(WorkflowApprovalMode.fromCode(text(properties, "approvalMode"), config.getApprovalMode()));
         config.setEmptyAssigneeStrategy(WorkflowEmptyAssigneeStrategy.fromCode(text(properties, "emptyAssigneeStrategy"), config.getEmptyAssigneeStrategy()));
+        WorkflowAssignmentModeSwitchType switchType = WorkflowAssignmentModeSwitchType.fromCode(
+                firstText(properties, "assignmentModeSwitchType", "runtimeSwitchType", "assignmentSwitchType"));
+        if (switchType != null) {
+            config.setAssignmentModeSwitchType(switchType);
+            String switchKey = firstText(properties, "assignmentModeSwitchKey", "runtimeSwitchKey",
+                    "assignmentSwitchKey", "switchKey");
+            if (StringUtils.hasText(switchKey)) {
+                config.setAssignmentModeSwitchKey(switchKey);
+            }
+        }
+        String attendanceFilter = firstText(properties, "attendanceFilterEnabled", "enableAttendanceFilter", "filterByAttendance");
+        if (StringUtils.hasText(attendanceFilter)) {
+            config.setAttendanceFilterEnabled(!"false".equalsIgnoreCase(attendanceFilter.trim()));
+        }
         config.setRejectStrategy(WorkflowRejectStrategy.fromCode(text(properties, "rejectStrategy"), config.getRejectStrategy()));
         replaceIfPresent(properties, values -> config.setAssigneeIds(values), "assigneeIds", "assignee", "candidateUsers", "users");
         replaceIfPresent(properties, values -> config.setRoleIds(values), "roleIds", "roles", "candidateGroups");
@@ -405,6 +426,16 @@ public class WorkflowDesignerBpmnConverter {
             }
         }
         return List.of(text.split("\\s*,\\s*"));
+    }
+
+    private String firstText(Map<String, Object> properties, String... keys) {
+        for (String key : keys) {
+            String value = text(properties, key);
+            if (StringUtils.hasText(value)) {
+                return value;
+            }
+        }
+        return null;
     }
 
     private String text(Map<String, Object> properties, String key) {

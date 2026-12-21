@@ -3,6 +3,8 @@ package io.mango.workflow.core.model;
 import io.mango.workflow.api.enums.WorkflowApprovalMode;
 import io.mango.workflow.api.enums.WorkflowAssignmentMode;
 import io.mango.workflow.api.enums.WorkflowAutoAssignmentStrategy;
+import io.mango.workflow.api.enums.WorkflowAssignmentModeSwitchType;
+import com.fasterxml.jackson.annotation.JsonAlias;
 import io.mango.workflow.api.enums.WorkflowAssigneeType;
 import io.mango.workflow.api.enums.WorkflowEmptyAssigneeStrategy;
 import io.mango.workflow.api.enums.WorkflowFormPermission;
@@ -51,6 +53,15 @@ public class WorkflowApprovalNodeConfig {
     private WorkflowEventNotifyConfig eventNotify = new WorkflowEventNotifyConfig();
     private boolean initiatorSelectMultiple;
     private boolean orgLeaderUseInitiatorOrg = true;
+    /** 是否按用户出勤状态过滤办理候选人，默认启用；未维护出勤记录的用户视为在岗。 */
+    @JsonAlias({"enableAttendanceFilter", "filterByAttendance", "attendanceFilter"})
+    private boolean attendanceFilterEnabled = true;
+    /** 运行时派单模式开关来源，为空时使用静态 assignmentMode。 */
+    @JsonAlias({"runtimeSwitchType", "assignmentDispatchSwitchType", "assignmentSwitchType"})
+    private WorkflowAssignmentModeSwitchType assignmentModeSwitchType;
+    /** 系统参数 key 或流程变量名称。 */
+    @JsonAlias({"runtimeSwitchKey", "assignmentDispatchSwitchKey", "assignmentSwitchKey", "switchKey"})
+    private String assignmentModeSwitchKey;
 
     public boolean hasEventNotify() {
         return eventNotify != null && eventNotify.enabled();
