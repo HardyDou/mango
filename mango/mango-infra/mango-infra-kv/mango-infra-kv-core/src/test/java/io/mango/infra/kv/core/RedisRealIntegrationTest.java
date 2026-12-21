@@ -15,10 +15,12 @@ import org.junit.jupiter.api.Test;
 import org.redisson.Redisson;
 import org.redisson.api.RedissonClient;
 import org.redisson.config.Config;
+import org.redisson.config.SingleServerConfig;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.Socket;
+import java.net.URI;
 import java.time.Duration;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -30,11 +32,16 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * Real Redis integration tests.
- * Requires Redis running on localhost:6379 with no password.
+ * Requires Redis running on localhost:6379 (or MANGO_TEST_REDIS_ADDRESS); optional credentials via
+ * MANGO_TEST_REDIS_USERNAME / MANGO_TEST_REDIS_PASSWORD.
  */
 class RedisRealIntegrationTest {
 
     private static final String KEY_PREFIX = "rt:" + System.currentTimeMillis() + ":";
+    private static final String REDIS_ADDRESS = System.getenv()
+            .getOrDefault("MANGO_TEST_REDIS_ADDRESS", "redis://localhost:6379");
+    private static final String REDIS_USERNAME = System.getenv("MANGO_TEST_REDIS_USERNAME");
+    private static final String REDIS_PASSWORD = System.getenv("MANGO_TEST_REDIS_PASSWORD");
 
     private static RedissonClient redisson;
     private static RedisKvStore kvStore;
@@ -43,15 +50,8 @@ class RedisRealIntegrationTest {
 
     @BeforeAll
     static void beforeAll() {
-        assumeTrue(redisAvailable(), "Redis is not running on localhost:6379");
-        Config config = new Config();
-        config.useSingleServer()
-            .setAddress("redis://localhost:6379")
-            .setDatabase(0)
-            .setConnectTimeout(5000)
-            .setTimeout(3000)
-            .setConnectionMinimumIdleSize(2)
-            .setConnectionPoolSize(8);
+        assumeTrue(redisAvailable(), "Redis is not available at " + REDIS_ADDRESS);
+        Config config = redisConfig();
         redisson = Redisson.create(config);
         kvStore = new RedisKvStore(redisson);
     }
@@ -184,18 +184,55 @@ class RedisRealIntegrationTest {
         assertThat(claimedCount.get()).isEqualTo(1);
     }
 
+    private static Config redisConfig() {
+        Config config = new Config();
+        SingleServerConfig server = config.useSingleServer()
+            .setAddress(REDIS_ADDRESS)
+            .setDatabase(0)
+            .setConnectTimeout(5000)
+            .setTimeout(3000)
+            .setConnectionMinimumIdleSize(2)
+            .setConnectionPoolSize(8);
+        if (REDIS_USERNAME != null && !REDIS_USERNAME.isBlank()) {
+            server.setUsername(REDIS_USERNAME);
+        }
+        if (REDIS_PASSWORD != null && !REDIS_PASSWORD.isEmpty()) {
+            server.setPassword(REDIS_PASSWORD);
+        }
+        return config;
+    }
+
     private static boolean redisAvailable() {
+        URI uri = URI.create(REDIS_ADDRESS);
+        int port = uri.getPort() > 0 ? uri.getPort() : 6379;
         try (Socket socket = new Socket()) {
-            socket.connect(new InetSocketAddress("localhost", 6379), 300);
+            socket.connect(new InetSocketAddress(uri.getHost(), port), 300);
             socket.setSoTimeout(300);
             socket.getOutputStream().write("PING\r\n".getBytes(java.nio.charset.StandardCharsets.US_ASCII));
             socket.getOutputStream().flush();
             byte[] response = new byte[64];
             int length = socket.getInputStream().read(response);
-            return length > 0
-                    && new String(response, 0, length, java.nio.charset.StandardCharsets.US_ASCII)
-                            .startsWith("+PONG");
+            String reply = length > 0
+                    ? new String(response, 0, length, java.nio.charset.StandardCharsets.US_ASCII)
+                    : "";
+            if (reply.startsWith("+PONG")) {
+                return true;
+            }
+            if (!reply.startsWith("-NOAUTH") && !reply.startsWith("-WRONGPASS")) {
+                return false;
+            }
         } catch (IOException e) {
+            return false;
+        }
+        boolean hasCredentials = (REDIS_USERNAME != null && !REDIS_USERNAME.isBlank())
+                || (REDIS_PASSWORD != null && !REDIS_PASSWORD.isEmpty());
+        if (!hasCredentials) {
+            return false;
+        }
+        try {
+            Redisson.create(redisConfig()).shutdown();
+            return true;
+        } catch (RuntimeException e) {
             return false;
         }
     }
