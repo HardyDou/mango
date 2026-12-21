@@ -1,3 +1,73 @@
+## v2026.12.21-maven-1.17.6-infra-module-boundary-release - Mango Maven 1.17.6 infra 模块边界收口批次 - 2026-12-21
+
+Status: PENDING_VERIFICATION - 本批 1 个 PR 已进候选，等待发布与消费端验证
+
+### Pull Requests
+
+- #1634 Changed - 收紧 infra 纯库依赖与模块边界：infra 模块不得依赖 `io.mango.platform.*` 且不再声明 `module.properties`；realtime 能力迁移到 `mango-platform`，平台事件模型迁移到 `mango-system`，授权 OpenAPI 定制器迁移到 `mango-authorization-doc-starter`，原 `mango-infra-test` 测试拆分回所属模块，并同步架构校验 `MANGO-ARCH-DEP-009`、PMO 规则、模块说明、catalog 与 CLI 路径。Packages: `mango-realtime` 系列、`mango-authorization-doc-starter`、本批全部 Maven 坐标、`@mango/pmo@1.7.3`、`@mango/cli@1.5.6`。Business Adaptation: 将旧 `io.mango.infra.realtime:mango-infra-realtime-*` 依赖替换为 `io.mango.platform.realtime:mango-realtime-*`；授权 OpenAPI 使用方改引 `io.mango.platform.authorization:mango-authorization-doc-starter`；更新事件 API 包引用与自建 infra 模块约束；升级 npm/PMO 后重新生成项目基线。
+
+### Changed
+
+- Maven / docs bundle 由 `1.17.5` 升级到 `1.17.6`。
+- 新增 `io.mango.platform.realtime:mango-realtime-{api,core,support,starter,starter-remote}` 与 `io.mango.platform.authorization:mango-authorization-doc-starter`，移除 `io.mango.infra.realtime:mango-infra-realtime-{api,core,support,starter,starter-remote}` 发布坐标。
+- 事件模型与管理接口迁移到 `io.mango.system.api.event` 与 `io.mango.system.core.event`；授权 OpenAPI 定制器迁移到 `io.mango.authorization.doc`。
+- infra 纯库不再发布 `META-INF/mango/module.properties`，新增架构依赖约束 `MANGO-ARCH-DEP-009`，并同步 PMO 规则与架构债务预算。
+- `@mango/pmo` 由 `1.7.2` 升级到 `1.7.3`，`@mango/cli` 由 `1.5.5` 升级到 `1.5.6`；CLI 的 Maven 依赖路径与版本矩阵同步到新坐标和 `1.17.6`。
+
+### Versions
+
+- 升级前：Maven `1.17.5`，npm `@mango/pmo@1.7.2`、`@mango/cli@1.5.5`
+- 升级后：Maven `1.17.6`，npm `@mango/pmo@1.7.3`、`@mango/cli@1.5.6`
+- 本批发布 205 个 Maven 坐标与 2 个 npm 包。
+
+### Published Packages
+
+- Maven：全部非应用坐标 `1.17.6`（共 205 个坐标，含 `mango-bom`、`mango-parent`、docs bundle）。
+- 新增 Maven 坐标：`io.mango.platform.realtime:mango-realtime`、`mango-realtime-api`、`mango-realtime-core`、`mango-realtime-support`、`mango-realtime-starter`、`mango-realtime-starter-remote`，以及 `io.mango.platform.authorization:mango-authorization-doc-starter`。
+- 移除 Maven 坐标：`io.mango.infra.realtime:mango-infra-realtime`、`mango-infra-realtime-api`、`mango-infra-realtime-core`、`mango-infra-realtime-support`、`mango-infra-realtime-starter`、`mango-infra-realtime-starter-remote`。
+- npm（2 个）：`@mango/pmo@1.7.3`、`@mango/cli@1.5.6`。
+
+### Business Impact
+
+- 受影响：使用 Mango Maven 1.17.5 且引用 realtime、事件模型、授权 OpenAPI 文档 starter 或平台事件管理接口的业务项目；自定义 Maven 依赖或模块清单的平台/业务服务；使用 `@mango/pmo` 与 `@mango/cli` 的项目。
+- 不受影响：仅使用 BOM 管理依赖且未直接引用旧 `io.mango.infra.realtime` 坐标、未扩展授权 OpenAPI 定制器或事件模型包名的业务项目，升级 BOM 版本即可。
+- 数据：无 DDL 变更，无数据迁移。
+- 契约：旧 realtime 与授权 OpenAPI 定制器坐标不再发布；事件 API 包名改为 `io.mango.system.api.event`；infra 纯库不得声明 `module.properties` 或依赖 `io.mango.platform.*`，违反时架构门禁 `MANGO-ARCH-DEP-009` 失败。
+- 下游消费仓：框架发布后按升级指南迁移微服务分支中的 realtime 依赖坐标，其他业务分支与部署仓本期不调整。
+
+### Upgrade Estimate
+
+- Audience: 使用 Mango Maven 1.17.5、realtime 能力、事件管理 API 或 `@mango/pmo`/`@mango/cli` 的业务项目
+- Engineering Effort: 替换 Maven 坐标与事件/授权 API 包引用，刷新 PMO 基线与 CLI，重建应用
+- Execution Window: 30 分钟到 1 小时可按服务分批完成
+- Service Downtime: 滚动重启；坐标替换后需确认无旧依赖残留
+- Rollback Effort: 回退 Maven 版本与 npm 包即可，无库结构与数据回滚
+- Assumptions: Nexus、npm 仓库可访问；业务代码未在框架之外自行扩展被移动的 infra 内部类
+
+### Upgrade Notes
+
+1. 将业务项目 `pom.xml` 的 `mango.version` 改为 `1.17.6`，执行 `mvn -U package`；优先通过 `mango-bom` 管理平台坐标，并确认构建中不再解析 `io.mango.infra.realtime:*`。
+2. 将旧 realtime 依赖按新坐标替换：`mango-infra-realtime-api` 改为 `io.mango.platform.realtime:mango-realtime-api`，`mango-infra-realtime-starter` 改为 `mango-realtime-starter`，`mango-infra-realtime-starter-remote` 改为 `mango-realtime-starter-remote`，`mango-infra-realtime-core` 改为 `mango-realtime-core`，`mango-infra-realtime-support` 改为 `mango-realtime-support`。
+3. 使用事件管理 API 的代码将 `io.mango.infra.event.api` 改为 `io.mango.system.api.event`，将 `ISystemEventService`/`SystemEventService` 引用改为 `io.mango.system.core.event`，并确认 `mango-system-starter` 已引入。
+4. 授权 OpenAPI 定制器改为依赖 `io.mango.platform.authorization:mango-authorization-doc-starter`，类包名改为 `io.mango.authorization.doc.MangoApiScopeOperationCustomizer`；通用 OpenAPI 文档继续使用 `io.mango.infra.doc:mango-infra-doc-starter`。
+5. 自建或扩展 infra 模块时，纯库不能依赖 `io.mango.platform.*`，不要为纯库添加 `META-INF/mango/module.properties`；测试辅助类按模块拆分到对应模块，不再引用已移除的 `mango-infra-test`。
+6. 前端与脚手架项目升级 `@mango/pmo@1.7.3` 与 `@mango/cli@1.5.6`，用 CLI 更新受管 Maven 路径与业务 PMO 基线后重新构建。
+
+### Verification
+
+- 执行 `node mango-pmo/tools/test-quality-check.mjs --base origin/main`、`node mango-pmo/tools/workspace-layout-check.mjs --root .`、`node mango-pmo/tools/audit-module-readmes.mjs`、`node mango-pmo/tools/audit-readme-source-facts.mjs` 全部通过。
+- 执行 `node mango-ui/scripts/catalog/compile-catalog.mjs --check` 与 `node --test mango-ui/scripts/catalog/*.test.mjs` 通过：packages=35、modules=20、maven=205，11 项测试通过。
+- 执行 Maven 定向测试 `MavenDependencyCheckerTest` 22 项与 `CheckMojoTest` 182 项通过；受影响 realtime/system/authorization/infra/admin 模块 `test-compile` 通过。
+- 执行 `mango-ui` 的 admin 样式与模块治理检查通过；3 个依赖本地 Redis 认证的集成测试在准备阶段按环境假设跳过。
+- 发布准备阶段执行 `release:prepare` 的打包、候选封存与消费端验证，确认 Maven `1.17.6` 与 npm `@mango/pmo@1.7.3`、`@mango/cli@1.5.6` 可解析并完成新坐标迁移样例。
+
+### Rollback
+
+1. 将业务项目 `mango.version` 回退到 `1.17.5` 并恢复旧 `io.mango.infra.realtime:*` 依赖与事件/授权包引用，重新构建部署；本批无 DDL 变更，无需数据回滚。
+2. 前端与脚手架项目回退 `@mango/pmo@1.7.2` 与 `@mango/cli@1.5.5` 并重新生成基线。
+3. 已发布的 `1.17.6` Maven 与 npm 坐标为不可变制品，回滚只调整消费端依赖，不删除或覆盖已发布版本。
+4. 下游微服务分支迁移后如构建失败，先恢复该服务 POM 到 `1.17.5` 坐标组合再排查，不回改其他服务共享分支。
+
 ## v2026.12.18-maven-1.17.5-microservice-fixes-release - Mango Maven 1.17.5 微服务修复批次 - 2026-12-18
 
 Status: PUBLISHED_AND_VERIFIED - 205 个 Maven 坐标与 27 个 npm 包已发布并完成消费端验证（GitHub Release 2026-12-18T06:52:35Z）
