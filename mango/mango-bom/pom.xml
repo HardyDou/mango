@@ -736,28 +736,28 @@
                 <version>${project.version}</version>
             </dependency>
             <dependency>
-                <groupId>io.mango.infra.realtime</groupId>
-                <artifactId>mango-infra-realtime-api</artifactId>
+                <groupId>io.mango.platform.realtime</groupId>
+                <artifactId>mango-realtime-api</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
-                <groupId>io.mango.infra.realtime</groupId>
-                <artifactId>mango-infra-realtime-support</artifactId>
+                <groupId>io.mango.platform.realtime</groupId>
+                <artifactId>mango-realtime-support</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
-                <groupId>io.mango.infra.realtime</groupId>
-                <artifactId>mango-infra-realtime-core</artifactId>
+                <groupId>io.mango.platform.realtime</groupId>
+                <artifactId>mango-realtime-core</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
-                <groupId>io.mango.infra.realtime</groupId>
-                <artifactId>mango-infra-realtime-starter</artifactId>
+                <groupId>io.mango.platform.realtime</groupId>
+                <artifactId>mango-realtime-starter</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
-                <groupId>io.mango.infra.realtime</groupId>
-                <artifactId>mango-infra-realtime-starter-remote</artifactId>
+                <groupId>io.mango.platform.realtime</groupId>
+                <artifactId>mango-realtime-starter-remote</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
@@ -829,6 +829,11 @@
             <dependency>
                 <groupId>io.mango.infra.doc</groupId>
                 <artifactId>mango-infra-doc-starter</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.mango.platform.authorization</groupId>
+                <artifactId>mango-authorization-doc-starter</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

@@ -29,7 +29,7 @@
 ```
 
 自动配置入口为 `DocAutoConfiguration`。模块分组复用 `mango-infra-module-starter` 的运行时
-`ModuleInfoRegistry`；各模块 jar 仍通过 `META-INF/mango/module.properties` 提供 classpath 默认值：
+`ModuleInfoRegistry`；只有实际承载 HTTP 能力的业务模块 jar 才通过 `META-INF/mango/module.properties` 提供 classpath 默认值，纯 infra 依赖库不声明模块元数据：
 
 ```properties
 module-name=mango-payment
@@ -79,7 +79,7 @@ mango:
 - `DocAutoConfiguration`：注册 `OpenAPI` 和默认 `GroupedOpenApi`。
 - `ModuleGroupedOpenApiRegistrar`：扫描 classpath 元数据和显式模块配置，按 `module-name` 注册分组 Bean。
 - `ModuleGroupedOpenApiFactoryBean`：分组实例化时读取 `ModuleInfoRegistry` 的最终模块路径；registry 不可用时回退到 classpath 路径。
-- `MangoApiScopeOperationCustomizer`：为 OpenAPI operation 添加接口范围信息，并注册 Authorization 调试头。
+- OpenAPI 接口范围/调试头定制器已迁到平台 `mango-authorization-doc-starter`；本模块只提供通用 OpenAPI 分组、模块路径解析和文档入口。
 
 模块分组规则：
 
@@ -96,13 +96,13 @@ mango:
 
 ## 10. 快速开始
 1. 应用接入 `mango-infra-doc-starter`。
-2. 每个业务能力模块提供 `META-INF/mango/module.properties`，登记模块名和默认模块路径。
+2. 每个实际承载 HTTP 能力的业务模块提供 `META-INF/mango/module.properties`，登记模块名和默认模块路径；纯 infra 依赖库不声明模块元数据。
 3. 部署路径与默认值不同时，通过 `mango.module.module-service` 配置实际路径；Doc、Feign 和 authorization 会读取同一 registry 结果。
 4. 开发、联调环境开启 `mango.doc.enabled`，生产环境按安全策略关闭或限制访问。
 5. 联调前确认模块分组能展示该模块 Controller，接口权限仍通过 authorization/access 验证。
 
 ## 11. 问题排查
-- 看不到模块分组：检查 jar 内是否存在 `META-INF/mango/module.properties`，以及 `module-path` 是否为空。
+- 看不到模块分组：检查对应的 HTTP 宿主模块 jar 内是否存在 `META-INF/mango/module.properties`，以及 `module-path` 是否为空；纯 infra 库本身没有模块分组。
 - 分组仍显示旧路径：检查 `mango-infra-module-starter` 是否启用，以及 `mango.module.module-service.modules.<module-name>.module-path` 是否绑定到目标模块名。
 - 只有默认分组：检查 `mango.doc.module-grouping.enabled` 是否关闭。
 - 文档能调通不代表生产有权限：OpenAPI 只是调试入口，权限以运行时鉴权结果为准。
@@ -111,9 +111,9 @@ mango:
 
 ```bash
 mvn -f mango/pom.xml \
-  -pl :mango-infra-doc-starter \
+  -pl :mango-authorization-doc-starter \
   -am test -DskipTests=false \
-  -Dtest='MangoApiScopeOperationCustomizerTest,DocPropertiesTest,ModuleGroupedOpenApiRegistrarTest,DocOpenApiFlowTest' \
+  -Dtest='DocPropertiesTest,ModuleGroupedOpenApiRegistrarTest,DocOpenApiFlowTest,MangoApiScopeOperationCustomizerTest' \
   -Dsurefire.failIfNoSpecifiedTests=false
 ```
 

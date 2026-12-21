@@ -2,6 +2,7 @@ package io.mango.infra.doc.starter;
 
 import io.mango.infra.module.api.ModuleInfo;
 import io.mango.infra.module.api.ModuleInfoRegistry;
+import org.springdoc.core.customizers.OperationCustomizer;
 import org.springdoc.core.models.GroupedOpenApi;
 import org.springframework.beans.BeansException;
 import org.springframework.beans.factory.BeanFactory;
@@ -34,16 +35,15 @@ public class ModuleGroupedOpenApiFactoryBean implements FactoryBean<GroupedOpenA
 
     @Override
     public GroupedOpenApi getObject() {
-        DocProperties properties = beanFactory.getBean(DocProperties.class);
         List<String> modulePaths = resolveModulePaths();
         String[] pathPatterns = pathsToMatch(modulePaths);
-        return GroupedOpenApi.builder()
+        GroupedOpenApi.Builder builder = GroupedOpenApi.builder()
                 .group(moduleName)
                 .displayName(moduleName + " (" + String.join(", ", modulePaths) + ")")
-                .pathsToMatch(pathPatterns)
-                .addOperationCustomizer(new MangoApiScopeOperationCustomizer(
-                        properties.getModuleGrouping().isIncludeScopeTags()))
-                .build();
+                .pathsToMatch(pathPatterns);
+        beanFactory.getBeanProvider(OperationCustomizer.class).orderedStream()
+                .forEach(builder::addOperationCustomizer);
+        return builder.build();
     }
 
     @Override

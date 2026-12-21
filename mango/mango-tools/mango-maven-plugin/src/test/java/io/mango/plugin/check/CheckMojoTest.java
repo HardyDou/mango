@@ -3075,6 +3075,31 @@ class CheckMojoTest {
     }
 
     @Test
+    void checkModuleInfo_withInfraStarterModuleProperties_reportsIssue() throws Exception {
+        Path infraDir = tempDir.resolve("mango-infra-kv-starter");
+        Files.createDirectories(infraDir.resolve("src/main/resources/META-INF/mango"));
+        Files.writeString(infraDir.resolve("pom.xml"), """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <project>
+                    <groupId>io.mango.infra.kv</groupId>
+                    <artifactId>mango-infra-kv-starter</artifactId>
+                    <version>1.0.0</version>
+                </project>
+                """);
+        Files.writeString(infraDir.resolve("src/main/resources/META-INF/mango/module.properties"), """
+                module-name=mango-infra-kv
+                module-path=/infra-kv
+                """);
+
+        CheckMojo mojo = new CheckMojo();
+        setField(mojo, "rule", "module-info");
+        setField(mojo, "baseDir", tempDir.toString());
+        setField(mojo, "session", null);
+
+        assertThrows(org.apache.maven.plugin.MojoExecutionException.class, () -> mojo.execute());
+    }
+
+    @Test
     void checkModuleInfo_withSyncStarterWithoutModuleProperties_passes() throws Exception {
         Path starterDir = tempDir.resolve("mango-resource-starter");
         Files.createDirectories(starterDir.resolve("src/main/resources/META-INF/mango"));
@@ -4846,7 +4871,7 @@ class CheckMojoTest {
     @Test
     void checkTestFixture_withMatchingRedisFixture_passes() throws Exception {
         // given
-        Path sourceDir = tempDir.resolve("mango-infra-test/src/test/java/io/mango/infra/kv/core");
+        Path sourceDir = tempDir.resolve("mango-infra-kv/mango-infra-kv-core/src/test/java/io/mango/infra/kv/core");
         Files.createDirectories(sourceDir);
         Files.writeString(sourceDir.resolve("RedisKvStoreTest.java"), """
                 package io.mango.infra.kv.core;
@@ -4871,7 +4896,7 @@ class CheckMojoTest {
     @Test
     void checkTestFixture_withRedisTestUsingMemoryFixture_reportsIssue() throws Exception {
         // given
-        Path sourceDir = tempDir.resolve("mango-infra-test/src/test/java/io/mango/infra/kv/core");
+        Path sourceDir = tempDir.resolve("mango-infra-kv/mango-infra-kv-core/src/test/java/io/mango/infra/kv/core");
         Files.createDirectories(sourceDir);
         Files.writeString(sourceDir.resolve("RedisCacheTest.java"), """
                 package io.mango.infra.kv.core;
@@ -4896,7 +4921,7 @@ class CheckMojoTest {
     @Test
     void checkTestFixture_withCapabilityParameterizedFixture_passes() throws Exception {
         // given
-        Path sourceDir = tempDir.resolve("mango-infra-test/src/test/java/io/mango/infra/kv/core/capability");
+        Path sourceDir = tempDir.resolve("mango-infra-kv/mango-infra-kv-core/src/test/java/io/mango/infra/kv/core/capability");
         Files.createDirectories(sourceDir);
         Files.writeString(sourceDir.resolve("CacheTest.java"), """
                 package io.mango.infra.kv.core.capability;
@@ -4925,7 +4950,7 @@ class CheckMojoTest {
     @Test
     void checkTestFixture_withReportFile_writesJsonReport() throws Exception {
         // given
-        Path sourceDir = tempDir.resolve("mango-infra-test/src/test/java/io/mango/infra/kv/core");
+        Path sourceDir = tempDir.resolve("mango-infra-kv/mango-infra-kv-core/src/test/java/io/mango/infra/kv/core");
         Files.createDirectories(sourceDir);
         Files.writeString(sourceDir.resolve("RedisKvStoreTest.java"), """
                 package io.mango.infra.kv.core;

@@ -19,8 +19,8 @@ import io.mango.infra.kv.api.ILocker;
 import io.mango.infra.kv.api.IRateLimiter;
 import io.mango.ai.core.service.IAiModelManagementService;
 import io.mango.ai.core.service.IAiChatConversationStore;
-import io.mango.infra.realtime.api.RealtimeApi;
-import io.mango.infra.realtime.api.dto.RealtimeOutboundMessage;
+import io.mango.realtime.api.RealtimeApi;
+import io.mango.realtime.api.dto.RealtimeOutboundMessage;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.AfterEach;
@@ -76,7 +76,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
                 + "org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration,"
                 + "org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration,"
                 + "io.mango.infra.crypto.starter.CryptoAutoConfiguration,"
-                + "io.mango.infra.realtime.starter.MangoRealtimeAutoConfiguration"
+                + "io.mango.realtime.starter.MangoRealtimeAutoConfiguration"
 })
 @AutoConfigureMockMvc
 class AiHttpContractFlowTest {

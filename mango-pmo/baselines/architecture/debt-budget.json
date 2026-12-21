@@ -1217,18 +1217,6 @@
       "rules": {},
       "identities": {}
     },
-    "mango-infra/mango-infra-test": {
-      "groupId": "io.mango.infra.test",
-      "artifactId": "mango-infra-test",
-      "totalIssueCount": 0,
-      "engines": {
-        "dependency": 0,
-        "archunit": 0,
-        "pmd": 0
-      },
-      "rules": {},
-      "identities": {}
-    },
     "mango-infra/mango-infra-web": {
       "groupId": "io.mango.infra.web",
       "artifactId": "mango-infra-web",

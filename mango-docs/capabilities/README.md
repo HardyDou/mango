@@ -8,15 +8,15 @@
 
 | 层级 | 能力范围 | 作用 |
 |---|---|---|
-| 基础设施 | Context、Persistence、Event、KV、Web、Feign、Fileproc、Realtime、Sensitive、Module | 为上层模块提供上下文、数据、通信、文件处理和运行时基础。 |
-| 平台模块 | Auth、Identity、Org、Authorization、Access、System、Resource、File、Workflow、Job、Notice 等 | 提供可被业务项目复用的后端业务能力。 |
+| 基础设施 | Context、Persistence、Event、KV、Web、Feign、Fileproc、Sensitive、Module | 为上层模块提供上下文、数据、通信、文件处理和运行时基础。 |
+| 平台模块 | Auth、Identity、Org、Authorization、Access、System、Resource、File、Workflow、Job、Notice、Realtime 等 | 提供可被业务项目复用的后端业务能力。 |
 | 前端能力 | Admin Shell、Admin Pages、Common、Form、RBAC、File、Workflow、Job 等 | 提供管理端运行壳、页面注册、公共组件和领域页面。 |
 | 业务项目能力 | Business Starter、Mango CLI、Business PMO | 创建业务项目、初始化环境、接入能力和执行交付流程。 |
 | 文档与治理 | PMO rules、templates、designs、plans、evidence | 约束研发过程，记录设计决定和可复核交付事实。 |
 
 ## 2. 基础设施能力
 
-后端编译与运行基线为 Java 21，Maven 使用 `--release 21`；Context、Crypto、Org、System 和应用宿主统一继承该基线。入口见 [Parent README](../../mango/mango-parent/README.md)、[App README](../../mango/mango-app/README.md) 和 [Infra Test README](../../mango/mango-infra/mango-infra-test/README.md)。
+后端编译与运行基线为 Java 21，Maven 使用 `--release 21`；Context、Crypto、Org、System 和应用宿主统一继承该基线。入口见 [Parent README](../../mango/mango-parent/README.md) 和 [App README](../../mango/mango-app/README.md)。
 
 [Common README](../../mango/mango-common/README.md) 提供公共模型入口；`PageResult.of` 对 `size <= 0` 返回 `pages=0`，保留原始 page、size、total 值。Resource 和 Workflow 的初始化与契约说明仍以各自 README 为准，测试路径或历史升级 fixture 不作为生产初始化入口。
 
@@ -29,7 +29,7 @@
 | Web | 提供 HTTP、请求上下文、错误响应和 Web 安全基础。 | 不定义具体业务 API。 | [Web README](../../mango/mango-infra/mango-infra-web/README.md) |
 | Feign | 提供服务间 HTTP 调用和远程 API 适配。 | 不负责业务重试策略和数据权限。 | [Feign README](../../mango/mango-infra/mango-infra-feign/README.md) |
 | Fileproc | 提供 Office、PDF、图片和文档转换处理。PDF 压缩使用 Ghostscript 重写结构并降采样图像，保留矢量文字。 | 不保存文件记录或决定文件权限。 | [Fileproc README](../../mango/mango-infra/mango-infra-fileproc/README.md) |
-| Realtime | 提供 WebSocket、SSE 和跨实例实时消息传递。 | 不负责消息业务模板和接收人规则。 | [Realtime README](../../mango/mango-infra/mango-infra-realtime/README.md) |
+| Realtime | 提供 WebSocket、SSE 和跨实例实时消息传递。 | 不负责消息业务模板和接收人规则。 | [Realtime README](../../mango/mango-platform/mango-realtime/README.md) |
 | Sensitive | 提供敏感字段处理和安全边界。 | 不拥有业务密钥或租户权限模型。 | [Sensitive README](../../mango/mango-infra/mango-infra-sensitive/README.md) |
 | Module | 提供模块元数据、装配和运行态诊断。 | 不替代模块自身健康检查。 | [Module README](../../mango/mango-infra/mango-infra-module/README.md) |
 

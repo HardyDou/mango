@@ -33,7 +33,6 @@
         <!-- API Documentation (OpenAPI/Swagger) -->
         <module>mango-infra-doc</module>
         <!-- Client messaging (SSE/WebSocket protocol adapters) -->
-        <module>mango-infra-realtime</module>
         <!-- KV (Key-Value Storage - Memory/Redis/JDBC abstraction) -->
         <module>mango-infra-kv</module>
         <!-- Event bus (publish/subscribe infrastructure) -->
@@ -57,7 +56,6 @@
         <!-- PDF/OFD document signing and signature validation -->
         <module>mango-infra-docsign</module>
         <!-- Test (Unified test module for all infrastructure components) -->
-        <module>mango-infra-test</module>
     </modules>
 
 </project>

@@ -7,15 +7,12 @@ import io.mango.infra.event.core.memory.InMemoryDomainEventBus;
 import io.mango.infra.event.core.outbox.OutboxDomainEventDispatcher;
 import io.mango.infra.event.core.outbox.OutboxDomainEventPublisher;
 import io.mango.infra.event.core.redis.RedisStreamDomainEventTransport;
-import io.mango.infra.event.core.system.ISystemEventService;
-import io.mango.infra.event.core.system.SystemEventService;
 import io.mango.infra.event.core.transport.DomainEventTransport;
 import io.mango.infra.event.core.transport.TransportDomainEventDispatcher;
 import io.mango.infra.kv.api.IOutboxDispatcher;
 import io.mango.infra.kv.api.IOutboxPublisher;
 import io.mango.infra.kv.api.IOutboxStore;
 import io.mango.infra.kv.starter.OutboxAutoConfiguration;
-import io.mango.infra.event.starter.controller.SystemEventController;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.redisson.api.RedissonClient;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
@@ -124,20 +121,6 @@ public class DomainEventAutoConfiguration {
                 outbox.getBatchSize(),
                 outbox.getRetryDelaySeconds(),
                 outbox.getMaxAttempts());
-    }
-
-    @Bean
-    @ConditionalOnProperty(prefix = "mango.event.outbox", name = "enabled", havingValue = "true")
-    @ConditionalOnMissingBean(ISystemEventService.class)
-    public ISystemEventService systemEventService(IOutboxStore outboxStore) {
-        return new SystemEventService(outboxStore, Clock.systemUTC());
-    }
-
-    @Bean
-    @ConditionalOnProperty(prefix = "mango.event.outbox", name = "enabled", havingValue = "true")
-    @ConditionalOnMissingBean
-    public SystemEventController systemEventController(ISystemEventService systemEventService) {
-        return new SystemEventController(systemEventService);
     }
 
     @Bean

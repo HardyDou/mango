@@ -17,8 +17,8 @@ import io.mango.ai.core.service.IAiModelManagementService;
 import io.mango.ai.core.service.IAiChatConversationStore;
 import io.mango.infra.kv.api.ICache;
 import io.mango.infra.kv.api.ILocker;
-import io.mango.infra.realtime.api.RealtimeApi;
-import io.mango.infra.realtime.api.dto.RealtimeOutboundMessage;
+import io.mango.realtime.api.RealtimeApi;
+import io.mango.realtime.api.dto.RealtimeOutboundMessage;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -60,7 +60,7 @@ import static org.mockito.Mockito.verify;
                         + "org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration,"
                         + "org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration,"
                         + "io.mango.infra.crypto.starter.CryptoAutoConfiguration,"
-                        + "io.mango.infra.realtime.starter.MangoRealtimeAutoConfiguration"
+                        + "io.mango.realtime.starter.MangoRealtimeAutoConfiguration"
         })
 class AiRuntimeFlowTest {
 

@@ -39,8 +39,8 @@
             <artifactId>mango-infra-event-starter</artifactId>
         </dependency>
         <dependency>
-            <groupId>io.mango.infra.realtime</groupId>
-            <artifactId>mango-infra-realtime-starter</artifactId>
+            <groupId>io.mango.platform.realtime</groupId>
+            <artifactId>mango-realtime-starter</artifactId>
         </dependency>
 
         <dependency>

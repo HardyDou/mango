@@ -43,13 +43,6 @@
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
 
-        <!-- @ApiAccess marker for API access classification -->
-        <dependency>
-            <groupId>io.mango.platform.authorization</groupId>
-            <artifactId>mango-authorization-api</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-
         <!-- Canonical runtime module metadata and configured path overrides -->
         <dependency>
             <groupId>io.mango.infra.module</groupId>

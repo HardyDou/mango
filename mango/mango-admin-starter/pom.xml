@@ -39,8 +39,8 @@
             <artifactId>mango-infra-ip-location-starter</artifactId>
         </dependency>
         <dependency>
-            <groupId>io.mango.infra.realtime</groupId>
-            <artifactId>mango-infra-realtime-starter</artifactId>
+            <groupId>io.mango.platform.realtime</groupId>
+            <artifactId>mango-realtime-starter</artifactId>
         </dependency>
         <dependency>
             <groupId>io.mango.infra.persistence</groupId>
@@ -49,6 +49,10 @@
         <dependency>
             <groupId>io.mango.infra.doc</groupId>
             <artifactId>mango-infra-doc-starter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.mango.platform.authorization</groupId>
+            <artifactId>mango-authorization-doc-starter</artifactId>
         </dependency>
         <dependency>
             <groupId>io.mango.infra.web</groupId>
