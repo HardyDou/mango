@@ -1,3 +1,8 @@
+## 1.5.7
+
+- 随 Mango 1.17.7 发布：同步工作流出勤过滤、运行时派单开关与用户出勤维护，并包含模块路径 metadata 解析修复后的 Maven 版本矩阵。
+- Maven 版本矩阵锁定到 Maven `1.17.7` 与同批次 206 个发布坐标；`@mango/pmo` 保持 `1.7.3`。
+
 ## 1.5.6
 
 - 随 Mango 1.17.6 发布：CLI 生成与检查使用的 Maven 依赖坐标同步为 `io.mango.platform.realtime:mango-realtime-*`，并更新事件与授权 OpenAPI 文档模块路径。
