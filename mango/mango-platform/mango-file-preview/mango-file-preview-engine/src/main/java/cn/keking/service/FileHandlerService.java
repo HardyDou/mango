@@ -116,21 +116,31 @@ public class FileHandlerService {
     }
 
     /**
-     * 把引擎内部相对路径转换成对外访问地址。
+     * 把引擎内部相对路径转换成对外访问地址，已是绝对 URL 的输入原样返回。
      *
-     * @param relativePath {@link #getRelativePath(String)} 的结果，如 {@code /file-1-abc.mp4}
-     * @return 以 {@link #PUBLIC_FILE_PATH_PREFIX} 开头的同源地址
+     * @param relativePath {@link #getRelativePath(String)} 的结果，如 {@code /file-1-abc.mp4}，或已构造好的绝对 URL
+     * @return 以 {@link #PUBLIC_FILE_PATH_PREFIX} 开头的同源地址，或入参的绝对 URL
      */
     public static String toPublicPath(String relativePath) {
         String path = PUBLIC_FILE_PATH_PREFIX;
         if (ObjectUtils.isEmpty(relativePath)) {
             return withBaseUrl(path);
         }
+        if (isAbsoluteUrl(relativePath)) {
+            return relativePath;
+        }
         String normalized = relativePath.startsWith("/") ? relativePath : "/" + relativePath;
         if (normalized.equals(path) || normalized.startsWith(path + "/")) {
             return withBaseUrl(normalized);
         }
         return withBaseUrl(path + normalized);
+    }
+
+    private static boolean isAbsoluteUrl(String value) {
+        return value.regionMatches(true, 0, "http://", 0, 7)
+                || value.regionMatches(true, 0, "https://", 0, 8)
+                || value.regionMatches(true, 0, "ftp://", 0, 6)
+                || value.regionMatches(true, 0, "file://", 0, 7);
     }
 
     /**

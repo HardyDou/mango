@@ -13,8 +13,11 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.ui.ExtendedModelMap;
 import org.springframework.ui.Model;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -87,6 +90,26 @@ class PictureFilePreviewImplTest {
         preview.filePreviewHandle("http://files.example.com/a.png", model, picture("a.png", null));
 
         assertThat(model.getAttribute("imgUrls")).isEqualTo("http://files.example.com/a.png");
+    }
+
+    @Test
+    void ticketSourceKeepsSinglePreviewPrefixWhenRequestHasBaseUrl() {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setAttribute("baseUrl", "https://preview.example.com/api/");
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
+        Model model = new ExtendedModelMap();
+        try {
+            preview.filePreviewHandle("8f14e45fceea167a5a36dedd4bea2543", model,
+                    picture("demo.png", "8f14e45fceea167a5a36dedd4bea2543"));
+        } finally {
+            RequestContextHolder.resetRequestAttributes();
+        }
+
+        assertThat(model.getAttribute("imgUrls"))
+                .isEqualTo("https://preview.example.com/api/preview-file/demo.png");
+        assertThat(String.valueOf(model.getAttribute("imgUrls"))).doesNotContain("preview-file/https://");
+        assertThat(String.valueOf(model.getAttribute("currentUrl")))
+                .isEqualTo("https://preview.example.com/api/preview-file/demo.png");
     }
 
     private static FileAttribute picture(String name, String sourceId) {
