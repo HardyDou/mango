@@ -19,7 +19,16 @@ export type WorkflowAssigneeType =
 export type WorkflowApprovalMode = 'COUNTERSIGN' | 'OR_SIGN' | 'SEQUENTIAL';
 export type WorkflowAssignmentMode = 'CLAIM' | 'AUTO';
 export type WorkflowAssignmentModeSwitchType = 'SYSTEM_CONFIG' | 'PROCESS_VARIABLE';
-export type WorkflowAutoAssignmentStrategy = 'ROUND_ROBIN' | 'LEAST_TASKS' | 'AFFINITY' | 'NODE_AFFINITY';
+export type WorkflowAutoAssignmentStrategy =
+  | 'ROUND_ROBIN'
+  | 'LEAST_TASKS'
+  | 'AFFINITY'
+  | 'NODE_AFFINITY'
+  | 'TOTAL_TASKS'
+  | (string & {});
+export type WorkflowWorkloadScope = 'ALL' | 'PROCESS_DEFINITION' | 'NODE';
+export type WorkflowWorkloadDefinition = 'COMPLETED_TASK' | 'COMPLETED_PROCESS';
+export type WorkflowWorkloadTieBreaker = 'ROUND_ROBIN' | 'RANDOM';
 export type WorkflowNodeAffinityFallback = 'CLAIM' | 'ROUND_ROBIN' | 'RANDOM' | 'LEAST_TASKS';
 export type WorkflowNodeAffinityScope = 'PROCESS_INSTANCE' | 'BUSINESS_KEY' | 'AFFINITY_KEY';
 export type WorkflowEmptyAssigneeStrategy =
@@ -75,6 +84,11 @@ export interface WorkflowApprovalNodeConfig {
   autoAssignmentStrategy?: WorkflowAutoAssignmentStrategy;
   nodeAffinityFallback?: WorkflowNodeAffinityFallback;
   nodeAffinityScope?: WorkflowNodeAffinityScope;
+  workloadScope?: WorkflowWorkloadScope;
+  workloadProcessDefinitionKey?: string;
+  workloadNodeKey?: string;
+  workloadDefinition?: WorkflowWorkloadDefinition;
+  workloadTieBreaker?: WorkflowWorkloadTieBreaker;
   attendanceFilterEnabled?: boolean;
   assignmentModeSwitchType?: WorkflowAssignmentModeSwitchType;
   assignmentModeSwitchKey?: string;

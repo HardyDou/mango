@@ -4,6 +4,12 @@
 
 ## 7. 变更影响记录
 
+- 2026-12-22 Issue #1643：`NODE_AFFINITY` 的亲和命中（`PROCESS_INSTANCE`/`BUSINESS_KEY`/`AFFINITY_KEY`）不再推进 ROUND_ROBIN 游标 `workflow_auto_assignment_state.last_assigned_user_id`，只有轮询兜底、轮询平手或独立 ROUND_ROBIN 选中才推进；修复亲和命中后后续轮询漏轮、派单不均。配置项、接口和数据库结构不变。
+
+- 2026-12-22 Issue #1644：新增 `autoAssignmentStrategy=TOTAL_TASKS`，按累计有效工作量选择最少者；`workloadScope` 支持 `ALL`/`PROCESS_DEFINITION`/`NODE`（`workloadProcessDefinitionKey`、`workloadNodeKey` 可覆盖当前流程/节点），`workloadDefinition` 支持 `COMPLETED_TASK`（完成任务记录）与 `COMPLETED_PROCESS`（已完成流程参与人去重），`workloadTieBreaker` 支持 `ROUND_ROBIN`/`RANDOM`。`LEAST_TASKS` 改为批量查询当前活动任务并用同一 `workloadTieBreaker` 处理平手（默认轮询），不再固定偏向最小 userId。接口入参、权限和数据库结构不变。
+
+- 2026-12-22 Issue #1645：`mango-workflow-api` 新增 `WorkflowAutoAssignmentStrategyProvider` SPI 与 `WorkflowAutoAssignmentContext`，节点 `autoAssignmentStrategy` 可配置业务策略码；同类 Spring Bean 在 workflow 服务宿主侧被发现，内置编码不可覆盖。Provider 返回空、非候选、抛异常或未注册时回落 `ROUND_ROBIN`，候选资格、出勤、权限和租户校验不绕过。内置四策略保持默认兼容。
+
 - 2026-12-16 Issue #1529：审批时间线 `WorkflowApprovalTimeline` 不再把内部 `taskDefinitionKey` 作为用户可见文案渲染，仅展示操作人、动作、意见等可读字段。接口返回字段、权限、租户隔离与数据不变。
 
 - 2026-12-16 Issue #1613：`POST /workflow/tasks/page-by-business-key` 的 `sortBy=claimTime` 改为与展示值同口径排序（`coalesce(引擎 CLAIM_TIME_, 申请当前任务快照 claim_time)`），平台派单任务（`assignSource=DEFINITION`）不再因引擎认领时间为空全部落到 `ID_` 兜底，`asc`/`desc` 排序正确翻转。请求参数、响应字段、权限码、租户隔离与数据库结构不变。

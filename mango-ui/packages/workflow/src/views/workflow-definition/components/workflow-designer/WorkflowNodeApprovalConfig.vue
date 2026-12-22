@@ -24,6 +24,94 @@
           <el-radio label="LEAST_TASKS">任务量最少</el-radio>
           <el-radio label="AFFINITY">流程亲和</el-radio>
           <el-radio label="NODE_AFFINITY">节点亲和</el-radio>
+          <el-radio label="TOTAL_TASKS">累计工作量最少</el-radio>
+        </el-radio-group>
+      </div>
+      <div
+        v-if="(config.assignmentMode || 'CLAIM') === 'AUTO'"
+        class="assignment-mode-row"
+      >
+        <span class="assignment-mode-label">自定义策略</span>
+        <el-input
+          :model-value="customAssignmentStrategy()"
+          placeholder="自定义 SPI 策略编码，留空使用上方内置策略"
+          data-field="workflow.custom-assignment-strategy"
+          @input="(value: string) => $emit('update-config', { autoAssignmentStrategy: value.trim() || 'ROUND_ROBIN' })"
+        />
+      </div>
+      <template
+        v-if="
+          (config.assignmentMode || 'CLAIM') === 'AUTO' &&
+          (config.autoAssignmentStrategy || 'ROUND_ROBIN') === 'TOTAL_TASKS'
+        "
+      >
+        <div class="assignment-mode-row">
+          <span class="assignment-mode-label">统计范围</span>
+          <el-radio-group
+            :model-value="config.workloadScope || 'ALL'"
+            class="approval-radio-row assignment-strategy-row"
+            data-field="workflow.workload-scope"
+            @change="(value) => $emit('update-config', { workloadScope: value })"
+          >
+            <el-radio label="ALL">全部流程</el-radio>
+            <el-radio label="PROCESS_DEFINITION">指定流程</el-radio>
+            <el-radio label="NODE">指定节点</el-radio>
+          </el-radio-group>
+        </div>
+        <div class="assignment-mode-row">
+          <span class="assignment-mode-label">工作量口径</span>
+          <el-radio-group
+            :model-value="config.workloadDefinition || 'COMPLETED_TASK'"
+            class="approval-radio-row assignment-strategy-row"
+            data-field="workflow.workload-definition"
+            @change="(value) => $emit('update-config', { workloadDefinition: value })"
+          >
+            <el-radio label="COMPLETED_TASK">已完成任务数</el-radio>
+            <el-radio label="COMPLETED_PROCESS">已完成流程数</el-radio>
+          </el-radio-group>
+        </div>
+        <div
+          v-if="(config.workloadScope || 'ALL') === 'PROCESS_DEFINITION'"
+          class="assignment-mode-row"
+        >
+          <span class="assignment-mode-label">流程定义 Key</span>
+          <el-input
+            :model-value="config.workloadProcessDefinitionKey"
+            placeholder="留空取当前流程"
+            data-field="workflow.workload-process-definition-key"
+            @input="(value: string) => $emit('update-config', { workloadProcessDefinitionKey: value || undefined })"
+          />
+        </div>
+        <div
+          v-if="(config.workloadScope || 'ALL') === 'NODE'"
+          class="assignment-mode-row"
+        >
+          <span class="assignment-mode-label">节点 Key</span>
+          <el-input
+            :model-value="config.workloadNodeKey"
+            placeholder="留空取当前节点"
+            data-field="workflow.workload-node-key"
+            @input="(value: string) => $emit('update-config', { workloadNodeKey: value || undefined })"
+          />
+        </div>
+      </template>
+      <div
+        v-if="
+          (config.assignmentMode || 'CLAIM') === 'AUTO' &&
+          ((config.autoAssignmentStrategy || 'ROUND_ROBIN') === 'TOTAL_TASKS' ||
+            (config.autoAssignmentStrategy || 'ROUND_ROBIN') === 'LEAST_TASKS')
+        "
+        class="assignment-mode-row"
+      >
+        <span class="assignment-mode-label">平手规则</span>
+        <el-radio-group
+          :model-value="config.workloadTieBreaker || 'ROUND_ROBIN'"
+          class="approval-radio-row assignment-strategy-row"
+          data-field="workflow.workload-tie-breaker"
+          @change="(value) => $emit('update-config', { workloadTieBreaker: value })"
+        >
+          <el-radio label="ROUND_ROBIN">轮询</el-radio>
+          <el-radio label="RANDOM">随机</el-radio>
         </el-radio-group>
       </div>
       <div
@@ -356,9 +444,15 @@ import type {
   WorkflowNodeAffinityFallback,
   WorkflowNodeAffinityScope,
 } from '../../../../api/workflow';
+
+const builtInStrategies = ['ROUND_ROBIN', 'LEAST_TASKS', 'AFFINITY', 'NODE_AFFINITY', 'TOTAL_TASKS'];
+const customAssignmentStrategy = () => {
+  const strategy = props.config.autoAssignmentStrategy || '';
+  return builtInStrategies.includes(strategy) ? '' : strategy;
+};
 import type { ApprovalOrgTreeOption, ApprovalTargetOption, WorkflowVariableOption } from './types';
 
-defineProps<{
+const props = defineProps<{
   config: WorkflowApprovalNodeConfig;
   assigneeTypeOptions: Array<{ label: string; value: string }>;
   userOptions: ApprovalTargetOption[];

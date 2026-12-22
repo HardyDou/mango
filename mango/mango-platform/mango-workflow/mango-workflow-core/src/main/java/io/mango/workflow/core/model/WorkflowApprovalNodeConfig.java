@@ -11,6 +11,9 @@ import io.mango.workflow.api.enums.WorkflowFormPermission;
 import io.mango.workflow.api.enums.WorkflowNodeAffinityFallback;
 import io.mango.workflow.api.enums.WorkflowNodeAffinityScope;
 import io.mango.workflow.api.enums.WorkflowRejectStrategy;
+import io.mango.workflow.api.enums.WorkflowWorkloadDefinition;
+import io.mango.workflow.api.enums.WorkflowWorkloadScope;
+import io.mango.workflow.api.enums.WorkflowWorkloadTieBreaker;
 import lombok.Data;
 
 import java.util.ArrayList;
@@ -26,12 +29,22 @@ public class WorkflowApprovalNodeConfig {
 
     /** 任务分配模式，缺失时兼容为 CLAIM。 */
     private WorkflowAssignmentMode assignmentMode = WorkflowAssignmentMode.CLAIM;
-    /** 自动派单策略，缺失时兼容为 ROUND_ROBIN。 */
-    private WorkflowAutoAssignmentStrategy autoAssignmentStrategy = WorkflowAutoAssignmentStrategy.ROUND_ROBIN;
+    /** 自动派单策略编码，支持平台内置策略与业务 SPI 自定义策略码；缺失时兼容为 ROUND_ROBIN。 */
+    private String autoAssignmentStrategy = WorkflowAutoAssignmentStrategy.ROUND_ROBIN.name();
     /** 节点亲和无历史办理人时的回退策略，缺失时保持待领取。 */
     private WorkflowNodeAffinityFallback nodeAffinityFallback = WorkflowNodeAffinityFallback.CLAIM;
     /** 节点亲和允许复用办理人的最远作用域，缺失时保持当前流程实例。 */
     private WorkflowNodeAffinityScope nodeAffinityScope = WorkflowNodeAffinityScope.PROCESS_INSTANCE;
+    /** TOTAL_TASKS 的工作量统计范围。 */
+    private WorkflowWorkloadScope workloadScope = WorkflowWorkloadScope.ALL;
+    /** workloadScope=PROCESS_DEFINITION 时指定的流程定义 key，为空时取当前流程定义 key。 */
+    private String workloadProcessDefinitionKey;
+    /** workloadScope=NODE 时指定的节点 key，为空时取当前节点 key。 */
+    private String workloadNodeKey;
+    /** TOTAL_TASKS 的累计工作量口径。 */
+    private WorkflowWorkloadDefinition workloadDefinition = WorkflowWorkloadDefinition.COMPLETED_TASK;
+    /** TOTAL_TASKS 最少工作量并列时的平手规则。 */
+    private WorkflowWorkloadTieBreaker workloadTieBreaker = WorkflowWorkloadTieBreaker.ROUND_ROBIN;
 
     private WorkflowAssigneeType assigneeType = WorkflowAssigneeType.SPECIFIED_USER;
     private List<String> assigneeIds = new ArrayList<>();

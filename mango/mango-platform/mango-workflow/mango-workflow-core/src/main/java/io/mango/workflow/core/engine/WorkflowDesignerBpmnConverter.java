@@ -273,10 +273,12 @@ public class WorkflowDesignerBpmnConverter {
         }
         String autoAssignmentStrategy = text(properties, "autoAssignmentStrategy");
         if (StringUtils.hasText(autoAssignmentStrategy)) {
+            String trimmed = autoAssignmentStrategy.trim();
             try {
-                config.setAutoAssignmentStrategy(WorkflowAutoAssignmentStrategy.valueOf(autoAssignmentStrategy.trim().toUpperCase()));
+                config.setAutoAssignmentStrategy(
+                        WorkflowAutoAssignmentStrategy.valueOf(trimmed.toUpperCase(java.util.Locale.ROOT)).name());
             } catch (IllegalArgumentException ignored) {
-                // Invalid legacy values retain the compatible ROUND_ROBIN default.
+                config.setAutoAssignmentStrategy(trimmed);
             }
         }
         String nodeAffinityFallback = text(properties, "nodeAffinityFallback");

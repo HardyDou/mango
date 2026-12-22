@@ -37,6 +37,7 @@ import io.mango.workflow.api.enums.WorkflowTaskRuntimeStatus;
 import io.mango.workflow.api.enums.WorkflowParticipantType;
 import io.mango.workflow.api.enums.WorkflowAssignmentMode;
 import io.mango.workflow.api.enums.WorkflowAutoAssignmentStrategy;
+import io.mango.workflow.api.WorkflowAutoAssignmentStrategyProvider;
 import io.mango.workflow.api.enums.WorkflowNodeAffinityFallback;
 import io.mango.workflow.api.enums.WorkflowNodeAffinityScope;
 import io.mango.workflow.api.query.WorkflowTaskPageQuery;
@@ -159,6 +160,7 @@ public class WorkflowTaskRuntimeService implements IWorkflowTaskRuntimeService {
     private final WorkflowTaskAssigneeSourceResolver assignSourceResolver;
     private final WorkflowTaskViewAssembler taskViewAssembler;
     private final ObjectProvider<SystemConfigProvider> systemConfigProvider;
+    private final ObjectProvider<WorkflowAutoAssignmentStrategyProvider> autoAssignmentStrategyProviders;
     @Override
     public PageResult<WorkflowTaskVO> todo(WorkflowTaskPageQuery query) {
         WorkflowTaskPageQuery resolved = taskViewAssembler.resolve(query);
@@ -1462,8 +1464,11 @@ public class WorkflowTaskRuntimeService implements IWorkflowTaskRuntimeService {
         WorkflowAssigneeResolver.ResolvedAssignees resolved = assigneeResolver.resolve(config, variables,
                 initiator(task.getProcessInstanceId()), task.getTaskDefinitionKey());
         List<Long> candidates = resolveCandidates(resolved, config);
-        WorkflowAutoAssignmentStrategy strategy = config.getAutoAssignmentStrategy() == null
-                ? WorkflowAutoAssignmentStrategy.ROUND_ROBIN : config.getAutoAssignmentStrategy();
+        WorkflowAutoAssignmentSelector selector = new WorkflowAutoAssignmentSelector(jdbcTemplate);
+        WorkflowAutoAssignmentStrategy strategy = WorkflowAutoAssignmentSelector.resolveBuiltInStrategy(
+                config.getAutoAssignmentStrategy());
+        String strategyCode = StringUtils.hasText(config.getAutoAssignmentStrategy())
+                ? config.getAutoAssignmentStrategy().trim() : WorkflowAutoAssignmentStrategy.ROUND_ROBIN.name();
         WorkflowNodeAffinityFallback nodeAffinityFallback = config.getNodeAffinityFallback() == null
                 ? WorkflowNodeAffinityFallback.CLAIM : config.getNodeAffinityFallback();
         WorkflowNodeAffinityScope nodeAffinityScope = config.getNodeAffinityScope() == null
@@ -1482,9 +1487,10 @@ public class WorkflowTaskRuntimeService implements IWorkflowTaskRuntimeService {
                 strategy == WorkflowAutoAssignmentStrategy.NODE_AFFINITY
                         && nodeAffinityFallback != WorkflowNodeAffinityFallback.ROUND_ROBIN
                         ? null : loadAssignmentState(task);
-        WorkflowAutoAssignmentSelector.Decision decision = new WorkflowAutoAssignmentSelector(jdbcTemplate)
-                .decide(task, candidates, state == null ? null : state.getLastAssignedUserId(), strategy,
-                        nodeAffinityFallback, nodeAffinityScope);
+        WorkflowAutoAssignmentSelector.Decision decision =
+                new WorkflowAutoAssignmentCustomStrategy(autoAssignmentStrategyProviders, repositoryService,
+                        runtimeService, this::currentTenantId, this::processKey, this::businessKey)
+                        .resolveDecision(task, candidates, config, variables, strategy, strategyCode, state, selector);
         Long selected = decision.userId();
         if (selected == null) {
             candidateLinker.applyGroups(task, resolved.groups());
@@ -1493,7 +1499,7 @@ public class WorkflowTaskRuntimeService implements IWorkflowTaskRuntimeService {
                             resolved.users(), this::resolveUserId) : resolved.users());
             return false;
         }
-        if (state != null) {
+        if (state != null && decision.advanceRoundRobinCursor()) {
             state.setLastAssignedUserId(selected);
             state.setUpdatedBy(MangoContextHolder.userId());
             state.setUpdatedAt(LocalDateTime.now());
@@ -1504,17 +1510,10 @@ public class WorkflowTaskRuntimeService implements IWorkflowTaskRuntimeService {
         task.setAssignee(assigneeKey);
         assignSourceResolver.mark(task, WorkflowTaskAssigneeSource.AUTO_ASSIGN);
         recordCurrentAssignee(task);
-        Map<String, Object> audit = new LinkedHashMap<>();
-        audit.put("assignmentMode", WorkflowAssignmentMode.AUTO.name());
-        audit.put("strategy", strategy.name());
-        audit.put("assigneeUserId", selected);
-        if (strategy == WorkflowAutoAssignmentStrategy.NODE_AFFINITY) {
-            audit.put("nodeAffinityFallback", nodeAffinityFallback.name());
-            audit.put("nodeAffinityScope", nodeAffinityScope.name());
-            audit.put("nodeAffinityHit", decision.affinityScope() == null
-                    ? "FALLBACK" : decision.affinityScope().name());
-        }
-        saveRecord(task, WorkflowTaskAction.AUTO_ASSIGN, "自动派单", audit, selected, assigneeIdentifier(selected));
+        saveRecord(task, WorkflowTaskAction.AUTO_ASSIGN, "自动派单",
+                WorkflowAutoAssignmentCustomStrategy.audit(strategy, strategyCode, selected,
+                        nodeAffinityFallback, nodeAffinityScope, decision),
+                selected, assigneeIdentifier(selected));
         return true;
     }
 
