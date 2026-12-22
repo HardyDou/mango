@@ -1,6 +1,6 @@
 {
   "name": "@mango/link",
-  "version": "1.0.53",
+  "version": "1.0.54",
   "private": false,
   "type": "module",
   "main": "./dist/index.js",
@@ -42,7 +42,7 @@
   ],
   "dependencies": {
     "@element-plus/icons-vue": "2.3.2",
-    "@mango/admin-pages": "workspace:1.3.10",
+    "@mango/admin-pages": "workspace:1.3.11",
     "@mango/common": "workspace:2.4.3",
     "@mango/grid-widgets": "workspace:1.0.45",
     "@mango/link-openapi": "workspace:1.0.5"

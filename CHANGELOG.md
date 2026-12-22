@@ -1,3 +1,87 @@
+## v2026.12.22-maven-1.17.7-module-path-metadata-fix-release - Mango Maven 1.17.7 模块路径 metadata 修复批次 - 2026-12-22
+
+Status: PENDING_VERIFICATION - 本批 2 个 PR 已进候选，等待发布与消费端验证
+
+### Pull Requests
+
+- PR #1638 Added - 工作流支持出勤过滤、无候选人待领取池、运行时派单开关与同租户流程撤回校验，并补充身份模块用户出勤 API、数据库迁移及用户维护页面。Packages: 本批全部 Maven 坐标、`@mango/rbac@1.4.0`、`@mango/workflow@1.5.0`、`@mango/cli@1.5.7` 及本批 npm 依赖闭包。Business Adaptation: 升级 Maven 与 npm 闭包后执行 Flyway `identity/V8__user_attendance.sql`，按需配置用户出勤状态、工作流节点出勤过滤和运行时派单开关；审批人候选、待领取池与同租户撤回行为按新能力验证。
+- PR #1640 Fixed - 修复发现中心模块路径 metadata 解析，按 `module=` 条目边界拆分并保留 `mango-org=/org,/post` 等多路径声明，恢复网关 `/post/**` 路由。Packages: `mango-infra-feign-starter`、本批全部 Maven 坐标、`@mango/cli@1.5.7`。Business Adaptation: 升级 Maven 版本并重启网关；无需修改业务代码或数据库，确认网关路由包含所有已声明模块路径。
+
+### Fixed
+
+- 修复 `DiscoveryModuleInfoResolver.parsePaths` 将逗号分隔的模块路径拆成独立条目、丢弃多路径声明的问题；网关现在保留 `mango-org=/org,/post` 中的 `/org/**` 与 `/post/**` 路由。
+- 为 `DiscoveryModuleInfoResolver` 增加多模块多路径回归测试，覆盖 `mango-org=/org,/post` 与 `mango-payment=/payment,/openapi/pay`。
+
+### Added
+
+- 用户出勤：identity 新增 `user_attendance` 表（`V8__user_attendance.sql`）、出勤状态枚举、API、Service、远程 Feign 客户端及用户管理页面的出勤维护入口；工作流候选解析、轮询和亲和候选可跳过不在岗用户，节点支持启用出勤过滤，亲和命中不在岗时回退配置策略。
+- 工作流待领取池：`WorkflowEmptyAssigneeStrategy` 新增留池策略，自动派单无候选人时任务保持待领取并可由候选人领取；拒绝、通过等存量策略保持兼容。
+- 运行时派单开关：工作流节点可通过系统参数或流程变量切换 `CLAIM` / `AUTO`，支持自定义开关名与真值；缺失或非法值回退静态配置，只影响后续进入节点的新任务。
+- 同租户流程撤回：同租户用户具备撤回权限即可撤回流程，跨租户继续按当前租户隔离。
+
+### Changed
+
+- Maven / docs bundle 由 `1.17.6` 升级到 `1.17.7`，全部非应用 Maven 坐标同步升级；本批发布 206 个 Maven 坐标。
+- npm 依赖闭包升级：`@mango/rbac` 1.3.10 → 1.4.0，`@mango/workflow` 1.4.4 → 1.5.0，其余受影响聚合/依赖包按计划同步升级；`@mango/cli` 升至 1.5.7。
+- `@mango/pmo` 保持 `1.7.3` 不变，本批次未修改 PMO 规则包。
+
+### Versions
+
+- 升级前：Maven `1.17.6`，npm `@mango/rbac@1.3.10`、`@mango/workflow@1.4.4`、`@mango/cli@1.5.6`。
+- 升级后：Maven `1.17.7`，npm 闭包为 `@mango/rbac@1.4.0`、`@mango/system@1.1.13`、`@mango/admin-pages@1.3.11`、`@mango/calendar@1.0.68`、`@mango/cms@1.1.13`、`@mango/job@1.0.61`、`@mango/link@1.0.54`、`@mango/notice@1.0.74`、`@mango/numgen@1.0.69`、`@mango/payment@1.0.60`、`@mango/template@1.0.69`、`@mango/workflow@1.5.0`、`@mango/admin-shell@1.2.4`、`@mango/workflow-business-example@1.0.79`、`@mango/admin@2.0.20`、`@mango/cli@1.5.7`。
+- 本批发布 206 个 Maven 坐标与 16 个 npm 包。
+
+### Published Packages
+
+- Maven：全部非应用坐标 `1.17.7`（共 206 个坐标，含 `mango-bom`、`mango-parent`、`mango-docs-bundle`；含修复后的 `mango-infra-feign-starter`）。
+- npm（16 个）：`@mango/rbac@1.4.0`、`@mango/system@1.1.13`、`@mango/admin-pages@1.3.11`、`@mango/calendar@1.0.68`、`@mango/cms@1.1.13`、`@mango/job@1.0.61`、`@mango/link@1.0.54`、`@mango/notice@1.0.74`、`@mango/numgen@1.0.69`、`@mango/payment@1.0.60`、`@mango/template@1.0.69`、`@mango/workflow@1.5.0`、`@mango/admin-shell@1.2.4`、`@mango/workflow-business-example@1.0.79`、`@mango/admin@2.0.20`、`@mango/cli@1.5.7`。
+- 未变更：`@mango/pmo@1.7.3`，以及本批次未触及的第三方依赖坐标。
+
+### Business Impact
+
+- 受影响：使用 Maven 1.17.6 且使用工作流、身份、用户管理、RBAC 或网关模块路径能力的业务项目；使用前端 `@mango/rbac`、`@mango/workflow` 及相关聚合包的项目；需要重启网关以加载新 Maven 制品的部署环境。
+- 不受影响：仅升级 BOM 且未使用工作流、身份、RBAC、通知/模板等变更依赖的纯后端项目；不涉及已删除坐标迁移的本批范围。
+- 数据：PR #1638 新增 Flyway 迁移 `V8__user_attendance.sql`，创建 `user_attendance` 表；无删除、清空或数据破坏操作。升级前需完成数据库备份。
+- 契约：身份模块新增出勤 API 与远程调用；工作流节点配置新增出勤过滤、待领取池与运行时开关；兼容已有拒绝/通过策略与旧任务。网关路径解析修复不改变 API 路径或鉴权规则。
+- 下游消费仓：发布后同步 Maven `1.17.7` 与 npm 闭包；微服务部署重启网关并执行 Flyway；验证模块路由、用户出勤与工作流派单/撤回场景。
+
+### Upgrade Estimate
+
+- Audience: 使用 Mango Maven 1.17.6、工作流/身份/RBAC 前端包或网关路由能力的业务项目
+- Engineering Effort: 更新 Maven 与 npm 闭包，执行数据库迁移，重启网关与相关服务，回归工作流出勤/派单/撤回与岗位路由
+- Execution Window: 30 分钟到 1 小时，可按服务滚动升级
+- Service Downtime: 滚动重启；网关重启期间短暂不可用；数据库迁移按 Flyway 正常窗口执行
+- Rollback Effort: 回退消费端依赖、前端包与服务镜像即可；已执行的数据迁移需按备份与 Flyway 记录评估，不删除已发布坐标
+- Assumptions: Nexus、npm 仓库可访问；业务项目允许执行新增 `user_attendance` 表迁移；升级前已完成数据库备份
+
+### Upgrade Notes
+
+1. 将业务项目 `pom.xml` / BOM 使用的 `mango.version` 改为 `1.17.7`，执行 `mvn -U package`；确认业务服务解析到 `mango-infra-feign-starter:1.17.7`。
+2. 更新前端项目依赖，使用本批 npm 闭包中的目标版本（其中 `@mango/rbac@1.4.0`、`@mango/workflow@1.5.0`、`@mango/cli@1.5.7`），重新安装并构建。
+3. 启动升级后的服务，确认 Flyway 执行 `V8__user_attendance.sql` 成功并创建 `user_attendance` 表；通过用户管理页面验证出勤状态维护。
+4. 重启网关服务并确认启动日志中的模块路由包含 `/org/**`、`/post/**` 等多路径声明；使用管理员访问 `/api/post/page` 与 `/api/org/tree` 验证恢复。
+5. 按业务场景验证工作流节点出勤过滤、无候选人留池、运行时 `CLAIM` / `AUTO` 开关、同租户与跨租户撤回权限，以及既有拒绝/通过策略兼容性。
+6. 执行 `mango pmo check --locked` 与 `mango docs pull`（使用项目锁定版本），重新生成基线并检查无旧依赖残留。
+
+### Verification
+
+- 执行 `mvn -f mango/mango-infra/mango-infra-feign/pom.xml verify`，`DiscoveryModuleInfoResolverTest` 通过，含 `mango-org=/org,/post` 与 `mango-payment=/payment,/openapi/pay` 回归用例。
+- 执行 `node mango-pmo/tools/test-quality-check.mjs --base origin/main`、`node mango-pmo/tools/workspace-layout-check.mjs --root .`、`node mango-ui/scripts/catalog/compile-catalog.mjs --check` 全部通过。
+- 执行 `mvn -f mango/pom.xml -pl :mango-infra-feign-starter -DskipTests=false test`，确认修复模块测试通过；执行受影响 identity/workflow 模块测试并确认 V8 迁移契约通过。
+- `mango release prepare` 完成封存构建与混合消费者验证后，确认 Maven `1.17.7` 与 npm 闭包均可从消费仓解析；发布后执行 `npm view` / `mvn dependency:get` 验证关键坐标，并检查网关 `/api/post/page` 返回 200。
+- 在 5.118 环境验证：网关路由包含 `/post/**`，管理员访问 `/api/post/page` 返回岗位列表，用户管理页可维护出勤状态。
+
+### Rollback
+
+1. 将业务项目 `mango.version` 回退到 `1.17.6` 并恢复上一版 npm 闭包，重新构建应用镜像；保留已发布坐标，不覆盖或删除 `1.17.7` 制品。
+2. 网关若出现路由异常，回退到上一版网关镜像；本次路由修复只影响模块路径 metadata 解析，无需回退业务数据库表结构。
+3. 本次新增 `user_attendance` 表为追加式迁移；如业务必须完全回退，先按数据库备份恢复并核对 Flyway history，不在生产直接删除表。
+4. 5.118 当前热补丁网关包仅作为临时验证，不应作为正式回滚来源；以正式发布的新镜像为准。
+
+### Audit History
+
+- #1637 为 1.17.6 发布收尾 PR，本批次不复用其旧候选或旧制品。
+
 ## v2026.12.21-maven-1.17.6-infra-module-boundary-release - Mango Maven 1.17.6 infra 模块边界收口批次 - 2026-12-21
 
 Status: PUBLISHED_AND_VERIFIED - 206 个 Maven 坐标与 2 个 npm 包已发布并完成消费端验证；Tag 与 GitHub Release CREATED_AND_VERIFIED（2026-12-21T07:14:47Z）
