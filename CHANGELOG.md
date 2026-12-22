@@ -1,6 +1,18 @@
 ## v2026.12.22-maven-1.17.7-module-path-metadata-fix-release - Mango Maven 1.17.7 模块路径 metadata 修复批次 - 2026-12-22
 
-Status: PENDING_VERIFICATION - 本批 2 个 PR 已进候选，等待发布与消费端验证
+Status: PUBLISHED_AND_VERIFIED - 206 个 Maven 坐标与 16 个 npm 包已发布并完成消费端验证（GitHub Release 2026-12-22T06:07:19Z）
+Prepared candidate: 28fbec8a2a6591b53e907ce05f10b6892fd239ad635cd24005c2d16a7d4459c9
+
+workflow-contract-fingerprint:
+  api:    0ad366261312dac6e18d3499847c202207c19d56660294f92694887a20eab9ee
+  web:    86a4c7ad2d53736c768efca21c1e9fbb4eda819b168e1a3bee3863e15a68774b
+  changed: none
+  since:  0ad366261312dac6e18d3499847c202207c19d56660294f92694887a20eab9ee / 86a4c7ad2d53736c768efca21c1e9fbb4eda819b168e1a3bee3863e15a68774b
+
+workflow-compatible-additions:
+  - WorkflowAssignmentModeSwitchType: + PROCESS_VARIABLE, SYSTEM_CONFIG
+  - WorkflowEmptyAssigneeStrategy: + FALLBACK_TO_CLAIM, TO_POOL, TO_USER
+
 
 ### Pull Requests
 
