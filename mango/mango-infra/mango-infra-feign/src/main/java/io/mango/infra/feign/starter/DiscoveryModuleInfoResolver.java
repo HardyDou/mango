@@ -193,7 +193,7 @@ public class DiscoveryModuleInfoResolver
             return Map.of();
         }
         Map<String, String> paths = new LinkedHashMap<>();
-        for (String entry : declared.split(",")) {
+        for (String entry : declared.split(",(?=[^,=/\\s]+=)")) {
             int split = entry.indexOf('=');
             if (split <= 0) {
                 continue;

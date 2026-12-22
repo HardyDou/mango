@@ -138,6 +138,24 @@ class DiscoveryModuleInfoResolverTest {
     }
 
     @Test
+    void keepsCommaSeparatedPathsWithinOneModuleEntry() {
+        Map<String, String> metadata = Map.of(
+                DiscoveryModuleInfoResolver.MODULES_METADATA_KEY, "mango-org,mango-payment",
+                DiscoveryModuleInfoResolver.MODULE_PATHS_METADATA_KEY,
+                "mango-org=/org,/post,mango-payment=/payment,/openapi/pay");
+        ServiceInstance instance = new DefaultServiceInstance("mango-platform-app-1", "mango-platform-app",
+                "127.0.0.1", 8081, false, metadata);
+        Map<String, List<ServiceInstance>> services = new LinkedHashMap<>();
+        services.put("mango-platform-app", List.of(instance));
+
+        DiscoveryModuleInfoResolver resolver = new DiscoveryModuleInfoResolver(provider(client(services)), 30);
+
+        assertThat(resolver.modulePaths())
+                .containsEntry("mango-org", "/org,/post")
+                .containsEntry("mango-payment", "/payment,/openapi/pay");
+    }
+
+    @Test
     void appliesServiceContextPathDeclaredByTheInstance() {
         Map<String, String> metadata = Map.of(
                 DiscoveryModuleInfoResolver.MODULES_METADATA_KEY, "mango-file",
