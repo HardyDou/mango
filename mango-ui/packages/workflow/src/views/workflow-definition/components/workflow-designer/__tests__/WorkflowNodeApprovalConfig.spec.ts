@@ -50,6 +50,40 @@ describe('WorkflowNodeApprovalConfig', () => {
     unmount();
   });
 
+
+  it('shows workload options for total tasks and custom SPI strategy input', async () => {
+    const config = reactive<WorkflowApprovalNodeConfig>({
+      ...defaultApprovalConfig(),
+      assignmentMode: 'AUTO',
+      autoAssignmentStrategy: 'TOTAL_TASKS',
+      workloadScope: 'PROCESS_DEFINITION',
+      workloadProcessDefinitionKey: 'risk_process',
+      workloadDefinition: 'COMPLETED_PROCESS',
+      workloadTieBreaker: 'RANDOM',
+    });
+    const { el, unmount } = await mountConfig(config);
+
+    expect(el.textContent).toContain('累计工作量最少');
+    expect(el.textContent).toContain('统计范围');
+    expect(el.textContent).toContain('已完成流程数');
+    expect(el.textContent).toContain('平手规则');
+    expect(
+      el.querySelector<HTMLInputElement>('[data-field="workflow.workload-process-definition-key"]')?.value,
+    ).toBe('risk_process');
+
+    config.autoAssignmentStrategy = 'CUSTOM_PICK';
+    await nextTick();
+    expect(el.textContent).not.toContain('统计范围');
+    expect(
+      el.querySelector<HTMLInputElement>('[data-field="workflow.custom-assignment-strategy"]')?.value,
+    ).toBe('CUSTOM_PICK');
+
+    config.autoAssignmentStrategy = 'LEAST_TASKS';
+    await nextTick();
+    expect(el.textContent).toContain('平手规则');
+    unmount();
+  });
+
   it('shows attendance filter, runtime switch key and pool empty strategy', async () => {
     const config = reactive<WorkflowApprovalNodeConfig>({
       ...defaultApprovalConfig(),

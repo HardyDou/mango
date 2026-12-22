@@ -37,6 +37,8 @@ import io.mango.workflow.api.enums.WorkflowTaskRuntimeStatus;
 import io.mango.workflow.api.enums.WorkflowParticipantType;
 import io.mango.workflow.api.enums.WorkflowAssignmentMode;
 import io.mango.workflow.api.enums.WorkflowAutoAssignmentStrategy;
+import io.mango.workflow.api.WorkflowAutoAssignmentContext;
+import io.mango.workflow.api.WorkflowAutoAssignmentStrategyProvider;
 import io.mango.workflow.api.enums.WorkflowNodeAffinityFallback;
 import io.mango.workflow.api.enums.WorkflowNodeAffinityScope;
 import io.mango.workflow.api.query.WorkflowTaskPageQuery;
@@ -159,6 +161,7 @@ public class WorkflowTaskRuntimeService implements IWorkflowTaskRuntimeService {
     private final WorkflowTaskAssigneeSourceResolver assignSourceResolver;
     private final WorkflowTaskViewAssembler taskViewAssembler;
     private final ObjectProvider<SystemConfigProvider> systemConfigProvider;
+    private final ObjectProvider<WorkflowAutoAssignmentStrategyProvider> autoAssignmentStrategyProviders;
     @Override
     public PageResult<WorkflowTaskVO> todo(WorkflowTaskPageQuery query) {
         WorkflowTaskPageQuery resolved = taskViewAssembler.resolve(query);
@@ -1462,8 +1465,11 @@ public class WorkflowTaskRuntimeService implements IWorkflowTaskRuntimeService {
         WorkflowAssigneeResolver.ResolvedAssignees resolved = assigneeResolver.resolve(config, variables,
                 initiator(task.getProcessInstanceId()), task.getTaskDefinitionKey());
         List<Long> candidates = resolveCandidates(resolved, config);
-        WorkflowAutoAssignmentStrategy strategy = config.getAutoAssignmentStrategy() == null
-                ? WorkflowAutoAssignmentStrategy.ROUND_ROBIN : config.getAutoAssignmentStrategy();
+        WorkflowAutoAssignmentSelector selector = new WorkflowAutoAssignmentSelector(jdbcTemplate);
+        WorkflowAutoAssignmentStrategy strategy = WorkflowAutoAssignmentSelector.resolveBuiltInStrategy(
+                config.getAutoAssignmentStrategy());
+        String strategyCode = StringUtils.hasText(config.getAutoAssignmentStrategy())
+                ? config.getAutoAssignmentStrategy().trim() : WorkflowAutoAssignmentStrategy.ROUND_ROBIN.name();
         WorkflowNodeAffinityFallback nodeAffinityFallback = config.getNodeAffinityFallback() == null
                 ? WorkflowNodeAffinityFallback.CLAIM : config.getNodeAffinityFallback();
         WorkflowNodeAffinityScope nodeAffinityScope = config.getNodeAffinityScope() == null
@@ -1482,9 +1488,16 @@ public class WorkflowTaskRuntimeService implements IWorkflowTaskRuntimeService {
                 strategy == WorkflowAutoAssignmentStrategy.NODE_AFFINITY
                         && nodeAffinityFallback != WorkflowNodeAffinityFallback.ROUND_ROBIN
                         ? null : loadAssignmentState(task);
-        WorkflowAutoAssignmentSelector.Decision decision = new WorkflowAutoAssignmentSelector(jdbcTemplate)
-                .decide(task, candidates, state == null ? null : state.getLastAssignedUserId(), strategy,
-                        nodeAffinityFallback, nodeAffinityScope);
+        WorkflowAutoAssignmentSelector.Decision decision;
+        if (strategy == null && StringUtils.hasText(strategyCode)) {
+            Long customSelected = selectCustomStrategy(task, candidates, config, variables, strategyCode);
+            decision = customSelected != null
+                    ? new WorkflowAutoAssignmentSelector.Decision(customSelected, null, false)
+                    : selector.decide(task, candidates, state == null ? null : state.getLastAssignedUserId(),
+                            WorkflowAutoAssignmentStrategy.ROUND_ROBIN, nodeAffinityFallback, nodeAffinityScope);
+        } else {
+            decision = selector.decide(task, candidates, state == null ? null : state.getLastAssignedUserId(), config);
+        }
         Long selected = decision.userId();
         if (selected == null) {
             candidateLinker.applyGroups(task, resolved.groups());
@@ -1493,7 +1506,7 @@ public class WorkflowTaskRuntimeService implements IWorkflowTaskRuntimeService {
                             resolved.users(), this::resolveUserId) : resolved.users());
             return false;
         }
-        if (state != null) {
+        if (state != null && decision.advanceRoundRobinCursor()) {
             state.setLastAssignedUserId(selected);
             state.setUpdatedBy(MangoContextHolder.userId());
             state.setUpdatedAt(LocalDateTime.now());
@@ -1506,7 +1519,7 @@ public class WorkflowTaskRuntimeService implements IWorkflowTaskRuntimeService {
         recordCurrentAssignee(task);
         Map<String, Object> audit = new LinkedHashMap<>();
         audit.put("assignmentMode", WorkflowAssignmentMode.AUTO.name());
-        audit.put("strategy", strategy.name());
+        audit.put("strategy", strategy == null ? strategyCode : strategy.name());
         audit.put("assigneeUserId", selected);
         if (strategy == WorkflowAutoAssignmentStrategy.NODE_AFFINITY) {
             audit.put("nodeAffinityFallback", nodeAffinityFallback.name());
@@ -1516,6 +1529,68 @@ public class WorkflowTaskRuntimeService implements IWorkflowTaskRuntimeService {
         }
         saveRecord(task, WorkflowTaskAction.AUTO_ASSIGN, "自动派单", audit, selected, assigneeIdentifier(selected));
         return true;
+    }
+
+    /** 执行自定义自动派单策略；无匹配实现、返回非法候选人、异常或返回空时由调用方回落 ROUND_ROBIN。 */
+    private Long selectCustomStrategy(Task task, List<Long> candidates, WorkflowApprovalNodeConfig config,
+                                      Map<String, Object> variables, String strategyCode) {
+        if (candidates.isEmpty()) {
+            return null;
+        }
+        WorkflowAutoAssignmentStrategyProvider provider = null;
+        var iterator = autoAssignmentStrategyProviders == null
+                ? java.util.stream.Stream.<WorkflowAutoAssignmentStrategyProvider>empty().iterator()
+                : autoAssignmentStrategyProviders.orderedStream().iterator();
+        while (iterator.hasNext()) {
+            WorkflowAutoAssignmentStrategyProvider candidate = iterator.next();
+            if (candidate != null && strategyCode.equalsIgnoreCase(candidate.strategyCode())) {
+                provider = candidate;
+                break;
+            }
+        }
+        if (provider == null) {
+            return null;
+        }
+        try {
+            String definitionKey = processKey(task.getProcessInstanceId());
+            if (!StringUtils.hasText(definitionKey) && StringUtils.hasText(task.getProcessDefinitionId())) {
+                org.flowable.engine.repository.ProcessDefinition definition = repositoryService
+                        .createProcessDefinitionQuery()
+                        .processDefinitionId(task.getProcessDefinitionId())
+                        .singleResult();
+                if (definition != null) {
+                    definitionKey = definition.getKey();
+                }
+            }
+            String businessKey = businessKey(task.getProcessInstanceId());
+            if (!StringUtils.hasText(businessKey)) {
+                org.flowable.engine.runtime.ProcessInstance instance = runtimeService
+                        .createProcessInstanceQuery()
+                        .processInstanceId(task.getProcessInstanceId())
+                        .singleResult();
+                if (instance != null) {
+                    businessKey = instance.getBusinessKey();
+                }
+            }
+            WorkflowAutoAssignmentContext context = WorkflowAutoAssignmentContext.builder()
+                    .tenantId(currentTenantId())
+                    .processInstanceId(task.getProcessInstanceId())
+                    .processDefinitionId(task.getProcessDefinitionId())
+                    .processDefinitionKey(StringUtils.hasText(definitionKey) ? definitionKey : null)
+                    .taskId(task.getId())
+                    .taskDefinitionKey(task.getTaskDefinitionKey())
+                    .taskName(task.getName())
+                    .businessKey(StringUtils.hasText(businessKey) ? businessKey : null)
+                    .strategyCode(strategyCode)
+                    .candidates(List.copyOf(candidates))
+                    .variables(variables == null ? Map.of() : variables)
+                    .extension(config.getExtension() == null ? Map.of() : config.getExtension())
+                    .build();
+            Long selected = provider.select(context);
+            return selected != null && candidates.contains(selected) ? selected : null;
+        } catch (RuntimeException ignored) {
+            return null;
+        }
     }
 
     /** 自动派单记录的办理人标识：优先使用登录用户名，与其它动作的 operator_name 保持一致。 */
