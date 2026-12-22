@@ -6,6 +6,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.nio.file.Path;
 
@@ -61,5 +64,26 @@ class FileHandlerServicePublicPathTest {
     void degradesToPrefixWhenRelativePathIsMissing() {
         assertThat(FileHandlerService.toPublicPath(null)).isEqualTo("/preview-file");
         assertThat(FileHandlerService.toPublicPath("")).isEqualTo("/preview-file");
+    }
+
+    @Test
+    void keepsAbsoluteUrlAndPrefixesRelativePathWithRequestBaseUrl() {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setAttribute("baseUrl", "https://preview.example.com/api/");
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
+        try {
+            assertThat(FileHandlerService.toPublicPath("https://preview.example.com/api/preview-file/demo.png"))
+                    .isEqualTo("https://preview.example.com/api/preview-file/demo.png");
+            assertThat(FileHandlerService.toPublicPath("http://cdn.example.com/a.png"))
+                    .isEqualTo("http://cdn.example.com/a.png");
+            assertThat(FileHandlerService.toPublicPath("FTP://files.example.com/a.png"))
+                    .isEqualTo("FTP://files.example.com/a.png");
+            assertThat(FileHandlerService.toPublicPath("file:///tmp/a.png"))
+                    .isEqualTo("file:///tmp/a.png");
+            assertThat(FileHandlerService.toPublicPath("/file-1-abc.png"))
+                    .isEqualTo("https://preview.example.com/api/preview-file/file-1-abc.png");
+        } finally {
+            RequestContextHolder.resetRequestAttributes();
+        }
     }
 }
