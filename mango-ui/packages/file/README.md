@@ -10,11 +10,11 @@
 
 这个包有三种集成形态：
 
-| 标识                 | 内容                                                                                                    |
-| -------------------- | ------------------------------------------------------------------------------------------------------- |
-| `admin-pages`        | 文件管理、存储配置、文件设置页面。                                                                      |
-| `business-component` | `MUpload`、`MangoAttachmentUploadGrid`、`MangoFileList`、`MangoFilePreviewDialog`、`FilePreviewPanel`。 |
-| `api-client`         | 文件、存储配置、文件设置接口封装。                                                                      |
+| 标识                 | 内容                                                                                                                            |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `admin-pages`        | 文件管理、存储配置、文件设置页面。                                                                                              |
+| `business-component` | `MUpload`、`MangoAttachmentUploadGrid`、`MangoFileList`、`MangoFilePreviewDialog`、`FilePreviewPanel`、`MangoPdfStampLocator`。 |
+| `api-client`         | 文件、存储配置、文件设置接口封装。                                                                                              |
 
 `admin-pages` 面向 Mango 管理后台；官网、营销站或独立前台项目通常不应直接复用这些管理页面。业务页面需要上传或预览文件时，优先使用 `MUpload` 和 `FilePreviewPanel`。
 
@@ -29,6 +29,7 @@
 | 详情页预览图片、PDF、音视频或文档                              | `FilePreviewPanel`。                                                 |
 | 工作流运行时表单上传字段                                       | `MUpload`。                                                          |
 | 按资料分类进行卡片式上传                                       | `MangoAttachmentUploadGrid`。                                        |
+| 在 PDF 页面上拖拽定位签章                                      | `MangoPdfStampLocator`。                                             |
 
 ## 3. 集成形态
 
@@ -299,6 +300,7 @@ const rows = [
 | `MangoFileList`             | `business-component` | 配置化详情文件列表、相邻分组合并、预览和下载。 |
 | `MangoFilePreviewDialog`    | `business-component` | 文件或文本内容预览弹框。                       |
 | `MangoAttachmentUploadGrid` | `business-component` | 按资料分类的卡片式点击/拖拽上传。              |
+| `MangoPdfStampLocator`      | `business-component` | PDF 页面签章拖拽定位、回显与坐标回传。         |
 | `MUpload`                   | `business-component` | 上传文件并回写 ID、token 或记录。              |
 | `FilePreviewPanel`          | `business-component` | 预览、下载和打开文件。                         |
 
@@ -310,6 +312,9 @@ const rows = [
 | `detail(id)`                                               | `GET /file/files/detail`                          | 文件详情。                                                                                                                   |
 | `preview(id)`                                              | `GET /file/files/preview`                         | 文件预览元数据。                                                                                                             |
 | `previewLink(id)`                                          | `GET /file-preview/files/preview-link`            | 文档预览链接。                                                                                                               |
+| `previewContentByToken(token, options?)`                   | `GET /file-preview/files/preview-content`         | 用预览令牌读取无需转换的原始预览内容，支持 `AbortSignal`。                                                                   |
+| `previewProgress(token, options?)`                         | `GET /file-preview/files/preview-progress`        | 用预览令牌查询转换任务状态，支持 `AbortSignal`。                                                                             |
+| `previewArtifact(token, options?)`                         | `GET /file-preview/files/preview-artifact`        | 用预览令牌读取已生成的 PDF 产物，支持 `AbortSignal`。                                                                        |
 | `upload(file, params, options)`                            | `POST /file/files` 或上传会话链路                 | 上传单文件。                                                                                                                 |
 | `uploadPolicy()`                                           | `GET /file/settings`                              | 读取当前租户分片策略。                                                                                                       |
 | `uploadBatch(files, params, options)`                      | `POST /file/files/batch`                          | 批量上传小文件。                                                                                                             |
@@ -419,10 +424,11 @@ const rows = [
 
 ## 12. 变更影响记录
 
-| 版本 / 事项                     | 保持不变或新增                                                                                                                                           |
-| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Issue #805                      | registrar 改用 FE1 `@mango/admin-extension/core`；页面 key、API、权限和组件用法不变。                                                                    |
-| `@mango/file@1.0.31`            | 新增 `FilePreviewPanel.fitContainer`；图片预览改为内嵌 Viewer；文件 ID、权限、下载和转换 API 不变。                                                      |
-| `@mango/file@1.0.21` / `1.0.26` | 预览弹框支持自有滚动和新窗口预览；移除 `downloadPermission`，访问仍由后端校验。                                                                          |
-| npm lock-sync release           | 上传、预览、下载采用登录级访问基线；管理、归档、删除、目录和配置继续使用细粒度权限。                                                                     |
-| Issue #1207                     | 文件列表新增“编辑”：可修改文件信息并通过上传替换同一 `fileId` 的内容；新增 `file:files:edit`、`file:files:replace`，上传、预览、下载和既有管理权限不变。 |
+| 版本 / 事项                     | 保持不变或新增                                                                                                                                              |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Issue #805                      | registrar 改用 FE1 `@mango/admin-extension/core`；页面 key、API、权限和组件用法不变。                                                                       |
+| `@mango/file@1.0.31`            | 新增 `FilePreviewPanel.fitContainer`；图片预览改为内嵌 Viewer；文件 ID、权限、下载和转换 API 不变。                                                         |
+| `@mango/file@1.0.21` / `1.0.26` | 预览弹框支持自有滚动和新窗口预览；移除 `downloadPermission`，访问仍由后端校验。                                                                             |
+| npm lock-sync release           | 上传、预览、下载采用登录级访问基线；管理、归档、删除、目录和配置继续使用细粒度权限。                                                                        |
+| Issue #1207                     | 文件列表新增“编辑”：可修改文件信息并通过上传替换同一 `fileId` 的内容；新增 `file:files:edit`、`file:files:replace`，上传、预览、下载和既有管理权限不变。    |
+| 2026-12-24 PDF 签章定位         | 新增 `MangoPdfStampLocator` 组件与 `previewContentByToken` / `previewProgress` / `previewArtifact` API；签章类型与回显位置由 props 传入，通过回调回传坐标。 |
