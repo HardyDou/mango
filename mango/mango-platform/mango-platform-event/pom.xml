@@ -19,6 +19,7 @@
     <description>Platform-owned domain event transport and system event operations</description>
 
     <modules>
+        <module>mango-platform-event-core</module>
         <module>mango-platform-event-starter</module>
     </modules>
 </project>

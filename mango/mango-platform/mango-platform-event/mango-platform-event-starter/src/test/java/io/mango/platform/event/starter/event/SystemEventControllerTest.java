@@ -1,6 +1,6 @@
 package io.mango.platform.event.starter.event;
 
-import io.mango.system.core.event.ISystemEventService;
+import io.mango.platform.event.core.event.ISystemEventService;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;

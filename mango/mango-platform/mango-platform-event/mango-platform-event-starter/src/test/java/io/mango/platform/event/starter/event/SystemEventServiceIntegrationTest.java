@@ -1,10 +1,10 @@
-package io.mango.system.starter.event;
+package io.mango.platform.event.starter.event;
 
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import io.mango.system.api.event.command.ReconsumeSystemEventCommand;
 import io.mango.system.api.event.query.SystemEventPageQuery;
 import io.mango.system.api.event.vo.SystemEventVO;
-import io.mango.system.core.event.SystemEventService;
+import io.mango.platform.event.core.event.SystemEventService;
 import io.mango.infra.kv.api.IOutboxStore;
 import io.mango.infra.kv.api.OutboxMessage;
 import io.mango.infra.kv.api.OutboxStatus;

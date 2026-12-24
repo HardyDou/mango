@@ -21,9 +21,10 @@
 
 ## 4. 模块入口
 
+- `mango-platform-event-core`：提供系统事件查询、详情、重消费的内部服务契约与实现（`io.mango.platform.event.core.event`）。
 - `mango-platform-event-starter`：自动装配系统事件 Service/Controller，以及 `mango.event.transport=redis-stream` 时的 transport、outbox dispatcher、consumer scheduler。
 - `mango-infra-event-starter`：提供本地事件契约、内存发布订阅和本地 Outbox 自动配置。
-- `mango-system-api` / `mango-system-core`：提供系统事件查询、详情、重消费的服务契约与实现。
+- `mango-system-api`：提供系统事件 API、命令、查询和 VO 契约。
 
 ## 5. 接入方式
 

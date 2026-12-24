@@ -16,6 +16,11 @@
 
     <dependencies>
         <dependency>
+            <groupId>io.mango.platform.event</groupId>
+            <artifactId>mango-platform-event-core</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
             <groupId>io.mango.infra.event</groupId>
             <artifactId>mango-infra-event-starter</artifactId>
             <version>${project.version}</version>
@@ -23,11 +28,6 @@
         <dependency>
             <groupId>io.mango.infra.kv</groupId>
             <artifactId>mango-infra-kv-api</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>io.mango.platform.system</groupId>
-            <artifactId>mango-system-core</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
@@ -67,8 +67,18 @@
             <scope>provided</scope>
         </dependency>
         <dependency>
+            <groupId>com.github.spotbugs</groupId>
+            <artifactId>spotbugs-annotations</artifactId>
+        </dependency>
+        <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.mango.infra.kv</groupId>
+            <artifactId>mango-infra-kv-core</artifactId>
+            <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
     </dependencies>

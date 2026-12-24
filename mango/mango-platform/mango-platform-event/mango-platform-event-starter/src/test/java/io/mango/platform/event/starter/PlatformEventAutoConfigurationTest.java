@@ -6,8 +6,9 @@ import io.mango.infra.kv.api.IOutboxDispatcher;
 import io.mango.infra.kv.api.IOutboxStore;
 import io.mango.infra.kv.starter.KvStoreAutoConfiguration;
 import io.mango.infra.kv.starter.OutboxAutoConfiguration;
+import io.mango.platform.event.core.event.ISystemEventService;
 import io.mango.platform.event.starter.event.SystemEventController;
-import io.mango.system.core.event.ISystemEventService;
+
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.redisson.api.RStream;
