@@ -14,7 +14,6 @@ import java.util.Map;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class DiscoveryModuleInfoResolverTest {
 
@@ -110,17 +109,21 @@ class DiscoveryModuleInfoResolverTest {
     }
 
     @Test
-    void failsFastWhenTwoServicesOfferTheSameModule() {
+    void deterministicallySelectsOneOwnerWhenTwoServicesOfferTheSameModule() {
         Map<String, List<ServiceInstance>> services = new LinkedHashMap<>();
         services.put("mango-platform-app", List.of(instance("mango-platform-app", "mango-file")));
         services.put("mango-file-app", List.of(instance("mango-file-app", "mango-file")));
         DiscoveryModuleInfoResolver resolver = new DiscoveryModuleInfoResolver(provider(client(services)), 30);
 
-        assertThatThrownBy(() -> resolver.resolve("mango-file"))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("mango-file")
-                .hasMessageContaining("mango-platform-app")
-                .hasMessageContaining("mango-file-app");
+        assertThat(resolver.resolve("mango-file").orElseThrow().serviceName()).isEqualTo("mango-file-app");
+
+        Map<String, List<ServiceInstance>> reversed = new LinkedHashMap<>();
+        reversed.put("mango-file-app", List.of(instance("mango-file-app", "mango-file")));
+        reversed.put("mango-platform-app", List.of(instance("mango-platform-app", "mango-file")));
+        DiscoveryModuleInfoResolver reversedResolver = new DiscoveryModuleInfoResolver(provider(client(reversed)), 30);
+
+        assertThat(reversedResolver.resolve("mango-file").orElseThrow().serviceName())
+                .isEqualTo("mango-file-app");
     }
 
     @Test

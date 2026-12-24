@@ -123,7 +123,7 @@ spring:
 
 - 一个服务承载多个模块，只需一条实例记录；
 - 模块搬到别的服务，客户端代码与配置都不用改；
-- 迁移期两个服务同时声明同一模块，先注册者生效并打 WARN（`Mango module is served by both A and B; keep A`）；
+- 迁移期两个服务同时声明同一模块，按服务名稳定选取同一 owner 并打 WARN（`Mango module is declared by both A and B; deterministically using A`），不依赖注册顺序；长期应消除重复声明；
 - 实例下线时 metadata 一起消失，不会留下僵尸地址。
 
 部署在子路径时（`server.servlet.context-path=/plt`，或环境变量 `SERVER_SERVLET_CONTEXT_PATH`），服务把 `/plt` 自报为 `mango-context-path`，调用方补这一层即可：`/plt` + 客户端里的 `/file/files/page`。模块自己的 `/file` 不在这一步重复拼接。默认部署在 `/` 下时不登记该键，行为与以前一致。
