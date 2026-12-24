@@ -368,6 +368,17 @@ try {
     join(projectRoot, 'backend/app/src/main/resources/application.yml'),
     'utf8',
   );
+  for (const expected of ['mango-platform-event-starter', 'mango-realtime-starter']) {
+    if (!appPom.includes(`<artifactId>${expected}</artifactId>`)) {
+      throw new Error(`generated full backend missing platform capability dependency: ${expected}`);
+    }
+    if (!pom.includes(`<artifactId>${expected}</artifactId>`)) {
+      throw new Error(`generated full backend parent pom missing managed dependency: ${expected}`);
+    }
+  }
+  if (!/infra:\s*[\s\S]*?realtime:\s*[\s\S]*?server:\s*[\s\S]*?enabled:\s*true/u.test(generatedApplicationYml)) {
+    throw new Error('generated full backend must enable the realtime server endpoints');
+  }
   if (!/capability:\s*[\s\S]*?locker:\s*true/u.test(generatedApplicationYml)) {
     throw new Error('generated full backend must enable the KV locker capability');
   }
@@ -951,6 +962,8 @@ try {
     'mango-notice-starter',
     'mango-workflow-starter',
     'mango-template-starter',
+    'mango-platform-event-starter',
+    'mango-realtime-starter',
   ]) {
     if (!customAppPom.includes(`<artifactId>${expected}</artifactId>`)) {
       throw new Error(`custom backend missing dependency: ${expected}`);

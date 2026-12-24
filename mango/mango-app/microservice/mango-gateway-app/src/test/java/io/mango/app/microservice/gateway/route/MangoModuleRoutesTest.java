@@ -116,6 +116,21 @@ class MangoModuleRoutesTest {
     }
 
     @Test
+    void putsNestedModulePathBeforeParentModulePath() {
+        ModuleInfoResolver resolver = module -> Optional.of(
+                new ModuleInfo(module, "svc-" + module, "", "/", "x"));
+        ModulePathProvider paths = () -> Map.of(
+                "mango-platform-event", "/system/events",
+                "mango-system", "/system");
+
+        List<MangoGatewayRoutes.ResolvedRoute> routes = MangoModuleRoutes.routes(resolver, List.of(paths),
+                List.of());
+
+        assertThat(routes).extracting(MangoGatewayRoutes.ResolvedRoute::paths)
+                .containsExactly(List.of("/system/events/**"), List.of("/system/**"));
+    }
+
+    @Test
     void returnsEmptyWithoutResolverOrMetadata() {
         assertThat(MangoModuleRoutes.routes(null, List.of(() -> Map.of("mango-file", "/file")), List.of()))
                 .isEmpty();

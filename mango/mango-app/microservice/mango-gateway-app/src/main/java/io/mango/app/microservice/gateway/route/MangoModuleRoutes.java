@@ -58,7 +58,10 @@ final class MangoModuleRoutes {
                     + "(mango-modules metadata)");
             return List.of();
         }
-        Map<String, ServiceRoute> modules = new TreeMap<>();
+        Map<String, ServiceRoute> modules = new TreeMap<>((left, right) -> {
+            int byDepth = Integer.compare(pathDepth(right), pathDepth(left));
+            return byDepth != 0 ? byDepth : left.compareTo(right);
+        });
         for (Map.Entry<String, String> entry : modulePaths.entrySet()) {
             String module = entry.getKey();
             ModuleInfo info = resolveQuietly(resolver, module);
@@ -137,6 +140,16 @@ final class MangoModuleRoutes {
             routes.add(new MangoGatewayRoutes.ResolvedRoute("mango-public-" + index++,
                     LOAD_BALANCER_PREFIX + owner.getValue().serviceName(), List.of(pattern), "PUBLIC"));
         }
+    }
+
+    private static int pathDepth(String path) {
+        int depth = 0;
+        for (int i = 0; i < path.length(); i++) {
+            if (path.charAt(i) == '/') {
+                depth++;
+            }
+        }
+        return depth;
     }
 
     private static Map.Entry<String, ServiceRoute> owningModule(Map<String, ServiceRoute> modules, String base) {

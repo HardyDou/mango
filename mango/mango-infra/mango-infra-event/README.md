@@ -2,7 +2,7 @@
 
 ## 1. 概览
 
-`mango-infra-event` 提供 Mango 领域事件基础设施，覆盖事件契约、进程内发布订阅、KV Outbox 可靠投递和 Redis Stream 跨进程传输。系统事件运维接口、Controller 及其菜单/权限资源已归属平台 `mango-system` 模块。
+`mango-infra-event` 提供 Mango 领域事件基础设施，覆盖事件契约、进程内发布订阅、KV Outbox 可靠发布和跨服务 transport 扩展。业务服务默认只使用本进程内事件能力；`/system/events` 系统事件运维接口和跨服务 transport 的 owner 模块是平台的 `mango-platform-event`。
 
 ## 2. 功能清单
 
@@ -10,7 +10,7 @@
 | ------------------------------------------------------------ | ------------------------------- |
 | 业务模块需要在领域动作完成后发布事件，降低模块间同步调用耦合 | Maven 依赖 / starter / Java API |
 | 订阅者失败后需要重试，不希望事件直接丢失                     | Maven 依赖 / starter / Java API |
-| 微服务部署下需要用 Redis Stream 做轻量跨进程传输             | Maven 依赖 / starter / Java API |
+| 微服务部署下需要用 Redis Stream 做轻量跨进程传输             | 平台事件模块显式启用 transport；业务服务按需使用事件桥接 |
 
 ## 3. 能力边界
 
@@ -22,8 +22,8 @@
 ## 4. 模块入口
 
 - `mango-infra-event-api`：`DomainEvent`、发布器、总线、订阅者和通用事件契约。
-- `mango-infra-event-core`：内存事件总线、Outbox dispatcher、Redis Stream transport。
-- `mango-infra-event-starter`：自动装配 publisher、dispatcher、scheduler、transport；纯依赖库不注册 HTTP 模块。
+- `mango-infra-event-core`：内存事件总线、Outbox dispatcher、事件 transport 扩展与 Redis Stream 实现。
+- `mango-infra-event-starter`：自动装配本地 publisher、dispatcher；纯依赖库，不包含 HTTP Controller、不声明 `module-path`、不上报事件模块。
 
 业务模块负责定义事件类型、payload 字段、订阅者逻辑、失败补偿和幂等键。
 
@@ -79,7 +79,7 @@ public class PaymentSucceededSubscriber implements DomainEventSubscriber {
 
 ## 6. 配置说明
 
-配置前缀：`mango.event`。自动配置类为 `DomainEventAutoConfiguration`。
+配置前缀：`mango.event`。本地自动配置类为 `DomainEventAutoConfiguration`。`mango.event.transport=redis-stream` 的 transport 与 consumer 自动装配由平台 `mango-platform-event-starter` 提供，只应在平台服务启用。
 
 | 配置                                        | 默认值                    | 含义                                                                        |
 | ------------------------------------------- | ------------------------- | --------------------------------------------------------------------------- |
@@ -142,7 +142,7 @@ Redis Stream 使用 consumer group 和 pending reclaim 提供至少一次投递�
 - `DomainEventSubscriber`：订阅者接口，`eventType()` 返回 `*` 可订阅所有事件。
 - `DomainEventHandler`：事件处理扩展契约。
 - `DomainEventTransport`：跨进程传输扩展契约。
-系统事件运维 API（`/system/events`）已迁到平台 `mango-system` 模块；本库只保留事件发布、订阅、Outbox 和传输扩展。
+系统事件运维 API（`/system/events`）由平台 `mango-platform-event` 模块提供，对应 `SystemEventController` 和系统事件服务自动配置在平台 starter 中；本库只保留事件发布、订阅、Outbox 和本地运行时。
 
 ## 8. 数据与初始化
 
@@ -150,7 +150,7 @@ Redis Stream 使用 consumer group 和 pending reclaim 提供至少一次投递�
 
 ## 9. 管理入口
 
-系统事件页面和权限资源由平台 system/authorization 侧管理；本模块不声明 HTTP 模块元数据，也不依赖平台授权模块。
+系统事件页面和权限资源由平台 authorization/system 侧管理；`/system/events` HTTP 模块由 `mango-platform-event` 声明和上报。本模块不声明 HTTP 模块元数据，也不依赖平台授权模块。
 
 事件对象不会自动注入租户。发布方需要把 tenant id、user id、业务幂等键等写入 headers 或 payload；订阅方必须校验租户边界，避免跨租户处理。
 
@@ -175,7 +175,7 @@ Redis Stream 使用 consumer group 和 pending reclaim 提供至少一次投递�
 - 内存事件契约：发布/订阅、防御性复制、通配订阅、取消订阅和失败聚合。
 - Outbox 自动配置：内存 KV 的成功、重试、最终失败和系统事件运维链路。
 - Redis Stream：连接真实 Redis，验证消费组、并发消费、pending 恢复与重启续投。
-- 系统事件服务测试在平台 `mango-system` 模块，使用真实 `KvOutboxStore` 验证 topic 隔离、重投约束、API 参数校验和 JSON 协议兼容。
+- 系统事件服务与 Controller 测试在平台 `mango-platform-event` 模块，使用真实 `KvOutboxStore` 验证 topic 隔离、重投约束、API 参数校验和 JSON 协议兼容。
 - 新库端到端：宿主应用连接全新 MySQL，通过真实登录、HTTP API 和系统事件页面完成查询、详情及重投。
 
 ## 13. 相关文档

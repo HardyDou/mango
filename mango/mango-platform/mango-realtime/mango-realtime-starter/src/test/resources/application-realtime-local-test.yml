@@ -12,6 +12,8 @@ mango:
       type: memory
   infra:
     realtime:
+      server:
+        enabled: true
       outbox:
         enabled: false
       inbound:

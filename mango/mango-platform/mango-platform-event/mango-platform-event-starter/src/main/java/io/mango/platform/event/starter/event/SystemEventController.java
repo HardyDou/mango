@@ -1,4 +1,4 @@
-package io.mango.system.starter.event;
+package io.mango.platform.event.starter.event;
 
 import io.mango.authorization.api.annotation.ApiAccess;
 import io.mango.authorization.api.enums.ApiResourceAccessMode;

@@ -18,7 +18,8 @@ class MangoRealtimePollingAutoConfigurationTest {
             .withConfiguration(AutoConfigurations.of(MangoRealtimeAutoConfiguration.class))
             .withPropertyValues(
                     "mango.infra.realtime.mode=polling",
-                    "mango.infra.realtime.polling.enabled=true")
+                    "mango.infra.realtime.polling.enabled=true",
+                    "mango.infra.realtime.server.enabled=true")
             .withBean(IKvStore.class, MemoryKvStore::new);
 
     @Test
@@ -30,5 +31,20 @@ class MangoRealtimePollingAutoConfigurationTest {
             assertThat(context).hasSingleBean(PollingRealtimeController.class);
             assertThat(context).doesNotHaveBean(RealtimeSubscriptionManager.class);
         });
+    }
+
+    @Test
+    void doesNotStartServerBeansByDefault() {
+        new WebApplicationContextRunner()
+                .withConfiguration(AutoConfigurations.of(MangoRealtimeAutoConfiguration.class))
+                .withPropertyValues(
+                        "mango.infra.realtime.mode=polling",
+                        "mango.infra.realtime.polling.enabled=true")
+                .withBean(IKvStore.class, MemoryKvStore::new)
+                .run(context -> {
+                    assertThat(context).hasNotFailed();
+                    assertThat(context).doesNotHaveBean(PollingRealtimeController.class);
+                    assertThat(context).doesNotHaveBean(RealtimeSubscriptionManager.class);
+                });
     }
 }

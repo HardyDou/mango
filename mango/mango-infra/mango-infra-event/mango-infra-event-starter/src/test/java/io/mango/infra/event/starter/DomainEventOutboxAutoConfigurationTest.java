@@ -11,8 +11,6 @@ import io.mango.infra.kv.api.OutboxStatus;
 import io.mango.infra.kv.api.OutboxTopics;
 import io.mango.infra.kv.starter.KvStoreAutoConfiguration;
 import io.mango.infra.kv.starter.OutboxAutoConfiguration;
-import org.redisson.api.RStream;
-import org.redisson.api.RedissonClient;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -21,10 +19,6 @@ import java.util.ArrayList;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 class DomainEventOutboxAutoConfigurationTest {
 
@@ -192,25 +186,13 @@ class DomainEventOutboxAutoConfigurationTest {
     }
 
     @Test
-    void whenRedisStreamTransportEnabled_shouldCreateTransportDispatcherAndConsumerScheduler() {
-        runner.withPropertyValues(
-                        "mango.kv.capability.enabled=true",
-                        "mango.kv.capability.outbox=true",
-                        "mango.event.outbox.enabled=true",
-                        "mango.event.transport=redis-stream",
-                        "mango.event.redis-stream.stream-name=mango:test:domain-event",
-                        "mango.event.redis-stream.group=mango-test-domain-event",
-                        "mango.event.redis-stream.consumer=mango-test-consumer")
-                .withBean(RedissonClient.class, () -> {
-                    RedissonClient redissonClient = mock(RedissonClient.class);
-                    RStream<String, String> stream = mock(RStream.class);
-                    when(redissonClient.<String, String>getStream(anyString(), any())).thenReturn(stream);
-                    return redissonClient;
-                })
+    void infraStarter_shouldNotCreateCrossServiceTransportOrScheduler() {
+        runner.withPropertyValues("mango.event.transport=redis-stream")
                 .run(context -> {
-                    assertThat(context).hasSingleBean(io.mango.infra.event.core.transport.DomainEventTransport.class);
-                    assertThat(context).hasSingleBean(DomainEventTransportScheduler.class);
-                    assertThat(context).hasSingleBean(IOutboxDispatcher.class);
+                    assertThat(context).hasNotFailed();
+                    assertThat(context).doesNotHaveBean(io.mango.infra.event.core.transport.DomainEventTransport.class);
+                    assertThat(context).doesNotHaveBean(DomainEventTransportScheduler.class);
+                    assertThat(context).doesNotHaveBean(IOutboxDispatcher.class);
                 });
     }
 }

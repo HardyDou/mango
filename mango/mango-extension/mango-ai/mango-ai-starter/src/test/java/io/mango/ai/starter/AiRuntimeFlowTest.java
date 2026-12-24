@@ -60,7 +60,7 @@ import static org.mockito.Mockito.verify;
                         + "org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration,"
                         + "org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration,"
                         + "io.mango.infra.crypto.starter.CryptoAutoConfiguration,"
-                        + "io.mango.realtime.starter.MangoRealtimeAutoConfiguration"
+                        + "io.mango.realtime.starter.remote.RealtimeRemoteAutoConfiguration"
         })
 class AiRuntimeFlowTest {
 

@@ -162,8 +162,9 @@ public class DiscoveryModuleInfoResolver
                         ModuleInfo existing = index.putIfAbsent(trimmed,
                                 new ModuleInfo(trimmed, serviceName, contextPath, "/", "discovery"));
                         if (existing != null && !existing.serviceName().equals(serviceName)) {
-                            LOG.warn("Mango module {} is served by both {} and {}; keep {}",
-                                    trimmed, existing.serviceName(), serviceName, existing.serviceName());
+                            throw new IllegalStateException("Mango module " + trimmed
+                                    + " is served by both " + existing.serviceName() + " and " + serviceName
+                                    + "; fix duplicate module ownership before starting gateway");
                         }
                     }
                 }
