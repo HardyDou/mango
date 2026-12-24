@@ -109,13 +109,21 @@ class DiscoveryModuleInfoResolverTest {
     }
 
     @Test
-    void keepsFirstServiceWhenTwoOfferTheSameModule() {
+    void deterministicallySelectsOneOwnerWhenTwoServicesOfferTheSameModule() {
         Map<String, List<ServiceInstance>> services = new LinkedHashMap<>();
         services.put("mango-platform-app", List.of(instance("mango-platform-app", "mango-file")));
         services.put("mango-file-app", List.of(instance("mango-file-app", "mango-file")));
         DiscoveryModuleInfoResolver resolver = new DiscoveryModuleInfoResolver(provider(client(services)), 30);
 
-        assertThat(resolver.resolve("mango-file").orElseThrow().serviceName()).isEqualTo("mango-platform-app");
+        assertThat(resolver.resolve("mango-file").orElseThrow().serviceName()).isEqualTo("mango-file-app");
+
+        Map<String, List<ServiceInstance>> reversed = new LinkedHashMap<>();
+        reversed.put("mango-file-app", List.of(instance("mango-file-app", "mango-file")));
+        reversed.put("mango-platform-app", List.of(instance("mango-platform-app", "mango-file")));
+        DiscoveryModuleInfoResolver reversedResolver = new DiscoveryModuleInfoResolver(provider(client(reversed)), 30);
+
+        assertThat(reversedResolver.resolve("mango-file").orElseThrow().serviceName())
+                .isEqualTo("mango-file-app");
     }
 
     @Test

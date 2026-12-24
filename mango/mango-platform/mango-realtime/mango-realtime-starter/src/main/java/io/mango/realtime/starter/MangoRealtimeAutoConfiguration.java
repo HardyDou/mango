@@ -74,7 +74,7 @@ import java.util.List;
 @Configuration
 @EnableWebSocket
 @EnableConfigurationProperties(MangoRealtimeProperties.class)
-@Conditional(RealtimeConditions.Enabled.class)
+@Conditional({RealtimeConditions.Enabled.class, RealtimeConditions.ServerEnabled.class})
 @AutoConfigureAfter(name = {
     "io.mango.infra.kv.starter.KvStoreAutoConfiguration",
     "io.mango.infra.kv.starter.OutboxAutoConfiguration"

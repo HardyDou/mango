@@ -1,30 +1,23 @@
-package io.mango.system.starter.event;
+package io.mango.platform.event.starter.event;
 
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import io.mango.system.api.event.command.ReconsumeSystemEventCommand;
 import io.mango.system.api.event.query.SystemEventPageQuery;
 import io.mango.system.api.event.vo.SystemEventVO;
-import io.mango.system.core.event.SystemEventService;
-import io.mango.system.starter.event.SystemEventController;
+import io.mango.platform.event.core.event.SystemEventService;
 import io.mango.infra.kv.api.IOutboxStore;
 import io.mango.infra.kv.api.OutboxMessage;
 import io.mango.infra.kv.api.OutboxStatus;
 import io.mango.infra.kv.api.OutboxTopics;
 import io.mango.infra.kv.core.memory.MemoryKvStore;
 import io.mango.infra.kv.core.outbox.KvOutboxStore;
-import jakarta.validation.ConstraintViolation;
-import jakarta.validation.Validation;
-import jakarta.validation.Validator;
-import jakarta.validation.ValidatorFactory;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.lang.reflect.Method;
 import java.time.Clock;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -96,19 +89,6 @@ class SystemEventServiceIntegrationTest {
         assertThat(outboxStore.findById("event-success").getStatus()).isEqualTo(OutboxStatus.SUCCESS);
         assertThat(service.reconsume(command("notice-failed"))).isFalse();
         assertThat(service.reconsume(command("missing"))).isFalse();
-    }
-
-    @Test
-    void apiOwnedValidation_shouldApplyWithoutControllerConstraintRedefinition() throws Exception {
-        SystemEventController controller = new SystemEventController(service);
-        Method detail = SystemEventController.class.getMethod("detail", String.class);
-        try (ValidatorFactory factory = Validation.buildDefaultValidatorFactory()) {
-            Validator validator = factory.getValidator();
-            Set<ConstraintViolation<SystemEventController>> violations = validator.forExecutables()
-                    .validateParameters(controller, detail, new Object[]{" "});
-
-            assertThat(violations).extracting(ConstraintViolation::getMessage).containsExactly("消息 ID 不能为空");
-        }
     }
 
     private OutboxMessage message(String messageId, String topic, OutboxStatus status) {

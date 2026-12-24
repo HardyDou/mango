@@ -29,6 +29,7 @@ class RealtimeOutboxAutoConfigurationTest {
             .withPropertyValues(
                     "mango.infra.realtime.mode=polling",
                     "mango.infra.realtime.polling.enabled=true",
+                    "mango.infra.realtime.server.enabled=true",
                     "mango.kv.capability.enabled=true",
                     "mango.kv.capability.outbox=true",
                     "mango.infra.realtime.outbox.initial-delay-millis=60000")

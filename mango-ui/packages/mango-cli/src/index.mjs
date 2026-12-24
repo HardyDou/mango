@@ -151,6 +151,7 @@ const CORE_BACKEND_DEPENDENCIES = [
   { groupId: 'io.mango.infra.module', artifactId: 'mango-infra-module-starter' },
   { groupId: 'io.mango.infra.kv', artifactId: 'mango-infra-kv-starter' },
   { groupId: 'io.mango.infra.event', artifactId: 'mango-infra-event-starter' },
+  { groupId: 'io.mango.platform.event', artifactId: 'mango-platform-event-starter' },
   { groupId: 'io.mango.infra.ip.location', artifactId: 'mango-infra-ip-location-starter' },
   { groupId: 'io.mango.platform.realtime', artifactId: 'mango-realtime-starter' },
   { groupId: 'io.mango.infra.persistence', artifactId: 'mango-infra-persistence-web-starter' },
@@ -6627,6 +6628,8 @@ function renderBackendManagedDependencies(preset, selectedModules) {
       [
         { groupId: 'io.mango', artifactId: 'mango-admin-starter' },
         { groupId: 'io.mango.infra.bootstrap', artifactId: 'mango-infra-bootstrap-starter' },
+        { groupId: 'io.mango.platform.event', artifactId: 'mango-platform-event-starter' },
+        { groupId: 'io.mango.platform.realtime', artifactId: 'mango-realtime-starter' },
         ...BUSINESS_BACKEND_API_MANAGED_DEPENDENCIES,
         ...BUSINESS_BACKEND_MANAGED_DEPENDENCIES,
       ],
@@ -6653,6 +6656,8 @@ function renderBackendDependencies(preset, selectedModules) {
       [
         { groupId: 'io.mango', artifactId: 'mango-admin-starter' },
         { groupId: 'io.mango.infra.bootstrap', artifactId: 'mango-infra-bootstrap-starter' },
+        { groupId: 'io.mango.platform.event', artifactId: 'mango-platform-event-starter' },
+        { groupId: 'io.mango.platform.realtime', artifactId: 'mango-realtime-starter' },
       ],
       false,
       8,

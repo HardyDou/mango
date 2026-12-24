@@ -108,6 +108,10 @@ mango:
   event:
     outbox:
       enabled: true
+  infra:
+    realtime:
+      server:
+        enabled: true
   persistence:
     mybatis-plus:
       tenant:
