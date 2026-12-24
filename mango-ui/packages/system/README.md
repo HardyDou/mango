@@ -26,6 +26,7 @@
 | 地区               | `AreaView`、`areaApi`                                                        | `mango-system`                        |
 | 业务域             | `DomainView`、`domainApi`、`DomainSelector`、`DomainSideTree`                | `mango-domain`                        |
 | 登录日志和操作日志 | `LoginLogView`、个人中心“登录日志”、log API；日期-only 范围会补齐整日边界    | `mango-system`                        |
+| 个人出勤             | `PersonalAttendanceView`、个人中心“我的出勤”section；自助上岗/下岗和每日日志 | `mango-identity`、`@mango/rbac`       |
 | 系统事件 outbox    | `SystemEventView`、`systemEventApi`                                          | `mango-infra-event`                   |
 | 参与人选择         | `ParticipantSelector`                                                        | identity、org、authorization          |
 
@@ -229,6 +230,7 @@ import '@mango/system/style.css';
 | 公共路径               | 可能绕过接口权限，必须严格授权。                                                                    |
 | 操作日志和登录日志清理 | 会删除审计数据。                                                                                    |
 | 个人中心登录日志       | 只允许读取当前租户、当前账号自己的记录，不使用管理员日志权限。                                      |
+| 个人中心我的出勤       | 使用 `LOGIN` 模式的 `my-current` / `my-daily` / `clock-in` / `clock-out`，只能操作当前登录用户自己；请假、休假、出差由管理员维护。 |
 | 系统事件重试           | 会触发消息重新消费，可能改变业务状态。                                                              |
 
 前端选择器返回 id 或 code 只是业务提交参数，最终仍由业务后端校验权限、租户和数据范围。
@@ -237,7 +239,7 @@ import '@mango/system/style.css';
 
 1. 后端启用 `mango-system`，按需启用 `mango-domain`、`mango-infra-event`、identity、org、authorization。
 2. 前端安装 `@mango/system`，引入 `@mango/system/style.css`。
-3. 调用 `registerMangoSystemAdminPages()` 注册系统能力；Shell 会同时装配系统小组件和个人中心“登录日志”section。按需宿主也可以手工映射页面 key。
+3. 调用 `registerMangoSystemAdminPages()` 注册系统能力；Shell 会同时装配系统小组件、个人中心“登录日志”和“我的出勤”section。按需宿主也可以手工映射页面 key。
 4. 业务页面通过 `dictDataApi.options()`、`configApi.list()`、`domainApi.enabledTree()` 读取基础数据。
 5. 需要按业务域集中管理配置时使用 `SystemConfigPanel`，传入一个或多个业务域编码。
 6. 需要维护 Admin 品牌时注册 `system/admin-branding/index`，并确保后端启用 `GET /system/admin-branding/public` 供登录页读取。
@@ -273,6 +275,8 @@ import '@mango/system/style.css';
 - Issue #805 待发布修复在登录日志 API 边界将后端统计 numeric string 转为 number，并将已确认的 Element Plus Radio value 用法迁移到 `value`。`LoginStatistics` 公开类型、日志 API 路径、页面 key、菜单、权限和租户语义不变。
 
 - `@mango/system@1.0.32` 的 `registerMangoSystemAdminPages()` 随页面注册结果返回个人中心“登录日志”section，使用 `/system/log/login/my/list` 读取当前租户、当前账号自己的记录。配套 Admin Shell `1.0.58` 自动装配入口；管理员日志页面、权限和既有页面 key 保持兼容。
+
+- `@mango/system` 的 `registerMangoSystemAdminPages()` 随页面注册结果返回个人中心“我的出勤”section，入口组件为 `PersonalAttendanceView`，通过 `@mango/rbac` 的 `attendanceApi` 调用自助上下班和个人每日日志接口；管理端用户管理页的上岗日志弹窗仍由 `@mango/rbac` 提供。原有登录日志 section、页面 key 和权限保持兼容。
 
 - `@mango/system@1.0.19` 将可选 `@mango/file` peer 精确版本升级到 `1.0.21`；系统 API、页面 key、组件、权限、
   租户和运行时行为相对 `1.0.18` 不变。

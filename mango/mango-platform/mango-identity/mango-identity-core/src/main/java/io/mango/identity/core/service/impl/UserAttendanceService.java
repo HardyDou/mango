@@ -7,6 +7,8 @@ import io.mango.common.result.Require;
 import io.mango.identity.api.command.SaveUserAttendanceCommand;
 import io.mango.identity.api.enums.IdentityCode;
 import io.mango.identity.api.enums.UserAttendanceStatus;
+import io.mango.identity.api.vo.UserAttendanceDailyItemVO;
+import io.mango.identity.api.vo.UserAttendanceDailyVO;
 import io.mango.identity.api.vo.UserAttendanceVO;
 import io.mango.identity.core.entity.TenantMemberEntity;
 import io.mango.identity.core.entity.UserAttendanceEntity;
@@ -18,8 +20,12 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -81,16 +87,7 @@ public class UserAttendanceService implements IUserAttendanceService {
 
     public UserAttendanceVO current(Long userId) {
         Require.notNull(userId, IdentityCode.VALIDATION_ERROR, "用户ID不能为空");
-        LocalDateTime now = LocalDateTime.now();
-        UserAttendanceEntity entity = userAttendanceMapper.selectOne(new LambdaQueryWrapper<UserAttendanceEntity>()
-                .eq(UserAttendanceEntity::getTenantId, MangoContextHolder.tenantId())
-                .eq(UserAttendanceEntity::getUserId, userId)
-                .le(UserAttendanceEntity::getEffectiveFrom, now)
-                .and(wrapper -> wrapper.isNull(UserAttendanceEntity::getEffectiveTo)
-                        .or().gt(UserAttendanceEntity::getEffectiveTo, now))
-                .orderByDesc(UserAttendanceEntity::getEffectiveFrom)
-                .orderByDesc(UserAttendanceEntity::getId)
-                .last("limit 1"));
+        UserAttendanceEntity entity = findCurrent(requireTenantId(), userId, LocalDateTime.now());
         return entity == null ? null : toVo(entity);
     }
 
@@ -137,6 +134,166 @@ public class UserAttendanceService implements IUserAttendanceService {
                 .eq(UserAttendanceEntity::getTenantId, MangoContextHolder.tenantId()));
         Require.isTrue(deleted > 0, IdentityCode.NOT_FOUND, "出勤记录不存在");
         return true;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public UserAttendanceVO clockIn() {
+        Long userId = currentUserId();
+        String tenantId = requireTenantId();
+        LocalDateTime now = LocalDateTime.now();
+        UserAttendanceEntity current = findCurrent(tenantId, userId, now);
+        if (current != null) {
+            UserAttendanceStatus status = UserAttendanceStatus.fromCode(current.getAttendanceStatus(), UserAttendanceStatus.ON_DUTY);
+            if (status == UserAttendanceStatus.ON_DUTY) {
+                return toVo(current);
+            }
+            Require.isTrue(status == UserAttendanceStatus.OFF_DUTY, IdentityCode.VALIDATION_ERROR,
+                    "当前出勤状态为" + status.getLabel() + "，无法自助上岗");
+            closeCurrent(tenantId, current, now);
+        }
+        UserAttendanceEntity entity = new UserAttendanceEntity();
+        entity.setTenantId(tenantId);
+        entity.setUserId(userId);
+        entity.setAttendanceStatus(UserAttendanceStatus.ON_DUTY.name());
+        entity.setEffectiveFrom(now);
+        userAttendanceMapper.insert(entity);
+        return toVo(entity);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public UserAttendanceVO clockOut() {
+        Long userId = currentUserId();
+        String tenantId = requireTenantId();
+        LocalDateTime now = LocalDateTime.now();
+        UserAttendanceEntity current = findCurrent(tenantId, userId, now);
+        if (current != null) {
+            UserAttendanceStatus status = UserAttendanceStatus.fromCode(current.getAttendanceStatus(), UserAttendanceStatus.ON_DUTY);
+            if (status == UserAttendanceStatus.OFF_DUTY) {
+                return toVo(current);
+            }
+            Require.isTrue(status == UserAttendanceStatus.ON_DUTY, IdentityCode.VALIDATION_ERROR,
+                    "当前出勤状态为" + status.getLabel() + "，无法自助下岗");
+            closeCurrent(tenantId, current, now);
+        }
+        UserAttendanceEntity entity = new UserAttendanceEntity();
+        entity.setTenantId(tenantId);
+        entity.setUserId(userId);
+        entity.setAttendanceStatus(UserAttendanceStatus.OFF_DUTY.name());
+        entity.setEffectiveFrom(now);
+        userAttendanceMapper.insert(entity);
+        return toVo(entity);
+    }
+
+    @Override
+    public UserAttendanceVO myCurrent() {
+        return current(currentUserId());
+    }
+
+    @Override
+    public UserAttendanceDailyVO myDaily(LocalDate date) {
+        return dailyForUser(requireTenantId(), currentUserId(), date);
+    }
+
+    @Override
+    public UserAttendanceDailyVO daily(LocalDate date) {
+        return dailyForUser(requireTenantId(), null, date);
+    }
+
+    private UserAttendanceEntity findCurrent(String tenantId, Long userId, LocalDateTime at) {
+        return userAttendanceMapper.selectOne(new LambdaQueryWrapper<UserAttendanceEntity>()
+                .eq(UserAttendanceEntity::getTenantId, tenantId)
+                .eq(UserAttendanceEntity::getUserId, userId)
+                .le(UserAttendanceEntity::getEffectiveFrom, at)
+                .and(wrapper -> wrapper.isNull(UserAttendanceEntity::getEffectiveTo)
+                        .or().gt(UserAttendanceEntity::getEffectiveTo, at))
+                .orderByDesc(UserAttendanceEntity::getEffectiveFrom)
+                .orderByDesc(UserAttendanceEntity::getId)
+                .last("limit 1"));
+    }
+
+    private void closeCurrent(String tenantId, UserAttendanceEntity current, LocalDateTime at) {
+        int updated = userAttendanceMapper.update(null, new LambdaUpdateWrapper<UserAttendanceEntity>()
+                .eq(UserAttendanceEntity::getId, current.getId())
+                .eq(UserAttendanceEntity::getTenantId, tenantId)
+                .set(UserAttendanceEntity::getEffectiveTo, at));
+        Require.isTrue(updated > 0, IdentityCode.NOT_FOUND, "出勤记录不存在");
+    }
+
+    private UserAttendanceDailyVO dailyForUser(String tenantId, Long userId, LocalDate date) {
+        LocalDate targetDate = date == null ? LocalDate.now() : date;
+        LocalDateTime dayStart = targetDate.atStartOfDay();
+        LocalDateTime dayEnd = dayStart.plusDays(1);
+        LambdaQueryWrapper<UserAttendanceEntity> query = new LambdaQueryWrapper<UserAttendanceEntity>()
+                .eq(UserAttendanceEntity::getTenantId, tenantId)
+                .lt(UserAttendanceEntity::getEffectiveFrom, dayEnd)
+                .and(wrapper -> wrapper.isNull(UserAttendanceEntity::getEffectiveTo)
+                        .or().gt(UserAttendanceEntity::getEffectiveTo, dayStart))
+                .orderByAsc(UserAttendanceEntity::getUserId)
+                .orderByAsc(UserAttendanceEntity::getEffectiveFrom)
+                .orderByAsc(UserAttendanceEntity::getId);
+        if (userId != null) {
+            query.eq(UserAttendanceEntity::getUserId, userId);
+        }
+        List<UserAttendanceEntity> entities = userAttendanceMapper.selectList(query);
+        List<Long> memberIds = entities.stream()
+                .map(UserAttendanceEntity::getUserId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        Map<Long, String> displayNames = new HashMap<>();
+        if (!memberIds.isEmpty()) {
+            tenantMemberMapper.selectList(new LambdaQueryWrapper<TenantMemberEntity>()
+                            .eq(TenantMemberEntity::getTenantId, tenantId)
+                            .in(TenantMemberEntity::getUserId, memberIds))
+                    .forEach(member -> displayNames.putIfAbsent(member.getUserId(), member.getDisplayName()));
+        }
+        LocalDateTime now = LocalDateTime.now();
+        List<UserAttendanceDailyItemVO> items = new ArrayList<>(entities.size());
+        for (UserAttendanceEntity entity : entities) {
+            UserAttendanceStatus status = UserAttendanceStatus.fromCode(entity.getAttendanceStatus(), UserAttendanceStatus.ON_DUTY);
+            LocalDateTime start = entity.getEffectiveFrom().isBefore(dayStart) ? dayStart : entity.getEffectiveFrom();
+            LocalDateTime end;
+            if (entity.getEffectiveTo() != null) {
+                end = entity.getEffectiveTo().isAfter(dayEnd) ? dayEnd : entity.getEffectiveTo();
+            } else if (now.isBefore(dayEnd)) {
+                end = now.isBefore(start) ? start : now;
+            } else {
+                end = dayEnd;
+            }
+            if (end.isBefore(start)) {
+                end = start;
+            }
+            UserAttendanceDailyItemVO item = new UserAttendanceDailyItemVO();
+            item.setId(entity.getId());
+            item.setUserId(entity.getUserId());
+            item.setDisplayName(displayNames.get(entity.getUserId()));
+            item.setAttendanceStatus(status.name());
+            item.setAttendanceStatusLabel(status.getLabel());
+            item.setEffectiveFrom(start);
+            item.setEffectiveTo(end);
+            item.setOnDuty(status.isOnDuty());
+            item.setDurationMinutes(Math.max(0, Duration.between(start, end).toMinutes()));
+            item.setOngoing(entity.getEffectiveTo() == null && !now.isAfter(dayEnd));
+            items.add(item);
+        }
+        UserAttendanceDailyVO result = new UserAttendanceDailyVO();
+        result.setDate(targetDate);
+        result.setItems(items);
+        return result;
+    }
+
+    private String requireTenantId() {
+        String tenantId = MangoContextHolder.tenantId();
+        Require.notBlank(tenantId, IdentityCode.VALIDATION_ERROR, "当前租户上下文无效");
+        return tenantId;
+    }
+
+    private Long currentUserId() {
+        Long userId = MangoContextHolder.userId();
+        Require.notNull(userId, IdentityCode.VALIDATION_ERROR, "当前用户上下文无效");
+        return userId;
     }
 
     private UserAttendanceVO toVo(UserAttendanceEntity entity) {

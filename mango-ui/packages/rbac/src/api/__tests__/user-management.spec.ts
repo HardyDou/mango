@@ -111,6 +111,27 @@ describe('user management API contracts', () => {
     expect(del).toHaveBeenCalledWith('/identity/user-attendances/delete', { params: { id: '9' } });
   });
 
+  it('supports self clock and daily attendance log endpoints', async () => {
+    vi.mocked(post).mockResolvedValue({ userId: '1', attendanceStatus: 'ON_DUTY' });
+    vi.mocked(get).mockResolvedValue({ date: '2026-12-22', items: [] });
+
+    await attendanceApi.clockIn();
+    await attendanceApi.clockOut();
+    await attendanceApi.myCurrent();
+    await attendanceApi.myDaily('2026-12-22');
+    await attendanceApi.daily('2026-12-22');
+
+    expect(post).toHaveBeenNthCalledWith(1, '/identity/user-attendances/clock-in');
+    expect(post).toHaveBeenNthCalledWith(2, '/identity/user-attendances/clock-out');
+    expect(get).toHaveBeenNthCalledWith(1, '/identity/user-attendances/my-current');
+    expect(get).toHaveBeenNthCalledWith(2, '/identity/user-attendances/my-daily', {
+      params: { date: '2026-12-22' },
+    });
+    expect(get).toHaveBeenNthCalledWith(3, '/identity/user-attendances/daily', {
+      params: { date: '2026-12-22' },
+    });
+  });
+
   it('previews and executes a selected-member batch role assignment', async () => {
     vi.mocked(post).mockResolvedValue({
       roleId: '3001',
