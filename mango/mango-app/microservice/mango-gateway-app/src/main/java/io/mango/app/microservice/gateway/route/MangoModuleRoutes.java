@@ -64,7 +64,7 @@ final class MangoModuleRoutes {
         });
         for (Map.Entry<String, String> entry : modulePaths.entrySet()) {
             String module = entry.getKey();
-            ModuleInfo info = resolveQuietly(resolver, module);
+            ModuleInfo info = resolver.resolve(module).orElse(null);
             if (info == null) {
                 LOG.warn("Mango gateway routes skipped module {}: no serving service resolved", module);
                 continue;
@@ -105,14 +105,7 @@ final class MangoModuleRoutes {
                                                         ModuleInfoResolver resolver) {
         Map<String, String> paths = new LinkedHashMap<>(declaredPaths);
         if (resolver instanceof ModuleInventory inventory) {
-            Set<String> names;
-            try {
-                names = inventory.moduleNames();
-            } catch (RuntimeException e) {
-                LOG.debug("Mango module inventory failed: resolver={}, reason={}",
-                        resolver.getClass().getSimpleName(), e.toString());
-                names = Set.of();
-            }
+            Set<String> names = inventory.moduleNames();
             for (String module : names) {
                 paths.computeIfAbsent(module, key -> "/" + ModuleCodes.normalize(key));
             }
@@ -171,14 +164,7 @@ final class MangoModuleRoutes {
             return merged;
         }
         for (ModulePathProvider provider : providers) {
-            Map<String, String> paths;
-            try {
-                paths = provider.modulePaths();
-            } catch (RuntimeException e) {
-                LOG.debug("Mango module path provider failed: provider={}, reason={}",
-                        provider.getClass().getSimpleName(), e.toString());
-                continue;
-            }
+            Map<String, String> paths = provider.modulePaths();
             if (paths == null) {
                 continue;
             }
@@ -193,23 +179,13 @@ final class MangoModuleRoutes {
             return merged;
         }
         for (ModulePathProvider provider : providers) {
-            try {
-                provider.contextPaths().forEach(merged::putIfAbsent);
-            } catch (RuntimeException e) {
-                LOG.debug("Mango module context path provider failed: provider={}, reason={}",
-                        provider.getClass().getSimpleName(), e.toString());
+            Map<String, String> paths = provider.contextPaths();
+            if (paths == null) {
+                continue;
             }
+            paths.forEach(merged::putIfAbsent);
         }
         return merged;
-    }
-
-    private static ModuleInfo resolveQuietly(ModuleInfoResolver resolver, String module) {
-        try {
-            return resolver.resolve(module).orElse(null);
-        } catch (RuntimeException e) {
-            LOG.debug("Mango module resolution failed: module={}, reason={}", module, e.toString());
-            return null;
-        }
     }
 
     private static List<String> splitPaths(String declared) {

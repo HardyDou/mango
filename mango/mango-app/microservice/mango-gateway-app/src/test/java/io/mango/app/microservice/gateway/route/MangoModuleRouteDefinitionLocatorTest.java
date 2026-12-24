@@ -12,6 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -52,18 +53,22 @@ class MangoModuleRouteDefinitionLocatorTest {
 
     @Test
     void refresh_keepsPreviousSnapshotWhenResolutionFails() {
+        AtomicBoolean fail = new AtomicBoolean(false);
+        ModuleInfoResolver flaky = moduleName -> {
+            if (fail.get()) {
+                throw new IllegalStateException("resource center unavailable");
+            }
+            return Optional.ofNullable(modules.get(moduleName))
+                    .map(service -> new ModuleInfo(moduleName, service, "/", "/", "discovery"));
+        };
         modules.put("mango-file", "mango-file-app");
         MangoModuleRouteDefinitionLocator locator = new MangoModuleRouteDefinitionLocator(properties,
-                new MockEnvironment(), resolver, List.of(pathProvider), events::add, 0);
+                new MockEnvironment(), flaky, List.of(pathProvider), events::add, 0);
         assertThat(locator.currentDefinitions()).hasSize(1);
 
-        ModuleInfoResolver broken = moduleName -> {
-            throw new IllegalStateException("resource center unavailable");
-        };
-        MangoModuleRouteDefinitionLocator failing = new MangoModuleRouteDefinitionLocator(properties,
-                new MockEnvironment(), broken, List.of(pathProvider), events::add, 0);
-        assertThat(failing.currentDefinitions()).isEmpty();
+        fail.set(true);
+        assertThat(locator.refresh()).isEqualTo(1);
+        assertThat(locator.currentDefinitions()).hasSize(1);
         locator.close();
-        failing.close();
     }
 }

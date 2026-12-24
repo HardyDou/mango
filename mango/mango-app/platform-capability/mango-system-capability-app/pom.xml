@@ -23,10 +23,6 @@
             <artifactId>mango-system-starter</artifactId>
         </dependency>
         <dependency>
-            <groupId>io.mango.platform.event</groupId>
-            <artifactId>mango-platform-event-starter</artifactId>
-        </dependency>
-        <dependency>
             <groupId>io.mango.platform.identity</groupId>
             <artifactId>mango-identity-starter-remote</artifactId>
         </dependency>

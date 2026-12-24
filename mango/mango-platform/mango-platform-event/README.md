@@ -103,7 +103,7 @@ mango:
 - 自动配置测试：outbox 开启时注册 `ISystemEventService` 和 `SystemEventController`，关闭时不注册。
 - Controller 参数校验：`messageId` 为空时返回 `消息 ID 不能为空`。
 - 服务集成测试：使用真实 `KvOutboxStore` 验证 topic 隔离、重投限制、JSON 协议兼容。
-- 5.118 端到端：平台网关不再出现 `mango-infra-event` 重复模块告警；业务服务不暴露 `/system/events`；平台 `/system/events` 可查询和重消费。
+- 5.118 端到端（待在目标环境部署验证）：平台网关不再出现 `mango-infra-event` 重复模块告警；业务服务不暴露 `/system/events`；平台 `/system/events` 可查询和重消费。
 
 ## 13. 相关文档
 
