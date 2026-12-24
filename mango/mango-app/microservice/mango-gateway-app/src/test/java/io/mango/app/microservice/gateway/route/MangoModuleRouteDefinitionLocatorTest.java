@@ -52,6 +52,21 @@ class MangoModuleRouteDefinitionLocatorTest {
     }
 
     @Test
+    void refresh_keepsPreviousSnapshotWhenRebuildIsEmpty() {
+        modules.put("mango-file", "mango-file-app");
+        MangoModuleRouteDefinitionLocator locator = new MangoModuleRouteDefinitionLocator(properties,
+                new MockEnvironment(), resolver, List.of(pathProvider), events::add, 0);
+        assertThat(locator.currentDefinitions()).hasSize(1);
+        int eventsBefore = events.size();
+
+        modules.clear();
+        assertThat(locator.refresh()).isEqualTo(1);
+        assertThat(locator.currentDefinitions()).hasSize(1);
+        assertThat(events).hasSize(eventsBefore);
+        locator.close();
+    }
+
+    @Test
     void refresh_keepsPreviousSnapshotWhenResolutionFails() {
         AtomicBoolean fail = new AtomicBoolean(false);
         ModuleInfoResolver flaky = moduleName -> {

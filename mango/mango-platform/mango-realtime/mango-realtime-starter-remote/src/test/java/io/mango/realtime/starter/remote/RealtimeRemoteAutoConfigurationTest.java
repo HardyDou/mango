@@ -25,6 +25,15 @@ class RealtimeRemoteAutoConfigurationTest {
                 });
     }
 
+    @Test
+    void backsOffWhenThisHostIsRealtimeServerEvenWithoutRealtimeApiBean() {
+        runner.withPropertyValues("mango.infra.realtime.server.enabled=true")
+                .run(context -> {
+                    assertThat(context).hasNotFailed();
+                    assertThat(context).doesNotHaveBean(RealtimeApi.class);
+                });
+    }
+
     @Configuration(proxyBeanMethods = false)
     static class ExistingRealtimeApiConfiguration {
 

@@ -969,6 +969,16 @@ try {
       throw new Error(`custom backend missing dependency: ${expected}`);
     }
   }
+  const customApplicationYml = readFileSync(
+    join(customRoot, 'backend/app/src/main/resources/application.yml'),
+    'utf8',
+  );
+  if (!/infra:\s*[\s\S]*?realtime:\s*[\s\S]*?server:\s*[\s\S]*?enabled:\s*true/u.test(customApplicationYml)) {
+    throw new Error('generated custom backend must enable the realtime server endpoints');
+  }
+  if (!/event:\s*[\s\S]*?outbox:\s*[\s\S]*?enabled:\s*true/u.test(customApplicationYml)) {
+    throw new Error('generated custom backend must enable the platform business event outbox');
+  }
   assertManagedDependency(customPom, 'io.mango.platform.file', 'mango-file-api');
   assertManagedDependency(customPom, 'io.mango.platform.file.preview', 'mango-file-preview-api');
   assertManagedDependency(customPom, 'io.mango.platform.template', 'mango-template-api');
