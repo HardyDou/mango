@@ -97,6 +97,7 @@ mango:
 - 页面无权限：检查 `system:event:list`、`system:event:detail`、`system:event:reconsume` 是否授权。
 - 列表为空：确认当前平台进程的 KV Outbox 中存在 `topic=domain-event` 记录，并检查 KV store 连接。
 - 跨服务消费不到：检查 `mango.event.transport=redis-stream`、Redisson 配置、consumer group 和 pending claim 日志。
+- 网关缺少 `/system/events` 路由：当 Nacos 模块元数据中的 `mango-platform-event` path 被 metadata 预算裁剪时，在网关 `mango.microservice.module-paths` 显式配置 `mango-platform-event: /system/events`。
 - 业务服务误报事件模块：确认只引入 `mango-infra-event-starter`，不要引入本模块。
 
 ## 12. 验证基线
@@ -104,7 +105,7 @@ mango:
 - 自动配置测试：outbox 开启时注册 `ISystemEventService` 和 `SystemEventController`，关闭时不注册。
 - Controller 参数校验：`messageId` 为空时返回 `消息 ID 不能为空`。
 - 服务集成测试：使用真实 `KvOutboxStore` 验证 topic 隔离、重投限制、JSON 协议兼容。
-- 5.118 端到端（待在目标环境部署验证）：平台网关不再出现 `mango-infra-event` 重复模块告警；业务服务不暴露 `/system/events`；平台 `/system/events` 可查询和重消费。
+- 5.118 验证（2026-12-24，镜像 tag `1.17.7-pr1649-ba1dd79`）：网关不再出现 `mango-infra-event` 重复模块告警；平台事件路径被 metadata 预算裁剪时通过网关 `module-paths` 显式映射 `/system/events`；`/api/system/events` 分页返回 200，详情/重消费空参数返回 400 参数校验；业务服务不暴露 `/system/events`，realtime server 路由归属平台服务。
 
 ## 13. 相关文档
 

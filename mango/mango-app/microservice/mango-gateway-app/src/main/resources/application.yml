@@ -33,6 +33,8 @@ mango:
     modules:
       mango-resource: mango-platform-app
       mango-system: mango-platform-app
+    module-paths:
+      mango-platform-event: /system/events
     routes:
       # 业务应用自己的前缀在这里追加；示例给的是默认业务路由 /biz/** 的显式写法。
       - paths: ["/biz/**"]
