@@ -3,6 +3,11 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
   plugins: [vue()],
+  // 库模式使用相对资源路径，保证 worker 资源随 npm 包发布后可按 import.meta.url 定位
+  base: './',
+  worker: {
+    format: 'es',
+  },
   build: {
     lib: {
       entry: {
@@ -20,6 +25,7 @@ export default defineConfig({
         '@mango/common',
         '@mango/common/utils/request',
         'element-plus',
+        'pdfjs-dist',
         'vue',
       ],
       output: {

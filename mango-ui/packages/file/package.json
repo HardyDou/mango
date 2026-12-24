@@ -28,7 +28,8 @@
   "dependencies": {
     "@element-plus/icons-vue": "2.3.2",
     "@mango/api-schema": "workspace:1.0.4",
-    "@mango/common": "workspace:2.4.3"
+    "@mango/common": "workspace:2.4.3",
+    "pdfjs-dist": "4.7.76"
   },
   "peerDependencies": {
     "@mango/admin-extension": "workspace:1.1.13",
