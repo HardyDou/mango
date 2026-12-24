@@ -14,7 +14,6 @@ import io.mango.platform.event.core.event.ISystemEventService;
 import io.mango.platform.event.core.event.SystemEventService;
 import io.mango.platform.event.starter.event.SystemEventController;
 import org.redisson.api.RedissonClient;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
