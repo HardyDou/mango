@@ -85,6 +85,7 @@ Maven 依赖：
 - `mango-realtime-starter-remote`
 - `mango-infra-persistence-web-starter`
 - `mango-infra-doc-starter`
+- `mango-authorization-doc-starter`
 - `mango-infra-web-starter`
 
 聚合的平台 starter：
