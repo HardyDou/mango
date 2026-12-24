@@ -62,13 +62,51 @@ public class AuthorizationDataScopeProvider implements DataScopeProvider {
             Long primaryOrgId = resolvePrimaryOrgId(context);
             if (primaryOrgId != null) {
                 values.add(String.valueOf(primaryOrgId));
-                if (scope.getScopeMode() == DataScopeMode.SELF_ORG_AND_CHILDREN) {
+                boolean configuredChildren = Boolean.TRUE.equals(scope.getIncludeChildren())
+                        && isEmpty(scope.getIncludeChildrenScopeValues());
+                if (scope.getScopeMode() == DataScopeMode.SELF_ORG_AND_CHILDREN || configuredChildren) {
                     collectChildren(primaryOrgId, values);
                 }
             }
         }
+        collectConfiguredChildren(scope, values);
         boolean selfIncluded = scope.getScopeMode() == DataScopeMode.SELF || Boolean.TRUE.equals(scope.getSelfIncluded());
         return new DataScopeRule(mode, values, selfIncluded);
+    }
+
+    private void collectConfiguredChildren(EffectiveDataScopeVO scope, LinkedHashSet<String> values) {
+        if (!Boolean.TRUE.equals(scope.getIncludeChildren())) {
+            return;
+        }
+        boolean hasExplicitValues = !isEmpty(scope.getIncludeChildrenScopeValues());
+        if (!hasExplicitValues && scope.getScopeMode() != DataScopeMode.ORG) {
+            return;
+        }
+        List<String> targets = hasExplicitValues ? scope.getIncludeChildrenScopeValues() : scope.getScopeValues();
+        if (targets == null) {
+            return;
+        }
+        for (String target : targets) {
+            Long orgId = parseOrgId(target);
+            if (orgId != null) {
+                collectChildren(orgId, values);
+            }
+        }
+    }
+
+    private boolean isEmpty(List<String> values) {
+        return values == null || values.isEmpty();
+    }
+
+    private Long parseOrgId(String value) {
+        if (!StringUtils.hasText(value)) {
+            return null;
+        }
+        try {
+            return Long.parseLong(value.trim());
+        } catch (NumberFormatException ex) {
+            return null;
+        }
     }
 
     private LinkedHashSet<String> collectScopeValues(EffectiveDataScopeVO scope) {

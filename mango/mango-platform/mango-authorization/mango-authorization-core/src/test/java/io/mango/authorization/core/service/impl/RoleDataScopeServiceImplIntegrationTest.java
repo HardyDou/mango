@@ -124,6 +124,34 @@ class RoleDataScopeServiceImplIntegrationTest {
         assertThat(result.getSelfIncluded()).isTrue();
     }
 
+    @Test
+    @DisplayName("resolve should promote SELF_ORG with includeChildren to SELF_ORG_AND_CHILDREN")
+    void resolveSelfOrgWithIncludeChildren() {
+        seedSubjectRole(102L, 2L, 1001L, 10L);
+        seedRoleDataScope(202L, 2L, 10L, "payment:order:list", "SELF_ORG", "[]", true, 1);
+
+        EffectiveDataScopeVO result = service.resolve(query(), "payment:order:list");
+
+        assertThat(result.getScopeMode()).isEqualTo(DataScopeMode.SELF_ORG_AND_CHILDREN);
+        assertThat(result.getIncludeChildren()).isTrue();
+    }
+
+    @Test
+    @DisplayName("resolve should keep includeChildren values for ORG scopes")
+    void resolveOrgIncludeChildrenTracksOnlyEnabledScopes() {
+        seedSubjectRole(103L, 2L, 1001L, 10L);
+        seedSubjectRole(104L, 2L, 1001L, 20L);
+        seedRoleDataScope(203L, 2L, 10L, "payment:order:list", "ORG", "[\"100\",\"200\"]", true, 1);
+        seedRoleDataScope(204L, 2L, 20L, "payment:order:list", "ORG", "[\"300\"]", false, 1);
+
+        EffectiveDataScopeVO result = service.resolve(query(), "payment:order:list");
+
+        assertThat(result.getScopeMode()).isEqualTo(DataScopeMode.ORG);
+        assertThat(result.getIncludeChildren()).isTrue();
+        assertThat(result.getScopeValues()).containsExactly("100", "200", "300");
+        assertThat(result.getIncludeChildrenScopeValues()).containsExactly("100", "200");
+    }
+
     private void resetSchema() {
         jdbcTemplate.execute("drop table if exists authorization_role_data_scope");
         jdbcTemplate.execute("drop table if exists authorization_subject_role");
