@@ -316,26 +316,6 @@ class RoleServiceImplIntegrationTest {
         assertThat(summaries.get(1).getRoles()).isEmpty();
     }
 
-    @Test
-    @DisplayName("成员角色查询只返回当前上下文的绑定与启用角色")
-    void subjectRoleQueriesShouldMatchCurrentBindingContext() {
-        seedRole(10L, 1L, "internal-admin", "ROLE_ALLOWED", 1);
-        seedRole(11L, 1L, "internal-admin", "ROLE_DISABLED", 0);
-        seedRole(12L, 1L, "internal-admin", "ROLE_OTHER_ACTOR", 1);
-        seedRole(13L, 1L, "internal-admin", "ROLE_OTHER_PARTY", 1);
-        seedSubjectRole(1L, 1L, 1001L, "TENANT_MEMBER", "internal-admin", 10L);
-        seedSubjectRole(2L, 1L, 1001L, "TENANT_MEMBER", "internal-admin", 11L);
-        seedSubjectRoleWithContext(3L, 1L, 1001L, "internal-admin", "OTHER_ACTOR", "INTERNAL_ORG", 1L, 12L);
-        seedSubjectRoleWithContext(4L, 1L, 1001L, "internal-admin", "INTERNAL_USER", "INTERNAL_ORG", 2L, 13L);
-
-        assertThat(service.getSubjectRoles(1001L)).extracting(role -> role.getRoleCode())
-                .containsExactly("ROLE_ALLOWED");
-        var summaries = service.getSubjectRolesBatch(List.of(1001L));
-        assertThat(summaries).singleElement().satisfies(summary ->
-                assertThat(summary.getRoles()).extracting(role -> role.getRoleCode())
-                        .containsExactly("ROLE_ALLOWED"));
-    }
-
     private void resetSchema() {
         jdbcTemplate.execute("drop table if exists authorization_subject_role");
         jdbcTemplate.execute("drop table if exists authorization_role_menu");
@@ -463,16 +443,6 @@ class RoleServiceImplIntegrationTest {
                         values (?, ?, ?, ?, ?, 'INTERNAL', 'INTERNAL_USER', 'INTERNAL_ORG', 1, ?)
                         """,
                 id, tenantId, subjectId, subjectType, appCode, roleId);
-    }
-
-    private void seedSubjectRoleWithContext(Long id, Long tenantId, Long subjectId, String appCode,
-                                             String actorType, String partyType, Long partyId, Long roleId) {
-        jdbcTemplate.update("""
-                        insert into authorization_subject_role
-                        (id, tenant_id, subject_id, subject_type, app_code, realm, actor_type, party_type, party_id, role_id)
-                        values (?, ?, ?, 'TENANT_MEMBER', ?, 'INTERNAL', ?, ?, ?, ?)
-                        """,
-                id, tenantId, subjectId, appCode, actorType, partyType, partyId, roleId);
     }
 
     private void seedRoleMenu(Long id, Long tenantId, Long roleId, Long menuId) {

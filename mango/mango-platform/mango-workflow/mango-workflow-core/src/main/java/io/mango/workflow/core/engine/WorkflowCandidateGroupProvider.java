@@ -1,13 +1,11 @@
 package io.mango.workflow.core.engine;
 
 import io.mango.infra.context.api.MangoContextHolder;
-import io.mango.infra.context.api.MangoContextSnapshot;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
-import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -67,7 +65,13 @@ public class WorkflowCandidateGroupProvider {
         try {
             Long id = Long.valueOf(value);
             if (group.startsWith(WorkflowAssigneeResolver.GROUP_ROLE_PREFIX)) {
-                return roleMemberUserIds(tenant, id);
+                return queryIds("""
+                        select distinct tm.user_id
+                        from authorization_subject_role sr
+                        join tenant_member tm on tm.id = sr.subject_id and tm.tenant_id = sr.tenant_id
+                        where sr.tenant_id = ? and sr.subject_type = 'TENANT_MEMBER'
+                          and sr.role_id = ? and tm.status = 1 and tm.left_at is null
+                        """, tenant, id);
             }
             if (group.startsWith(WorkflowAssigneeResolver.GROUP_POST_PREFIX)) {
                 return queryIds("""
@@ -97,61 +101,15 @@ public class WorkflowCandidateGroupProvider {
         return List.of();
     }
 
-    private List<Long> roleMemberUserIds(String tenantId, Long roleId) {
-        StringBuilder sql = new StringBuilder("""
-                select distinct tm.user_id
-                from authorization_subject_role sr
-                join authorization_role r on r.id = sr.role_id and r.tenant_id = sr.tenant_id
-                join tenant_member tm on tm.id = sr.subject_id and tm.tenant_id = sr.tenant_id
-                where sr.tenant_id = ? and sr.subject_type = 'TENANT_MEMBER'
-                  and sr.role_id = ? and sr.app_code = r.app_code
-                  and r.status = 1 and tm.status = 1 and tm.left_at is null
-                """);
-        List<Object> args = new ArrayList<>(List.of(tenantId, roleId));
-        appendRoleContext(sql, args);
-        return queryIds(sql.toString(), args.toArray());
-    }
-
     private List<Long> roles(Long tenantId, Long memberId) {
         if (memberId == null) {
             return List.of();
         }
-        StringBuilder sql = new StringBuilder("""
-                select distinct sr.role_id
-                from authorization_subject_role sr
-                join authorization_role r on r.id = sr.role_id and r.tenant_id = sr.tenant_id
-                where sr.tenant_id = ? and sr.subject_id = ? and sr.subject_type = 'TENANT_MEMBER'
-                  and sr.app_code = r.app_code and r.status = 1
-                """);
-        List<Object> args = new ArrayList<>(List.of(tenantId, memberId));
-        appendRoleContext(sql, args);
-        return queryIds(sql.toString(), args.toArray());
-    }
-
-    /**
-     * 角色绑定和角色启用口径与登录授权查询保持一致，避免已撤权/停用角色仍进入候选。
-     */
-    private void appendRoleContext(StringBuilder sql, List<Object> args) {
-        MangoContextSnapshot context = MangoContextHolder.get();
-        if (context == null) {
-            return;
-        }
-        if (StringUtils.hasText(context.appCode())) {
-            sql.append(" and r.app_code = ?");
-            args.add(context.appCode());
-        }
-        if (StringUtils.hasText(context.actorType())) {
-            sql.append(" and sr.actor_type = ?");
-            args.add(context.actorType());
-        }
-        if (StringUtils.hasText(context.partyType())) {
-            sql.append(" and sr.party_type = ?");
-            args.add(context.partyType());
-        }
-        if (context.partyId() != null) {
-            sql.append(" and sr.party_id = ?");
-            args.add(context.partyId());
-        }
+        return queryIds("""
+                select role_id
+                from authorization_subject_role
+                where tenant_id = ? and subject_id = ?
+                """, tenantId, memberId);
     }
 
     private List<Long> posts(Long tenantId, Long memberId) {
