@@ -8,6 +8,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.mango.common.result.Require;
+import io.mango.authorization.api.IAuthorizationProvider;
 import io.mango.common.vo.PageResult;
 import io.mango.infra.context.api.MangoContextHolder;
 import io.mango.identity.api.AuthUserProvider;
@@ -83,6 +84,7 @@ import io.mango.workflow.core.service.WorkflowTaskAdvanceResult;
 import io.mango.workflow.core.support.WorkflowNodeActionConfigResolver;
 import io.mango.workflow.core.support.WorkflowReturnTargetSupport;
 import io.mango.workflow.core.support.WorkflowRuntimeAssignmentSupport;
+import io.mango.workflow.core.support.WorkflowTaskAdministratorSupport;
 import io.mango.workflow.core.support.WorkflowTaskAssigneeSourceResolver;
 import io.mango.workflow.core.support.WorkflowTaskCompletionSupport;
 import lombok.RequiredArgsConstructor;
@@ -161,6 +163,7 @@ public class WorkflowTaskRuntimeService implements IWorkflowTaskRuntimeService {
     private final WorkflowTaskViewAssembler taskViewAssembler;
     private final ObjectProvider<SystemConfigProvider> systemConfigProvider;
     private final ObjectProvider<WorkflowAutoAssignmentStrategyProvider> autoAssignmentStrategyProviders;
+    private final ObjectProvider<IAuthorizationProvider> authorizationProvider;
     @Override
     public PageResult<WorkflowTaskVO> todo(WorkflowTaskPageQuery query) {
         WorkflowTaskPageQuery resolved = taskViewAssembler.resolve(query);
@@ -650,6 +653,7 @@ public class WorkflowTaskRuntimeService implements IWorkflowTaskRuntimeService {
                 pool ? "回收进候选池时不能同时指定目标办理人" : "改派必须指定目标办理人或选择回收进候选池");
         Task task = taskService.createTaskQuery().taskId(command.getTaskId()).singleResult();
         Require.notNull(task, WorkflowCode.TASK_NOT_FOUND);
+        ensureTaskAdministrator(task);
         String originalAssignee = task.getAssignee();
         if (pool) {
             WorkflowTaskAssigneeSource source = requireRecyclableSource(task);
@@ -687,7 +691,7 @@ public class WorkflowTaskRuntimeService implements IWorkflowTaskRuntimeService {
         Require.notBlank(taskId, WorkflowCode.TASK_INVALID, "任务ID不能为空");
         Task task = taskService.createTaskQuery().taskId(taskId).singleResult();
         Require.notNull(task, WorkflowCode.TASK_NOT_FOUND);
-        Require.isTrue(isCurrentUserIdentifier(task.getAssignee()) || currentUserCanClaim(task) || isAdminUser(),
+        Require.isTrue(isCurrentUserIdentifier(task.getAssignee()) || currentUserCanClaim(task) || isTaskAdministrator(task),
                 WorkflowCode.TASK_REASSIGN_FORBIDDEN, "无权查看该任务的可选办理人");
         WorkflowApprovalNodeConfig config = taskApprovalConfig(task);
         if (config == null) {
@@ -1173,9 +1177,7 @@ public class WorkflowTaskRuntimeService implements IWorkflowTaskRuntimeService {
 
     private Map<String, Object> mergeVariables(String processInstanceId, Map<String, Object> submitted) {
         Map<String, Object> variables = new LinkedHashMap<>(readStoredVariables(processInstanceId));
-        if (submitted != null) {
-            variables.putAll(submitted);
-        }
+        WorkflowTaskAdministratorSupport.mergeVariables(variables, submitted);
         return variables;
     }
 
@@ -1688,16 +1690,8 @@ public class WorkflowTaskRuntimeService implements IWorkflowTaskRuntimeService {
     }
 
     private List<String> definitionAdminUsers(String processInstanceId) {
-        Object value = readStoredVariables(processInstanceId).get(WorkflowAssigneeResolver.DEFINITION_ADMIN_USERS_VAR);
-        if (value == null) {
-            return List.of();
-        }
-        if (value instanceof List<?> list) {
-            return list.stream().map(String::valueOf).filter(StringUtils::hasText).toList();
-        }
-        return Arrays.stream(String.valueOf(value).split("\\s*,\\s*"))
-                .filter(StringUtils::hasText)
-                .toList();
+        return WorkflowTaskAdministratorSupport.adminUsers(
+                readStoredVariables(processInstanceId).get(WorkflowAssigneeResolver.DEFINITION_ADMIN_USERS_VAR));
     }
 
     private Map<String, String> taskFormPermissions(Task task, String formJson) {
@@ -1976,6 +1970,17 @@ public class WorkflowTaskRuntimeService implements IWorkflowTaskRuntimeService {
 
     private boolean isAdminUser() {
         return "admin".equals(currentUser());
+    }
+
+    private void ensureTaskAdministrator(Task task) {
+        Require.isTrue(isTaskAdministrator(task), WorkflowCode.TASK_REASSIGN_FORBIDDEN, "无权改派任务");
+    }
+
+    private boolean isTaskAdministrator(Task task) {
+        String processInstanceId = task.getProcessInstanceId();
+        List<String> admins = StringUtils.hasText(processInstanceId)
+                ? definitionAdminUsers(processInstanceId) : List.of();
+        return WorkflowTaskAdministratorSupport.isAdministrator(authorizationProvider, admins);
     }
 
     private Long currentTenantId() {
