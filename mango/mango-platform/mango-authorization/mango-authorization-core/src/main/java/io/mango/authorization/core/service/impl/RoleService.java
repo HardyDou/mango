@@ -91,10 +91,17 @@ public class RoleService implements IRoleService {
 
     @Override
     public List<RoleVO> getSubjectRoles(Long subjectId) {
+        var context = MangoContextHolder.get();
+        Long tenantId = getTenantIdLong();
+        String appCode = context.appCode();
         LambdaQueryWrapper<SubjectRoleBindingEntity> urWrapper = new LambdaQueryWrapper<>();
         urWrapper.eq(SubjectRoleBindingEntity::getSubjectId, subjectId)
                 .eq(SubjectRoleBindingEntity::getSubjectType, AuthorizationQuery.SUBJECT_TYPE_TENANT_MEMBER)
-                .eq(getTenantIdLong() != null, SubjectRoleBindingEntity::getTenantId, getTenantIdLong());
+                .eq(tenantId != null, SubjectRoleBindingEntity::getTenantId, tenantId)
+                .eq(hasText(appCode), SubjectRoleBindingEntity::getAppCode, appCode)
+                .eq(hasText(context.actorType()), SubjectRoleBindingEntity::getActorType, context.actorType())
+                .eq(hasText(context.partyType()), SubjectRoleBindingEntity::getPartyType, context.partyType())
+                .eq(context.partyId() != null, SubjectRoleBindingEntity::getPartyId, context.partyId());
         List<SubjectRoleBindingEntity> userRoles = subjectRoleBindingMapper.selectList(urWrapper);
         if (userRoles.isEmpty()) {
             return new ArrayList<>();
@@ -103,7 +110,10 @@ public class RoleService implements IRoleService {
                 .map(SubjectRoleBindingEntity::getRoleId)
                 .collect(Collectors.toList());
         LambdaQueryWrapper<RoleEntity> roleWrapper = new LambdaQueryWrapper<>();
-        roleWrapper.in(RoleEntity::getId, roleIds);
+        roleWrapper.in(RoleEntity::getId, roleIds)
+                .eq(tenantId != null, RoleEntity::getTenantId, tenantId)
+                .eq(hasText(appCode), RoleEntity::getAppCode, appCode)
+                .eq(RoleEntity::getStatus, 1);
         List<RoleEntity> roles = roleMapper.selectList(roleWrapper);
         return roles.stream().map(this::toVO).collect(Collectors.toList());
     }
@@ -123,13 +133,17 @@ public class RoleService implements IRoleService {
             return List.of();
         }
 
+        var context = MangoContextHolder.get();
         Long tenantId = getTenantIdLong();
-        String appCode = MangoContextHolder.appCode();
+        String appCode = context.appCode();
         LambdaQueryWrapper<SubjectRoleBindingEntity> bindingWrapper = new LambdaQueryWrapper<>();
         bindingWrapper.eq(SubjectRoleBindingEntity::getSubjectType, AuthorizationQuery.SUBJECT_TYPE_TENANT_MEMBER)
                 .in(SubjectRoleBindingEntity::getSubjectId, requestedIds)
                 .eq(tenantId != null, SubjectRoleBindingEntity::getTenantId, tenantId)
-                .eq(hasText(appCode), SubjectRoleBindingEntity::getAppCode, appCode);
+                .eq(hasText(appCode), SubjectRoleBindingEntity::getAppCode, appCode)
+                .eq(hasText(context.actorType()), SubjectRoleBindingEntity::getActorType, context.actorType())
+                .eq(hasText(context.partyType()), SubjectRoleBindingEntity::getPartyType, context.partyType())
+                .eq(context.partyId() != null, SubjectRoleBindingEntity::getPartyId, context.partyId());
         List<SubjectRoleBindingEntity> bindings = subjectRoleBindingMapper.selectList(bindingWrapper);
 
         Map<Long, RoleVO> rolesById = new LinkedHashMap<>();

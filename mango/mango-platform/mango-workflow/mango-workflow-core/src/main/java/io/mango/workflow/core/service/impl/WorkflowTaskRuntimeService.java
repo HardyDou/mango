@@ -8,8 +8,12 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.mango.common.result.Require;
+import io.mango.authorization.api.AuthorizationQuery;
+import io.mango.authorization.api.IAuthorizationProvider;
+import io.mango.authorization.api.vo.AuthorizationSnapshotVO;
 import io.mango.common.vo.PageResult;
 import io.mango.infra.context.api.MangoContextHolder;
+import io.mango.infra.context.api.MangoContextSnapshot;
 import io.mango.identity.api.AuthUserProvider;
 import io.mango.identity.api.TenantMemberProvider;
 import io.mango.identity.api.vo.AuthUserVO;
@@ -136,6 +140,7 @@ public class WorkflowTaskRuntimeService implements IWorkflowTaskRuntimeService {
     private static final String LIMIT_ONE = "limit 1";
     private static final String EMPTY_ASSIGNEE_AUTO_END_REASON = "审批人为空，系统自动结束";
     private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() {};
+    private static final String PLATFORM_ADMIN_ROLE = "ROLE_ADMIN";
 
     private final TaskService taskService;
     private final RuntimeService runtimeService;
@@ -161,6 +166,7 @@ public class WorkflowTaskRuntimeService implements IWorkflowTaskRuntimeService {
     private final WorkflowTaskViewAssembler taskViewAssembler;
     private final ObjectProvider<SystemConfigProvider> systemConfigProvider;
     private final ObjectProvider<WorkflowAutoAssignmentStrategyProvider> autoAssignmentStrategyProviders;
+    private final ObjectProvider<IAuthorizationProvider> authorizationProvider;
     @Override
     public PageResult<WorkflowTaskVO> todo(WorkflowTaskPageQuery query) {
         WorkflowTaskPageQuery resolved = taskViewAssembler.resolve(query);
@@ -650,6 +656,7 @@ public class WorkflowTaskRuntimeService implements IWorkflowTaskRuntimeService {
                 pool ? "回收进候选池时不能同时指定目标办理人" : "改派必须指定目标办理人或选择回收进候选池");
         Task task = taskService.createTaskQuery().taskId(command.getTaskId()).singleResult();
         Require.notNull(task, WorkflowCode.TASK_NOT_FOUND);
+        ensureTaskAdministrator(task);
         String originalAssignee = task.getAssignee();
         if (pool) {
             WorkflowTaskAssigneeSource source = requireRecyclableSource(task);
@@ -687,7 +694,7 @@ public class WorkflowTaskRuntimeService implements IWorkflowTaskRuntimeService {
         Require.notBlank(taskId, WorkflowCode.TASK_INVALID, "任务ID不能为空");
         Task task = taskService.createTaskQuery().taskId(taskId).singleResult();
         Require.notNull(task, WorkflowCode.TASK_NOT_FOUND);
-        Require.isTrue(isCurrentUserIdentifier(task.getAssignee()) || currentUserCanClaim(task) || isAdminUser(),
+        Require.isTrue(isCurrentUserIdentifier(task.getAssignee()) || currentUserCanClaim(task) || isTaskAdministrator(task),
                 WorkflowCode.TASK_REASSIGN_FORBIDDEN, "无权查看该任务的可选办理人");
         WorkflowApprovalNodeConfig config = taskApprovalConfig(task);
         if (config == null) {
@@ -1173,8 +1180,14 @@ public class WorkflowTaskRuntimeService implements IWorkflowTaskRuntimeService {
 
     private Map<String, Object> mergeVariables(String processInstanceId, Map<String, Object> submitted) {
         Map<String, Object> variables = new LinkedHashMap<>(readStoredVariables(processInstanceId));
+        Object definitionAdminUsers = variables.get(WorkflowAssigneeResolver.DEFINITION_ADMIN_USERS_VAR);
         if (submitted != null) {
             variables.putAll(submitted);
+        }
+        if (definitionAdminUsers == null) {
+            variables.remove(WorkflowAssigneeResolver.DEFINITION_ADMIN_USERS_VAR);
+        } else {
+            variables.put(WorkflowAssigneeResolver.DEFINITION_ADMIN_USERS_VAR, definitionAdminUsers);
         }
         return variables;
     }
@@ -1976,6 +1989,33 @@ public class WorkflowTaskRuntimeService implements IWorkflowTaskRuntimeService {
 
     private boolean isAdminUser() {
         return "admin".equals(currentUser());
+    }
+
+    private void ensureTaskAdministrator(Task task) {
+        Require.isTrue(isTaskAdministrator(task), WorkflowCode.TASK_REASSIGN_FORBIDDEN, "无权改派任务");
+    }
+
+    private boolean isTaskAdministrator(Task task) {
+        if (isAdminUser() || isPlatformAdministrator()) {
+            return true;
+        }
+        String processInstanceId = task.getProcessInstanceId();
+        return StringUtils.hasText(processInstanceId) && definitionAdminUsers(processInstanceId).stream()
+                .anyMatch(this::isCurrentUserIdentifier);
+    }
+
+    private boolean isPlatformAdministrator() {
+        IAuthorizationProvider provider = authorizationProvider.getIfAvailable();
+        MangoContextSnapshot context = MangoContextHolder.get();
+        if (provider == null || context == null || context.memberId() == null) {
+            return false;
+        }
+        AuthorizationSnapshotVO snapshot = provider.load(AuthorizationQuery.member(context.memberId())
+                .withTenantId(context.tenantId())
+                .withSystemCode(context.appCode())
+                .withActorType(context.actorType())
+                .withParty(context.partyType(), context.partyId()));
+        return snapshot != null && snapshot.roleCodes().contains(PLATFORM_ADMIN_ROLE);
     }
 
     private Long currentTenantId() {
