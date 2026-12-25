@@ -19,7 +19,7 @@ Client
 | App | 默认端口 | 当前装配 |
 |-----|----------|----------|
 | `mango-gateway-app` | `8080` | `mango-infra-module-starter`、`mango-access-gateway-starter`、authorization resource sync。 |
-| `mango-platform-app` | `8081` | auth、identity、authorization、org、captcha、system、domain、notice、workflow、job、file、file-preview、template、payment、infra web/kv/event/realtime。 |
+| `mango-platform-app` | `8081` | auth、identity、authorization、org、captcha、system、domain、notice、workflow、job、template、payment、infra web/kv/event/realtime；文件能力通过 `mango-file-starter-remote` 远程调用，不包含 `mango-file-starter` 或 `mango-file-preview-starter`。 |
 | `mango-business-app` | `8082` | common、module、web、kv、auth/identity/authorization remote starter 和业务资源同步。 |
 | `mango-file-app` | `8085` | 文件服务独立部署入口（上传/下载/存储）；预览仍由 `mango-file-preview-app` 提供。 |
 | `mango-file-preview-app` | `8083` | 文件预览独立部署入口。 |
@@ -29,7 +29,8 @@ Client
 - 服务提供方依赖本地 `*-starter`，让 Controller、Service、Mapper、migration 和初始化逻辑进入本服务。
 - 服务调用方依赖 `*-starter-remote`，通过远程客户端访问提供方能力。
 - 新业务能力默认放到 `mango-business-app` 或业务自己的 app，不放到 gateway。
-- 平台基础能力默认放到 `mango-platform-app`。
+- 平台基础能力默认放到 `mango-platform-app`；同一 `module-name` 只能由一个应用（或 monolith）提供，不要为依赖其他平台应用的 starter 而重复打包该模块。
+- 调用方依赖 `*-starter-remote`；只有该模块的所有 Controller、Service、Mapper 和迁移确实由当前应用承载时，才依赖本地 `*-starter`。
 - 网关只做路由、边界鉴权和网关资源同步。
 
 ## 4. 启动方式
@@ -52,6 +53,7 @@ mvn -f mango/pom.xml -pl :mango-gateway-app,:mango-platform-app,:mango-business-
 | App | 配置 | 说明 |
 |-----|------|------|
 | gateway | `mango.gateway.routes` | 默认把平台路径转发到 `localhost:8081`，业务路径转发到 `localhost:8082`；`spring.cloud.gateway.*` 自 Spring Cloud Gateway 2025 起已废弃。 |
+| gateway | `mango.microservice.module-paths` | 显式补充被 Nacos metadata 预算裁剪的模块路径；所有 `module-path` 不等于 `/<模块短码>` 的平台模块都必须在此声明（见 `mango-infra-module` README 13.3）。 |
 | gateway | `mango.authorization.access.auth-enabled` | 网关边界鉴权开关。 |
 | gateway | `mango.authorization.resource-sync.gateway.*` | 网关资源同步模块名和模式。 |
 | platform | `spring.datasource.*` | 默认 H2 内存库。 |

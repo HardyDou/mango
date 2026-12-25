@@ -12,9 +12,13 @@
  * 用法：
  *   node mango-pmo/tools/check-pom-inheritance.mjs [--root mango] [--strict] [--json]
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import {
+  GATEWAY_CONFIG,
+  checkPlatformModuleMetadataPaths,
+} from './check-module-metadata-paths.mjs';
 
 const IGNORED_DIRS = new Set(['target', 'node_modules', '.git', 'dist']);
 
@@ -144,6 +148,24 @@ function main() {
   const options = parseArgs(process.argv.slice(2));
   const { poms, findings } = analyse(options.root);
   const rootInheriting = findings.filter((item) => item.rule === 'ROOT_NOT_INHERITING').length === 0;
+  const repoRoot = resolve(options.root, '..');
+  if (existsSync(join(repoRoot, GATEWAY_CONFIG))) {
+    const metadata = checkPlatformModuleMetadataPaths(repoRoot);
+    for (const item of metadata.missing) {
+      findings.push({
+        rule: 'MODULE_METADATA_PATH_MISSING',
+        file: GATEWAY_CONFIG,
+        message: `${item.name}: 非默认模块路径未显式配置 ${item.expected}`,
+      });
+    }
+    for (const item of metadata.mismatched) {
+      findings.push({
+        rule: 'MODULE_METADATA_PATH_MISMATCH',
+        file: GATEWAY_CONFIG,
+        message: `${item.name}: 期望 ${item.expected}，实际 ${item.actual}`,
+      });
+    }
+  }
   if (options.json) {
     console.log(JSON.stringify({ inspected: poms.length, rootInheritingParent: rootInheriting, findings }, null, 2));
   } else {
