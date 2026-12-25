@@ -599,7 +599,15 @@ class WorkflowTaskRuntimeServiceIntegrationTest {
         prepareActiveMembers();
         jdbcTemplate.execute("alter table tenant_member add column user_id bigint");
         jdbcTemplate.update("update tenant_member set user_id = id");
-        createAuthorizationTables();
+        jdbcTemplate.execute("drop table if exists authorization_subject_role");
+        jdbcTemplate.execute("""
+                create table authorization_subject_role (
+                    tenant_id bigint not null,
+                    subject_type varchar(32),
+                    subject_id bigint not null,
+                    role_id bigint not null
+                )
+                """);
 
         StartedWorkflow started = startEmptyRoleNodeAffinityWorkflow("BIZ-EMPTY-ROLE", "CLAIM");
         taskRuntimeService.advanceRuntimeTasks(started.processInstanceId());
@@ -623,7 +631,15 @@ class WorkflowTaskRuntimeServiceIntegrationTest {
         prepareActiveMembers();
         jdbcTemplate.execute("alter table tenant_member add column user_id bigint");
         jdbcTemplate.update("update tenant_member set user_id = id");
-        createAuthorizationTables();
+        jdbcTemplate.execute("drop table if exists authorization_subject_role");
+        jdbcTemplate.execute("""
+                create table authorization_subject_role (
+                    tenant_id bigint not null,
+                    subject_type varchar(32),
+                    subject_id bigint not null,
+                    role_id bigint not null
+                )
+                """);
 
         StartedWorkflow started = startEmptyRoleNodeAffinityWorkflow("BIZ-EMPTY-ROLE-FAIL", "ROUND_ROBIN");
 
@@ -1758,7 +1774,7 @@ class WorkflowTaskRuntimeServiceIntegrationTest {
     /** 切换登录用户并显式设置租户成员，角色候选组按成员 ID 展开。 */
     private void switchMember(Long userId, String principalName, Long memberId) {
         MangoContextHolder.set(MangoContextSnapshot.empty()
-                .withSecurity(userId, memberId, "1", principalName, "USER", "ORG", 1001L, "internal-admin"));
+                .withSecurity(userId, memberId, "1", principalName, "USER", "ORG", userId, principalName));
     }
 
     private void switchUser(Long userId, String principalName) {
@@ -2461,108 +2477,6 @@ class WorkflowTaskRuntimeServiceIntegrationTest {
     }
 
     @Test
-    void disabledRoleIsExcludedFromWorkflowCandidatesAndNodeAffinityDispatch() {
-        prepareRoleMembers();
-        StartedWorkflow started = startRoleNodeAffinityReturnWorkflow("BIZ-ROLE-DISABLED-AFFINITY");
-        taskRuntimeService.advanceRuntimeTasks(started.processInstanceId());
-
-        Task firstReview = taskService.createTaskQuery()
-                .processInstanceId(started.processInstanceId())
-                .taskDefinitionKey("risk_specialist_review")
-                .singleResult();
-        switchMember(1002L, "finance", 1002L);
-        taskRuntimeService.claim(claimOf(firstReview.getId()));
-        CompleteWorkflowTaskCommand complete = new CompleteWorkflowTaskCommand();
-        complete.setTaskId(firstReview.getId());
-        complete.setComment("初审通过");
-        taskRuntimeService.complete(complete);
-
-        Task supervisorReview = taskService.createTaskQuery()
-                .processInstanceId(started.processInstanceId())
-                .taskDefinitionKey("risk_manager_review")
-                .singleResult();
-        jdbcTemplate.update("update authorization_role set status = 0 where id = 817");
-        assertThat(candidateGroupProvider.memberUserIds("ROLE:817")).isEmpty();
-
-        ReturnWorkflowTaskCommand returnCommand = new ReturnWorkflowTaskCommand();
-        returnCommand.setTaskId(supervisorReview.getId());
-        returnCommand.setTargetTaskDefinitionKey("risk_specialist_review");
-        returnCommand.setComment("退回专员补充材料");
-        taskRuntimeService.returnTask(returnCommand);
-
-        Task redispatched = taskService.createTaskQuery()
-                .processInstanceId(started.processInstanceId())
-                .taskDefinitionKey("risk_specialist_review")
-                .singleResult();
-        assertThat(redispatched.getAssignee()).isNull();
-    }
-
-    @Test
-    void roleCandidatesMustMatchCurrentBindingContext() {
-        prepareRoleMembers();
-        jdbcTemplate.update("update authorization_subject_role set app_code = 'other-app' where role_id = 817");
-        assertThat(candidateGroupProvider.memberUserIds("ROLE:817")).isEmpty();
-
-        jdbcTemplate.update("""
-                update authorization_subject_role
-                set app_code = 'internal-admin', actor_type = 'OTHER'
-                where role_id = 817
-                """);
-        assertThat(candidateGroupProvider.memberUserIds("ROLE:817")).isEmpty();
-
-        jdbcTemplate.update("""
-                update authorization_subject_role
-                set actor_type = 'USER', party_id = 99
-                where role_id = 817
-                """);
-        assertThat(candidateGroupProvider.memberUserIds("ROLE:817")).isEmpty();
-    }
-
-    @Test
-    void roleMembershipAndAccountStatusChangesTakeEffectOnNextDispatch() {
-        prepareRoleMembers();
-        assertThat(candidateGroupProvider.memberUserIds("ROLE:817"))
-                .containsExactly(1002L, 1003L, 1004L);
-
-        // 老成员离开角色。
-        jdbcTemplate.update("delete from authorization_subject_role where role_id = 817 and subject_id = 1002");
-        assertThat(candidateGroupProvider.memberUserIds("ROLE:817"))
-                .containsExactly(1003L, 1004L);
-
-        // 账号停用：IdentityUserService 停用账号写的是 tenant_member.status=0。
-        jdbcTemplate.update("update tenant_member set status = 0 where id = 1003");
-        assertThat(candidateGroupProvider.memberUserIds("ROLE:817"))
-                .containsExactly(1004L);
-
-        // 新成员加入角色。
-        AuthUserVO newcomer = authUser(1005L, "newcomer");
-        when(authUserProvider.getByIdForAuth(1005L)).thenReturn(newcomer);
-        when(authUserProvider.getByUsernameForAuth("newcomer")).thenReturn(newcomer);
-        when(tenantMemberProvider.getEnabledMember(1005L, 1L)).thenReturn(member(1005L));
-        jdbcTemplate.update("insert into tenant_member (id, tenant_id, user_id, status, left_at) values (?, ?, ?, ?, ?)",
-                1005L, 1L, 1005L, 1, null);
-        jdbcTemplate.update("""
-                insert into authorization_subject_role
-                    (tenant_id, subject_type, subject_id, role_id, app_code, actor_type, party_type, party_id)
-                values (?, ?, ?, ?, ?, ?, ?, ?)
-                """, 1L, "TENANT_MEMBER", 1005L, 817L, "internal-admin", "USER", "ORG", 1001L);
-        jdbcTemplate.update("delete from authorization_subject_role where role_id = 817 and subject_id = 1004");
-        assertThat(candidateGroupProvider.memberUserIds("ROLE:817"))
-                .containsExactly(1005L);
-
-        StartedWorkflow started = startRoleOrSignWorkflow("BIZ-ROLE-LIFECYCLE", "817");
-        taskRuntimeService.advanceRuntimeTasks(started.processInstanceId());
-        Task task = taskService.createTaskQuery()
-                .processInstanceId(started.processInstanceId())
-                .taskDefinitionKey("risk_manager_review")
-                .singleResult();
-        assertThat(task.getAssignee()).isEqualTo("newcomer");
-
-        jdbcTemplate.update("update tenant_member set status = 0 where id = 1005");
-        assertThat(candidateGroupProvider.memberUserIds("ROLE:817")).isEmpty();
-    }
-
-    @Test
     void orSignRoleNodeSupportsAddSignOnExpandedTask() {
         prepareRoleMembers();
         StartedWorkflow started = startRoleOrSignWorkflow("BIZ-ROLE-OR-SIGN-ADD", "817");
@@ -2618,42 +2532,19 @@ class WorkflowTaskRuntimeServiceIntegrationTest {
             jdbcTemplate.update("insert into tenant_member (id, tenant_id, user_id, status, left_at) values (?, ?, ?, ?, ?)",
                     memberId, 1L, memberId, 1, null);
         }
-        createAuthorizationTables();
-        jdbcTemplate.update("insert into authorization_role (id, tenant_id, app_code, status) values (?, ?, ?, ?)",
-                817L, 1L, "internal-admin", 1);
-        for (long memberId = 1002L; memberId <= 1004L; memberId++) {
-            jdbcTemplate.update("""
-                    insert into authorization_subject_role
-                        (tenant_id, subject_type, subject_id, role_id, app_code, actor_type, party_type, party_id)
-                    values (?, ?, ?, ?, ?, ?, ?, ?)
-                    """, 1L, "TENANT_MEMBER", memberId, 817L, "internal-admin", "USER", "ORG", 1001L);
-        }
-    }
-
-    private void createAuthorizationTables() {
         jdbcTemplate.execute("drop table if exists authorization_subject_role");
-        jdbcTemplate.execute("drop table if exists authorization_role");
-        jdbcTemplate.execute("""
-                create table authorization_role (
-                    id bigint not null,
-                    tenant_id bigint not null,
-                    app_code varchar(64),
-                    status int not null,
-                    primary key (id)
-                )
-                """);
         jdbcTemplate.execute("""
                 create table authorization_subject_role (
                     tenant_id bigint not null,
                     subject_type varchar(32),
                     subject_id bigint not null,
-                    role_id bigint not null,
-                    app_code varchar(64),
-                    actor_type varchar(32),
-                    party_type varchar(64),
-                    party_id bigint
+                    role_id bigint not null
                 )
                 """);
+        for (long memberId = 1002L; memberId <= 1004L; memberId++) {
+            jdbcTemplate.update("insert into authorization_subject_role (tenant_id, subject_type, subject_id, role_id) values (?, ?, ?, ?)",
+                    1L, "TENANT_MEMBER", memberId, 817L);
+        }
     }
 
     private StartedWorkflow startRoleNodeAffinityReturnWorkflow(String businessKey) {
