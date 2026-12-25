@@ -172,6 +172,7 @@ public class RoleDataScopeService implements IRoleDataScopeService {
         if (roleIds.isEmpty()) {
             result.setScopeMode(DataScopeMode.SELF);
             result.setSelfIncluded(true);
+            result.setIncludeChildren(false);
             return result;
         }
 
@@ -186,6 +187,7 @@ public class RoleDataScopeService implements IRoleDataScopeService {
         if (scopes.isEmpty()) {
             result.setScopeMode(DataScopeMode.SELF);
             result.setSelfIncluded(true);
+            result.setIncludeChildren(false);
             return result;
         }
 
@@ -193,13 +195,16 @@ public class RoleDataScopeService implements IRoleDataScopeService {
         boolean orgConfigured = false;
         boolean selfOrgConfigured = false;
         boolean selfOrgChildrenConfigured = false;
+        boolean orgChildrenConfigured = false;
         Set<String> orgValues = new LinkedHashSet<>();
+        Set<String> orgChildrenValues = new LinkedHashSet<>();
         for (RoleDataScopeEntity scope : scopes) {
             DataScopeMode mode = parseMode(scope.getScopeMode());
             if (mode == DataScopeMode.ALL) {
                 result.setScopeMode(DataScopeMode.ALL);
                 result.setScopeValues(Collections.emptyList());
                 result.setSelfIncluded(false);
+                result.setIncludeChildren(false);
                 return result;
             }
             if (mode == DataScopeMode.SELF) {
@@ -208,6 +213,9 @@ public class RoleDataScopeService implements IRoleDataScopeService {
             }
             if (mode == DataScopeMode.SELF_ORG) {
                 selfOrgConfigured = true;
+                if (Boolean.TRUE.equals(scope.getIncludeChildren())) {
+                    selfOrgChildrenConfigured = true;
+                }
                 continue;
             }
             if (mode == DataScopeMode.SELF_ORG_AND_CHILDREN) {
@@ -216,19 +224,26 @@ public class RoleDataScopeService implements IRoleDataScopeService {
             }
             if (mode == DataScopeMode.ORG) {
                 orgConfigured = true;
-                orgValues.addAll(readScopeValues(scope.getScopeValues()));
+                List<String> values = readScopeValues(scope.getScopeValues());
+                orgValues.addAll(values);
+                if (Boolean.TRUE.equals(scope.getIncludeChildren())) {
+                    orgChildrenConfigured = true;
+                    orgChildrenValues.addAll(values);
+                }
             }
         }
 
         if (orgConfigured || selfOrgConfigured || selfOrgChildrenConfigured) {
             result.setScopeMode(resolveOrgMode(selfOrgConfigured, selfOrgChildrenConfigured, orgConfigured));
             result.setScopeValues(new ArrayList<>(orgValues));
+            result.setIncludeChildrenScopeValues(new ArrayList<>(orgChildrenValues));
             result.setSelfIncluded(selfIncluded);
-            result.setIncludeChildren(selfOrgChildrenConfigured);
+            result.setIncludeChildren(selfOrgChildrenConfigured || orgChildrenConfigured);
             return result;
         }
         result.setScopeMode(DataScopeMode.SELF);
         result.setSelfIncluded(true);
+        result.setIncludeChildren(false);
         return result;
     }
 
