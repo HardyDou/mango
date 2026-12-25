@@ -8,12 +8,9 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.mango.common.result.Require;
-import io.mango.authorization.api.AuthorizationQuery;
 import io.mango.authorization.api.IAuthorizationProvider;
-import io.mango.authorization.api.vo.AuthorizationSnapshotVO;
 import io.mango.common.vo.PageResult;
 import io.mango.infra.context.api.MangoContextHolder;
-import io.mango.infra.context.api.MangoContextSnapshot;
 import io.mango.identity.api.AuthUserProvider;
 import io.mango.identity.api.TenantMemberProvider;
 import io.mango.identity.api.vo.AuthUserVO;
@@ -87,6 +84,7 @@ import io.mango.workflow.core.service.WorkflowTaskAdvanceResult;
 import io.mango.workflow.core.support.WorkflowNodeActionConfigResolver;
 import io.mango.workflow.core.support.WorkflowReturnTargetSupport;
 import io.mango.workflow.core.support.WorkflowRuntimeAssignmentSupport;
+import io.mango.workflow.core.support.WorkflowTaskAdministratorSupport;
 import io.mango.workflow.core.support.WorkflowTaskAssigneeSourceResolver;
 import io.mango.workflow.core.support.WorkflowTaskCompletionSupport;
 import lombok.RequiredArgsConstructor;
@@ -140,7 +138,6 @@ public class WorkflowTaskRuntimeService implements IWorkflowTaskRuntimeService {
     private static final String LIMIT_ONE = "limit 1";
     private static final String EMPTY_ASSIGNEE_AUTO_END_REASON = "审批人为空，系统自动结束";
     private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() {};
-    private static final String PLATFORM_ADMIN_ROLE = "ROLE_ADMIN";
 
     private final TaskService taskService;
     private final RuntimeService runtimeService;
@@ -1180,15 +1177,7 @@ public class WorkflowTaskRuntimeService implements IWorkflowTaskRuntimeService {
 
     private Map<String, Object> mergeVariables(String processInstanceId, Map<String, Object> submitted) {
         Map<String, Object> variables = new LinkedHashMap<>(readStoredVariables(processInstanceId));
-        Object definitionAdminUsers = variables.get(WorkflowAssigneeResolver.DEFINITION_ADMIN_USERS_VAR);
-        if (submitted != null) {
-            variables.putAll(submitted);
-        }
-        if (definitionAdminUsers == null) {
-            variables.remove(WorkflowAssigneeResolver.DEFINITION_ADMIN_USERS_VAR);
-        } else {
-            variables.put(WorkflowAssigneeResolver.DEFINITION_ADMIN_USERS_VAR, definitionAdminUsers);
-        }
+        WorkflowTaskAdministratorSupport.mergeVariables(variables, submitted);
         return variables;
     }
 
@@ -1701,16 +1690,8 @@ public class WorkflowTaskRuntimeService implements IWorkflowTaskRuntimeService {
     }
 
     private List<String> definitionAdminUsers(String processInstanceId) {
-        Object value = readStoredVariables(processInstanceId).get(WorkflowAssigneeResolver.DEFINITION_ADMIN_USERS_VAR);
-        if (value == null) {
-            return List.of();
-        }
-        if (value instanceof List<?> list) {
-            return list.stream().map(String::valueOf).filter(StringUtils::hasText).toList();
-        }
-        return Arrays.stream(String.valueOf(value).split("\\s*,\\s*"))
-                .filter(StringUtils::hasText)
-                .toList();
+        return WorkflowTaskAdministratorSupport.adminUsers(
+                readStoredVariables(processInstanceId).get(WorkflowAssigneeResolver.DEFINITION_ADMIN_USERS_VAR));
     }
 
     private Map<String, String> taskFormPermissions(Task task, String formJson) {
@@ -1996,26 +1977,10 @@ public class WorkflowTaskRuntimeService implements IWorkflowTaskRuntimeService {
     }
 
     private boolean isTaskAdministrator(Task task) {
-        if (isAdminUser() || isPlatformAdministrator()) {
-            return true;
-        }
         String processInstanceId = task.getProcessInstanceId();
-        return StringUtils.hasText(processInstanceId) && definitionAdminUsers(processInstanceId).stream()
-                .anyMatch(this::isCurrentUserIdentifier);
-    }
-
-    private boolean isPlatformAdministrator() {
-        IAuthorizationProvider provider = authorizationProvider.getIfAvailable();
-        MangoContextSnapshot context = MangoContextHolder.get();
-        if (provider == null || context == null || context.memberId() == null) {
-            return false;
-        }
-        AuthorizationSnapshotVO snapshot = provider.load(AuthorizationQuery.member(context.memberId())
-                .withTenantId(context.tenantId())
-                .withSystemCode(context.appCode())
-                .withActorType(context.actorType())
-                .withParty(context.partyType(), context.partyId()));
-        return snapshot != null && snapshot.roleCodes().contains(PLATFORM_ADMIN_ROLE);
+        List<String> admins = StringUtils.hasText(processInstanceId)
+                ? definitionAdminUsers(processInstanceId) : List.of();
+        return WorkflowTaskAdministratorSupport.isAdministrator(authorizationProvider, admins);
     }
 
     private Long currentTenantId() {
