@@ -149,11 +149,7 @@
         </dependency>
         <dependency>
             <groupId>io.mango.platform.file</groupId>
-            <artifactId>mango-file-starter</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>io.mango.platform.file.preview</groupId>
-            <artifactId>mango-file-preview-starter</artifactId>
+            <artifactId>mango-file-starter-remote</artifactId>
         </dependency>
         <dependency>
             <groupId>io.mango.platform.template</groupId>
@@ -180,6 +176,11 @@
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
             <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
         </dependency>
     </dependencies>
 

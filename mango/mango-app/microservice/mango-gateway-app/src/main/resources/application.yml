@@ -35,6 +35,11 @@ mango:
       mango-system: mango-platform-app
     module-paths:
       mango-platform-event: /system/events
+      mango-realtime: /realtime,/_realtime
+      mango-authorization-resource-access: /authorization/resource-access
+      mango-authorization-data-grant: /authorization/data-grant
+      mango-org: /org,/post
+      mango-payment: /payment,/openapi/pay
     routes:
       # 业务应用自己的前缀在这里追加；示例给的是默认业务路由 /biz/** 的显式写法。
       - paths: ["/biz/**"]
