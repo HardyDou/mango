@@ -10,6 +10,12 @@ let validateResult: 'pass' | 'fail' = 'pass';
 
 const passthroughStub = { template: '<div><slot /></div>' };
 
+const elColStub = {
+  name: 'ElCol',
+  props: ['span', 'xs', 'sm', 'md', 'lg', 'xl'],
+  template: '<div class="el-col" :data-span="span" :data-xs="xs"><slot /></div>',
+};
+
 const elFormStub = {
   name: 'ElForm',
   template: '<form><slot /></form>',
@@ -48,7 +54,7 @@ config.global.stubs = {
   ElSwitch: passthroughStub,
   ElDatePicker: passthroughStub,
   ElRow: passthroughStub,
-  ElCol: passthroughStub,
+  ElCol: elColStub,
   ElCollapseTransition: passthroughStub,
   ElIcon: passthroughStub,
   ElButton: { name: 'ElButton', emits: ['click'], template: '<button @click="$emit(\'click\')"><slot /></button>' },
@@ -188,5 +194,62 @@ describe('MangoForm', () => {
     await wrapper.findComponent({ name: 'ElInput' }).vm.$emit('blur');
 
     expect(model.name).toBe('张三');
+  });
+
+  it('bare 模式只渲染字段, 不渲染 el-form 外壳', () => {
+    const wrapper = mountForm([{ key: 'name', label: '姓名', type: 'input' }], reactive({ name: '' }), {
+      bare: true,
+    });
+
+    expect(wrapper.find('form').exists()).toBe(false);
+    expect(wrapper.find('[data-field="name"]').exists()).toBe(true);
+  });
+
+  it('items 为空数组时渲染空表单且不报错', () => {
+    const wrapper = mountForm([], reactive({}));
+
+    expect(wrapper.find('[data-field]').exists()).toBe(false);
+    expect(wrapper.find('.mango-form').exists()).toBe(true);
+  });
+
+  it('字段默认 span 12, title 分区默认 span 24', () => {
+    const wrapper = mountForm(
+      [
+        { key: 'base', type: 'title', label: '基础信息' },
+        { key: 'name', label: '姓名', type: 'input' },
+      ],
+      reactive({ name: '' }),
+    );
+
+    expect(wrapper.findAllComponents({ name: 'ElCol' }).map((col) => col.props('span'))).toEqual([24, 12]);
+  });
+
+  it('非法 span 兜底为 24, xs 透传 el-col', () => {
+    const items = [{ key: 'name', label: '姓名', type: 'input', span: 30, xs: 24 }] as unknown as FormItems;
+    const wrapper = mountForm(items, reactive({ name: '' }));
+
+    const cols = wrapper.findAllComponents({ name: 'ElCol' });
+    const fieldCol = cols[cols.length - 1];
+
+    expect(fieldCol.props('span')).toBe(24);
+    expect(fieldCol.props('xs')).toBe(24);
+  });
+
+  it('collapsible 按 defaultCollapsedSections 初始折叠并可展开', async () => {
+    const wrapper = mountForm(
+      [
+        { key: 'base', type: 'title', label: '基础信息' },
+        { key: 'name', label: '姓名', type: 'input' },
+      ],
+      reactive({ name: '' }),
+      { collapsible: true, defaultCollapsedSections: ['base'] },
+    );
+
+    const body = wrapper.find('.mango-form__section-body');
+    expect(body.attributes('style')).toContain('display: none');
+
+    await wrapper.find('.mango-form__section-header').trigger('click');
+
+    expect(wrapper.find('.mango-form__section-body').attributes('style') ?? '').not.toContain('display: none');
   });
 });

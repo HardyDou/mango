@@ -10,27 +10,27 @@ import { MangoSearchPanel } from '@mango/common';
 
 ## Props
 
-| 名称              | 类型                              | 默认值      | 说明                                                                  |
-| ----------------- | --------------------------------- | ----------- | --------------------------------------------------------------------- |
-| `model`           | `Record<string, unknown>`         | `undefined` | 搜索表单数据对象                                                      |
-| `items`           | `FormItems`                       | `undefined` | 配置驱动字段。传入后由 `@mango/form` 渲染字段，`default` 插槽不再生效 |
-| `labelWidth`      | `string \| number`                | `'96px'`    | 表单 label 宽度                                                       |
-| `labelSuffix`     | `string`                          | `'：'`      | 表单 label 后缀                                                       |
-| `labelPosition`   | `'left' \| 'right' \| 'top'`      | `'right'`   | 表单 label 位置                                                       |
-| `size`            | `'large' \| 'default' \| 'small'` | `'default'` | 表单尺寸                                                              |
-| `searchText`      | `string`                          | `'查询'`    | 查询按钮文案                                                          |
-| `resetText`       | `string`                          | `'重置'`    | 重置按钮文案                                                          |
-| `showReset`       | `boolean`                         | `true`      | 是否显示重置按钮                                                      |
-| `collapsible`     | `boolean`                         | `false`     | 是否启用搜索项展开/收起                                               |
-| `defaultExpanded` | `boolean`                         | `false`     | 初始是否展开全部搜索项                                                |
-| `collapsedRows`   | `number`                          | `2`         | 未指定 `collapsedCount` 时，收起态显示几行                            |
-| `collapsedCount`  | `number`                          | `undefined` | 收起态显示前几个搜索项                                                |
-| `expandText`      | `string`                          | `'展开'`    | 展开按钮文案                                                          |
-| `collapseText`    | `string`                          | `'收起'`    | 收起按钮文案                                                          |
-| `columns`         | `number \| 'auto'`                | `4`         | 搜索字段区列数。传入 `auto` 时按字段宽度自适应                        |
-| `morePlacement`   | `'actions' \| 'bottom'`           | `'bottom'`  | 展开/收起按钮位置                                                     |
-| `fieldMinWidth`   | `string`                          | `'280px'`   | 自适应列模式下字段最小宽度                                            |
-| `fieldMaxWidth`   | `string`                          | `'320px'`   | 自适应列模式下字段最大宽度                                            |
+| 名称              | 类型                              | 默认值      | 说明                                                                           |
+| ----------------- | --------------------------------- | ----------- | ------------------------------------------------------------------------------ |
+| `model`           | `Record<string, unknown>`         | `undefined` | 搜索表单数据对象。配置模式必须传入，否则输入值只写进组件内部对象，外部无法读取 |
+| `items`           | `FormItems`                       | `undefined` | 配置驱动字段。传入后由 `@mango/form` 渲染字段，`default` 插槽不再生效          |
+| `labelWidth`      | `string \| number`                | `'96px'`    | 表单 label 宽度                                                                |
+| `labelSuffix`     | `string`                          | `'：'`      | 表单 label 后缀                                                                |
+| `labelPosition`   | `'left' \| 'right' \| 'top'`      | `'right'`   | 表单 label 位置                                                                |
+| `size`            | `'large' \| 'default' \| 'small'` | `'default'` | 表单尺寸                                                                       |
+| `searchText`      | `string`                          | `'查询'`    | 查询按钮文案                                                                   |
+| `resetText`       | `string`                          | `'重置'`    | 重置按钮文案                                                                   |
+| `showReset`       | `boolean`                         | `true`      | 是否显示重置按钮                                                               |
+| `collapsible`     | `boolean`                         | `false`     | 是否启用搜索项展开/收起                                                        |
+| `defaultExpanded` | `boolean`                         | `false`     | 初始是否展开全部搜索项                                                         |
+| `collapsedRows`   | `number`                          | `2`         | 未指定 `collapsedCount` 时，收起态显示几行                                     |
+| `collapsedCount`  | `number`                          | `undefined` | 收起态显示前几个搜索项                                                         |
+| `expandText`      | `string`                          | `'展开'`    | 展开按钮文案                                                                   |
+| `collapseText`    | `string`                          | `'收起'`    | 收起按钮文案                                                                   |
+| `columns`         | `number \| 'auto'`                | `4`         | 搜索字段区列数。传入 `auto` 时按字段宽度自适应                                 |
+| `morePlacement`   | `'actions' \| 'bottom'`           | `'bottom'`  | 展开/收起按钮位置                                                              |
+| `fieldMinWidth`   | `string`                          | `'280px'`   | 自适应列模式下字段最小宽度                                                     |
+| `fieldMaxWidth`   | `string`                          | `'320px'`   | 自适应列模式下字段最大宽度                                                     |
 
 ## Events
 
@@ -98,8 +98,10 @@ const items: FormItems = [
 
 配置模式说明：
 
-- `items` 与 `default` 插槽二选一；传入 `items` 后忽略 `default` 插槽。
+- `items` 与 `default` 插槽二选一；传入非空 `items` 后忽略 `default` 插槽，`items` 为空数组时回落 `default` 插槽。
 - 字段插槽（`item-${key}`、`label-${key}`、prefix/suffix）会透传给内部表单。
+- 配置模式必须传 `model`；未传时组件按实例维护内部对象，同页多个面板不会互相串值，但外部读不到输入结果。
+- 字段由 `@mango/form` 渲染：项目只引入 `@mango/common/style.css` 时，还需单独 `import '@mango/form/style.css'`，因为 `@mango/form` 不在 `@mango/common` 与 `@mango/admin` 的样式聚合链里。
 - 折叠、列数、查询/重置按钮行为与模板模式一致。
 
 ### 基础用法

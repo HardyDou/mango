@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
-import { reactive } from 'vue';
+import { nextTick, reactive } from 'vue';
 import MangoSearchPanel from '../index.vue';
 
 const ElFormStub = {
@@ -135,5 +135,27 @@ describe('MangoSearchPanel 配置驱动模式', () => {
 
     expect(wrapper.emitted('search')).toHaveLength(1);
     expect(wrapper.emitted('reset')).toHaveLength(1);
+  });
+
+  it('未传 model 时各实例使用独立内部对象', async () => {
+    const createItems = () => [{ key: 'keyword', label: '关键词', type: 'input' as const }];
+    const first = mount(MangoSearchPanel, { props: { items: createItems() }, global });
+    const second = mount(MangoSearchPanel, { props: { items: createItems() }, global });
+
+    await first.findComponent({ name: 'ElInput' }).vm.$emit('update:modelValue', '保函');
+    await nextTick();
+
+    expect(first.findComponent({ name: 'ElInput' }).props('modelValue')).toBe('保函');
+    expect(second.findComponent({ name: 'ElInput' }).props('modelValue')).toBeUndefined();
+  });
+
+  it('items 为空数组时回落 default 插槽', () => {
+    const wrapper = mount(MangoSearchPanel, {
+      props: { model: { keyword: '' }, items: [] },
+      slots: { default: '<span class="template-only">模板字段</span>' },
+      global,
+    });
+
+    expect(wrapper.find('.template-only').exists()).toBe(true);
   });
 });
