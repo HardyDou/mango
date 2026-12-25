@@ -619,7 +619,7 @@ Issue #690 覆盖 CLI、Maven plugin、Bootstrap/runtime、Resource、BSQL、Boo
 
 ### Issue #805 待发布影响
 
-full preset 会在生成的 `application.yml` 中显式启用 `mango.event.outbox.enabled=true`，使默认可见的系统事件菜单与 `/system/events` Controller 装配状态一致；同时生成真实 `favicon.ico`，并将 CLI README、生成 README 与 `release-versions.json` 的 CLI/PMO tuple 纳入自检。新建 full 项目不需额外启动参数。
+full preset 会在生成的后端中显式引入 `mango-platform-event-starter`、`mango-realtime-starter`，并在 `application.yml` 中启用 `mango.event.outbox.enabled=true`、`mango.infra.realtime.server.enabled=true`，使默认可见的系统事件菜单、`/system/events` Controller 与 `/realtime/**` 传输端点装配状态一致；同时生成真实 `favicon.ico`，并将 CLI README、生成 README 与 `release-versions.json` 的 CLI/PMO tuple 纳入自检。新建 full 项目不需额外启动参数。
 
 已有项目不会被 `mango init` 自动改写；若展示系统事件菜单，需在已有配置中显式启用该开关并确认 KV Outbox 存储可用。最终升级应使用发布计划解析的完整精确 tuple，不要把当前 `1.0.107` 与未发布候选源码混用。发布候选门禁会在安装前检查 Admin full 是否保留 CMS registrar external import，发布后还需用纯消费仓和全新缓存完成 full + monolith 运行验收。
 

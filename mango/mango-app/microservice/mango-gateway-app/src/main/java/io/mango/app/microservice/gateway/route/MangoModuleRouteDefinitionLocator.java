@@ -75,6 +75,11 @@ public class MangoModuleRouteDefinitionLocator implements RouteDefinitionLocator
     public int refresh() {
         try {
             List<RouteDefinition> rebuilt = build();
+            if (rebuilt.isEmpty() && !definitions.isEmpty()) {
+                LOG.warn("Mango gateway routes refresh returned no routes, keep previous snapshot of {} routes",
+                        definitions.size());
+                return definitions.size();
+            }
             definitions = rebuilt;
             eventPublisher.publishEvent(new RefreshRoutesEvent(this));
             LOG.debug("Mango gateway routes refreshed: routes={}", rebuilt.size());

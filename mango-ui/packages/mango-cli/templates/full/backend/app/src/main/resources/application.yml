@@ -71,6 +71,10 @@ mango:
       secret-key: ${MANGO_CRYPTO_SM4_SECRET_KEY:}
       mode: CBC
       padding: PKCS5Padding
+  infra:
+    realtime:
+      server:
+        enabled: true
 {{moduleConfigFragments}}
   persistence:
     mybatis-plus:

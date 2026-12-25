@@ -1,14 +1,14 @@
-package io.mango.system.starter.event;
+package io.mango.platform.event.starter.event;
 
 import io.mango.authorization.api.annotation.ApiAccess;
 import io.mango.authorization.api.enums.ApiResourceAccessMode;
 import io.mango.common.result.R;
 import io.mango.common.vo.PageResult;
+import io.mango.platform.event.core.event.ISystemEventService;
 import io.mango.system.api.event.SystemEventApi;
 import io.mango.system.api.event.command.ReconsumeSystemEventCommand;
 import io.mango.system.api.event.query.SystemEventPageQuery;
 import io.mango.system.api.event.vo.SystemEventVO;
-import io.mango.system.core.event.ISystemEventService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;

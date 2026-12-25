@@ -19,6 +19,20 @@ mango:
             handlerClass: { type: STRING, value: io.mango.auth.starter.controller.AuthController }
             handlerMethod: { type: STRING, value: login }
             description: { type: STRING, value: 用户登录 }
+        - id: "806830511715866985"
+          version: 1
+          biz-key: api.mango-auth.POST.auth.register
+          name: 客户自助注册并登录
+          target-module: authorization
+          fields:
+            moduleName: { type: STRING, value: mango-auth }
+            httpMethod: { type: STRING, value: POST }
+            pathPattern: { type: STRING, value: /auth/register }
+            resourceCode: { type: STRING, value: "POST:/auth/register" }
+            accessMode: { type: STRING, value: PUBLIC }
+            handlerClass: { type: STRING, value: io.mango.auth.starter.controller.AuthController }
+            handlerMethod: { type: STRING, value: registerCustomer }
+            description: { type: STRING, value: 客户自助注册并登录 }
         - id: "848974806537483978"
           version: 1
           biz-key: api.mango-auth.POST.auth.login-institutions

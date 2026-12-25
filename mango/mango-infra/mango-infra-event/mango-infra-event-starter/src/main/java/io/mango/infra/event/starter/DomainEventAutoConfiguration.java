@@ -6,15 +6,10 @@ import io.mango.infra.event.api.IDomainEventPublisher;
 import io.mango.infra.event.core.memory.InMemoryDomainEventBus;
 import io.mango.infra.event.core.outbox.OutboxDomainEventDispatcher;
 import io.mango.infra.event.core.outbox.OutboxDomainEventPublisher;
-import io.mango.infra.event.core.redis.RedisStreamDomainEventTransport;
-import io.mango.infra.event.core.transport.DomainEventTransport;
-import io.mango.infra.event.core.transport.TransportDomainEventDispatcher;
 import io.mango.infra.kv.api.IOutboxDispatcher;
 import io.mango.infra.kv.api.IOutboxPublisher;
 import io.mango.infra.kv.api.IOutboxStore;
 import io.mango.infra.kv.starter.OutboxAutoConfiguration;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import org.redisson.api.RedissonClient;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
@@ -28,7 +23,6 @@ import org.springframework.scheduling.TaskScheduler;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 
 import java.time.Clock;
-import java.time.Duration;
 import java.util.List;
 
 /**
@@ -85,45 +79,6 @@ public class DomainEventAutoConfiguration {
     }
 
     @Bean
-    @ConditionalOnProperty(prefix = "mango.event", name = "transport", havingValue = "redis-stream")
-    @ConditionalOnMissingBean
-    public DomainEventTransport redisStreamDomainEventTransport(
-            RedissonClient redissonClient,
-            IDomainEventBus eventBus,
-            ObjectMapper objectMapper,
-            DomainEventProperties properties) {
-        DomainEventProperties.RedisStream redisStream = properties.getRedisStream();
-        return new RedisStreamDomainEventTransport(
-                redissonClient,
-                eventBus,
-                objectMapper,
-                redisStream.getStreamName(),
-                redisStream.getGroup(),
-                redisStream.getConsumer(),
-                redisStream.getBatchSize(),
-                Duration.ofMillis(redisStream.getReadTimeoutMillis()),
-                Duration.ofMillis(redisStream.getPendingIdleTimeoutMillis()));
-    }
-
-    @Bean("domainEventOutboxDispatcher")
-    @ConditionalOnExpression("${mango.event.outbox.enabled:false} && '${mango.event.transport:none}' == 'redis-stream'")
-    @ConditionalOnMissingBean(name = "domainEventOutboxDispatcher")
-    public IOutboxDispatcher transportDomainEventOutboxDispatcher(
-            IOutboxStore outboxStore,
-            DomainEventTransport transport,
-            DomainEventProperties properties) {
-        DomainEventProperties.Outbox outbox = properties.getOutbox();
-        return new TransportDomainEventDispatcher(
-                outboxStore,
-                transport,
-                Clock.systemUTC(),
-                outbox.getWorkerId(),
-                outbox.getBatchSize(),
-                outbox.getRetryDelaySeconds(),
-                outbox.getMaxAttempts());
-    }
-
-    @Bean
     @ConditionalOnProperty(prefix = "mango.event.outbox", name = "enabled", havingValue = "true")
     @ConditionalOnMissingBean(name = "domainEventOutboxTaskScheduler")
     public TaskScheduler domainEventOutboxTaskScheduler() {
@@ -149,33 +104,5 @@ public class DomainEventAutoConfiguration {
                 domainEventOutboxTaskScheduler,
                 outbox.getDispatchIntervalMillis(),
                 outbox.getDispatchInitialDelayMillis());
-    }
-
-    @Bean
-    @ConditionalOnMissingBean(name = "domainEventTransportTaskScheduler")
-    @ConditionalOnExpression("'${mango.event.transport:none}' == 'redis-stream'")
-    public TaskScheduler domainEventTransportTaskScheduler() {
-        ThreadPoolTaskScheduler scheduler = new ThreadPoolTaskScheduler();
-        scheduler.setPoolSize(1);
-        scheduler.setThreadNamePrefix("mango-event-transport-");
-        scheduler.setWaitForTasksToCompleteOnShutdown(true);
-        scheduler.setAwaitTerminationSeconds(AWAIT_TERMINATION_SECONDS);
-        scheduler.initialize();
-        return scheduler;
-    }
-
-    @Bean
-    @ConditionalOnExpression("'${mango.event.transport:none}' == 'redis-stream' && ${mango.event.redis-stream.consume-enabled:true}")
-    @ConditionalOnMissingBean
-    public DomainEventTransportScheduler domainEventTransportScheduler(
-            DomainEventTransport transport,
-            TaskScheduler domainEventTransportTaskScheduler,
-            DomainEventProperties properties) {
-        DomainEventProperties.RedisStream redisStream = properties.getRedisStream();
-        return new DomainEventTransportScheduler(
-                transport,
-                domainEventTransportTaskScheduler,
-                redisStream.getConsumeIntervalMillis(),
-                redisStream.getConsumeInitialDelayMillis());
     }
 }
