@@ -1,3 +1,17 @@
+## 1.7.4 - 2026-12-28
+
+### Added
+
+- 新增 `check-module-metadata-paths.mjs` 并接入 `check-pom-inheritance` 与 PMO gates，校验 `META-INF/mango/module.properties` 模块路径重复、预算裁剪与显式声明；补充 POM 继承回归测试。
+- 同步 `mango-business-starter/business-pmo/mango-baseline` 到 `@mango/pmo@1.7.4`。
+
+### PMO Required Checks
+
+- `check-module-metadata-paths.mjs`
+  - Migration: 随 `@mango/pmo@1.7.4` 同步到业务项目 baseline，并接入现有 `check-pom-inheritance`、PMO gate 与生成工作流校验。
+  - Exception: 无静默例外；历史模块路径超过配置预算时需在网关或对应运行时配置显式声明。
+  - Verify: 执行 `node mango-pmo/tools/check-module-metadata-paths.mjs` 或 `mango pmo check --locked`，确认模块路径元数据无重复、无未声明路径。
+
 ## 1.7.3 - 2026-12-21
 
 ### Changed

@@ -4,7 +4,7 @@
     "schemaVersion": 1,
     "workspaceCount": 45
   },
-  "catalogDigest": "0c06f0a8fcefc42aacf3dfd3da7181eb328e085e8d2dae3a8b57bf3c6fc31704",
+  "catalogDigest": "fbca63a5ea66445c270fea2151ee940de72570405f88cb1aff2ac4ac4ea3351e",
   "maven": {
     "dependencyManagementSets": [
       {
@@ -688,6 +688,24 @@
             "artifactId": "mango-domain-starter",
             "classifier": null,
             "groupId": "io.mango.platform.domain",
+            "optional": false,
+            "scope": "compile",
+            "type": "jar",
+            "version": "1.0.0-SNAPSHOT"
+          },
+          {
+            "artifactId": "mango-platform-event-core",
+            "classifier": null,
+            "groupId": "io.mango.platform.event",
+            "optional": false,
+            "scope": "compile",
+            "type": "jar",
+            "version": "1.0.0-SNAPSHOT"
+          },
+          {
+            "artifactId": "mango-platform-event-starter",
+            "classifier": null,
+            "groupId": "io.mango.platform.event",
             "optional": false,
             "scope": "compile",
             "type": "jar",
@@ -1441,7 +1459,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "digest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47"
+        "digest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8"
       }
     ],
     "excludedCoordinateCount": 30,
@@ -1747,13 +1765,13 @@
         "version": "1.0.0-SNAPSHOT"
       }
     ],
-    "publishableCoordinateCount": 205,
+    "publishableCoordinateCount": 208,
     "publishableCoordinates": [
       {
         "artifactId": "mango-common",
         "classifier": null,
         "dependencies": [],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.common",
         "modulePath": "mango-common",
@@ -1774,7 +1792,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.extension.ai",
         "modulePath": "mango-extension/mango-ai/mango-ai-api",
@@ -1876,7 +1894,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.extension.ai",
         "modulePath": "mango-extension/mango-ai/mango-ai-core",
@@ -1951,7 +1969,7 @@
             "version": "1.0.0-SNAPSHOT"
           },
           {
-            "artifactId": "mango-realtime-starter",
+            "artifactId": "mango-realtime-starter-remote",
             "classifier": null,
             "groupId": "io.mango.platform.realtime",
             "optional": false,
@@ -1960,7 +1978,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.extension.ai",
         "modulePath": "mango-extension/mango-ai/mango-ai-starter",
@@ -1971,7 +1989,7 @@
         "artifactId": "mango-ai",
         "classifier": null,
         "dependencies": [],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "pom",
         "groupId": "io.mango.extension.ai",
         "modulePath": "mango-extension/mango-ai",
@@ -1982,7 +2000,7 @@
         "artifactId": "mango-extension",
         "classifier": null,
         "dependencies": [],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "pom",
         "groupId": "io.mango.extension",
         "modulePath": "mango-extension",
@@ -2003,7 +2021,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.infra.bootstrap",
         "modulePath": "mango-infra/mango-infra-bootstrap/mango-infra-bootstrap-api",
@@ -2024,7 +2042,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.infra.bootstrap",
         "modulePath": "mango-infra/mango-infra-bootstrap/mango-infra-bootstrap-core",
@@ -2054,7 +2072,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.infra.bootstrap",
         "modulePath": "mango-infra/mango-infra-bootstrap/mango-infra-bootstrap-starter",
@@ -2065,7 +2083,7 @@
         "artifactId": "mango-infra-bootstrap",
         "classifier": null,
         "dependencies": [],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "pom",
         "groupId": "io.mango.infra.bootstrap",
         "modulePath": "mango-infra/mango-infra-bootstrap",
@@ -2086,7 +2104,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.infra.context",
         "modulePath": "mango-infra/mango-infra-context/mango-infra-context-api",
@@ -2116,7 +2134,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.infra.context",
         "modulePath": "mango-infra/mango-infra-context/mango-infra-context-starter",
@@ -2137,7 +2155,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.infra.context",
         "modulePath": "mango-infra/mango-infra-context/mango-infra-context-support",
@@ -2148,7 +2166,7 @@
         "artifactId": "mango-infra-context",
         "classifier": null,
         "dependencies": [],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "pom",
         "groupId": "io.mango.infra.context",
         "modulePath": "mango-infra/mango-infra-context",
@@ -2169,7 +2187,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.infra.crypto",
         "modulePath": "mango-infra/mango-infra-crypto",
@@ -2199,7 +2217,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.infra.doc",
         "modulePath": "mango-infra/mango-infra-doc",
@@ -2220,7 +2238,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.infra.docsign",
         "modulePath": "mango-infra/mango-infra-docsign/mango-infra-docsign-api",
@@ -2241,7 +2259,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.infra.docsign",
         "modulePath": "mango-infra/mango-infra-docsign/mango-infra-docsign-core",
@@ -2262,7 +2280,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.infra.docsign",
         "modulePath": "mango-infra/mango-infra-docsign/mango-infra-docsign-starter",
@@ -2273,7 +2291,7 @@
         "artifactId": "mango-infra-docsign",
         "classifier": null,
         "dependencies": [],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "pom",
         "groupId": "io.mango.infra.docsign",
         "modulePath": "mango-infra/mango-infra-docsign",
@@ -2303,7 +2321,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.infra.event",
         "modulePath": "mango-infra/mango-infra-event/mango-infra-event-api",
@@ -2351,7 +2369,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.infra.event",
         "modulePath": "mango-infra/mango-infra-event/mango-infra-event-core",
@@ -2390,7 +2408,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.infra.event",
         "modulePath": "mango-infra/mango-infra-event/mango-infra-event-starter",
@@ -2401,7 +2419,7 @@
         "artifactId": "mango-infra-event",
         "classifier": null,
         "dependencies": [],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "pom",
         "groupId": "io.mango.infra.event",
         "modulePath": "mango-infra/mango-infra-event",
@@ -2422,7 +2440,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.infra.excel",
         "modulePath": "mango-infra/mango-infra-excel-starter",
@@ -2470,7 +2488,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.infra.feign",
         "modulePath": "mango-infra/mango-infra-feign",
@@ -2491,7 +2509,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.infra.fileproc",
         "modulePath": "mango-infra/mango-infra-fileproc/mango-infra-fileproc-api",
@@ -2512,7 +2530,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.infra.fileproc",
         "modulePath": "mango-infra/mango-infra-fileproc/mango-infra-fileproc-core",
@@ -2533,7 +2551,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.infra.fileproc",
         "modulePath": "mango-infra/mango-infra-fileproc/mango-infra-fileproc-starter",
@@ -2544,7 +2562,7 @@
         "artifactId": "mango-infra-fileproc",
         "classifier": null,
         "dependencies": [],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "pom",
         "groupId": "io.mango.infra.fileproc",
         "modulePath": "mango-infra/mango-infra-fileproc",
@@ -2565,7 +2583,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.infra.ip.location",
         "modulePath": "mango-infra/mango-infra-ip-location/mango-infra-ip-location-api",
@@ -2586,7 +2604,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.infra.ip.location",
         "modulePath": "mango-infra/mango-infra-ip-location/mango-infra-ip-location-core",
@@ -2616,7 +2634,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.infra.ip.location",
         "modulePath": "mango-infra/mango-infra-ip-location/mango-infra-ip-location-starter",
@@ -2627,7 +2645,7 @@
         "artifactId": "mango-infra-ip-location",
         "classifier": null,
         "dependencies": [],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "pom",
         "groupId": "io.mango.infra.ip.location",
         "modulePath": "mango-infra/mango-infra-ip-location",
@@ -2648,7 +2666,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.infra.kv",
         "modulePath": "mango-infra/mango-infra-kv/mango-infra-kv-api",
@@ -2687,7 +2705,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.infra.kv",
         "modulePath": "mango-infra/mango-infra-kv/mango-infra-kv-core",
@@ -2726,7 +2744,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.infra.kv",
         "modulePath": "mango-infra/mango-infra-kv/mango-infra-kv-starter",
@@ -2737,7 +2755,7 @@
         "artifactId": "mango-infra-kv",
         "classifier": null,
         "dependencies": [],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "pom",
         "groupId": "io.mango.infra.kv",
         "modulePath": "mango-infra/mango-infra-kv",
@@ -2758,7 +2776,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.infra.log",
         "modulePath": "mango-infra/mango-infra-log-api",
@@ -2779,7 +2797,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.infra.log",
         "modulePath": "mango-infra/mango-infra-log",
@@ -2800,7 +2818,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.infra.module",
         "modulePath": "mango-infra/mango-infra-module/mango-infra-module-api",
@@ -2821,7 +2839,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.infra.module",
         "modulePath": "mango-infra/mango-infra-module/mango-infra-module-core",
@@ -2851,7 +2869,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.infra.module",
         "modulePath": "mango-infra/mango-infra-module/mango-infra-module-starter",
@@ -2862,7 +2880,7 @@
         "artifactId": "mango-infra-module",
         "classifier": null,
         "dependencies": [],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "pom",
         "groupId": "io.mango.infra.module",
         "modulePath": "mango-infra/mango-infra-module",
@@ -2883,7 +2901,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.infra.persistence",
         "modulePath": "mango-infra/mango-infra-persistence/mango-infra-persistence-api",
@@ -2940,7 +2958,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.infra.persistence",
         "modulePath": "mango-infra/mango-infra-persistence/mango-infra-persistence-starter",
@@ -2988,7 +3006,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.infra.persistence",
         "modulePath": "mango-infra/mango-infra-persistence/mango-infra-persistence-web-starter",
@@ -2999,7 +3017,7 @@
         "artifactId": "mango-infra-persistence",
         "classifier": null,
         "dependencies": [],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "pom",
         "groupId": "io.mango.infra.persistence",
         "modulePath": "mango-infra/mango-infra-persistence",
@@ -3020,7 +3038,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.infra.sensitive",
         "modulePath": "mango-infra/mango-infra-sensitive/mango-infra-sensitive-api",
@@ -3041,7 +3059,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.infra.sensitive",
         "modulePath": "mango-infra/mango-infra-sensitive/mango-infra-sensitive-core",
@@ -3062,7 +3080,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.infra.sensitive",
         "modulePath": "mango-infra/mango-infra-sensitive/mango-infra-sensitive-starter",
@@ -3073,7 +3091,7 @@
         "artifactId": "mango-infra-sensitive",
         "classifier": null,
         "dependencies": [],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "pom",
         "groupId": "io.mango.infra.sensitive",
         "modulePath": "mango-infra/mango-infra-sensitive",
@@ -3094,7 +3112,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.infra.web",
         "modulePath": "mango-infra/mango-infra-web/mango-infra-web-api",
@@ -3151,7 +3169,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.infra.web",
         "modulePath": "mango-infra/mango-infra-web/mango-infra-web-starter",
@@ -3162,7 +3180,7 @@
         "artifactId": "mango-infra-web-support",
         "classifier": null,
         "dependencies": [],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.infra.web",
         "modulePath": "mango-infra/mango-infra-web/mango-infra-web-support",
@@ -3173,7 +3191,7 @@
         "artifactId": "mango-infra-web",
         "classifier": null,
         "dependencies": [],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "pom",
         "groupId": "io.mango.infra.web",
         "modulePath": "mango-infra/mango-infra-web",
@@ -3184,7 +3202,7 @@
         "artifactId": "mango-infra",
         "classifier": null,
         "dependencies": [],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "pom",
         "groupId": "io.mango.infra",
         "modulePath": "mango-infra",
@@ -3195,7 +3213,7 @@
         "artifactId": "mango-access-api",
         "classifier": null,
         "dependencies": [],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.access",
         "modulePath": "mango-platform/mango-access/mango-access-api",
@@ -3234,7 +3252,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.access",
         "modulePath": "mango-platform/mango-access/mango-access-core",
@@ -3273,7 +3291,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.access",
         "modulePath": "mango-platform/mango-access/mango-access-gateway-starter",
@@ -3321,7 +3339,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.access",
         "modulePath": "mango-platform/mango-access/mango-access-web-starter",
@@ -3332,7 +3350,7 @@
         "artifactId": "mango-access",
         "classifier": null,
         "dependencies": [],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "pom",
         "groupId": "io.mango.platform.access",
         "modulePath": "mango-platform/mango-access",
@@ -3353,7 +3371,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.auth",
         "modulePath": "mango-platform/mango-auth/mango-auth-api",
@@ -3491,7 +3509,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.auth",
         "modulePath": "mango-platform/mango-auth/mango-auth-core",
@@ -3530,7 +3548,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.auth",
         "modulePath": "mango-platform/mango-auth/mango-auth-starter-remote",
@@ -3704,7 +3722,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.auth",
         "modulePath": "mango-platform/mango-auth/mango-auth-starter",
@@ -3715,7 +3733,7 @@
         "artifactId": "mango-auth",
         "classifier": null,
         "dependencies": [],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "pom",
         "groupId": "io.mango.platform.auth",
         "modulePath": "mango-platform/mango-auth",
@@ -3745,7 +3763,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.authorization",
         "modulePath": "mango-platform/mango-authorization/mango-authorization-api",
@@ -3829,7 +3847,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.authorization",
         "modulePath": "mango-platform/mango-authorization/mango-authorization-core",
@@ -3886,7 +3904,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.authorization",
         "modulePath": "mango-platform/mango-authorization/mango-authorization-data-grant-starter",
@@ -3916,7 +3934,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.authorization",
         "modulePath": "mango-platform/mango-authorization/mango-authorization-doc-starter",
@@ -3946,7 +3964,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.authorization",
         "modulePath": "mango-platform/mango-authorization/mango-authorization-resource-access-starter",
@@ -4021,7 +4039,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.authorization",
         "modulePath": "mango-platform/mango-authorization/mango-authorization-resource-sync-starter",
@@ -4060,7 +4078,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.authorization",
         "modulePath": "mango-platform/mango-authorization/mango-authorization-starter-remote",
@@ -4216,7 +4234,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.authorization",
         "modulePath": "mango-platform/mango-authorization/mango-authorization-starter",
@@ -4255,7 +4273,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.authorization",
         "modulePath": "mango-platform/mango-authorization/mango-authorization-support",
@@ -4266,7 +4284,7 @@
         "artifactId": "mango-authorization",
         "classifier": null,
         "dependencies": [],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "pom",
         "groupId": "io.mango.platform.authorization",
         "modulePath": "mango-platform/mango-authorization",
@@ -4287,7 +4305,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.calendar",
         "modulePath": "mango-platform/mango-calendar/mango-calendar-api",
@@ -4344,7 +4362,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.calendar",
         "modulePath": "mango-platform/mango-calendar/mango-calendar-core",
@@ -4374,7 +4392,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.calendar",
         "modulePath": "mango-platform/mango-calendar/mango-calendar-starter-remote",
@@ -4440,7 +4458,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.calendar",
         "modulePath": "mango-platform/mango-calendar/mango-calendar-starter",
@@ -4451,7 +4469,7 @@
         "artifactId": "mango-calendar",
         "classifier": null,
         "dependencies": [],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "pom",
         "groupId": "io.mango.platform.calendar",
         "modulePath": "mango-platform/mango-calendar",
@@ -4481,7 +4499,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.captcha",
         "modulePath": "mango-platform/mango-captcha/mango-captcha-api",
@@ -4511,7 +4529,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.captcha",
         "modulePath": "mango-platform/mango-captcha/mango-captcha-core",
@@ -4550,7 +4568,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.captcha",
         "modulePath": "mango-platform/mango-captcha/mango-captcha-starter-remote",
@@ -4598,7 +4616,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.captcha",
         "modulePath": "mango-platform/mango-captcha/mango-captcha-starter",
@@ -4609,7 +4627,7 @@
         "artifactId": "mango-captcha",
         "classifier": null,
         "dependencies": [],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "pom",
         "groupId": "io.mango.platform.captcha",
         "modulePath": "mango-platform/mango-captcha",
@@ -4630,7 +4648,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.cms",
         "modulePath": "mango-platform/mango-cms/mango-cms-api",
@@ -4696,7 +4714,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.cms",
         "modulePath": "mango-platform/mango-cms/mango-cms-core",
@@ -4726,7 +4744,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.cms",
         "modulePath": "mango-platform/mango-cms/mango-cms-starter-remote",
@@ -4801,7 +4819,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.cms",
         "modulePath": "mango-platform/mango-cms/mango-cms-starter",
@@ -4812,7 +4830,7 @@
         "artifactId": "mango-cms",
         "classifier": null,
         "dependencies": [],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "pom",
         "groupId": "io.mango.platform.cms",
         "modulePath": "mango-platform/mango-cms",
@@ -4833,7 +4851,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.domain",
         "modulePath": "mango-platform/mango-domain/mango-domain-api",
@@ -4890,7 +4908,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.domain",
         "modulePath": "mango-platform/mango-domain/mango-domain-core",
@@ -4920,7 +4938,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.domain",
         "modulePath": "mango-platform/mango-domain/mango-domain-starter-remote",
@@ -4977,7 +4995,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.domain",
         "modulePath": "mango-platform/mango-domain/mango-domain-starter",
@@ -4988,10 +5006,144 @@
         "artifactId": "mango-domain",
         "classifier": null,
         "dependencies": [],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "pom",
         "groupId": "io.mango.platform.domain",
         "modulePath": "mango-platform/mango-domain",
+        "packaging": "pom",
+        "version": "1.0.0-SNAPSHOT"
+      },
+      {
+        "artifactId": "mango-platform-event-core",
+        "classifier": null,
+        "dependencies": [
+          {
+            "artifactId": "mango-common",
+            "classifier": null,
+            "groupId": "io.mango.common",
+            "optional": false,
+            "scope": "compile",
+            "type": "jar",
+            "version": "1.0.0-SNAPSHOT"
+          },
+          {
+            "artifactId": "mango-infra-kv-api",
+            "classifier": null,
+            "groupId": "io.mango.infra.kv",
+            "optional": false,
+            "scope": "compile",
+            "type": "jar",
+            "version": "1.0.0-SNAPSHOT"
+          },
+          {
+            "artifactId": "mango-system-api",
+            "classifier": null,
+            "groupId": "io.mango.platform.system",
+            "optional": false,
+            "scope": "compile",
+            "type": "jar",
+            "version": "1.0.0-SNAPSHOT"
+          }
+        ],
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
+        "extension": "jar",
+        "groupId": "io.mango.platform.event",
+        "modulePath": "mango-platform/mango-platform-event/mango-platform-event-core",
+        "packaging": "jar",
+        "version": "1.0.0-SNAPSHOT"
+      },
+      {
+        "artifactId": "mango-platform-event-starter",
+        "classifier": null,
+        "dependencies": [
+          {
+            "artifactId": "mango-common",
+            "classifier": null,
+            "groupId": "io.mango.common",
+            "optional": false,
+            "scope": "compile",
+            "type": "jar",
+            "version": "1.0.0-SNAPSHOT"
+          },
+          {
+            "artifactId": "mango-infra-event-starter",
+            "classifier": null,
+            "groupId": "io.mango.infra.event",
+            "optional": false,
+            "scope": "compile",
+            "type": "jar",
+            "version": "1.0.0-SNAPSHOT"
+          },
+          {
+            "artifactId": "mango-infra-kv-api",
+            "classifier": null,
+            "groupId": "io.mango.infra.kv",
+            "optional": false,
+            "scope": "compile",
+            "type": "jar",
+            "version": "1.0.0-SNAPSHOT"
+          },
+          {
+            "artifactId": "mango-infra-kv-core",
+            "classifier": null,
+            "groupId": "io.mango.infra.kv",
+            "optional": false,
+            "scope": "test",
+            "type": "jar",
+            "version": "1.0.0-SNAPSHOT"
+          },
+          {
+            "artifactId": "mango-infra-web-starter",
+            "classifier": null,
+            "groupId": "io.mango.infra.web",
+            "optional": false,
+            "scope": "compile",
+            "type": "jar",
+            "version": "1.0.0-SNAPSHOT"
+          },
+          {
+            "artifactId": "mango-authorization-api",
+            "classifier": null,
+            "groupId": "io.mango.platform.authorization",
+            "optional": false,
+            "scope": "compile",
+            "type": "jar",
+            "version": "1.0.0-SNAPSHOT"
+          },
+          {
+            "artifactId": "mango-platform-event-core",
+            "classifier": null,
+            "groupId": "io.mango.platform.event",
+            "optional": false,
+            "scope": "compile",
+            "type": "jar",
+            "version": "1.0.0-SNAPSHOT"
+          },
+          {
+            "artifactId": "mango-system-api",
+            "classifier": null,
+            "groupId": "io.mango.platform.system",
+            "optional": false,
+            "scope": "compile",
+            "type": "jar",
+            "version": "1.0.0-SNAPSHOT"
+          }
+        ],
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
+        "extension": "jar",
+        "groupId": "io.mango.platform.event",
+        "modulePath": "mango-platform/mango-platform-event/mango-platform-event-starter",
+        "packaging": "jar",
+        "version": "1.0.0-SNAPSHOT"
+      },
+      {
+        "artifactId": "mango-platform-event",
+        "classifier": null,
+        "dependencies": [],
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
+        "extension": "pom",
+        "groupId": "io.mango.platform.event",
+        "modulePath": "mango-platform/mango-platform-event",
         "packaging": "pom",
         "version": "1.0.0-SNAPSHOT"
       },
@@ -5009,7 +5161,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.file.preview",
         "modulePath": "mango-platform/mango-file-preview/mango-file-preview-api",
@@ -5066,7 +5218,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.file.preview",
         "modulePath": "mango-platform/mango-file-preview/mango-file-preview-core",
@@ -5077,7 +5229,7 @@
         "artifactId": "mango-file-preview-engine",
         "classifier": null,
         "dependencies": [],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.file.preview",
         "modulePath": "mango-platform/mango-file-preview/mango-file-preview-engine",
@@ -5116,7 +5268,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.file.preview",
         "modulePath": "mango-platform/mango-file-preview/mango-file-preview-starter-remote",
@@ -5182,7 +5334,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.file.preview",
         "modulePath": "mango-platform/mango-file-preview/mango-file-preview-starter",
@@ -5203,7 +5355,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.file.preview",
         "modulePath": "mango-platform/mango-file-preview/mango-file-preview-support",
@@ -5214,7 +5366,7 @@
         "artifactId": "mango-file-preview",
         "classifier": null,
         "dependencies": [],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "pom",
         "groupId": "io.mango.platform.file.preview",
         "modulePath": "mango-platform/mango-file-preview",
@@ -5235,7 +5387,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.file",
         "modulePath": "mango-platform/mango-file/mango-file-api",
@@ -5328,7 +5480,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.file",
         "modulePath": "mango-platform/mango-file/mango-file-core",
@@ -5358,7 +5510,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.file",
         "modulePath": "mango-platform/mango-file/mango-file-starter-remote",
@@ -5406,7 +5558,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.file",
         "modulePath": "mango-platform/mango-file/mango-file-starter",
@@ -5417,7 +5569,7 @@
         "artifactId": "mango-file",
         "classifier": null,
         "dependencies": [],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "pom",
         "groupId": "io.mango.platform.file",
         "modulePath": "mango-platform/mango-file",
@@ -5438,7 +5590,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.gridlayout",
         "modulePath": "mango-platform/mango-grid-layout/mango-grid-layout-api",
@@ -5495,7 +5647,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.gridlayout",
         "modulePath": "mango-platform/mango-grid-layout/mango-grid-layout-core",
@@ -5543,7 +5695,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.gridlayout",
         "modulePath": "mango-platform/mango-grid-layout/mango-grid-layout-starter",
@@ -5554,7 +5706,7 @@
         "artifactId": "mango-grid-layout",
         "classifier": null,
         "dependencies": [],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "pom",
         "groupId": "io.mango.platform.gridlayout",
         "modulePath": "mango-platform/mango-grid-layout",
@@ -5575,7 +5727,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.home",
         "modulePath": "mango-platform/mango-home/mango-home-api",
@@ -5632,7 +5784,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.home",
         "modulePath": "mango-platform/mango-home/mango-home-core",
@@ -5698,7 +5850,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.home",
         "modulePath": "mango-platform/mango-home/mango-home-starter",
@@ -5709,7 +5861,7 @@
         "artifactId": "mango-home",
         "classifier": null,
         "dependencies": [],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "pom",
         "groupId": "io.mango.platform.home",
         "modulePath": "mango-platform/mango-home",
@@ -5730,7 +5882,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.identity",
         "modulePath": "mango-platform/mango-identity/mango-identity-api",
@@ -5823,7 +5975,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.identity",
         "modulePath": "mango-platform/mango-identity/mango-identity-core",
@@ -5853,7 +6005,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.identity",
         "modulePath": "mango-platform/mango-identity/mango-identity-starter-remote",
@@ -5955,7 +6107,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.identity",
         "modulePath": "mango-platform/mango-identity/mango-identity-starter",
@@ -5966,7 +6118,7 @@
         "artifactId": "mango-identity",
         "classifier": null,
         "dependencies": [],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "pom",
         "groupId": "io.mango.platform.identity",
         "modulePath": "mango-platform/mango-identity",
@@ -5987,7 +6139,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.information",
         "modulePath": "mango-platform/mango-information/mango-information-api",
@@ -6053,7 +6205,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.information",
         "modulePath": "mango-platform/mango-information/mango-information-core",
@@ -6137,7 +6289,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.information",
         "modulePath": "mango-platform/mango-information/mango-information-starter",
@@ -6148,7 +6300,7 @@
         "artifactId": "mango-information",
         "classifier": null,
         "dependencies": [],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "pom",
         "groupId": "io.mango.platform.information",
         "modulePath": "mango-platform/mango-information",
@@ -6169,7 +6321,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.integration",
         "modulePath": "mango-platform/mango-integration/mango-integration-api",
@@ -6253,7 +6405,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.integration",
         "modulePath": "mango-platform/mango-integration/mango-integration-core",
@@ -6319,7 +6471,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.integration",
         "modulePath": "mango-platform/mango-integration/mango-integration-starter",
@@ -6340,7 +6492,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.integration",
         "modulePath": "mango-platform/mango-integration/mango-integration-support",
@@ -6351,7 +6503,7 @@
         "artifactId": "mango-integration",
         "classifier": null,
         "dependencies": [],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "pom",
         "groupId": "io.mango.platform.integration",
         "modulePath": "mango-platform/mango-integration",
@@ -6372,7 +6524,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.job",
         "modulePath": "mango-platform/mango-job/mango-job-api",
@@ -6456,7 +6608,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.job",
         "modulePath": "mango-platform/mango-job/mango-job-core",
@@ -6495,7 +6647,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.job",
         "modulePath": "mango-platform/mango-job/mango-job-starter-remote",
@@ -6588,7 +6740,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.job",
         "modulePath": "mango-platform/mango-job/mango-job-starter",
@@ -6645,7 +6797,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.job",
         "modulePath": "mango-platform/mango-job/mango-job-support",
@@ -6656,7 +6808,7 @@
         "artifactId": "mango-job",
         "classifier": null,
         "dependencies": [],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "pom",
         "groupId": "io.mango.platform.job",
         "modulePath": "mango-platform/mango-job",
@@ -6677,7 +6829,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.link",
         "modulePath": "mango-platform/mango-link/mango-link-api",
@@ -6743,7 +6895,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.link",
         "modulePath": "mango-platform/mango-link/mango-link-core",
@@ -6800,7 +6952,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.link",
         "modulePath": "mango-platform/mango-link/mango-link-starter",
@@ -6811,7 +6963,7 @@
         "artifactId": "mango-link",
         "classifier": null,
         "dependencies": [],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "pom",
         "groupId": "io.mango.platform.link",
         "modulePath": "mango-platform/mango-link",
@@ -6841,7 +6993,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.notice",
         "modulePath": "mango-platform/mango-notice/mango-notice-api",
@@ -6862,7 +7014,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.notice",
         "modulePath": "mango-platform/mango-notice/mango-notice-channel-dingtalk",
@@ -6892,7 +7044,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.notice",
         "modulePath": "mango-platform/mango-notice/mango-notice-channel-email",
@@ -6922,7 +7074,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.notice",
         "modulePath": "mango-platform/mango-notice/mango-notice-channel-site",
@@ -6943,7 +7095,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.notice",
         "modulePath": "mango-platform/mango-notice/mango-notice-channel-sms",
@@ -6964,7 +7116,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.notice",
         "modulePath": "mango-platform/mango-notice/mango-notice-channel-wechat-official",
@@ -6994,7 +7146,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.notice",
         "modulePath": "mango-platform/mango-notice/mango-notice-channel-wecom",
@@ -7231,7 +7383,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.notice",
         "modulePath": "mango-platform/mango-notice/mango-notice-core",
@@ -7270,7 +7422,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.notice",
         "modulePath": "mango-platform/mango-notice/mango-notice-starter-remote",
@@ -7399,7 +7551,7 @@
             "version": "1.0.0-SNAPSHOT"
           },
           {
-            "artifactId": "mango-realtime-starter",
+            "artifactId": "mango-realtime-starter-remote",
             "classifier": null,
             "groupId": "io.mango.platform.realtime",
             "optional": false,
@@ -7408,7 +7560,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.notice",
         "modulePath": "mango-platform/mango-notice/mango-notice-starter",
@@ -7456,7 +7608,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.notice",
         "modulePath": "mango-platform/mango-notice/mango-notice-support",
@@ -7467,7 +7619,7 @@
         "artifactId": "mango-notice",
         "classifier": null,
         "dependencies": [],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "pom",
         "groupId": "io.mango.platform.notice",
         "modulePath": "mango-platform/mango-notice",
@@ -7488,7 +7640,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.numgen",
         "modulePath": "mango-platform/mango-numgen/mango-numgen-api",
@@ -7590,7 +7742,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.numgen",
         "modulePath": "mango-platform/mango-numgen/mango-numgen-core",
@@ -7620,7 +7772,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.numgen",
         "modulePath": "mango-platform/mango-numgen/mango-numgen-starter-remote",
@@ -7650,7 +7802,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.numgen",
         "modulePath": "mango-platform/mango-numgen/mango-numgen-starter",
@@ -7661,7 +7813,7 @@
         "artifactId": "mango-numgen",
         "classifier": null,
         "dependencies": [],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "pom",
         "groupId": "io.mango.platform.numgen",
         "modulePath": "mango-platform/mango-numgen",
@@ -7682,7 +7834,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.org",
         "modulePath": "mango-platform/mango-org/mango-org-api",
@@ -7748,7 +7900,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.org",
         "modulePath": "mango-platform/mango-org/mango-org-core",
@@ -7778,7 +7930,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.org",
         "modulePath": "mango-platform/mango-org/mango-org-starter-remote",
@@ -7826,7 +7978,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.org",
         "modulePath": "mango-platform/mango-org/mango-org-starter",
@@ -7837,7 +7989,7 @@
         "artifactId": "mango-org",
         "classifier": null,
         "dependencies": [],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "pom",
         "groupId": "io.mango.platform.org",
         "modulePath": "mango-platform/mango-org",
@@ -7858,7 +8010,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.payment",
         "modulePath": "mango-platform/mango-payment/mango-payment-api",
@@ -7960,7 +8112,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.payment",
         "modulePath": "mango-platform/mango-payment/mango-payment-core",
@@ -7999,7 +8151,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.payment",
         "modulePath": "mango-platform/mango-payment/mango-payment-starter-remote",
@@ -8083,7 +8235,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.payment",
         "modulePath": "mango-platform/mango-payment/mango-payment-starter",
@@ -8094,7 +8246,7 @@
         "artifactId": "mango-payment",
         "classifier": null,
         "dependencies": [],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "pom",
         "groupId": "io.mango.platform.payment",
         "modulePath": "mango-platform/mango-payment",
@@ -8115,7 +8267,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.realtime",
         "modulePath": "mango-platform/mango-realtime/mango-realtime-api",
@@ -8145,7 +8297,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.realtime",
         "modulePath": "mango-platform/mango-realtime/mango-realtime-core",
@@ -8193,7 +8345,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.realtime",
         "modulePath": "mango-platform/mango-realtime/mango-realtime-starter-remote",
@@ -8259,7 +8411,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.realtime",
         "modulePath": "mango-platform/mango-realtime/mango-realtime-starter",
@@ -8289,7 +8441,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.realtime",
         "modulePath": "mango-platform/mango-realtime/mango-realtime-support",
@@ -8300,7 +8452,7 @@
         "artifactId": "mango-realtime",
         "classifier": null,
         "dependencies": [],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "pom",
         "groupId": "io.mango.platform.realtime",
         "modulePath": "mango-platform/mango-realtime",
@@ -8330,7 +8482,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.resource",
         "modulePath": "mango-platform/mango-resource/mango-resource-api",
@@ -8423,7 +8575,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.resource",
         "modulePath": "mango-platform/mango-resource/mango-resource-core",
@@ -8462,7 +8614,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.resource",
         "modulePath": "mango-platform/mango-resource/mango-resource-starter-remote",
@@ -8519,7 +8671,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.resource",
         "modulePath": "mango-platform/mango-resource/mango-resource-starter",
@@ -8558,7 +8710,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.resource",
         "modulePath": "mango-platform/mango-resource/mango-resource-support",
@@ -8615,7 +8767,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.resource",
         "modulePath": "mango-platform/mango-resource/mango-resource-sync-starter",
@@ -8626,7 +8778,7 @@
         "artifactId": "mango-resource",
         "classifier": null,
         "dependencies": [],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "pom",
         "groupId": "io.mango.platform.resource",
         "modulePath": "mango-platform/mango-resource",
@@ -8665,7 +8817,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.system",
         "modulePath": "mango-platform/mango-system/mango-system-api",
@@ -8830,7 +8982,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.system",
         "modulePath": "mango-platform/mango-system/mango-system-core",
@@ -8860,7 +9012,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.system",
         "modulePath": "mango-platform/mango-system/mango-system-starter-remote",
@@ -8953,7 +9105,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.system",
         "modulePath": "mango-platform/mango-system/mango-system-starter",
@@ -8964,7 +9116,7 @@
         "artifactId": "mango-system",
         "classifier": null,
         "dependencies": [],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "pom",
         "groupId": "io.mango.platform.system",
         "modulePath": "mango-platform/mango-system",
@@ -8985,7 +9137,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.template",
         "modulePath": "mango-platform/mango-template/mango-template-api",
@@ -9078,7 +9230,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.template",
         "modulePath": "mango-platform/mango-template/mango-template-core",
@@ -9108,7 +9260,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.template",
         "modulePath": "mango-platform/mango-template/mango-template-starter-remote",
@@ -9165,7 +9317,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.template",
         "modulePath": "mango-platform/mango-template/mango-template-starter",
@@ -9176,7 +9328,7 @@
         "artifactId": "mango-template",
         "classifier": null,
         "dependencies": [],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "pom",
         "groupId": "io.mango.platform.template",
         "modulePath": "mango-platform/mango-template",
@@ -9197,7 +9349,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.workflow",
         "modulePath": "mango-platform/mango-workflow/mango-workflow-api",
@@ -9317,7 +9469,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.workflow",
         "modulePath": "mango-platform/mango-workflow/mango-workflow-core",
@@ -9347,7 +9499,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.workflow",
         "modulePath": "mango-platform/mango-workflow/mango-workflow-starter-remote",
@@ -9449,7 +9601,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.platform.workflow",
         "modulePath": "mango-platform/mango-workflow/mango-workflow-starter",
@@ -9460,7 +9612,7 @@
         "artifactId": "mango-workflow",
         "classifier": null,
         "dependencies": [],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "pom",
         "groupId": "io.mango.platform.workflow",
         "modulePath": "mango-platform/mango-workflow",
@@ -9471,7 +9623,7 @@
         "artifactId": "mango-platform",
         "classifier": null,
         "dependencies": [],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "pom",
         "groupId": "io.mango.platform",
         "modulePath": "mango-platform",
@@ -9501,7 +9653,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.tools.maven.plugin",
         "modulePath": "mango-tools/mango-maven-plugin",
@@ -9522,7 +9674,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango.tools",
         "modulePath": "mango-tools/mango-architecture-rules",
@@ -9533,7 +9685,7 @@
         "artifactId": "mango-architecture-verification",
         "classifier": null,
         "dependencies": [],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "pom",
         "groupId": "io.mango.tools",
         "modulePath": "mango-tools/mango-architecture-verification",
@@ -9544,7 +9696,7 @@
         "artifactId": "mango-tools",
         "classifier": null,
         "dependencies": [],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "pom",
         "groupId": "io.mango.tools",
         "modulePath": "mango-tools",
@@ -9853,7 +10005,7 @@
             "version": "1.0.0-SNAPSHOT"
           },
           {
-            "artifactId": "mango-realtime-starter",
+            "artifactId": "mango-realtime-starter-remote",
             "classifier": null,
             "groupId": "io.mango.platform.realtime",
             "optional": false,
@@ -9907,7 +10059,7 @@
             "version": "1.0.0-SNAPSHOT"
           }
         ],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "jar",
         "groupId": "io.mango",
         "modulePath": "mango-admin-starter",
@@ -9918,7 +10070,7 @@
         "artifactId": "mango-bom",
         "classifier": null,
         "dependencies": [],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "pom",
         "groupId": "io.mango",
         "modulePath": "mango-bom",
@@ -9929,7 +10081,7 @@
         "artifactId": "mango-parent",
         "classifier": null,
         "dependencies": [],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "pom",
         "groupId": "io.mango",
         "modulePath": "mango-parent",
@@ -9940,7 +10092,7 @@
         "artifactId": "mango",
         "classifier": null,
         "dependencies": [],
-        "dependencyManagementDigest": "0367d7f2ae19e368e5075a67bb9a2ecc4f191bf3e374263b53c4f4c884092d47",
+        "dependencyManagementDigest": "bda05b2b0697a72c0f15978539fad8aa956a3c8d9d469b1b2898b04df9841bd8",
         "extension": "pom",
         "groupId": "io.mango",
         "modulePath": ".",
@@ -9948,7 +10100,7 @@
         "version": "1.0.0-SNAPSHOT"
       }
     ],
-    "reactorModuleCount": 235,
+    "reactorModuleCount": 238,
     "schemaVersion": 1,
     "sourceModel": "maven-effective-pom"
   },
@@ -10534,7 +10686,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "2.0.20"
+      "version": "2.0.21"
     },
     {
       "name": "@mango/admin-extension",
@@ -10589,7 +10741,7 @@
         }
       ],
       "publicResources": [],
-      "version": "1.1.13"
+      "version": "1.1.14"
     },
     {
       "name": "@mango/admin-pages",
@@ -10671,7 +10823,7 @@
         }
       ],
       "publicResources": [],
-      "version": "1.3.11"
+      "version": "1.3.12"
     },
     {
       "name": "@mango/admin-shell",
@@ -10843,7 +10995,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.2.4"
+      "version": "1.2.5"
     },
     {
       "name": "@mango/ai",
@@ -10888,7 +11040,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.2.14"
+      "version": "1.2.15"
     },
     {
       "name": "@mango/ai-api",
@@ -11026,7 +11178,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.1.2"
+      "version": "1.1.3"
     },
     {
       "name": "@mango/calendar",
@@ -11080,7 +11232,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.0.68"
+      "version": "1.0.69"
     },
     {
       "name": "@mango/cli",
@@ -11102,7 +11254,7 @@
       "path": "mango-ui/packages/mango-cli",
       "publicEntries": [],
       "publicResources": [],
-      "version": "1.5.7"
+      "version": "1.5.8"
     },
     {
       "name": "@mango/cms",
@@ -11147,7 +11299,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.1.13"
+      "version": "1.1.14"
     },
     {
       "name": "@mango/common",
@@ -11435,7 +11587,7 @@
           "subpath": "./theme/index.scss"
         }
       ],
-      "version": "2.4.3"
+      "version": "2.4.4"
     },
     {
       "name": "@mango/detail",
@@ -11471,7 +11623,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.1.19"
+      "version": "1.1.20"
     },
     {
       "name": "@mango/file",
@@ -11516,7 +11668,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.4.4"
+      "version": "1.5.0"
     },
     {
       "name": "@mango/form",
@@ -11552,7 +11704,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "0.2.0"
+      "version": "0.2.1"
     },
     {
       "name": "@mango/grid-layout",
@@ -11588,7 +11740,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.0.39"
+      "version": "1.0.40"
     },
     {
       "name": "@mango/grid-widgets",
@@ -11624,7 +11776,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.0.45"
+      "version": "1.0.46"
     },
     {
       "name": "@mango/home",
@@ -11652,7 +11804,7 @@
         }
       ],
       "publicResources": [],
-      "version": "1.0.38"
+      "version": "1.0.39"
     },
     {
       "name": "@mango/http-client",
@@ -11725,7 +11877,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.2.4"
+      "version": "1.2.5"
     },
     {
       "name": "@mango/job",
@@ -11770,7 +11922,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.0.61"
+      "version": "1.0.62"
     },
     {
       "name": "@mango/link",
@@ -11824,7 +11976,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.0.54"
+      "version": "1.0.55"
     },
     {
       "name": "@mango/link-openapi",
@@ -11996,7 +12148,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.0.74"
+      "version": "1.0.75"
     },
     {
       "name": "@mango/numgen",
@@ -12041,7 +12193,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.0.69"
+      "version": "1.0.70"
     },
     {
       "name": "@mango/payment",
@@ -12086,7 +12238,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.0.60"
+      "version": "1.0.61"
     },
     {
       "name": "@mango/pmo",
@@ -12142,7 +12294,7 @@
           "subpath": "./skills/*"
         }
       ],
-      "version": "1.7.3"
+      "version": "1.7.4"
     },
     {
       "name": "@mango/rbac",
@@ -12178,7 +12330,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.4.0"
+      "version": "1.4.1"
     },
     {
       "name": "@mango/site-shell",
@@ -12206,7 +12358,7 @@
         }
       ],
       "publicResources": [],
-      "version": "2.0.11"
+      "version": "2.0.12"
     },
     {
       "name": "@mango/system",
@@ -12269,7 +12421,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.1.13"
+      "version": "1.2.0"
     },
     {
       "name": "@mango/template",
@@ -12314,7 +12466,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.0.69"
+      "version": "1.0.70"
     },
     {
       "name": "@mango/workflow",
@@ -12386,7 +12538,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.5.0"
+      "version": "1.5.1"
     },
     {
       "name": "@mango/workflow-business-example",
@@ -12431,7 +12583,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.0.79"
+      "version": "1.0.80"
     }
   ],
   "projections": {
