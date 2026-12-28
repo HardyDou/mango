@@ -142,7 +142,7 @@ const emit = defineEmits<{
   reset: [];
 }>();
 
-const props = withDefaults(defineProps<MangoFormProps & { bare?: boolean }>(), {
+const props = withDefaults(defineProps<MangoFormProps>(), {
   bare: false,
   labelWidth: '120px',
   labelPosition: 'left',

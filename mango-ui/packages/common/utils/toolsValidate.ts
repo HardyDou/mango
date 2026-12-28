@@ -39,7 +39,14 @@ export function verifyEmail(email: string): boolean {
  * @returns 是否为有效身份证号
  */
 export function verifyIdCard(idCard: string): boolean {
-  return /^[1-9]\d{5}(18|19|20)\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])\d{3}[\dXx]$/.test(idCard);
+  if (!/^[1-9]\d{5}(18|19|20)\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])\d{3}[\dXx]$/.test(idCard)) {
+    return false;
+  }
+  const year = Number(idCard.slice(6, 10));
+  const month = Number(idCard.slice(10, 12));
+  const day = Number(idCard.slice(12, 14));
+  const date = new Date(year, month - 1, day);
+  return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
 }
 
 /**
@@ -85,7 +92,9 @@ export function verifyIP(ip: string): boolean {
  * @returns 是否为有效端口号
  */
 export function verifyPort(port: string | number): boolean {
-  const portNum = typeof port === 'string' ? parseInt(port, 10) : port;
+  const raw = String(port).trim();
+  if (!/^\d+$/.test(raw)) return false;
+  const portNum = Number(raw);
   return Number.isInteger(portNum) && portNum >= 1 && portNum <= 65535;
 }
 
