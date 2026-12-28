@@ -15,6 +15,7 @@ import {
   trim,
   validateNull,
 } from '../validate';
+import { verifyPort } from '../toolsValidate';
 
 describe('validate 工具函数', () => {
   describe('validatePhone', () => {
@@ -80,6 +81,23 @@ describe('validate 工具函数', () => {
       expect(validateIdCard('123')).toBe(false); // 太短
       expect(validateIdCard('130503670401001')).toBe(false); // 当前契约不接受15位旧格式
       expect(validateIdCard('1234567890123456789')).toBe(false); // 太长
+    });
+  });
+
+  describe('verifyIdCard / verifyPort', () => {
+    it('拒绝不存在的出生日期', () => {
+      expect(validateIdCard('110101199002301234')).toBe(false);
+      expect(validateIdCard('110101199002291234')).toBe(false);
+      expect(validateIdCard('110101199202291234')).toBe(true);
+    });
+
+    it('端口只接受 1-65535 的整数', () => {
+      expect(verifyPort('8080')).toBe(true);
+      expect(verifyPort(65535)).toBe(true);
+      expect(verifyPort('0')).toBe(false);
+      expect(verifyPort('65536')).toBe(false);
+      expect(verifyPort('8080abc')).toBe(false);
+      expect(verifyPort('80.5')).toBe(false);
     });
   });
 
