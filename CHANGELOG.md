@@ -1,6 +1,7 @@
 ## v2026.12.28-maven-1.18.0-release - Mango Maven 1.18.0 平台实时事件与前端能力升级批次 - 2026-12-28
 
-Status: PENDING_VERIFICATION - release plan generated, awaiting sealed candidate and consumer verification
+Status: PUBLISHED_AND_VERIFIED - 209 个 Maven 坐标与 29 个 npm 包已发布并完成消费端验证（GitHub Release 2026-12-28T05:39:23Z）
+Prepared candidate: f8c1439bd88c6f69281318ce5472247d07cdbc0c11aeca5dd0074b8b702096cc
 
 workflow-contract-fingerprint:
   api:    0ad366261312dac6e18d3499847c202207c19d56660294f92694887a20eab9ee
@@ -16,16 +17,16 @@ workflow-compatible-additions:
 
 ### Pull Requests
 
-- PR #1649 Added - 拆分平台实时与事件能力：新增 `mango-platform-event-core` / `mango-platform-event-starter` 与系统事件服务，平台应用改用实时 remote starter，网关对重复模块声明采用确定性归属并保留刷新失败前快照，CLI 模板和 PMO 基线同步更新。Packages: 本批全部 206 个 Maven 坐标（含 `mango-platform-event-core`、`mango-platform-event-starter`、`mango-realtime-starter`、`mango-realtime-starter-remote`、`mango-gateway-app` 相关依赖），`@mango/cli@1.5.8`、`@mango/pmo@1.7.4` 及本批 npm 依赖闭包。Business Adaptation: 升级 Maven 与 npm 闭包；业务服务和平台应用按 `README` 选择 realtime remote/server starter，清理重复模块声明，重启网关并确认模块路由与 `/api/system/events` 事件接口、既有实时推送均正常。
-- PR #1654 Fixed - 移除平台应用重复声明的 file/file-preview 模块并改用 remote starter，新增 `check-module-metadata-paths.mjs`、网关 `module-paths` 校验与 PMO 基线，补充模块路径预算和 E2E 文档。Packages: 本批全部 206 个 Maven 坐标（含 `mango-platform-app`、`mango-gateway-app`、`mango-infra-module`、`mango-platform-event` 模块），`@mango/pmo@1.7.4`、`@mango/cli@1.5.8` 及本批 npm 依赖闭包。Business Adaptation: 升级 Maven/npm 后执行模块路径校验；若模块路径超过 Nacos 配置预算，在 `mango.gateway.module-paths` 显式声明所需路径并重启网关，确认文件/文件预览与既有业务模块路由可达；无需业务数据库变更。
-- PR #1651 Added - 文件前端包新增 `MangoPdfStampLocator` PDF 签章拖拽定位组件、签章类型/尺寸/回调类型与测试，补齐 `previewContentByToken`、`previewProgress`、`previewArtifact` 预览令牌接口，并将 pdf.js worker 作为独立资源发布。Packages: 本批全部 206 个 Maven 坐标，`@mango/file@1.5.0` 及本批 npm 依赖闭包。Business Adaptation: 前端升级 `@mango/file` 后按组件 README 传入签章类型、图标、默认尺寸和回显位置，接入 `confirm` / `cancel` / `update:visible`；使用预览令牌接口的项目确认 pdf.js worker 静态资源可由部署环境访问。
-- PR #1647 Added - 修复工作流自动派单亲和游标并新增工作量派单策略、阶段/任务范围、轮询/随机破平与 SPI 自定义派单扩展，补充审批节点设计器策略配置和契约测试。Packages: 本批全部 206 个 Maven 坐标（含 `mango-workflow-api`、`mango-workflow-core`、`mango-workflow-starter`），`@mango/workflow@1.5.1` 及本批 npm 依赖闭包。Business Adaptation: 升级 Maven/npm 后按需配置节点自动派单策略、工作量范围和破平方式，或实现 `WorkflowAutoAssignmentStrategyProvider` SPI；验证亲和候选、自定义 SPI、现有拒绝/通过/待领取策略兼容。
-- PR #1646 Fixed - 修复文件预览引擎在公网基地址为绝对 URL 时重复拼接预览前缀的问题，补充 `FileHandlerService` 与 `PictureFilePreviewImpl` 回归测试。Packages: 本批全部 206 个 Maven 坐标（含 `mango-file-preview-engine`），`@mango/cli@1.5.8` 及本批 npm 依赖闭包。Business Adaptation: 升级 Maven 并重启文件预览引擎；无需修改业务代码或数据库，验证绝对 URL 图片/文档预览链接不再出现重复前缀。
-- PR #1655 Fixed - 修复角色数据范围 `includeChildren` 参数未生效的问题，角色数据范围查询、保存与 `EffectiveDataScopeVO` 契约支持包含子级组织，并同步角色/用户页面说明和测试。Packages: 本批全部 206 个 Maven 坐标（含 `mango-authorization-api`、`mango-authorization-core`、`mango-authorization-starter`），`@mango/rbac@1.4.1` 及本批 npm 依赖闭包。Business Adaptation: 升级 Maven/npm 后检查角色数据范围配置，开启 includeChildren 的角色应能查看子级组织数据；无需数据库迁移，回归用户/角色数据权限页面。
-- PR #1648 Added - 身份模块新增用户自助上岗/下岗与每日上岗日志能力：`UserAttendanceService`、API、远程 Feign、控制器、`V9__user_attendance_open_unique.sql` 唯一约束与并发测试，RBAC 用户管理页和 System 个人出勤页面新增入口。Packages: 本批全部 206 个 Maven 坐标（含 `mango-identity-api`、`mango-identity-core`、`mango-identity-starter`、`mango-identity-starter-remote`、`mango-system-starter`），`@mango/rbac@1.4.1`、`@mango/system@1.2.0` 及本批 npm 依赖闭包。Business Adaptation: 升级 Maven/npm 后执行 Flyway `identity/V9__user_attendance_open_unique.sql`，确认个人出勤页入口与用户上/下岗操作权限；验证并发上班唯一约束、每日日志和工作流出勤过滤联动。
-- PR #1554 Fixed - 补齐 `@mango/form` 评审阻塞项并统一表单校验语义、长度/自定义校验和样式，修复公共 `MangoSearchPanel` 状态/样式及 `toolsValidate` 契约。Packages: 本批全部 206 个 Maven 坐标，`@mango/common@2.4.4`、`@mango/form@0.2.1` 及本批 npm 依赖闭包。Business Adaptation: 前端升级并重新构建后回归各业务表单的必填、长度、自定义校验与搜索面板布局；无后端接口或数据库变更。
-- PR #1590 Added - CLI 应用模板补充微服务拓扑、内部调用与收执库配置字段，并增加模板生成测试和校验。Packages: 本批全部 206 个 Maven 坐标，`@mango/cli@1.5.8` 及本批 npm 依赖闭包。Business Adaptation: 使用新 CLI 创建或刷新项目模板时检查 `application.yml` 的微服务拓扑、内部调用鉴权与收执库配置，按实际环境填写后再启动；已有项目可仅同步等价配置。
-- PR #1656 Changed - 工作流任务管理员支持增补管理员改派/任务权限变更，并补齐工作流任务权限契约测试；其中角色派单上下文过滤器已由 PR #1657 回退，仅保留管理员改派与任务运行时变更。Packages: 本批全部 206 个 Maven 坐标（含 `mango-workflow-core`、`mango-workflow-starter`、`mango-authorization-core`），`@mango/cli@1.5.8` 及本批 npm 依赖闭包。Business Adaptation: 升级 Maven/npm 后验证管理员改派任务及既有工作组派单/权限行为；无需数据库迁移，角色上下文派单配置维持原行为。
+- PR #1649 Added - 拆分平台实时与事件能力：新增 `mango-platform-event-core` / `mango-platform-event-starter` 与系统事件服务，平台应用改用实时 remote starter，网关对重复模块声明采用确定性归属并保留刷新失败前快照，CLI 模板和 PMO 基线同步更新。Packages: 本批全部 209 个 Maven 坐标（含 `mango-platform-event-core`、`mango-platform-event-starter`、`mango-realtime-starter`、`mango-realtime-starter-remote`、`mango-gateway-app` 相关依赖），`@mango/cli@1.5.8`、`@mango/pmo@1.7.4` 及本批 npm 依赖闭包。Business Adaptation: 升级 Maven 与 npm 闭包；业务服务和平台应用按 `README` 选择 realtime remote/server starter，清理重复模块声明，重启网关并确认模块路由与 `/api/system/events` 事件接口、既有实时推送均正常。
+- PR #1654 Fixed - 移除平台应用重复声明的 file/file-preview 模块并改用 remote starter，新增 `check-module-metadata-paths.mjs`、网关 `module-paths` 校验与 PMO 基线，补充模块路径预算和 E2E 文档。Packages: 本批全部 209 个 Maven 坐标（含 `mango-platform-app`、`mango-gateway-app`、`mango-infra-module`、`mango-platform-event` 模块），`@mango/pmo@1.7.4`、`@mango/cli@1.5.8` 及本批 npm 依赖闭包。Business Adaptation: 升级 Maven/npm 后执行模块路径校验；若模块路径超过 Nacos 配置预算，在 `mango.gateway.module-paths` 显式声明所需路径并重启网关，确认文件/文件预览与既有业务模块路由可达；无需业务数据库变更。
+- PR #1651 Added - 文件前端包新增 `MangoPdfStampLocator` PDF 签章拖拽定位组件、签章类型/尺寸/回调类型与测试，补齐 `previewContentByToken`、`previewProgress`、`previewArtifact` 预览令牌接口，并将 pdf.js worker 作为独立资源发布。Packages: 本批全部 209 个 Maven 坐标，`@mango/file@1.5.0` 及本批 npm 依赖闭包。Business Adaptation: 前端升级 `@mango/file` 后按组件 README 传入签章类型、图标、默认尺寸和回显位置，接入 `confirm` / `cancel` / `update:visible`；使用预览令牌接口的项目确认 pdf.js worker 静态资源可由部署环境访问。
+- PR #1647 Added - 修复工作流自动派单亲和游标并新增工作量派单策略、阶段/任务范围、轮询/随机破平与 SPI 自定义派单扩展，补充审批节点设计器策略配置和契约测试。Packages: 本批全部 209 个 Maven 坐标（含 `mango-workflow-api`、`mango-workflow-core`、`mango-workflow-starter`），`@mango/workflow@1.5.1` 及本批 npm 依赖闭包。Business Adaptation: 升级 Maven/npm 后按需配置节点自动派单策略、工作量范围和破平方式，或实现 `WorkflowAutoAssignmentStrategyProvider` SPI；验证亲和候选、自定义 SPI、现有拒绝/通过/待领取策略兼容。
+- PR #1646 Fixed - 修复文件预览引擎在公网基地址为绝对 URL 时重复拼接预览前缀的问题，补充 `FileHandlerService` 与 `PictureFilePreviewImpl` 回归测试。Packages: 本批全部 209 个 Maven 坐标（含 `mango-file-preview-engine`），`@mango/cli@1.5.8` 及本批 npm 依赖闭包。Business Adaptation: 升级 Maven 并重启文件预览引擎；无需修改业务代码或数据库，验证绝对 URL 图片/文档预览链接不再出现重复前缀。
+- PR #1655 Fixed - 修复角色数据范围 `includeChildren` 参数未生效的问题，角色数据范围查询、保存与 `EffectiveDataScopeVO` 契约支持包含子级组织，并同步角色/用户页面说明和测试。Packages: 本批全部 209 个 Maven 坐标（含 `mango-authorization-api`、`mango-authorization-core`、`mango-authorization-starter`），`@mango/rbac@1.4.1` 及本批 npm 依赖闭包。Business Adaptation: 升级 Maven/npm 后检查角色数据范围配置，开启 includeChildren 的角色应能查看子级组织数据；无需数据库迁移，回归用户/角色数据权限页面。
+- PR #1648 Added - 身份模块新增用户自助上岗/下岗与每日上岗日志能力：`UserAttendanceService`、API、远程 Feign、控制器、`V9__user_attendance_open_unique.sql` 唯一约束与并发测试，RBAC 用户管理页和 System 个人出勤页面新增入口。Packages: 本批全部 209 个 Maven 坐标（含 `mango-identity-api`、`mango-identity-core`、`mango-identity-starter`、`mango-identity-starter-remote`、`mango-system-starter`），`@mango/rbac@1.4.1`、`@mango/system@1.2.0` 及本批 npm 依赖闭包。Business Adaptation: 升级 Maven/npm 后执行 Flyway `identity/V9__user_attendance_open_unique.sql`，确认个人出勤页入口与用户上/下岗操作权限；验证并发上班唯一约束、每日日志和工作流出勤过滤联动。
+- PR #1554 Fixed - 补齐 `@mango/form` 评审阻塞项并统一表单校验语义、长度/自定义校验和样式，修复公共 `MangoSearchPanel` 状态/样式及 `toolsValidate` 契约。Packages: 本批全部 209 个 Maven 坐标，`@mango/common@2.4.4`、`@mango/form@0.2.1` 及本批 npm 依赖闭包。Business Adaptation: 前端升级并重新构建后回归各业务表单的必填、长度、自定义校验与搜索面板布局；无后端接口或数据库变更。
+- PR #1590 Added - CLI 应用模板补充微服务拓扑、内部调用与收执库配置字段，并增加模板生成测试和校验。Packages: 本批全部 209 个 Maven 坐标，`@mango/cli@1.5.8` 及本批 npm 依赖闭包。Business Adaptation: 使用新 CLI 创建或刷新项目模板时检查 `application.yml` 的微服务拓扑、内部调用鉴权与收执库配置，按实际环境填写后再启动；已有项目可仅同步等价配置。
+- PR #1656 Changed - 工作流任务管理员支持增补管理员改派/任务权限变更，并补齐工作流任务权限契约测试；其中角色派单上下文过滤器已由 PR #1657 回退，仅保留管理员改派与任务运行时变更。Packages: 本批全部 209 个 Maven 坐标（含 `mango-workflow-core`、`mango-workflow-starter`、`mango-authorization-core`），`@mango/cli@1.5.8` 及本批 npm 依赖闭包。Business Adaptation: 升级 Maven/npm 后验证管理员改派任务及既有工作组派单/权限行为；无需数据库迁移，角色上下文派单配置维持原行为。
 
 ### Fixed
 
@@ -47,7 +48,7 @@ workflow-compatible-additions:
 
 ### Changed
 
-- Maven 坐标由 `1.17.7` 升级到 `1.18.0`，发布全部 206 个非应用坐标（含新的平台事件与实时拆分模块、文件预览引擎和 PMO/文档制品）。
+- Maven 坐标由 `1.17.7` 升级到 `1.18.0`，发布全部 209 个非应用坐标（含新的平台事件与实时拆分模块、文件预览引擎和 PMO/文档制品）。
 - npm 依赖闭包按 Changeset 升版并发布 29 个包：直接变更 `@mango/form`、`@mango/common`、`@mango/file`、`@mango/pmo`、`@mango/rbac`、`@mango/system`、`@mango/workflow`、`@mango/cli`，其余为依赖闭包同步升级。
 - 网关 `mango.gateway.module-paths` 显式路径配置与模块元数据校验成为升级检查项；平台应用改用文件/预览 remote starter，避免重复模块所有权。
 - 工作流契约新增 `WorkflowAutoAssignmentStrategy`、`WorkflowWorkloadDefinition`、`WorkflowWorkloadScope`、`WorkflowWorkloadTieBreaker` 兼容枚举值；`workflow-contract-fingerprint` 记录在 CHANGELOG 本批次章节。
@@ -58,11 +59,11 @@ workflow-compatible-additions:
 
 - 升级前：Maven `1.17.7`；npm 直接基线 `@mango/form@0.2.0`、`@mango/common@2.4.3`、`@mango/file@1.4.4`、`@mango/pmo@1.7.3`、`@mango/rbac@1.4.0`、`@mango/system@1.1.13`、`@mango/workflow@1.5.0`、`@mango/cli@1.5.7`，以及闭包基线 `@mango/admin-extension@1.1.13`、`@mango/ai@1.2.14`、`@mango/auth@1.1.2`、`@mango/detail@1.1.19`、`@mango/grid-layout@1.0.39`、`@mango/grid-widgets@1.0.45`、`@mango/home@1.0.38`、`@mango/information@1.2.4`、`@mango/site-shell@2.0.11`、`@mango/admin-pages@1.3.11`、`@mango/calendar@1.0.68`、`@mango/cms@1.1.13`、`@mango/job@1.0.61`、`@mango/link@1.0.54`、`@mango/notice@1.0.74`、`@mango/numgen@1.0.69`、`@mango/payment@1.0.60`、`@mango/template@1.0.69`、`@mango/admin-shell@1.2.4`、`@mango/workflow-business-example@1.0.79`、`@mango/admin@2.0.20`。
 - 升级后：Maven `1.18.0`；npm 闭包目标为 `@mango/form@0.2.1`、`@mango/common@2.4.4`、`@mango/admin-extension@1.1.14`、`@mango/ai@1.2.15`、`@mango/auth@1.1.3`、`@mango/file@1.5.0`、`@mango/detail@1.1.20`、`@mango/grid-layout@1.0.40`、`@mango/grid-widgets@1.0.46`、`@mango/home@1.0.39`、`@mango/information@1.2.5`、`@mango/pmo@1.7.4`、`@mango/rbac@1.4.1`、`@mango/site-shell@2.0.12`、`@mango/system@1.2.0`、`@mango/admin-pages@1.3.12`、`@mango/calendar@1.0.69`、`@mango/cms@1.1.14`、`@mango/job@1.0.62`、`@mango/link@1.0.55`、`@mango/notice@1.0.75`、`@mango/numgen@1.0.70`、`@mango/payment@1.0.61`、`@mango/template@1.0.70`、`@mango/workflow@1.5.1`、`@mango/admin-shell@1.2.5`、`@mango/workflow-business-example@1.0.80`、`@mango/admin@2.0.21`、`@mango/cli@1.5.8`。
-- 本批发布 206 个 Maven 坐标与 29 个 npm 包；`@mango/pmo` 随 PMO 工具和基线变更发布 `1.7.4`，`@mango/cli` 随模板与版本矩阵变更发布 `1.5.8`。
+- 本批发布 209 个 Maven 坐标与 29 个 npm 包；`@mango/pmo` 随 PMO 工具和基线变更发布 `1.7.4`，`@mango/cli` 随模板与版本矩阵变更发布 `1.5.8`。
 
 ### Published Packages
 
-- Maven（206 个非应用坐标，版本 `1.18.0`）：包含 `mango-bom`、`mango-parent`、`mango-docs-bundle`、`mango-platform-event-core`、`mango-platform-event-starter`、`mango-realtime-starter`、`mango-realtime-starter-remote`、`mango-platform-app` 使用的平台 starter 依赖、`mango-gateway-app`、`mango-file-preview-engine`、`mango-identity-api`、`mango-identity-core`、`mango-identity-starter`、`mango-identity-starter-remote`、`mango-workflow-api`、`mango-workflow-core`、`mango-workflow-starter` 等全部清单坐标。
+- Maven（209 个非应用坐标，版本 `1.18.0`）：包含 `mango-bom`、`mango-parent`、`mango-docs-bundle`、`mango-platform-event-core`、`mango-platform-event-starter`、`mango-realtime-starter`、`mango-realtime-starter-remote`、`mango-platform-app` 使用的平台 starter 依赖、`mango-gateway-app`、`mango-file-preview-engine`、`mango-identity-api`、`mango-identity-core`、`mango-identity-starter`、`mango-identity-starter-remote`、`mango-workflow-api`、`mango-workflow-core`、`mango-workflow-starter` 等全部清单坐标。
 - npm（29 个）：`@mango/form@0.2.1`、`@mango/common@2.4.4`、`@mango/admin-extension@1.1.14`、`@mango/ai@1.2.15`、`@mango/auth@1.1.3`、`@mango/file@1.5.0`、`@mango/detail@1.1.20`、`@mango/grid-layout@1.0.40`、`@mango/grid-widgets@1.0.46`、`@mango/home@1.0.39`、`@mango/information@1.2.5`、`@mango/pmo@1.7.4`、`@mango/rbac@1.4.1`、`@mango/site-shell@2.0.12`、`@mango/system@1.2.0`、`@mango/admin-pages@1.3.12`、`@mango/calendar@1.0.69`、`@mango/cms@1.1.14`、`@mango/job@1.0.62`、`@mango/link@1.0.55`、`@mango/notice@1.0.75`、`@mango/numgen@1.0.70`、`@mango/payment@1.0.61`、`@mango/template@1.0.70`、`@mango/workflow@1.5.1`、`@mango/admin-shell@1.2.5`、`@mango/workflow-business-example@1.0.80`、`@mango/admin@2.0.21`、`@mango/cli@1.5.8`。
 - 不发布：业务仓库自研应用、`mango-business-starter` 消费者项目、测试夹具及未列入当前 release plan 的第三方依赖；`mango-ui` 根工作区不发布。
 
@@ -97,7 +98,7 @@ workflow-compatible-additions:
 
 ### Verification
 
-- Maven 候选：由 `mango release prepare` 构建并封装全部 206 个坐标；确认 `mango-bom`、`mango-parent`、`mango-platform-event-starter`、`mango-file-preview-engine`、`mango-identity-core`、`mango-workflow-core` 等目标坐标可被干净消费工程解析并执行相关模块测试。
+- Maven 候选：由 `mango release prepare` 构建并封装全部 209 个坐标；确认 `mango-bom`、`mango-parent`、`mango-platform-event-starter`、`mango-file-preview-engine`、`mango-identity-core`、`mango-workflow-core` 等目标坐标可被干净消费工程解析并执行相关模块测试。
 - 发布前门禁：`node mango-pmo/tools/workflow-contract-fingerprint.mjs --base v2026.12.22-maven-1.17.7-module-path-metadata-fix-release --verify-release-notes CHANGELOG.md` 通过；`release-local-check`、`check-release-plan`、`check-release-notes` 对全部 29 个 npm 包通过。
 - 消费端验证计划：发布后安装 `@mango/file@1.5.0`、`@mango/system@1.2.0`、`@mango/form@0.2.1`、`@mango/common@2.4.4`、`@mango/rbac@1.4.1`、`@mango/workflow@1.5.1`、`@mango/pmo@1.7.4`、`@mango/cli@1.5.8` 的干净工程构建通过；`mvn dependency:get` 确认 Maven `1.18.0` 关键坐标可下载。
 - 功能验证：网关闭环模块路径与 `/api/system/events`；角色数据范围 includeChildren；用户上/下岗与 V9 唯一约束；工作流自动派单策略/SPI；PDF 签章定位与预览令牌；绝对 URL 文件预览无重复前缀。
