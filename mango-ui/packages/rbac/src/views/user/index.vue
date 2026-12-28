@@ -116,6 +116,7 @@
                 <el-button v-if="selectedOrg" data-action="user.org.add-existing" @click="handleAddOrgMember">
                   添加已有成员
                 </el-button>
+                <el-button data-action="user.attendance.daily" @click="openAttendanceDailyDialog">上岗日志</el-button>
               </div>
             </template>
 
@@ -823,6 +824,58 @@
         </el-button>
       </template>
     </el-dialog>
+
+    <el-dialog v-model="attendanceDailyDialogVisible" title="每日上岗日志" width="900px">
+      <div class="attendance-toolbar">
+        <el-date-picker
+          v-model="attendanceDailyDate"
+          type="date"
+          value-format="YYYY-MM-DD"
+          placeholder="选择日期"
+          style="width: 180px"
+          @change="loadAttendanceDaily"
+        />
+        <el-button :loading="attendanceDailyLoading" @click="loadAttendanceDaily">刷新</el-button>
+      </div>
+      <el-table
+        v-loading="attendanceDailyLoading"
+        :data="attendanceDailyItems"
+        size="small"
+        border
+        empty-text="当日暂无上岗日志"
+        data-surface="user.attendance.daily.table"
+      >
+        <el-table-column label="用户" min-width="140" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.displayName || `用户 ${row.userId}` }}</template>
+        </el-table-column>
+        <el-table-column label="状态" width="110">
+          <template #default="{ row }">
+            <el-tag :type="attendanceTagType(row.attendanceStatus)" effect="light">
+              {{ row.attendanceStatusLabel || attendanceLabel(row.attendanceStatus) }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="开始时间" min-width="150">
+          <template #default="{ row }">{{ formatAttendanceTime(row.effectiveFrom) }}</template>
+        </el-table-column>
+        <el-table-column label="结束时间" min-width="150">
+          <template #default="{ row }">{{ row.ongoing ? '进行中' : formatAttendanceTime(row.effectiveTo) }}</template>
+        </el-table-column>
+        <el-table-column label="时长" width="120">
+          <template #default="{ row }">{{ attendanceDurationLabel(row.durationMinutes) }}</template>
+        </el-table-column>
+        <el-table-column label="在岗" width="90">
+          <template #default="{ row }">
+            <el-tag :type="row.onDuty ? 'success' : 'info'" effect="plain">
+              {{ row.onDuty ? '在岗' : '不在岗' }}
+            </el-tag>
+          </template>
+        </el-table-column>
+      </el-table>
+      <template #footer>
+        <el-button @click="attendanceDailyDialogVisible = false">关闭</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -853,6 +906,7 @@ import {
   type ExternalIdentityBindingVO,
   type IdentityAccountAvailabilityVO,
   type IdentityUserVO,
+  type UserAttendanceDailyItemVO,
   type UserAttendanceStatus,
   type UserAttendanceVO,
   type WecomUserSyncResult,
@@ -891,6 +945,10 @@ const attendanceSubmitLoading = ref(false);
 const attendanceUser = ref<IdentityUserVO>();
 const attendanceRecords = ref<UserAttendanceVO[]>([]);
 const attendanceFormRef = ref<FormInstance>();
+const attendanceDailyDialogVisible = ref(false);
+const attendanceDailyLoading = ref(false);
+const attendanceDailyDate = ref(currentDateValue());
+const attendanceDailyItems = ref<UserAttendanceDailyItemVO[]>([]);
 const selectedUsers = ref<IdentityUserVO[]>([]);
 const externalIdentities = ref<ExternalIdentityBindingVO[]>([]);
 const roleOptions = ref<RoleVO[]>([]);
@@ -1867,6 +1925,39 @@ function currentDateTimeValue() {
   const date = new Date();
   const pad = (value: number) => String(value).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+}
+
+function currentDateValue() {
+  const date = new Date();
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+function attendanceDurationLabel(minutes?: number) {
+  const total = Math.max(0, minutes ?? 0);
+  const hours = Math.floor(total / 60);
+  const rest = total % 60;
+  if (hours === 0) return `${rest} 分钟`;
+  return rest === 0 ? `${hours} 小时` : `${hours} 小时 ${rest} 分钟`;
+}
+
+async function openAttendanceDailyDialog() {
+  attendanceDailyDialogVisible.value = true;
+  attendanceDailyDate.value = currentDateValue();
+  await loadAttendanceDaily();
+}
+
+async function loadAttendanceDaily() {
+  attendanceDailyLoading.value = true;
+  try {
+    const result = await attendanceApi.daily(attendanceDailyDate.value);
+    attendanceDailyItems.value = result?.items ?? [];
+  } catch {
+    attendanceDailyItems.value = [];
+    ElMessage.error('上岗日志加载失败，请重试');
+  } finally {
+    attendanceDailyLoading.value = false;
+  }
 }
 
 function formatAttendanceTime(value?: string) {

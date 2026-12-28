@@ -81,6 +81,24 @@ export interface SaveUserAttendanceCommand {
   remark?: string;
 }
 
+export interface UserAttendanceDailyItemVO {
+  id?: ApiId;
+  userId?: ApiId;
+  displayName?: string;
+  attendanceStatus: UserAttendanceStatus;
+  attendanceStatusLabel?: string;
+  effectiveFrom?: string;
+  effectiveTo?: string;
+  onDuty?: boolean;
+  durationMinutes?: number;
+  ongoing?: boolean;
+}
+
+export interface UserAttendanceDailyVO {
+  date: string;
+  items: UserAttendanceDailyItemVO[];
+}
+
 export interface IdentityAccountAvailabilityVO {
   status: 'AVAILABLE' | 'RECOVERABLE' | 'UNAVAILABLE';
   displayName?: string;
@@ -185,12 +203,15 @@ interface BackendPageResult<T> {
 }
 
 export const attendanceApi = {
-  currentBatch: (userIds: ApiId[]) =>
-    post<UserAttendanceVO[]>('/identity/user-attendances/current-batch', { userIds }),
-  list: (userId: ApiId) =>
-    get<UserAttendanceVO[]>('/identity/user-attendances/list', { params: { userId } }),
+  currentBatch: (userIds: ApiId[]) => post<UserAttendanceVO[]>('/identity/user-attendances/current-batch', { userIds }),
+  list: (userId: ApiId) => get<UserAttendanceVO[]>('/identity/user-attendances/list', { params: { userId } }),
   save: (data: SaveUserAttendanceCommand) => post<ApiId>('/identity/user-attendances/save', data),
   remove: (id: ApiId) => del<boolean>('/identity/user-attendances/delete', { params: { id } }),
+  clockIn: () => post<UserAttendanceVO>('/identity/user-attendances/clock-in'),
+  clockOut: () => post<UserAttendanceVO>('/identity/user-attendances/clock-out'),
+  myCurrent: () => get<UserAttendanceVO | null>('/identity/user-attendances/my-current'),
+  myDaily: (date: string) => get<UserAttendanceDailyVO>('/identity/user-attendances/my-daily', { params: { date } }),
+  daily: (date: string) => get<UserAttendanceDailyVO>('/identity/user-attendances/daily', { params: { date } }),
 };
 
 export const userApi = {

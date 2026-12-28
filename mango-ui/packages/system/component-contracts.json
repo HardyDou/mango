@@ -3,6 +3,24 @@
   "packageName": "@mango/system",
   "components": [
     {
+      "name": "PersonalAttendanceView",
+      "exportKey": ".",
+      "exportName": "PersonalAttendanceView",
+      "level": "C4",
+      "hostProfile": "host-agnostic",
+      "environmentProfile": "browser-only",
+      "distribution": ["npm"],
+      "deploymentModes": ["monolith", "microfrontend"],
+      "stability": "stable",
+      "ownerRole": "Frontend Standards Owner",
+      "styleExportKeys": ["./style.css"],
+      "docs": {
+        "path": "README.md",
+        "requiredSections": ["概览", "接入方式", "API 与扩展", "问题排查"]
+      },
+      "testEvidence": ["src/__tests__/adminPages.spec.ts"]
+    },
+    {
       "name": "PersonalLoginLogView",
       "exportKey": ".",
       "exportName": "PersonalLoginLogView",

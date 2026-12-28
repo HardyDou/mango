@@ -310,3 +310,9 @@ mango-identity-core/src/main/resources/db/migration/identity
 ## 用户出勤状态
 
 `/identity/user-attendances/**` 按当前租户成员维护出勤状态（在岗、请假、休假、出差等）和生效时间窗；无有效记录时按在岗处理。工作流节点可通过出勤过滤配置在候选解析、自动派单和亲和匹配时跳过不在岗成员，并可在亲和候选不可用时按节点兜底策略处理。
+
+个人中心提供自助上岗/下岗入口，对应 `POST /identity/user-attendances/clock-in`、`POST /identity/user-attendances/clock-out`、`GET /identity/user-attendances/my-current`、`GET /identity/user-attendances/my-daily`，均为 `LOGIN` 访问模式，只能操作当前登录用户自己的出勤记录。自助操作在 `ON_DUTY` 与 `OFF_DUTY` 之间切换并关闭上一状态区间；请假、休假、出差仍由管理员维护，不能通过自助覆盖。
+
+管理端 `GET /identity/user-attendances/daily` 返回指定日期的全员每日上岗日志，按日期裁剪跨天状态区间并计算时长；管理端接口沿用 `system:user:query` / `system:user:edit` 权限。`my-daily` / `daily` 返回无记录只表示未维护出勤区间，不代表该成员不在岗；前端和调用方不得将加载中、无权限或请求失败渲染为默认正常上班。
+
+保存和更新出勤记录时，服务会在事务内锁定成员行并校验同一成员的时间区间不得重叠，重叠请求返回校验错误；`V9__user_attendance_open_unique.sql` 通过生成列唯一索引保证同一成员最多只有一条未结束记录。

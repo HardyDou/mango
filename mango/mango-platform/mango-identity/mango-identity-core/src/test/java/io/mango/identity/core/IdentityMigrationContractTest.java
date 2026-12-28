@@ -33,7 +33,8 @@ class IdentityMigrationContractTest {
                         "V5__tenant_member_lifecycle.sql",
                         "V6__normalize_internal_org_party_to_tenant.sql",
                         "V7__drop_identity_user_realm.sql",
-                        "V8__user_attendance.sql");
+                        "V8__user_attendance.sql",
+                        "V9__user_attendance_open_unique.sql");
 
         String sql = Files.readString(migrations.getFirst()).toUpperCase(Locale.ROOT);
         assertThat(sql).contains("CREATE TABLE IF NOT EXISTS `IDENTITY_USER`")
@@ -62,6 +63,13 @@ class IdentityMigrationContractTest {
                 .contains("`ATTENDANCE_STATUS`")
                 .contains("`EFFECTIVE_FROM`")
                 .contains("`EFFECTIVE_TO`")
+                .doesNotContain("INSERT INTO", "DELETE FROM", "LOCK TABLES");
+
+        String uniqueOpenSql = Files.readString(migrations.get(8)).toUpperCase(Locale.ROOT);
+        assertThat(uniqueOpenSql).contains("OPEN_RECORD_FLAG")
+                .contains("GENERATED ALWAYS AS")
+                .contains("ADD UNIQUE KEY")
+                .contains("(`TENANT_ID`, `USER_ID`, `OPEN_RECORD_FLAG`)")
                 .doesNotContain("INSERT INTO", "DELETE FROM", "LOCK TABLES");
 
         String normalizationSql = Files.readString(migrations.get(5)).toUpperCase(Locale.ROOT);

@@ -6,12 +6,14 @@ import io.mango.common.result.R;
 import io.mango.identity.api.UserAttendanceApi;
 import io.mango.identity.api.command.SaveUserAttendanceCommand;
 import io.mango.identity.api.request.UserAttendanceBatchRequest;
+import io.mango.identity.api.vo.UserAttendanceDailyVO;
 import io.mango.identity.api.vo.UserAttendanceVO;
 import io.mango.identity.core.service.IUserAttendanceService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,6 +23,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -73,5 +76,51 @@ public class UserAttendanceController implements UserAttendanceApi {
     @Operation(summary = "删除用户出勤记录", description = "删除当前租户成员的指定出勤记录")
     public R<Boolean> delete(@Parameter(description = "记录ID") @RequestParam("id") Long id) {
         return R.ok(userAttendanceService.delete(id));
+    }
+
+    @Override
+    @PostMapping("/user-attendances/clock-in")
+    @ApiAccess(mode = ApiResourceAccessMode.LOGIN, desc = "当前登录用户自助上岗")
+    @Operation(summary = "自助上岗", description = "当前登录用户打卡上岗，自动结束上一条不在岗状态")
+    public R<UserAttendanceVO> clockIn() {
+        return R.ok(userAttendanceService.clockIn());
+    }
+
+    @Override
+    @PostMapping("/user-attendances/clock-out")
+    @ApiAccess(mode = ApiResourceAccessMode.LOGIN, desc = "当前登录用户自助下岗")
+    @Operation(summary = "自助下岗", description = "当前登录用户打卡下岗")
+    public R<UserAttendanceVO> clockOut() {
+        return R.ok(userAttendanceService.clockOut());
+    }
+
+    @Override
+    @GetMapping("/user-attendances/my-current")
+    @ApiAccess(mode = ApiResourceAccessMode.LOGIN, desc = "查询当前登录用户出勤状态")
+    @Operation(summary = "查询我的当前出勤状态", description = "查询当前登录用户的当前生效出勤状态")
+    public R<UserAttendanceVO> myCurrent() {
+        return R.ok(userAttendanceService.myCurrent());
+    }
+
+    @Override
+    @GetMapping("/user-attendances/my-daily")
+    @ApiAccess(mode = ApiResourceAccessMode.LOGIN, desc = "查询当前登录用户每日上岗日志")
+    @Operation(summary = "查询我的每日上岗日志", description = "查询当前登录用户指定日期的出勤记录")
+    public R<UserAttendanceDailyVO> myDaily(
+            @Parameter(description = "日期 yyyy-MM-dd")
+            @RequestParam(value = "date", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        return R.ok(userAttendanceService.myDaily(date));
+    }
+
+    @Override
+    @GetMapping("/user-attendances/daily")
+    @ApiAccess(mode = ApiResourceAccessMode.PERMISSION, permission = "system:user:query")
+    @Operation(summary = "查询每日上岗日志", description = "查询当前租户指定日期的全部出勤日志")
+    public R<UserAttendanceDailyVO> daily(
+            @Parameter(description = "日期 yyyy-MM-dd")
+            @RequestParam(value = "date", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        return R.ok(userAttendanceService.daily(date));
     }
 }
