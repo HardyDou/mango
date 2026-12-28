@@ -1,3 +1,79 @@
+## v2026.12.28-maven-1.18.1-release - Mango Maven 1.18.1 用户出勤同秒幂等修复批次 - 2026-12-28
+
+Status: PENDING_VERIFICATION - release plan generated, awaiting sealed candidate and consumer verification
+
+### Pull Requests
+
+- PR #1662 Fixed - 修复用户出勤同秒操作触发唯一约束冲突的问题：`UserAttendanceService` 将上班、下班、我的当前出勤及每日日志时间截断到秒，同秒重复上班改为幂等返回，补充同秒与并发集成测试。Packages: 本批全部 209 个 Maven 坐标（含 `mango-identity-api`、`mango-identity-core`、`mango-identity-starter`、`mango-identity-starter-remote`），`@mango/cli@1.5.9`。Business Adaptation: 升级 Maven 到 `1.18.1` 并重启身份服务/引用身份模块的应用；更新 CLI 时安装 `@mango/cli@1.5.9`。无需数据库迁移，回归同秒内重复上下班、个人出勤状态与每日上岗日志，确认不再出现 500 或空我的当前出勤。
+
+### Fixed
+
+- 修复 `identity` 用户出勤记录使用毫秒时间导致同一秒内 `clock-in` 后 `my-current` 为空、再次 `clock-in` 撞唯一键并返回 500 的问题；统一将出勤时间截断到秒，保证同秒重复操作幂等。
+- 补充 `UserAttendanceServiceIntegrationTest` 同秒和并发场景覆盖，验证 `clock-in`、`my-current`、每日日志和唯一约束行为一致。
+
+### Changed
+
+- Maven 坐标由 `1.18.0` 升级到 `1.18.1`，发布全部 209 个非应用坐标（含 `mango-identity-*`、`mango-bom`、`mango-parent`、平台与文档制品）。
+- `@mango/cli` 由 `1.5.8` 升级到 `1.5.9`，版本矩阵锁定 Maven `1.18.1` 与同批 209 个坐标；`@mango/pmo` 保持 `1.7.4`，不随本批变更。
+- 其他 npm 包保持 Mango 1.18.0 发布版本不变；本批不包含破坏性 API、配置或数据库迁移。
+
+### Versions
+
+- 升级前：Maven `1.18.0`；`@mango/cli@1.5.8`；`@mango/pmo@1.7.4` 及其他 npm 包沿用 1.18.0 批次版本。
+- 升级后：Maven `1.18.1`（全部 209 个非应用坐标）；`@mango/cli@1.5.9`；`@mango/pmo@1.7.4` 保持不变。
+- 本批发布 209 个 Maven 坐标与 1 个 npm 包（`@mango/cli@1.5.9`）；`mango-ui` 根工作区、业务应用与 `mango-business-starter` 消费者项目不发布。
+
+### Published Packages
+
+- Maven（209 个非应用坐标，版本 `1.18.1`）：包含 `mango-bom`、`mango-parent`、`mango-docs-bundle`、`mango-identity-api`、`mango-identity-core`、`mango-identity-starter`、`mango-identity-starter-remote`、`mango-system-starter`、`mango-platform-app`、`mango-gateway-app` 及当前发布计划中的全部模块坐标。
+- npm（1 个）：`@mango/cli@1.5.9`；`@mango/pmo@1.7.4` 未变更、不重发。
+- 不发布：业务仓库自研应用、`mango-business-starter` 消费者项目、测试夹具、第三方依赖及未列入当前 release plan 的 npm 包。
+
+### Business Impact
+
+- 受影响：使用 Maven `1.18.0` 且包含 `mango-identity-*` 的身份服务、平台应用及引用用户出勤能力的业务应用；使用 `@mango/cli` 创建或校验项目的工具链。
+- 数据：无 Flyway 迁移，无表结构变更；`identity_user_attendance` 数据保持兼容，仅修正写入时的时间精度与同秒幂等行为。
+- API/契约：不新增、不删除、不重命名对外 API 或配置；`UserAttendanceService` 内部时间处理和测试覆盖调整。
+- 不受影响：不依赖身份/用户出勤模块的消费者除全局 Maven 版本对齐外无行为变化；前端 npm 闭包与 `@mango/pmo` 无需同步升级。
+- 下游消费仓：将 Maven `mango.version`/BOM 锁定到 `1.18.1`；如使用 CLI 版本矩阵则升级到 `@mango/cli@1.5.9`，无需修改数据库迁移配置。
+
+### Upgrade Estimate
+
+- Audience: 使用 Mango Maven `1.18.0`、身份模块或用户出勤功能的后端项目，以及需要 CLI 版本矩阵的项目
+- Engineering Effort: 修改 Maven 版本并重新构建；如使用 CLI 则更新 `@mango/cli@1.5.9`，无需修改业务代码
+- Execution Window: 滚动升级，约 10-20 分钟；无数据库停机窗口
+- Service Downtime: 身份/平台服务滚动重启期间可能短暂不可用；无计划性停机
+- Rollback Effort: 回退 Maven 版本到 `1.18.0`、重建部署应用；无需数据回滚（无新迁移）
+- Assumptions: Nexus 与 npm 仓库可访问；发布前完成数据库备份；业务已具备正常 Maven/npm 依赖升级流程
+
+### Upgrade Notes
+
+1. 将消费项目 `pom.xml` / BOM 的 `mango.version` 改为 `1.18.1`，执行 `mvn -U package`，确认 `mango-identity-core` 等坐标解析到 `1.18.1` 后重新构建并滚动部署。
+2. 若使用 CLI 的项目矩阵，安装 `@mango/cli@1.5.9` 或按项目锁定版本升级；`@mango/pmo` 保持 `1.7.4`，无需同步 PMO baseline。
+3. 启动后确认 Flyway 无新增迁移；验证同一秒内连续 `clock-in`、`my-current`、个人出勤日志与用户管理页出勤状态，确认不再返回空状态或 500。
+4. 检查身份模块消费者是否依赖旧时间精度；如存在自定义查询或报表按毫秒比较，按秒级时间语义回归。
+5. 执行 `mvn -U verify`（或项目标准验证）与前端/业务冒烟，确认网关路由、鉴权和工作流既有流程无回归。
+
+### Verification
+
+- 发布候选：`mango release prepare` 构建并封装全部 209 个 Maven 坐标与 `@mango/cli@1.5.9`，生成 seal；确认所有坐标可解析。
+- 源码验证：`mvn -f mango/mango-platform/mango-identity/mango-identity-core/pom.xml test` 覆盖 `UserAttendanceServiceIntegrationTest` 同秒/并发场景；完整 `mvn -U verify` 通过。
+- 发布门禁：`release:plan:check`、`release:check-notes`、`release:local-check`、`catalog:check`、`release:impact` 与 Java/PMO gates 通过。
+- 消费端验证：干净项目解析 Maven `1.18.1` 与 `mango-identity-core:1.18.1`；在 5.114/5.118 候选环境执行同秒上下班回归，确认无唯一键 500、无 `my-current` 为空；CLI 1.5.9 安装与 `mango --version` 检查。
+- 发布后回查：Nexus 中 209 个 Maven 坐标可下载，npm `@mango/cli@1.5.9` 可安装；GitHub Release 与 tag 一致。
+
+### Rollback
+
+1. 将消费项目 Maven 版本回退到 `1.18.0`，恢复上一版应用镜像并重新部署；CLI 回退到 `@mango/cli@1.5.8`；不删除或覆盖已发布的 `1.18.1` 制品。
+2. 本次无数据库迁移，回退无需数据库变更；保留发布期间产生的 `identity_user_attendance` 数据，按现有备份策略审计。
+3. 若仅回退应用层，确认旧版本仍能读取秒级出勤记录；不要手工修改已发布坐标或重发同一候选。
+4. 回退后重新验证同秒出勤、网关路由、鉴权与既有工作流功能，并保留回退日志与证据。
+
+### Audit History
+
+- Issue #1661 - 记录 Mango 1.18.0 下同秒重复上班导致唯一键冲突的缺陷；由 PR #1662 修复并纳入本批发布。
+- 上一批 `v2026.12.28-maven-1.18.0-release` 的发布说明与版本矩阵仍作为历史基线保留，本批仅对外发布 `1.18.1` Maven 坐标与 `@mango/cli@1.5.9`。
+
 ## v2026.12.28-maven-1.18.0-release - Mango Maven 1.18.0 平台实时事件与前端能力升级批次 - 2026-12-28
 
 Status: PUBLISHED_AND_VERIFIED - 209 个 Maven 坐标与 29 个 npm 包已发布并完成消费端验证（GitHub Release 2026-12-28T05:39:23Z）
