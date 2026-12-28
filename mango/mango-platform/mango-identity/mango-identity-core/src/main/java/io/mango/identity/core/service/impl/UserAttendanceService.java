@@ -23,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -50,22 +51,24 @@ public class UserAttendanceService implements IUserAttendanceService {
         Require.notNull(command.getEffectiveFrom(), IdentityCode.VALIDATION_ERROR, "生效开始时间不能为空");
         UserAttendanceStatus status = UserAttendanceStatus.fromCode(command.getAttendanceStatus(), null);
         Require.isTrue(status != null, IdentityCode.VALIDATION_ERROR, "不支持的出勤状态");
-        if (command.getEffectiveTo() != null) {
-            Require.isTrue(command.getEffectiveTo().isAfter(command.getEffectiveFrom()),
+        LocalDateTime effectiveFrom = truncateToSecond(command.getEffectiveFrom());
+        LocalDateTime effectiveTo = truncateToSecond(command.getEffectiveTo());
+        if (effectiveTo != null) {
+            Require.isTrue(effectiveTo.isAfter(effectiveFrom),
                     IdentityCode.VALIDATION_ERROR, "生效结束时间必须晚于开始时间");
         }
         String tenantId = MangoContextHolder.tenantId();
         Require.notBlank(tenantId, IdentityCode.VALIDATION_ERROR, "当前租户上下文无效");
         lockActiveMember(tenantId, command.getUserId());
-        ensureNoOverlap(tenantId, command.getUserId(), command.getEffectiveFrom(), command.getEffectiveTo(), command.getId());
+        ensureNoOverlap(tenantId, command.getUserId(), effectiveFrom, effectiveTo, command.getId());
         if (command.getId() != null) {
             int updated = userAttendanceMapper.update(null, new LambdaUpdateWrapper<UserAttendanceEntity>()
                     .eq(UserAttendanceEntity::getId, command.getId())
                     .eq(UserAttendanceEntity::getTenantId, tenantId)
                     .set(UserAttendanceEntity::getUserId, command.getUserId())
                     .set(UserAttendanceEntity::getAttendanceStatus, status.name())
-                    .set(UserAttendanceEntity::getEffectiveFrom, command.getEffectiveFrom())
-                    .set(UserAttendanceEntity::getEffectiveTo, command.getEffectiveTo())
+                    .set(UserAttendanceEntity::getEffectiveFrom, effectiveFrom)
+                    .set(UserAttendanceEntity::getEffectiveTo, effectiveTo)
                     .set(UserAttendanceEntity::getRemark, command.getRemark()));
             Require.isTrue(updated > 0, IdentityCode.NOT_FOUND, "出勤记录不存在");
             return command.getId();
@@ -74,8 +77,8 @@ public class UserAttendanceService implements IUserAttendanceService {
         entity.setTenantId(tenantId);
         entity.setUserId(command.getUserId());
         entity.setAttendanceStatus(status.name());
-        entity.setEffectiveFrom(command.getEffectiveFrom());
-        entity.setEffectiveTo(command.getEffectiveTo());
+        entity.setEffectiveFrom(effectiveFrom);
+        entity.setEffectiveTo(effectiveTo);
         entity.setRemark(command.getRemark());
         userAttendanceMapper.insert(entity);
         return entity.getId();
@@ -83,7 +86,7 @@ public class UserAttendanceService implements IUserAttendanceService {
 
     public UserAttendanceVO current(Long userId) {
         Require.notNull(userId, IdentityCode.VALIDATION_ERROR, "用户ID不能为空");
-        UserAttendanceEntity entity = findCurrent(requireTenantId(), userId, LocalDateTime.now());
+        UserAttendanceEntity entity = findCurrent(requireTenantId(), userId, nowToSecond());
         return entity == null ? null : toVo(entity);
     }
 
@@ -96,7 +99,7 @@ public class UserAttendanceService implements IUserAttendanceService {
         if (ids.isEmpty()) {
             return List.of();
         }
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = nowToSecond();
         List<UserAttendanceEntity> entities = userAttendanceMapper.selectList(new LambdaQueryWrapper<UserAttendanceEntity>()
                 .eq(UserAttendanceEntity::getTenantId, MangoContextHolder.tenantId())
                 .in(UserAttendanceEntity::getUserId, ids)
@@ -137,8 +140,8 @@ public class UserAttendanceService implements IUserAttendanceService {
     public UserAttendanceVO clockIn() {
         Long userId = currentUserId();
         String tenantId = requireTenantId();
-        LocalDateTime now = LocalDateTime.now();
         lockActiveMember(tenantId, userId);
+        LocalDateTime now = nowToSecond();
         UserAttendanceEntity current = findCurrent(tenantId, userId, now);
         if (current != null) {
             UserAttendanceStatus status = UserAttendanceStatus.fromCode(current.getAttendanceStatus(), UserAttendanceStatus.ON_DUTY);
@@ -163,8 +166,8 @@ public class UserAttendanceService implements IUserAttendanceService {
     public UserAttendanceVO clockOut() {
         Long userId = currentUserId();
         String tenantId = requireTenantId();
-        LocalDateTime now = LocalDateTime.now();
         lockActiveMember(tenantId, userId);
+        LocalDateTime now = nowToSecond();
         UserAttendanceEntity current = findCurrent(tenantId, userId, now);
         if (current != null) {
             UserAttendanceStatus status = UserAttendanceStatus.fromCode(current.getAttendanceStatus(), UserAttendanceStatus.ON_DUTY);
@@ -278,7 +281,7 @@ public class UserAttendanceService implements IUserAttendanceService {
                             .in(TenantMemberEntity::getUserId, memberIds))
                     .forEach(member -> displayNames.putIfAbsent(member.getUserId(), member.getDisplayName()));
         }
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = nowToSecond();
         List<UserAttendanceDailyItemVO> items = new ArrayList<>(entities.size());
         for (UserAttendanceEntity entity : entities) {
             UserAttendanceStatus status = UserAttendanceStatus.fromCode(entity.getAttendanceStatus(), UserAttendanceStatus.ON_DUTY);
@@ -311,6 +314,14 @@ public class UserAttendanceService implements IUserAttendanceService {
         result.setDate(targetDate);
         result.setItems(items);
         return result;
+    }
+
+    private LocalDateTime nowToSecond() {
+        return LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS);
+    }
+
+    private LocalDateTime truncateToSecond(LocalDateTime value) {
+        return value == null ? null : value.truncatedTo(ChronoUnit.SECONDS);
     }
 
     private String requireTenantId() {
