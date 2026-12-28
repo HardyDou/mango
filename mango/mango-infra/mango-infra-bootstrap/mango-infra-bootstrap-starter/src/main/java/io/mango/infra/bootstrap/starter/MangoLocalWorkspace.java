@@ -33,7 +33,7 @@ final class MangoLocalWorkspace {
             properties.putAll(readEnvFile(envFile));
         }
         if (!hasConfiguredValue("MANGO_DB_URL", properties)) {
-            String host = configuredValue("MANGO_DB_HOST", properties, "127.0.0.1");
+            String host = configuredValue("MANGO_DB_HOST", properties, "localhost");
             String port = configuredValue("MANGO_DB_PORT", properties, "3306");
             String database = configuredValue("MANGO_DB_NAME", properties, "");
             if (!database.isBlank()) {
@@ -74,7 +74,7 @@ final class MangoLocalWorkspace {
             return;
         }
         String database = configuredValue("MANGO_DB_NAME", properties, "");
-        String host = configuredValue("MANGO_DB_HOST", properties, "127.0.0.1");
+        String host = configuredValue("MANGO_DB_HOST", properties, "localhost");
         String port = configuredValue("MANGO_DB_PORT", properties, "3306");
         String username = configuredValue("MANGO_DB_USERNAME", properties, "root");
         String password = configuredValue("MANGO_DB_PASSWORD", properties, "");

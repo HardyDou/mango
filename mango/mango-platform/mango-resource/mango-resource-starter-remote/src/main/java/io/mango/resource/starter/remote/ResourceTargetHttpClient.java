@@ -1,7 +1,6 @@
 package io.mango.resource.starter.remote;
 
 import io.mango.common.result.R;
-import io.mango.infra.web.util.InternalCallSignature;
 import io.mango.resource.api.command.ExecuteResourceTargetCommand;
 import io.mango.resource.api.vo.ResourceBatchResultVO;
 import io.mango.resource.api.vo.ResourceSyncResultVO;
@@ -13,9 +12,6 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestClient;
 
 import java.net.URI;
-import java.util.UUID;
-import java.util.function.LongSupplier;
-import java.util.function.Supplier;
 
 /**
  * 资源目标端动态地址 HTTP 客户端。
@@ -24,10 +20,6 @@ public class ResourceTargetHttpClient implements ResourceTargetClient {
 
     private static final String TARGET_PATH = "/resource/targets";
     private static final String INTERNAL_CALL_HEADER = "X-Internal-Call";
-    private static final String TIMESTAMP_HEADER = "X-Internal-Timestamp";
-    private static final String NONCE_HEADER = "X-Internal-Nonce";
-    private static final String SIGNATURE_HEADER = "X-Internal-Signature";
-    private static final String SECRET_VERSION_HEADER = "X-Internal-Secret-Version";
     private static final ParameterizedTypeReference<R<ResourceBatchResultVO>> BATCH_RESULT_TYPE =
             new ParameterizedTypeReference<>() { };
     private static final ParameterizedTypeReference<R<ResourceSyncResultVO>> RESULT_TYPE =
@@ -36,25 +28,12 @@ public class ResourceTargetHttpClient implements ResourceTargetClient {
     private final RestClient restClient;
     private final LoadBalancerClient loadBalancerClient;
     private final String sharedSecret;
-    private final int secretVersion;
-    private final LongSupplier timestampSupplier;
-    private final Supplier<String> nonceSupplier;
 
     public ResourceTargetHttpClient(RestClient restClient, LoadBalancerClient loadBalancerClient,
-                                    String sharedSecret, int secretVersion) {
-        this(restClient, loadBalancerClient, sharedSecret, secretVersion,
-                System::currentTimeMillis, () -> UUID.randomUUID().toString());
-    }
-
-    ResourceTargetHttpClient(RestClient restClient, LoadBalancerClient loadBalancerClient,
-                             String sharedSecret, int secretVersion,
-                             LongSupplier timestampSupplier, Supplier<String> nonceSupplier) {
+                                    String sharedSecret) {
         this.restClient = restClient;
         this.loadBalancerClient = loadBalancerClient;
         this.sharedSecret = sharedSecret;
-        this.secretVersion = secretVersion;
-        this.timestampSupplier = timestampSupplier;
-        this.nonceSupplier = nonceSupplier;
     }
 
     @Override
@@ -105,15 +84,8 @@ public class ResourceTargetHttpClient implements ResourceTargetClient {
         if (!StringUtils.hasText(sharedSecret)) {
             return;
         }
-        String timestamp = Long.toString(timestampSupplier.getAsLong());
-        String nonce = nonceSupplier.get();
-        String signature = InternalCallSignature.sign(
-                timestamp, nonce, "POST", requestUri.getRawPath(), "", sharedSecret);
-        headers.set(INTERNAL_CALL_HEADER, "true");
-        headers.set(TIMESTAMP_HEADER, timestamp);
-        headers.set(NONCE_HEADER, nonce);
-        headers.set(SECRET_VERSION_HEADER, Integer.toString(secretVersion));
-        headers.set(SIGNATURE_HEADER, signature);
+        // 内部调用只靠一个令牌头标识（与服务端 mango.web.inner.token 同一把）。
+        headers.set(INTERNAL_CALL_HEADER, sharedSecret);
     }
 
     private String authority(URI uri) {

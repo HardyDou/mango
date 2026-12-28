@@ -19,16 +19,26 @@ import io.mango.resource.api.command.ResourceModuleManifestCommand;
 import io.mango.resource.support.model.ResourceDeclaration;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.util.StringUtils;
 
 import java.util.Comparator;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 public final class ResourceBootstrapStepContributor implements BootstrapStepContributor {
 
     private static final Logger LOG = LoggerFactory.getLogger(ResourceBootstrapStepContributor.class);
+
+    /**
+     * 参与方（与引导方共用注册中心、但有自己的库/收执）没有平台的写授权，平台只接受不带代际与 fencing 的声明载荷。
+     */
+    @Value("${mango.resource.sync.participant-enabled:false}")
+    private boolean participantEnabled;
 
     private final ResourceRegistryProperties properties;
     private final ResourceDeclarationCollector collector;
@@ -38,6 +48,15 @@ public final class ResourceBootstrapStepContributor implements BootstrapStepCont
     private final ResourceManifestArtifactLoader artifactLoader;
     private final PersistenceModuleEnablement moduleEnablement;
     private final String applicationName;
+    /**
+     * 本应用提供的模块编码（支持 {@code prefix*} 前缀匹配）；为空表示不限制。
+     */
+    private final List<String> servedModules;
+    /**
+     * 由其它进程提供的模块编码：{@code null} 表示未提供归属信息，此时只提示不阻断。
+     */
+    private final Set<String> modulesServedElsewhere;
+    private final boolean allowMissingDependencies;
 
     public ResourceBootstrapStepContributor(ResourceRegistryProperties properties,
                                             ResourceDeclarationCollector collector,
@@ -69,6 +88,41 @@ public final class ResourceBootstrapStepContributor implements BootstrapStepCont
                                             ResourceManifestArtifactLoader artifactLoader,
                                             PersistenceModuleEnablement moduleEnablement,
                                             String applicationName) {
+        this(properties, collector, declarationApi, manifestSerializer, canonicalizer, artifactLoader,
+                moduleEnablement, applicationName, List.of());
+    }
+
+    @SuppressFBWarnings(value = "EI_EXPOSE_REP2",
+            justification = "The contributor intentionally retains Spring-managed configuration and collaborators")
+    public ResourceBootstrapStepContributor(ResourceRegistryProperties properties,
+                                            ResourceDeclarationCollector collector,
+                                            ResourceDeclarationApi declarationApi,
+                                            ResourceManifestSerializer manifestSerializer,
+                                            ResourceDeclarationCanonicalizer canonicalizer,
+                                            ResourceManifestArtifactLoader artifactLoader,
+                                            PersistenceModuleEnablement moduleEnablement,
+                                            String applicationName,
+                                            List<String> servedModules) {
+        this(properties, collector, declarationApi, manifestSerializer, canonicalizer, artifactLoader,
+                moduleEnablement, applicationName, servedModules, null, false);
+    }
+
+    @SuppressFBWarnings(value = "EI_EXPOSE_REP2",
+            justification = "The contributor intentionally retains Spring-managed configuration and collaborators")
+    public ResourceBootstrapStepContributor(ResourceRegistryProperties properties,
+                                            ResourceDeclarationCollector collector,
+                                            ResourceDeclarationApi declarationApi,
+                                            ResourceManifestSerializer manifestSerializer,
+                                            ResourceDeclarationCanonicalizer canonicalizer,
+                                            ResourceManifestArtifactLoader artifactLoader,
+                                            PersistenceModuleEnablement moduleEnablement,
+                                            String applicationName,
+                                            List<String> servedModules,
+                                            Set<String> modulesServedElsewhere,
+                                            boolean allowMissingDependencies) {
+        this.servedModules = servedModules == null ? List.of() : List.copyOf(servedModules);
+        this.modulesServedElsewhere = modulesServedElsewhere == null ? null : Set.copyOf(modulesServedElsewhere);
+        this.allowMissingDependencies = allowMissingDependencies;
         this.properties = properties;
         this.collector = collector;
         this.declarationApi = declarationApi;
@@ -117,9 +171,9 @@ public final class ResourceBootstrapStepContributor implements BootstrapStepCont
                 .sorted(Comparator.comparing(ResourceDeclaration::getId))
                 .toList();
         List<String> moduleCodes = collector.managedBootstrapModuleCodes(declarations).stream().sorted().toList();
-        List<ResourceModuleManifestCommand> moduleManifests = manifestSerializer.moduleManifests(
+        List<ResourceModuleManifestCommand> moduleManifests = enabledModules(manifestSerializer.moduleManifests(
                 declarations, moduleCodes, collector.managedBootstrapModuleDependencies(),
-                new ResourceModuleHasher(canonicalizer));
+                new ResourceModuleHasher(canonicalizer)));
         List<String> semanticInventory = moduleManifests.stream()
                 .map(module -> module.getModuleCode() + "=" + module.getModuleHash())
                 .toList();
@@ -131,6 +185,20 @@ public final class ResourceBootstrapStepContributor implements BootstrapStepCont
     }
 
     private List<ResourceModuleManifestCommand> enabledModules(List<ResourceModuleManifestCommand> modules) {
+        List<ResourceModuleManifestCommand> served = modules.stream()
+                .filter(module -> servedByThisApplication(module.getModuleCode()))
+                .toList();
+        List<String> droppedModules = modules.stream()
+                .filter(module -> !servedByThisApplication(module.getModuleCode()))
+                .map(ResourceModuleManifestCommand::getModuleCode)
+                .toList();
+        modules.stream()
+                .filter(module -> !servedByThisApplication(module.getModuleCode()))
+                .forEach(module -> LOG.info("Skipping packaged resource manifest of module served by another "
+                                + "application: module={}, declarations={}, served={}",
+                        module.getModuleCode(), module.getDeclarationCount(), servedModules));
+        modules = served;
+        warnAboutDependenciesServedElsewhere(modules, droppedModules);
         if (moduleEnablement == null) {
             return modules;
         }
@@ -144,6 +212,66 @@ public final class ResourceBootstrapStepContributor implements BootstrapStepCont
                         moduleEnablement.skipReason(module.getModuleCode())
                                 .orElse("(skip-reason not configured)")));
         return enabled;
+    }
+
+    /**
+     * 被 {@code mango.resource.sync.modules} 排除的模块如果仍被本应用内的模块依赖，就把依赖点名：
+     * 这些模块的存储配置初始化与依赖排序发生在它的提供方进程里，排除错了的症状是几秒后的 500。
+     */
+    private void warnAboutDependenciesServedElsewhere(List<ResourceModuleManifestCommand> served,
+                                                      List<String> droppedModules) {
+        if (servedModules.isEmpty() && droppedModules.isEmpty()) {
+            return;
+        }
+        for (String message : unownedDependencies(served, modulesServedElsewhere, servedModules)) {
+            if (modulesServedElsewhere != null && !allowMissingDependencies) {
+                throw new IllegalStateException("Mango resource sync mismatch: " + message
+                        + ". Declare the owning application in mango.microservice.modules, or set "
+                        + "mango.resource.sync.allow-missing-dependencies=true when the dependency is seeded manually");
+            }
+            LOG.warn("{}; make sure another application provides them", message);
+        }
+    }
+
+    /**
+     * 列出「本应用供的模块依赖了本次被排除、且没有任何应用声明归属的模块」。{@code modulesServedElsewhere}
+     * 为 {@code null} 表示拓扑里没有归属信息，调用方只提示不阻断。
+     */
+    static List<String> unownedDependencies(List<ResourceModuleManifestCommand> served,
+                                           Set<String> modulesServedElsewhere,
+                                           List<String> configuredPatterns) {
+        Set<String> servedCodes = served.stream()
+                .map(ResourceModuleManifestCommand::getModuleCode)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        List<String> messages = new ArrayList<>();
+        for (ResourceModuleManifestCommand module : served) {
+            List<String> missing = module.getDependencies() == null ? List.of() : module.getDependencies().stream()
+                    .filter(dependency -> !servedCodes.contains(dependency))
+                    .filter(dependency -> modulesServedElsewhere == null
+                            || !modulesServedElsewhere.contains(dependency))
+                    .toList();
+            if (!missing.isEmpty()) {
+                messages.add("Packaged module " + module.getModuleCode() + " depends on " + missing
+                        + " which this application does not serve (mango.resource.sync.modules="
+                        + configuredPatterns + ") and no configured application owns; their storage config "
+                        + "seeding and dependency ordering run in the owning process");
+            }
+        }
+        return messages;
+    }
+
+    private boolean servedByThisApplication(String moduleCode) {
+        if (servedModules.isEmpty()) {
+            return true;
+        }
+        for (String pattern : servedModules) {
+            if (pattern.endsWith("*")
+                    ? moduleCode.startsWith(pattern.substring(0, pattern.length() - 1))
+                    : pattern.equals(moduleCode)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private String appCode() {
@@ -211,6 +339,11 @@ public final class ResourceBootstrapStepContributor implements BootstrapStepCont
 
         @Override
         public BootstrapStepResult execute(BootstrapExecutionContext context) {
+            // 参与方模式下由 ResourceParticipantRegistrar 独占登记通道，避免与 bootstrap 步骤双写同一批声明。
+            if (participantEnabled) {
+                return new BootstrapStepResult("Resource participant mode: bootstrap registration skipped",
+                        Map.of("declarations", prepared.declarationCount()));
+            }
             RegisterResourceDeclarationsCommand command = new RegisterResourceDeclarationsCommand();
             command.setAppCode(appCode());
             command.setServiceCode(serviceCode());

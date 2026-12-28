@@ -194,7 +194,7 @@ submitArea: {
 
 `phone`、`email`、`idCard`、`bankCard`、`chineseName`、`url`、`ip`、`port`、`creditCode`。内置校验器对空值放行，空值校验交给 `required`。
 
-校验语义与 `@mango/common` 的 `utils/toolsValidate` 保持一致：`idCard` 校验出生日期段，`chineseName` 为 2-10 位中文且不含间隔号，`port` 为 1-65535 的整数，`url` 仅支持 `http`/`https`。
+校验语义与 `@mango/common` 的 `utils/toolsValidate` 保持一致：`idCard` 校验出生日期为真实日历日期，`chineseName` 为 2-10 位中文且不含间隔号，`port` 为 1-65535 的整数，`url` 仅支持 `http`/`https`。
 
 ### 与页面骨架配合
 

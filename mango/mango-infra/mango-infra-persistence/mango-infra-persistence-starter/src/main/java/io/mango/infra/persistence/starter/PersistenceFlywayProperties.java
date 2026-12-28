@@ -56,6 +56,14 @@ public class PersistenceFlywayProperties {
     private boolean upgradeLocationsEnabled = true;
 
     /**
+     * 是否允许 classpath 上存在但未在 {@code modules} 声明的迁移模块按默认配置自动执行。
+     * <p>
+     * 默认开启：迁移清单以 classpath 为准，{@code modules} 只用于覆盖单个模块的配置
+     * （例如 {@code enabled: false} 或 {@code out-of-order: true}），避免每个应用手抄整份清单。
+     */
+    private boolean allowUndeclaredModules = true;
+
+    /**
      * 默认外部升级根目录。
      * 为空时按 mango.upgrade.root、MANGO_UPGRADE_DIR、mango.home/MANGO_HOME、/opt/mango/upgrade 解析。
      */

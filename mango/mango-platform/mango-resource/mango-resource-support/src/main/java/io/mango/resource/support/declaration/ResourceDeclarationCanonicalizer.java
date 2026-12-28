@@ -135,16 +135,21 @@ public final class ResourceDeclarationCanonicalizer {
             }
             return Map.of("sha256", declaredSha256);
         }
-        return readClasspathContentFingerprint(field);
+        return readClasspathContentFingerprint(field, declaredSha256);
     }
 
-    private Map<String, Object> readClasspathContentFingerprint(ResourceField field) {
+    private Map<String, Object> readClasspathContentFingerprint(ResourceField field, String declaredSha256) {
         if (!StringUtils.hasText(field.getLocation()) || !field.getLocation().startsWith("classpath:")) {
             throw new IllegalStateException(
                     "File resource field only supports classpath location: " + field.getLocation());
         }
         Resource resource = resourceLoader.getResource(field.getLocation());
         if (!resource.exists() || !resource.isReadable()) {
+            // 参与方（远程应用）声明的文件资源在平台进程里不可读，只能信任声明的 sha256；
+            // 没有声明值就无法保证内容一致性，仍然失败。
+            if (declaredSha256 != null) {
+                return Map.of("sha256", declaredSha256);
+            }
             throw new IllegalStateException("Classpath file resource is not readable: " + field.getLocation());
         }
         try {

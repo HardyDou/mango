@@ -1,5 +1,8 @@
 package io.mango.workflow.core.service.impl;
 
+import io.mango.authorization.api.AuthorizationQuery;
+import io.mango.authorization.api.IAuthorizationProvider;
+import io.mango.authorization.api.vo.AuthorizationSnapshotVO;
 import io.mango.workflow.core.model.WorkflowProcessStartedContext;
 import io.mango.common.exception.BizException;
 import com.baomidou.mybatisplus.autoconfigure.MybatisPlusAutoConfiguration;
@@ -14,16 +17,27 @@ import io.mango.identity.api.AuthUserProvider;
 import io.mango.identity.api.TenantMemberProvider;
 import io.mango.identity.api.vo.AuthUserVO;
 import io.mango.identity.api.vo.TenantMemberVO;
+import io.mango.system.api.spi.SystemConfigProvider;
+import io.mango.workflow.api.WorkflowAutoAssignmentContext;
+import io.mango.workflow.api.WorkflowAutoAssignmentStrategyProvider;
 import io.mango.workflow.api.WorkflowEventTypes;
 import io.mango.workflow.api.command.AddSignWorkflowTaskCommand;
 import io.mango.workflow.api.command.ClaimWorkflowTaskCommand;
 import io.mango.workflow.api.command.CompleteWorkflowTaskCommand;
 import io.mango.workflow.api.command.CreateWorkflowBusinessApplyCommand;
 import io.mango.workflow.api.command.ReassignWorkflowTaskCommand;
+import io.mango.workflow.api.command.RejectWorkflowTaskCommand;
 import io.mango.workflow.api.command.ReturnWorkflowTaskCommand;
+import io.mango.workflow.api.command.SaveWorkflowTaskDraftCommand;
 import io.mango.workflow.api.command.TransferWorkflowTaskCommand;
 import io.mango.workflow.api.command.WorkflowJsonRequest;
+import io.mango.workflow.api.enums.WorkflowAutoAssignmentStrategy;
+import io.mango.workflow.api.enums.WorkflowNodeAffinityFallback;
+import io.mango.workflow.api.enums.WorkflowNodeAffinityScope;
 import io.mango.workflow.api.enums.WorkflowTaskAction;
+import io.mango.workflow.api.enums.WorkflowWorkloadDefinition;
+import io.mango.workflow.api.enums.WorkflowWorkloadScope;
+import io.mango.workflow.api.enums.WorkflowWorkloadTieBreaker;
 import io.mango.workflow.api.enums.WorkflowTaskAssigneeSource;
 import io.mango.workflow.api.enums.WorkflowTaskClaimStatus;
 import io.mango.workflow.api.enums.WorkflowCode;
@@ -31,6 +45,7 @@ import io.mango.workflow.api.enums.WorkflowApplyStatus;
 import io.mango.workflow.core.engine.WorkflowAssigneeCollection;
 import io.mango.workflow.core.engine.WorkflowAssigneeResolver;
 import io.mango.workflow.core.engine.WorkflowDesignerBpmnConverter;
+import io.mango.workflow.core.model.WorkflowApprovalNodeConfig;
 import io.mango.workflow.core.engine.WorkflowCandidateGroupProvider;
 import io.mango.workflow.core.event.WorkflowEventPublisher;
 import io.mango.workflow.core.identity.WorkflowAssigneeIdentityService;
@@ -78,6 +93,9 @@ import javax.sql.DataSource;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.time.LocalDateTime;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -127,6 +145,14 @@ class WorkflowTaskRuntimeServiceIntegrationTest {
     private WorkflowTaskRecordMapper taskRecordMapper;
     @Autowired
     private WorkflowCandidateGroupProvider candidateGroupProvider;
+    @Autowired
+    private TestSystemConfigProvider systemConfigProvider;
+    @Autowired
+    private TestCustomStrategyProvider customStrategyProvider;
+    @Autowired
+    private TestAuthorizationProvider authorizationProvider;
+    private WorkflowAutoAssignmentSelector selector;
+    private long attendanceId;
 
     private JdbcTemplate jdbcTemplate;
 
@@ -136,6 +162,11 @@ class WorkflowTaskRuntimeServiceIntegrationTest {
         MangoContextHolder.set(MangoContextSnapshot.empty()
                 .withSecurity(1001L, "1", "admin", "USER", "ORG", 1001L, "internal-admin"));
         jdbcTemplate = new JdbcTemplate(dataSource);
+        selector = new WorkflowAutoAssignmentSelector(jdbcTemplate);
+        systemConfigProvider.clear();
+        customStrategyProvider.reset();
+        authorizationProvider.reset();
+        attendanceId = 1L;
         eventPublisher.clear();
         rebuildWorkflowTables();
     }
@@ -396,6 +427,88 @@ class WorkflowTaskRuntimeServiceIntegrationTest {
                 .taskDefinitionKey("risk_specialist_review")
                 .singleResult()
                 .getAssignee()).isEqualTo("legal");
+    }
+
+    @Test
+    void definitionAdministratorCanReassignOnlyOwnWorkflow() {
+        prepareActiveMembers();
+        StartedWorkflow started = startFinanceAutoAssignWorkflow("BIZ-DEF-ADMIN");
+        runtimeService.setVariable(started.processInstanceId(), "mangoDefinitionAdminUsers", List.of("finance_manager"));
+        Task task = taskService.createTaskQuery()
+                .processInstanceId(started.processInstanceId())
+                .taskDefinitionKey("finance_review")
+                .singleResult();
+        assertThat(task.getAssignee()).isEqualTo("finance");
+
+        switchMember(1002L, "finance_manager", 1002L);
+        assertThat(taskRuntimeService.assigneeOptions(task.getId())).isNotEmpty();
+        ReassignWorkflowTaskCommand reassign = new ReassignWorkflowTaskCommand();
+        reassign.setTaskId(task.getId());
+        reassign.setTargetUserId("admin");
+        reassign.setComment("流程管理员改派");
+        taskRuntimeService.reassign(reassign);
+        assertThat(taskService.createTaskQuery().taskId(task.getId()).singleResult().getAssignee())
+                .isEqualTo("admin");
+
+        switchUser(1001L, "admin");
+        StartedWorkflow other = startFinanceAutoAssignWorkflow("BIZ-DEF-OTHER");
+        Task otherTask = taskService.createTaskQuery()
+                .processInstanceId(other.processInstanceId())
+                .taskDefinitionKey("finance_review")
+                .singleResult();
+        switchMember(1002L, "finance_manager", 1002L);
+        ReassignWorkflowTaskCommand denied = new ReassignWorkflowTaskCommand();
+        denied.setTaskId(otherTask.getId());
+        denied.setTargetUserId("admin");
+        assertThatThrownBy(() -> taskRuntimeService.reassign(denied))
+                .hasMessageContaining("无权改派任务");
+        assertThatThrownBy(() -> taskRuntimeService.assigneeOptions(otherTask.getId()))
+                .hasMessageContaining("无权查看该任务的可选办理人");
+    }
+
+    @Test
+    void taskVariablesCannotEscalateDefinitionAdministrator() {
+        prepareActiveMembers();
+        String config = """
+                {"assignmentMode":"AUTO","autoAssignmentStrategy":"ROUND_ROBIN","assigneeType":"SPECIFIED_USER",
+                 "assigneeIds":["finance"],"actions":{"complete":{"enabled":true},"save":{"enabled":true},"transfer":{"enabled":true}}}
+                """;
+        StartedWorkflow started = startCustomAutoWorkflow("BIZ-DEF-ADMIN-TAMPER",
+                "admin_tamper_runtime", config, Map.of());
+        runtimeService.setVariable(started.processInstanceId(), "mangoDefinitionAdminUsers", List.of("someone_else"));
+        Task task = singleTask(started.processInstanceId());
+
+        switchMember(1002L, "finance", 1002L);
+        SaveWorkflowTaskDraftCommand draft = new SaveWorkflowTaskDraftCommand();
+        draft.setTaskId(task.getId());
+        draft.setComment("草稿");
+        draft.setVariables(WorkflowJsonRequest.of(Map.of("mangoDefinitionAdminUsers", List.of("finance"))));
+        taskRuntimeService.saveDraft(draft);
+
+        ReassignWorkflowTaskCommand reassign = new ReassignWorkflowTaskCommand();
+        reassign.setTaskId(task.getId());
+        reassign.setTargetUserId("admin");
+        assertThatThrownBy(() -> taskRuntimeService.reassign(reassign))
+                .hasMessageContaining("无权改派任务");
+    }
+
+    @Test
+    void platformAdministratorRoleCanReassignTasks() {
+        prepareActiveMembers();
+        StartedWorkflow started = startFinanceAutoAssignWorkflow("BIZ-ROLE-ADMIN");
+        Task task = taskService.createTaskQuery()
+                .processInstanceId(started.processInstanceId())
+                .taskDefinitionKey("finance_review")
+                .singleResult();
+
+        switchMember(1005L, "workflow_operator", 1005L);
+        authorizationProvider.setRoles(Set.of("ROLE_ADMIN"));
+        ReassignWorkflowTaskCommand reassign = new ReassignWorkflowTaskCommand();
+        reassign.setTaskId(task.getId());
+        reassign.setTargetUserId("admin");
+        taskRuntimeService.reassign(reassign);
+        assertThat(taskService.createTaskQuery().taskId(task.getId()).singleResult().getAssignee())
+                .isEqualTo("admin");
     }
 
     @Test
@@ -797,6 +910,548 @@ class WorkflowTaskRuntimeServiceIntegrationTest {
                 .hasMessageContaining("任务当前没有承办人，无需释放。");
     }
 
+    @Test
+    void autoAssignSkipsLeaveCandidatesAndRestoresWhenTheyReturn() {
+        prepareActiveMembers();
+        LocalDateTime now = LocalDateTime.now();
+        putAttendance(1001L, "LEAVE", now.minusDays(1), null);
+        String config = """
+                {"assignmentMode":"AUTO","autoAssignmentStrategy":"ROUND_ROBIN","assigneeType":"SPECIFIED_USER",
+                 "assigneeIds":["admin","finance"],"actions":{"complete":{"enabled":true}}}
+                """;
+        StartedWorkflow first = startCustomAutoWorkflow("BIZ-ATT-1", "attendance_round_robin",
+                config, Map.of());
+        Task firstTask = singleTask(first.processInstanceId());
+        assertThat(firstTask.getAssignee()).isEqualTo("finance");
+
+        jdbcTemplate.update("update identity_user_attendance set effective_to = ? where user_id = ?",
+                now.minusSeconds(1), 1001L);
+        putAttendance(1001L, "ON_DUTY", now.minusDays(2), null);
+        StartedWorkflow second = startCustomAutoWorkflow("BIZ-ATT-2", "attendance_round_robin",
+                config, Map.of());
+        Task secondTask = singleTask(second.processInstanceId());
+        assertThat(secondTask.getAssignee()).isEqualTo("admin");
+    }
+
+    @Test
+    void attendanceOutsideEffectiveWindowDoesNotFilterCandidate() {
+        prepareActiveMembers();
+        LocalDateTime now = LocalDateTime.now();
+        putAttendance(1001L, "LEAVE", now.minusDays(2), now.minusHours(1));
+        String config = """
+                {"assignmentMode":"AUTO","autoAssignmentStrategy":"ROUND_ROBIN","assigneeType":"SPECIFIED_USER",
+                 "assigneeIds":["admin","finance"],"actions":{"complete":{"enabled":true}}}
+                """;
+        StartedWorkflow started = startCustomAutoWorkflow("BIZ-ATT-WINDOW", "attendance_window", config, Map.of());
+        assertThat(singleTask(started.processInstanceId()).getAssignee()).isEqualTo("admin");
+    }
+
+    @Test
+    void attendanceFilterCanBeDisabledPerNode() {
+        prepareActiveMembers();
+        putAttendance(1001L, "LEAVE", LocalDateTime.now().minusDays(1), null);
+        String config = """
+                {"assignmentMode":"AUTO","autoAssignmentStrategy":"ROUND_ROBIN","assigneeType":"SPECIFIED_USER",
+                 "assigneeIds":["admin","finance"],"attendanceFilterEnabled":false,
+                 "actions":{"complete":{"enabled":true}}}
+                """;
+        StartedWorkflow started = startCustomAutoWorkflow("BIZ-ATT-DISABLED", "attendance_disabled", config, Map.of());
+        assertThat(singleTask(started.processInstanceId()).getAssignee()).isEqualTo("admin");
+    }
+
+    @Test
+    void autoAssignPoolStrategyKeepsTaskClaimableAndProcessAlive() {
+        prepareRoleMembers();
+        LocalDateTime now = LocalDateTime.now();
+        putAttendance(1002L, "LEAVE", now.minusDays(1), null);
+        putAttendance(1003L, "LEAVE", now.minusDays(1), null);
+        putAttendance(1004L, "LEAVE", now.minusDays(1), null);
+        String config = """
+                {"assignmentMode":"AUTO","autoAssignmentStrategy":"ROUND_ROBIN","assigneeType":"SPECIFIED_ROLE",
+                 "roleIds":["817"],"emptyAssigneeStrategy":"FALLBACK_TO_CLAIM",
+                 "actions":{"complete":{"enabled":true}}}
+                """;
+        StartedWorkflow started = startCustomAutoWorkflow("BIZ-POOL-1", "attendance_pool", config, Map.of());
+        Task task = singleTask(started.processInstanceId());
+        assertThat(task.getAssignee()).isNull();
+        assertThat(taskService.getIdentityLinksForTask(task.getId()))
+                .extracting(IdentityLink::getGroupId)
+                .contains("ROLE:817");
+        assertThat(runtimeService.createProcessInstanceQuery()
+                .processInstanceId(started.processInstanceId()).count()).isEqualTo(1L);
+
+        jdbcTemplate.update("update identity_user_attendance set effective_to = ? where user_id = ?",
+                now.minusSeconds(1), 1002L);
+        putAttendance(1002L, "ON_DUTY", now.minusDays(2), null);
+        switchMember(1002L, "finance", 1002L);
+        taskRuntimeService.claim(claimOf(task.getId()));
+        assertThat(taskService.createTaskQuery().taskId(task.getId()).singleResult().getAssignee())
+                .isEqualTo("finance");
+
+        putAttendance(1002L, "LEAVE", now.minusHours(1), null);
+        String aliasConfig = config.replace("FALLBACK_TO_CLAIM", "TO_POOL");
+        StartedWorkflow alias = startCustomAutoWorkflow("BIZ-POOL-2", "attendance_pool_alias",
+                aliasConfig, Map.of());
+        assertThat(singleTask(alias.processInstanceId()).getAssignee()).isNull();
+    }
+
+    @Test
+    void runtimeSystemConfigSwitchControlsAutoVsClaimAndOnlyAffectsNewTasks() {
+        prepareActiveMembers();
+        String key = "risk.initial.auto.dispatch";
+        String config = """
+                {"assignmentMode":"AUTO","autoAssignmentStrategy":"ROUND_ROBIN","assigneeType":"SPECIFIED_USER",
+                 "assigneeIds":["admin","finance"],"assignmentModeSwitchType":"SYSTEM_CONFIG",
+                 "assignmentModeSwitchKey":"risk.initial.auto.dispatch",
+                 "actions":{"complete":{"enabled":true}}}
+                """;
+        systemConfigProvider.put(key, "false");
+        StartedWorkflow pooled = startCustomAutoWorkflow("BIZ-SW-SYS-FALSE", "attendance_switch_system", config, Map.of());
+        Task pooledTask = singleTask(pooled.processInstanceId());
+        assertThat(pooledTask.getAssignee()).isNull();
+        assertThat(taskService.getIdentityLinksForTask(pooledTask.getId()))
+                .extracting(link -> link.getUserId() == null ? link.getGroupId() : link.getUserId())
+                .contains("admin", "finance");
+
+        systemConfigProvider.put(key, "true");
+        assertThat(taskService.createTaskQuery().taskId(pooledTask.getId()).singleResult().getAssignee()).isNull();
+        StartedWorkflow auto = startCustomAutoWorkflow("BIZ-SW-SYS-TRUE", "attendance_switch_system", config, Map.of());
+        assertThat(singleTask(auto.processInstanceId()).getAssignee()).isEqualTo("admin");
+
+        systemConfigProvider.put(key, "invalid");
+        StartedWorkflow invalidFallback = startCustomAutoWorkflow("BIZ-SW-SYS-INVALID", "attendance_switch_system",
+                config, Map.of());
+        // 非法值回退节点静态默认 AUTO。
+        assertThat(singleTask(invalidFallback.processInstanceId()).getAssignee()).isNotNull();
+
+        systemConfigProvider.remove(key);
+        StartedWorkflow missingFallback = startCustomAutoWorkflow("BIZ-SW-SYS-MISSING", "attendance_switch_system",
+                config, Map.of());
+        assertThat(singleTask(missingFallback.processInstanceId()).getAssignee()).isNotNull();
+    }
+
+    @Test
+    void runtimeProcessVariableSwitchControlsClaimAndAutoWithStaticFallback() {
+        prepareActiveMembers();
+        String config = """
+                {"assignmentMode":"CLAIM","autoAssignmentStrategy":"ROUND_ROBIN","assigneeType":"SPECIFIED_USER",
+                 "assigneeIds":["admin","finance"],"assignmentModeSwitchType":"PROCESS_VARIABLE",
+                 "assignmentModeSwitchKey":"autoDispatch","actions":{"complete":{"enabled":true}}}
+                """;
+        StartedWorkflow off = startCustomAutoWorkflow("BIZ-SW-VAR-OFF", "attendance_switch_variable",
+                config, Map.of("autoDispatch", false));
+        assertThat(singleTask(off.processInstanceId()).getAssignee()).isNull();
+        StartedWorkflow on = startCustomAutoWorkflow("BIZ-SW-VAR-ON", "attendance_switch_variable",
+                config, Map.of("autoDispatch", true));
+        assertThat(singleTask(on.processInstanceId()).getAssignee()).isEqualTo("admin");
+        StartedWorkflow missing = startCustomAutoWorkflow("BIZ-SW-VAR-MISSING", "attendance_switch_variable",
+                config, Map.of());
+        assertThat(singleTask(missing.processInstanceId()).getAssignee()).isNull();
+        StartedWorkflow invalid = startCustomAutoWorkflow("BIZ-SW-VAR-INVALID", "attendance_switch_variable",
+                config, Map.of("autoDispatch", "unknown-value"));
+        assertThat(singleTask(invalid.processInstanceId()).getAssignee()).isNull();
+    }
+
+    @Test
+    void nodeAffinitySkipsLeaveHistoricalHandlerWhenTaskReturned() {
+        prepareActiveMembers();
+        StartedWorkflow started = startNodeAffinityWorkflow("BIZ-AFF-LEAVE");
+        taskRuntimeService.advanceRuntimeTasks(started.processInstanceId());
+        Task first = taskService.createTaskQuery().processInstanceId(started.processInstanceId())
+                .taskDefinitionKey("first_review").singleResult();
+        switchUser(1001L, "admin");
+        taskRuntimeService.claim(claimOf(first.getId()));
+        CompleteWorkflowTaskCommand completeFirst = new CompleteWorkflowTaskCommand();
+        completeFirst.setTaskId(first.getId());
+        completeFirst.setComment("初审通过");
+        taskRuntimeService.complete(completeFirst);
+
+        Task second = taskService.createTaskQuery().processInstanceId(started.processInstanceId())
+                .taskDefinitionKey("second_review").singleResult();
+        putAttendance(1001L, "LEAVE", LocalDateTime.now().minusDays(1), null);
+
+        switchUser(1002L, "finance");
+        ReturnWorkflowTaskCommand returnCommand = new ReturnWorkflowTaskCommand();
+        returnCommand.setTaskId(second.getId());
+        returnCommand.setTargetTaskDefinitionKey("first_review");
+        returnCommand.setComment("退回初审");
+        taskRuntimeService.returnTask(returnCommand);
+
+        Task returned = taskService.createTaskQuery().processInstanceId(started.processInstanceId())
+                .taskDefinitionKey("first_review").singleResult();
+        assertThat(returned).isNotNull();
+        assertThat(returned.getAssignee()).isNull();
+    }
+
+
+    @Test
+    void nodeAffinityHitDoesNotAdvanceRoundRobinCursorAndFallbackContinuesFromLastPoll() {
+        prepareRoleMembers();
+        repositoryService.createDeployment()
+                .name("affinity-round-robin-runtime")
+                .addString("affinity-round-robin.bpmn20.xml", cycleAffinityBpmn())
+                .deploy();
+
+        StartedWorkflow first = startDeployedWorkflow("cycle_affinity_runtime", "SCOPED_AFFINITY",
+                "BIZ-CYCLE-1", "AFF-CYCLE-1");
+        assertThat(singleCycleTask(first.processInstanceId()).getAssignee()).isEqualTo("finance");
+        assertThat(roundRobinCursor()).isEqualTo(1002L);
+
+        jdbcTemplate.update("""
+                insert into workflow_business_apply
+                    (id, tenant_id, apply_code, business_type, business_key, affinity_key, apply_title,
+                     process_instance_id, created_at, created_time)
+                values (?, 1, ?, 'SCOPED_AFFINITY', ?, ?, '历史亲和实例', ?, current_timestamp, current_timestamp)
+                """, 990001L, "APPLY-990001", "BIZ-CYCLE-HISTORY", "AFF-CYCLE-1", "proc-cycle-history");
+        insertCompleteRecord(990002L, "proc-cycle-history", "cycle_review", 1004L);
+
+        StartedWorkflow hit = startDeployedWorkflow("cycle_affinity_runtime", "SCOPED_AFFINITY",
+                "BIZ-CYCLE-2", "AFF-CYCLE-1");
+        assertThat(singleCycleTask(hit.processInstanceId()).getAssignee()).isEqualTo("legal");
+        assertThat(roundRobinCursor()).isEqualTo(1002L);
+
+        StartedWorkflow fallback = startDeployedWorkflow("cycle_affinity_runtime", "SCOPED_AFFINITY",
+                "BIZ-CYCLE-3", "AFF-CYCLE-2");
+        assertThat(singleCycleTask(fallback.processInstanceId()).getAssignee()).isEqualTo("safety");
+        assertThat(roundRobinCursor()).isEqualTo(1003L);
+    }
+
+    @Test
+    void totalTasksSelectsLowestCompletedTaskWorkloadAndAppliesTieRules() {
+        prepareActiveMembers();
+        Task task = mockTask("pi-total", "review");
+        WorkflowApprovalNodeConfig config = totalTasksConfig(WorkflowWorkloadScope.ALL,
+                WorkflowWorkloadDefinition.COMPLETED_TASK, null, null, WorkflowWorkloadTieBreaker.ROUND_ROBIN);
+        insertCompleteRecord(1L, "pi-1", "review", 1002L);
+        insertCompleteRecord(2L, "pi-2", "review", 1002L);
+        insertCompleteRecord(3L, "pi-1", "review", 1003L);
+        insertCompleteRecord(4L, "pi-2", "review", 1004L);
+        insertCompleteRecord(5L, "pi-1", "review", 1001L);
+        insertCompleteRecord(6L, "pi-2", "review", 1001L);
+
+        WorkflowAutoAssignmentSelector.Decision roundRobin = selector.decide(
+                task, List.of(1001L, 1002L, 1003L, 1004L), 1003L, config);
+        assertThat(roundRobin.userId()).isEqualTo(1004L);
+        assertThat(roundRobin.advanceRoundRobinCursor()).isTrue();
+
+        config.setWorkloadTieBreaker(WorkflowWorkloadTieBreaker.RANDOM);
+        WorkflowAutoAssignmentSelector.Decision random = selector.decide(
+                task, List.of(1001L, 1002L, 1003L, 1004L), 1003L, config);
+        assertThat(random.userId()).isIn(1003L, 1004L);
+        assertThat(random.advanceRoundRobinCursor()).isFalse();
+    }
+
+    @Test
+    void totalTasksHonorsNodeAndProcessDefinitionWorkloadScopes() {
+        prepareActiveMembers();
+        Task task = mockTask("pi-node", "review");
+        insertFormInstance("pi-node", "DEF_TARGET");
+        insertCompleteRecord(11L, "pi-node", "review", 1002L);
+        insertCompleteRecord(12L, "pi-node", "review", 1002L);
+        insertCompleteRecord(13L, "pi-node", "review", 1002L);
+        insertCompleteRecord(14L, "pi-node", "other_node", 1003L);
+        insertCompleteRecord(15L, "pi-node", "review", 1003L);
+        insertCompleteRecord(16L, "pi-node", "review", 1004L);
+        insertCompleteRecord(17L, "pi-node", "review", 1004L);
+
+        WorkflowApprovalNodeConfig nodeConfig = totalTasksConfig(WorkflowWorkloadScope.NODE,
+                WorkflowWorkloadDefinition.COMPLETED_TASK, null, "review",
+                WorkflowWorkloadTieBreaker.ROUND_ROBIN);
+        WorkflowAutoAssignmentSelector.Decision nodeDecision = selector.decide(
+                task, List.of(1002L, 1003L, 1004L), 1002L, nodeConfig);
+        assertThat(nodeDecision.userId()).isEqualTo(1003L);
+
+        insertFormInstance("proc-def-a1", "DEF_TARGET");
+        insertFormInstance("proc-def-a2", "DEF_TARGET");
+        insertFormInstance("proc-def-b1", "DEF_OTHER");
+        insertParticipant(21L, "proc-def-a1", 1002L);
+        insertParticipant(22L, "proc-def-a2", 1002L);
+        insertParticipant(23L, "proc-def-b1", 1003L);
+        insertParticipant(24L, "proc-def-a1", 1004L);
+        insertParticipant(25L, "proc-def-a2", 1002L);
+        WorkflowApprovalNodeConfig processConfig = totalTasksConfig(WorkflowWorkloadScope.PROCESS_DEFINITION,
+                WorkflowWorkloadDefinition.COMPLETED_PROCESS, "DEF_TARGET", null,
+                WorkflowWorkloadTieBreaker.ROUND_ROBIN);
+        WorkflowAutoAssignmentSelector.Decision processDecision = selector.decide(
+                task, List.of(1002L, 1003L, 1004L), 1002L, processConfig);
+        assertThat(processDecision.userId()).isEqualTo(1003L);
+    }
+
+    @Test
+    void leastTasksUsesBatchActiveCountsWithUsernamesAndDoesNotAlwaysPickSmallestUserId() {
+        prepareActiveMembers();
+        jdbcTemplate.update("insert into identity_user (id, tenant_id, username) values (?, ?, ?)",
+                1002L, "1", "finance");
+        jdbcTemplate.update("insert into identity_user (id, tenant_id, username) values (?, ?, ?)",
+                1003L, "1", "safety");
+        jdbcTemplate.update("insert into identity_user (id, tenant_id, username) values (?, ?, ?)",
+                1004L, "1", "legal");
+        deployLeastTaskWorkflow();
+        startLeastTaskInstance("LEAST-1", "finance");
+        startLeastTaskInstance("LEAST-2", "safety");
+        startLeastTaskInstance("LEAST-3", "safety");
+        startLeastTaskInstance("LEAST-4", "legal");
+        startLeastTaskInstance("LEAST-5", "legal");
+
+        WorkflowApprovalNodeConfig config = new WorkflowApprovalNodeConfig();
+        config.setAutoAssignmentStrategy("LEAST_TASKS");
+        config.setWorkloadTieBreaker(WorkflowWorkloadTieBreaker.ROUND_ROBIN);
+        Task task = mockTask("pi-active", "review");
+        WorkflowAutoAssignmentSelector.Decision decision = selector.decide(
+                task, List.of(1002L, 1003L, 1004L), 1002L, config);
+        assertThat(decision.userId()).isEqualTo(1002L);
+        assertThat(decision.advanceRoundRobinCursor()).isFalse();
+
+        startLeastTaskInstance("LEAST-6", "finance");
+        WorkflowAutoAssignmentSelector.Decision tied = selector.decide(
+                task, List.of(1002L, 1003L, 1004L), 1002L, config);
+        assertThat(tied.userId()).isEqualTo(1003L);
+        assertThat(tied.advanceRoundRobinCursor()).isTrue();
+    }
+
+    @Test
+    void customAssignmentStrategyReceivesContextAndFallsBackOnInvalidOrFailedSelection() {
+        prepareActiveMembers();
+        String customConfig = """
+                {
+                  "assignmentMode": "AUTO",
+                  "autoAssignmentStrategy": "CUSTOM_PICK",
+                  "assigneeType": "SPECIFIED_USER",
+                  "assigneeIds": ["admin", "finance"],
+                  "extension": {"segment": "A"},
+                  "actions": {"complete": {"enabled": true}}
+                }
+                """;
+        customStrategyProvider.selected = 1002L;
+        StartedWorkflow picked = startCustomAutoWorkflow("BIZ-CUSTOM-1", "custom_spi_runtime",
+                customConfig, Map.of("riskScore", 7));
+        assertThat(singleTask(picked.processInstanceId()).getAssignee()).isEqualTo("finance");
+        WorkflowAutoAssignmentContext context = customStrategyProvider.context;
+        assertThat(context.getTenantId()).isEqualTo(1L);
+        assertThat(context.getTaskDefinitionKey()).isEqualTo("auto_review");
+        assertThat(context.getProcessDefinitionKey()).isEqualTo("custom_spi_runtime");
+        assertThat(context.getBusinessKey()).isEqualTo("BIZ-CUSTOM-1");
+        assertThat(context.getStrategyCode()).isEqualTo("CUSTOM_PICK");
+        assertThat(context.getCandidates()).containsExactly(1001L, 1002L);
+        assertThat(context.getVariables()).containsEntry("riskScore", 7);
+        assertThat(context.getExtension()).containsEntry("segment", "A");
+
+        customStrategyProvider.selected = 999L;
+        StartedWorkflow invalid = startCustomAutoWorkflow("BIZ-CUSTOM-2", "custom_spi_invalid",
+                customConfig, Map.of());
+        assertThat(singleTask(invalid.processInstanceId()).getAssignee()).isEqualTo("admin");
+
+        customStrategyProvider.fail = true;
+        StartedWorkflow failed = startCustomAutoWorkflow("BIZ-CUSTOM-3", "custom_spi_failed",
+                customConfig, Map.of());
+        assertThat(singleTask(failed.processInstanceId()).getAssignee()).isEqualTo("admin");
+
+        customStrategyProvider.fail = false;
+        String unknownConfig = customConfig.replace("CUSTOM_PICK", "UNKNOWN_STRATEGY");
+        StartedWorkflow unknown = startCustomAutoWorkflow("BIZ-CUSTOM-4", "custom_spi_unknown",
+                unknownConfig, Map.of());
+        assertThat(singleTask(unknown.processInstanceId()).getAssignee()).isEqualTo("admin");
+    }
+
+    private WorkflowApprovalNodeConfig totalTasksConfig(WorkflowWorkloadScope scope,
+                                                         WorkflowWorkloadDefinition definition,
+                                                         String processDefinitionKey,
+                                                         String nodeKey,
+                                                         WorkflowWorkloadTieBreaker tieBreaker) {
+        WorkflowApprovalNodeConfig config = new WorkflowApprovalNodeConfig();
+        config.setAutoAssignmentStrategy("TOTAL_TASKS");
+        config.setWorkloadScope(scope);
+        config.setWorkloadDefinition(definition);
+        config.setWorkloadProcessDefinitionKey(processDefinitionKey);
+        config.setWorkloadNodeKey(nodeKey);
+        config.setWorkloadTieBreaker(tieBreaker);
+        return config;
+    }
+
+    private Task mockTask(String processInstanceId, String taskDefinitionKey) {
+        Task task = mock(Task.class);
+        when(task.getProcessInstanceId()).thenReturn(processInstanceId);
+        when(task.getTaskDefinitionKey()).thenReturn(taskDefinitionKey);
+        when(task.getProcessDefinitionId()).thenReturn("pd-test");
+        when(task.getId()).thenReturn("task-test");
+        return task;
+    }
+
+    private void insertFormInstance(String processInstanceId, String definitionKey) {
+        Long id = jdbcTemplate.queryForObject(
+                "select coalesce(max(id), 0) + 1 from workflow_form_instance", Long.class);
+        jdbcTemplate.update("""
+                insert into workflow_form_instance
+                    (id, tenant_id, process_instance_id, definition_key, created_at, updated_at)
+                values (?, 1, ?, ?, current_timestamp, current_timestamp)
+                """, id, processInstanceId, definitionKey);
+    }
+
+    private void insertCompleteRecord(long id, String processInstanceId, String taskDefinitionKey,
+                                      long operatorId) {
+        jdbcTemplate.update("""
+                insert into workflow_task_record
+                    (id, tenant_id, process_instance_id, task_definition_key, action, action_name,
+                     operator_id, created_time)
+                values (?, 1, ?, ?, 'COMPLETE', '审批完成', ?, current_timestamp)
+                """, id, processInstanceId, taskDefinitionKey, operatorId);
+    }
+
+    private void insertParticipant(long id, String processInstanceId, long userId) {
+        jdbcTemplate.update("""
+                insert into workflow_process_participant
+                    (id, tenant_id, process_instance_id, user_id, participant_type, active,
+                     last_participated_at)
+                values (?, 1, ?, ?, 'COMPLETED_HANDLER', true, current_timestamp)
+                """, id, processInstanceId, userId);
+    }
+
+    private void deployLeastTaskWorkflow() {
+        String bpmn = """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                             xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                             xmlns:flowable="http://flowable.org/bpmn"
+                             targetNamespace="http://mango.io/workflow/test">
+                  <process id="least_task_runtime" name="Least Task Runtime" isExecutable="true">
+                    <startEvent id="start"/>
+                    <sequenceFlow id="flow_start_least" sourceRef="start" targetRef="least_review"/>
+                    <userTask id="least_review" name="在办任务" flowable:assignee="${assignee}"/>
+                    <sequenceFlow id="flow_least_end" sourceRef="least_review" targetRef="end"/>
+                    <endEvent id="end"/>
+                  </process>
+                </definitions>
+                """;
+        repositoryService.createDeployment()
+                .name("least-task-runtime")
+                .addString("least-task-runtime.bpmn20.xml", bpmn)
+                .deploy();
+    }
+
+    private void startLeastTaskInstance(String businessKey, String assignee) {
+        ProcessInstance instance = runtimeService.startProcessInstanceByKey(
+                "least_task_runtime", businessKey, Map.of("assignee", assignee));
+        insertFormInstance(instance.getProcessInstanceId(), "least_task_runtime");
+    }
+
+    private StartedWorkflow startDeployedWorkflow(String processKey, String businessType,
+                                                  String businessKey, String affinityKey) {
+        ProcessDefinition processDefinition = repositoryService.createProcessDefinitionQuery()
+                .processDefinitionKey(processKey).latestVersion().singleResult();
+        CreateWorkflowBusinessApplyCommand applyCommand = new CreateWorkflowBusinessApplyCommand();
+        applyCommand.setBusinessType(businessType);
+        applyCommand.setBusinessKey(businessKey);
+        applyCommand.setAffinityKey(affinityKey);
+        applyCommand.setApplyTitle("自动派单回归集成测试");
+        applyCommand.setProcessDefinitionKey(processKey);
+        Long applyId = businessApplyService.create(applyCommand).getId();
+        ProcessInstance instance = runtimeService.startProcessInstanceByKey(processKey, businessKey, Map.of(
+                "businessType", businessType,
+                "businessKey", businessKey,
+                "applyId", String.valueOf(applyId),
+                "mangoInitiator", "finance"));
+        businessApplyService.markProcessStarted(new WorkflowProcessStartedContext(
+                applyId, 1276L, processKey, processDefinition.getId(), processDefinition.getName(),
+                instance.getProcessInstanceId()));
+        taskRuntimeService.advanceRuntimeTasks(instance.getProcessInstanceId());
+        return new StartedWorkflow(applyId, instance.getProcessInstanceId());
+    }
+
+    private Task singleCycleTask(String processInstanceId) {
+        return taskService.createTaskQuery().processInstanceId(processInstanceId)
+                .taskDefinitionKey("cycle_review").singleResult();
+    }
+
+    private Long roundRobinCursor() {
+        List<Long> values = jdbcTemplate.query(
+                "select last_assigned_user_id from workflow_auto_assignment_state where task_definition_key = 'cycle_review'",
+                (resultSet, rowNum) -> (Long) resultSet.getObject(1));
+        return values.isEmpty() ? null : values.get(0);
+    }
+
+    private String cycleAffinityBpmn() {
+        return """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                             xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                             xmlns:flowable="http://flowable.org/bpmn"
+                             xmlns:mango="http://mango.io/workflow"
+                             targetNamespace="http://mango.io/workflow/test">
+                  <process id="cycle_affinity_runtime" name="Cycle Affinity Runtime" isExecutable="true">
+                    <startEvent id="start"/>
+                    <sequenceFlow id="flow_start_cycle" sourceRef="start" targetRef="cycle_review"/>
+                    <userTask id="cycle_review" name="风控专员复核">
+                      <extensionElements>
+                        <mango:mangoApprovalConfig><![CDATA[{"assignmentMode":"AUTO","autoAssignmentStrategy":"NODE_AFFINITY","nodeAffinityFallback":"ROUND_ROBIN","nodeAffinityScope":"AFFINITY_KEY","assigneeType":"SPECIFIED_USER","assigneeIds":["finance","safety","legal"],"actions":{"complete":{"enabled":true}}}]]></mango:mangoApprovalConfig>
+                      </extensionElements>
+                    </userTask>
+                    <sequenceFlow id="flow_cycle_end" sourceRef="cycle_review" targetRef="end"/>
+                    <endEvent id="end"/>
+                  </process>
+                </definitions>
+                """;
+    }
+
+    private void putAttendance(Long userId, String status, LocalDateTime from, LocalDateTime to) {
+        jdbcTemplate.update("""
+                insert into identity_user_attendance
+                    (id, tenant_id, user_id, attendance_status, effective_from, effective_to, remark)
+                values (?, ?, ?, ?, ?, ?, ?)
+                """, attendanceId++, 1L, userId, status, from, to, "test");
+    }
+
+    private Task singleTask(String processInstanceId) {
+        return taskService.createTaskQuery().processInstanceId(processInstanceId)
+                .taskDefinitionKey("auto_review").singleResult();
+    }
+
+    private StartedWorkflow startCustomAutoWorkflow(String businessKey, String processKey,
+                                                    String approvalConfigJson, Map<String, Object> extraVariables) {
+        String bpmn = """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                             xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                             xmlns:flowable="http://flowable.org/bpmn"
+                             xmlns:mango="http://mango.io/workflow"
+                             targetNamespace="http://mango.io/workflow/test">
+                  <process id="%s" name="Custom Auto Runtime" isExecutable="true">
+                    <startEvent id="start"/>
+                    <sequenceFlow id="flow_start_review" sourceRef="start" targetRef="auto_review"/>
+                    <userTask id="auto_review" name="初审">
+                      <extensionElements>
+                        <mango:mangoApprovalConfig><![CDATA[%s]]></mango:mangoApprovalConfig>
+                      </extensionElements>
+                    </userTask>
+                    <sequenceFlow id="flow_review_end" sourceRef="auto_review" targetRef="end"/>
+                    <endEvent id="end"/>
+                  </process>
+                </definitions>
+                """.formatted(processKey, approvalConfigJson);
+        repositoryService.createDeployment()
+                .name(processKey + "-" + businessKey)
+                .addString(processKey + ".bpmn20.xml", bpmn)
+                .deploy();
+        ProcessDefinition processDefinition = repositoryService.createProcessDefinitionQuery()
+                .processDefinitionKey(processKey).latestVersion().singleResult();
+        CreateWorkflowBusinessApplyCommand applyCommand = new CreateWorkflowBusinessApplyCommand();
+        applyCommand.setBusinessType("CUSTOM_AUTO");
+        applyCommand.setBusinessKey(businessKey);
+        applyCommand.setApplyTitle("自定义派单集成测试");
+        applyCommand.setProcessDefinitionKey(processKey);
+        Long applyId = businessApplyService.create(applyCommand).getId();
+        java.util.Map<String, Object> variables = new java.util.LinkedHashMap<>();
+        variables.put("businessType", "CUSTOM_AUTO");
+        variables.put("businessKey", businessKey);
+        variables.put("applyId", String.valueOf(applyId));
+        variables.putAll(extraVariables);
+        ProcessInstance instance = runtimeService.startProcessInstanceByKey(processKey, businessKey, variables);
+        businessApplyService.markProcessStarted(new WorkflowProcessStartedContext(
+                applyId, 1300L, processKey, processDefinition.getId(),
+                processDefinition.getName(), instance.getProcessInstanceId()));
+        taskRuntimeService.advanceRuntimeTasks(instance.getProcessInstanceId());
+        return new StartedWorkflow(applyId, instance.getProcessInstanceId());
+    }
+
     private void prepareActiveMembers() {
         AuthUserVO admin = authUser(1001L, "admin");
         AuthUserVO finance = authUser(1002L, "finance");
@@ -982,6 +1637,94 @@ class WorkflowTaskRuntimeServiceIntegrationTest {
     }
 
     @Test
+    void nodeAffinityRejectThenResubmitDispatchesToLatestHandler() {
+        // Issue #1556：A 领取后释放、B 领取后驳回，重新提交应派给最近办理人 B，而不是最先接手的 A。
+        prepareActiveMembers();
+        StartedWorkflow first = startScopedAffinityWorkflow("BIZ-REJECT-V1", "PROJECT-REJECT");
+        taskRuntimeService.advanceRuntimeTasks(first.processInstanceId());
+        Task firstTask = taskService.createTaskQuery()
+                .processInstanceId(first.processInstanceId())
+                .taskDefinitionKey("scoped_review")
+                .singleResult();
+        assertThat(firstTask.getAssignee()).isNull();
+
+        switchUser(1001L, "admin");
+        taskRuntimeService.claim(claimOf(firstTask.getId()));
+        taskRuntimeService.unclaimWithResult(claimOf(firstTask.getId()));
+
+        switchUser(1002L, "finance");
+        taskRuntimeService.claim(claimOf(firstTask.getId()));
+        RejectWorkflowTaskCommand reject = new RejectWorkflowTaskCommand();
+        reject.setTaskId(firstTask.getId());
+        reject.setComment("材料不全，退回重提");
+        assertThat(taskRuntimeService.reject(reject)).isTrue();
+        assertThat(runtimeService.createProcessInstanceQuery()
+                .processInstanceId(first.processInstanceId()).count()).isZero();
+
+        StartedWorkflow resubmitted = startScopedAffinityWorkflow("BIZ-REJECT-V2", "PROJECT-REJECT");
+        taskRuntimeService.advanceRuntimeTasks(resubmitted.processInstanceId());
+        Task resubmittedTask = taskService.createTaskQuery()
+                .processInstanceId(resubmitted.processInstanceId())
+                .taskDefinitionKey("scoped_review")
+                .singleResult();
+        assertThat(resubmittedTask.getAssignee()).isEqualTo("finance");
+    }
+
+    @Test
+    void nodeAffinityAcrossInstancesPrefersLatestApplyThenLatestHandler() {
+        // 跨实例按申请时间分层：先比申请（apply.created_time desc），实例内才比办理时间。
+        // 这里故意让较早申请的实例里存在更晚的操作（admin），断言仍取较新申请层里的 finance。
+        prepareActiveMembers();
+        StartedWorkflow started = startScopedAffinityWorkflow("BIZ-LAYER-V1", "PROJECT-LAYER");
+        taskRuntimeService.advanceRuntimeTasks(started.processInstanceId());
+        Task task = taskService.createTaskQuery()
+                .processInstanceId(started.processInstanceId())
+                .taskDefinitionKey("scoped_review")
+                .singleResult();
+
+        insertApplyRow(9001L, "pi-layer-old", "BIZ-LAYER-OLD", "2026-01-01 09:00:00");
+        insertApplyRow(9002L, "pi-layer-new", "BIZ-LAYER-NEW", "2026-01-01 10:00:00");
+        insertTaskRecordRow(9101L, "pi-layer-old", 1001L, "2026-01-01 12:00:00");
+        insertTaskRecordRow(9102L, "pi-layer-new", 1002L, "2026-01-01 09:30:00");
+
+        WorkflowAutoAssignmentSelector.Decision decision = selector.decide(task, List.of(1001L, 1002L), null,
+                WorkflowAutoAssignmentStrategy.NODE_AFFINITY, WorkflowNodeAffinityFallback.CLAIM,
+                WorkflowNodeAffinityScope.AFFINITY_KEY);
+        assertThat(decision.userId()).isEqualTo(1002L);
+        assertThat(decision.affinityScope()).isEqualTo(WorkflowNodeAffinityScope.AFFINITY_KEY);
+    }
+
+    @Test
+    void nodeAffinityFallsBackToNextRecentHandlerWhenLatestIsNotCandidate() {
+        // Issue #1556 验收补充：最近办理人已不在候选集时，按由近及远逐条回退，而不是直接落到 nodeAffinityFallback。
+        prepareActiveMembers();
+        StartedWorkflow first = startScopedAffinityWorkflow("BIZ-GONE-V1", "PROJECT-GONE");
+        taskRuntimeService.advanceRuntimeTasks(first.processInstanceId());
+        Task firstTask = taskService.createTaskQuery()
+                .processInstanceId(first.processInstanceId())
+                .taskDefinitionKey("scoped_review")
+                .singleResult();
+        switchUser(1001L, "admin");
+        taskRuntimeService.claim(claimOf(firstTask.getId()));
+        taskRuntimeService.unclaimWithResult(claimOf(firstTask.getId()));
+        switchUser(1002L, "finance");
+        taskRuntimeService.claim(claimOf(firstTask.getId()));
+        CompleteWorkflowTaskCommand complete = new CompleteWorkflowTaskCommand();
+        complete.setTaskId(firstTask.getId());
+        complete.setComment("初审通过");
+        taskRuntimeService.complete(complete);
+
+        // 新申请把候选人收窄到 admin：最近的 finance 已不在候选集，应回退到次近且仍在候选集的 admin。
+        StartedWorkflow narrowed = startScopedAffinityWorkflow("BIZ-GONE-V2", "PROJECT-GONE", "\"admin\"");
+        taskRuntimeService.advanceRuntimeTasks(narrowed.processInstanceId());
+        Task narrowedTask = taskService.createTaskQuery()
+                .processInstanceId(narrowed.processInstanceId())
+                .taskDefinitionKey("scoped_review")
+                .singleResult();
+        assertThat(narrowedTask.getAssignee()).isEqualTo("admin");
+    }
+
+    @Test
     void autoAssignRecordAttributesRealAssigneeInsteadOfTriggeringUser() {
         prepareActiveMembers();
         StartedWorkflow first = startScopedAffinityWorkflow("BIZ-1269-V1", "PROJECT-1269");
@@ -1121,10 +1864,32 @@ class WorkflowTaskRuntimeServiceIntegrationTest {
         return new StartedWorkflow(applyId, instance.getProcessInstanceId());
     }
 
+    private void insertApplyRow(Long id, String processInstanceId, String businessKey, String createdAt) {
+        jdbcTemplate.update("""
+                insert into workflow_business_apply
+                    (id, tenant_id, apply_code, business_type, business_key, affinity_key, apply_title,
+                     process_instance_id, created_at)
+                values (?, ?, ?, 'SCOPED_AFFINITY', ?, 'PROJECT-LAYER', '跨实例分层用例', ?, ?)
+                """, id, MangoContextHolder.tenantId(), "APPLY-" + id, businessKey, processInstanceId, createdAt);
+    }
+
+    private void insertTaskRecordRow(Long id, String processInstanceId, Long operatorId, String createdTime) {
+        jdbcTemplate.update("""
+                insert into workflow_task_record
+                    (id, tenant_id, process_instance_id, task_definition_key, action, action_name,
+                     operator_id, created_time)
+                values (?, ?, ?, 'scoped_review', 'CLAIM', '认领', ?, ?)
+                """, id, MangoContextHolder.tenantId(), processInstanceId, operatorId, createdTime);
+    }
+
     private StartedWorkflow startScopedAffinityWorkflow(String businessKey, String affinityKey) {
+        return startScopedAffinityWorkflow(businessKey, affinityKey, "\"admin\",\"finance\"");
+    }
+
+    private StartedWorkflow startScopedAffinityWorkflow(String businessKey, String affinityKey, String assigneeIds) {
         repositoryService.createDeployment()
                 .name("scoped-affinity-runtime")
-                .addString("scoped-affinity.bpmn20.xml", scopedAffinityBpmn())
+                .addString("scoped-affinity.bpmn20.xml", scopedAffinityBpmn(assigneeIds))
                 .deploy();
         ProcessDefinition processDefinition = repositoryService.createProcessDefinitionQuery()
                 .processDefinitionKey("scoped_affinity_runtime")
@@ -1151,7 +1916,7 @@ class WorkflowTaskRuntimeServiceIntegrationTest {
         return new StartedWorkflow(applyId, instance.getProcessInstanceId());
     }
 
-    private String scopedAffinityBpmn() {
+    private String scopedAffinityBpmn(String assigneeIds) {
         return """
                 <?xml version="1.0" encoding="UTF-8"?>
                 <definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
@@ -1164,14 +1929,14 @@ class WorkflowTaskRuntimeServiceIntegrationTest {
                     <sequenceFlow id="flow_start_scoped" sourceRef="start" targetRef="scoped_review"/>
                     <userTask id="scoped_review" name="风控审批">
                       <extensionElements>
-                        <mango:mangoApprovalConfig><![CDATA[{"assignmentMode":"AUTO","autoAssignmentStrategy":"NODE_AFFINITY","nodeAffinityFallback":"CLAIM","nodeAffinityScope":"AFFINITY_KEY","assigneeType":"SPECIFIED_USER","assigneeIds":["admin","finance"],"actions":{"complete":{"enabled":true}}}]]></mango:mangoApprovalConfig>
+                        <mango:mangoApprovalConfig><![CDATA[{"assignmentMode":"AUTO","autoAssignmentStrategy":"NODE_AFFINITY","nodeAffinityFallback":"CLAIM","nodeAffinityScope":"AFFINITY_KEY","assigneeType":"SPECIFIED_USER","assigneeIds":[%s],"actions":{"complete":{"enabled":true}}}]]></mango:mangoApprovalConfig>
                       </extensionElements>
                     </userTask>
                     <sequenceFlow id="flow_scoped_end" sourceRef="scoped_review" targetRef="end"/>
                     <endEvent id="end"/>
                   </process>
                 </definitions>
-                """;
+                """.formatted(assigneeIds);
     }
 
     private String nodeAffinityBpmn() {
@@ -1366,6 +2131,41 @@ class WorkflowTaskRuntimeServiceIntegrationTest {
     }
 
     private void rebuildWorkflowTables() {
+        jdbcTemplate.execute("drop table if exists identity_user");
+        jdbcTemplate.execute("""
+                create table identity_user (
+                    id bigint not null,
+                    tenant_id varchar(64) not null,
+                    username varchar(100) not null,
+                    primary key (id)
+                )
+                """);
+        jdbcTemplate.execute("drop table if exists workflow_process_participant");
+        jdbcTemplate.execute("""
+                create table workflow_process_participant (
+                    id bigint not null,
+                    tenant_id bigint not null,
+                    process_instance_id varchar(128) not null,
+                    user_id bigint,
+                    participant_type varchar(32) not null,
+                    active boolean not null,
+                    last_participated_at timestamp,
+                    primary key (id)
+                )
+                """);
+        jdbcTemplate.execute("drop table if exists identity_user_attendance");
+        jdbcTemplate.execute("""
+                create table identity_user_attendance (
+                    id bigint not null,
+                    tenant_id bigint not null,
+                    user_id bigint not null,
+                    attendance_status varchar(32) not null,
+                    effective_from timestamp not null,
+                    effective_to timestamp,
+                    remark varchar(255),
+                    primary key (id)
+                )
+                """);
         jdbcTemplate.execute("drop table if exists workflow_auto_assignment_state");
         jdbcTemplate.execute("drop table if exists workflow_business_apply_attribute");
         jdbcTemplate.execute("drop table if exists workflow_business_apply_current_task");
@@ -1914,6 +2714,107 @@ class WorkflowTaskRuntimeServiceIntegrationTest {
         @Bean
         TenantMemberProvider tenantMemberProvider() {
             return mock(TenantMemberProvider.class);
+        }
+
+        @Bean
+        TestSystemConfigProvider systemConfigProvider() {
+            return new TestSystemConfigProvider();
+        }
+
+        @Bean
+        TestCustomStrategyProvider customStrategyProvider() {
+            return new TestCustomStrategyProvider();
+        }
+
+        @Bean
+        TestAuthorizationProvider authorizationProvider() {
+            return new TestAuthorizationProvider();
+        }
+    }
+
+    static class TestAuthorizationProvider implements IAuthorizationProvider {
+
+        private volatile Set<String> roleCodes = Set.of();
+
+        void reset() {
+            roleCodes = Set.of();
+        }
+
+        void setRoles(Set<String> roles) {
+            roleCodes = Set.copyOf(roles);
+        }
+
+        @Override
+        public AuthorizationSnapshotVO load(AuthorizationQuery query) {
+            return AuthorizationSnapshotVO.of(roleCodes, Set.of(), Set.of());
+        }
+    }
+
+    static class TestCustomStrategyProvider implements WorkflowAutoAssignmentStrategyProvider {
+
+        private volatile Long selected;
+        private volatile boolean fail;
+        private volatile WorkflowAutoAssignmentContext context;
+
+        void reset() {
+            selected = null;
+            fail = false;
+            context = null;
+        }
+
+        @Override
+        public String strategyCode() {
+            return "CUSTOM_PICK";
+        }
+
+        @Override
+        public Long select(WorkflowAutoAssignmentContext context) {
+            this.context = context;
+            if (fail) {
+                throw new IllegalStateException("custom strategy failed");
+            }
+            return selected;
+        }
+    }
+
+    static class TestSystemConfigProvider implements SystemConfigProvider {
+
+        private final Map<String, String> values = new ConcurrentHashMap<>();
+
+        void put(String key, String value) {
+            values.put(key, value);
+        }
+
+        void remove(String key) {
+            values.remove(key);
+        }
+
+        void clear() {
+            values.clear();
+        }
+
+        @Override
+        public String getValue(String configKey) {
+            return values.get(configKey);
+        }
+
+        @Override
+        public Boolean getBooleanValue(String configKey, Boolean defaultValue) {
+            String value = values.get(configKey);
+            return value == null ? defaultValue : Boolean.valueOf(value);
+        }
+
+        @Override
+        public Integer getIntegerValue(String configKey, Integer defaultValue) {
+            String value = values.get(configKey);
+            if (value == null) {
+                return defaultValue;
+            }
+            try {
+                return Integer.valueOf(value);
+            } catch (NumberFormatException ignored) {
+                return defaultValue;
+            }
         }
     }
 

@@ -25,7 +25,7 @@
 | R2 | 表单使用方 | 传入 `items` 与响应式 `model` | 渲染字段、分区、栅格，并按 key 回写 | 字段不渲染或值不回写 | 组件测试覆盖渲染、visible、onChange |
 | R3 | 弹窗表单使用方 | `submitArea: 'builtin'` | 校验通过后触发 `submit(model)`，失败不触发 | 失败仍提交或重复提交 | 组件测试覆盖通过/失败/重置分支 |
 | R4 | 页面骨架使用方 | `submitArea: false` | 不渲染提交区 | 出现双操作区 | 组件测试断言无提交区 |
-| R5 | 搜索面板使用方 | 传入 `items` | 渲染配置字段并回写 model；不传 items 时模板插槽不变 | 配置字段不渲染或模板模式回归 | 新增 7 个搜索面板测试 + 既有 9 个布局测试通过 |
+| R5 | 搜索面板使用方 | 传入 `items` | 渲染配置字段并回写 model；不传 items 时模板插槽不变 | 配置字段不渲染或模板模式回归 | 新增 8 个搜索面板测试 + 既有 9 个布局测试通过 |
 
 ## 4. 技术决定
 
@@ -65,7 +65,7 @@
 | R1 | 包导出 | `pnpm package-exports:check` | PASS | `Package export check passed` |
 | R1 | 消费者类型检查 | `pnpm package-consumer:typecheck -- --reuse-build` | PASS | 退出码 0，tarball 打包与类型消费检查通过 |
 | R1 | 产品目录 | `pnpm catalog:check` | BLOCKED | `Maven Effective Model export failed`；主工作区 main 执行同样失败，属于环境基线问题 |
-| R5 | 搜索面板配置模式 | `pnpm --filter @mango/common exec vitest run components/MangoSearchPanel/__tests__/MangoSearchPanel.spec.ts` | PASS | 7 个用例通过（含未传 model 实例隔离、items 空数组回落） |
+| R5 | 搜索面板配置模式 | `pnpm --filter @mango/common exec vitest run components/MangoSearchPanel/__tests__/MangoSearchPanel.spec.ts` | PASS | 8 个用例通过（含未传 model 实例隔离、外层 el-form 绑定、items 空数组回落） |
 | R5 | 搜索面板模板模式回归 | `pnpm --filter @mango/common exec vitest run components/MangoListPage/__tests__/MangoPageLayout.spec.ts` | PASS | 9 个既有用例通过 |
 | R5 | common 构建 | `pnpm --filter @mango/common build` | PASS | `dist/index.js`、`dist/style.css` 正常 |
 | R5 | 全仓构建 | `pnpm build` | PASS | 退出码 0 |
@@ -86,9 +86,9 @@
 
 | 阻塞项 | 修复 |
 |---|---|
-| 未传 `model` 时共写模块级 `EMPTY_MODEL` | `MangoSearchPanel` 改为实例级 `localModel`；README 明确配置模式必须传 `model`；新增双实例隔离测试 |
+| 未传 `model` 时共写模块级 `EMPTY_MODEL` | `MangoSearchPanel` 改为实例级 `localModel`，外层 `el-form` 统一绑定 `searchModel`；README 明确配置模式必须传 `model`；新增双实例隔离与 el-form 绑定测试 |
 | `bare` 未进入公共类型与文档 | `bare` 收进 `MangoFormProps` 并补 README Props 说明 |
 | `component-contracts.json` 假覆盖证据 | 删除 5 个组件 10 处 `MangoSearchPanel.spec.ts` 登记，只保留 `MangoSearchPanel` 自身 |
 | `@mango/form` 样式未进 admin 聚合 | 采用评审给出的文档方案：form README 与搜索面板 README 明确消费方单独引入；面板样式补齐 `el-input-number` 宽度 |
-| 两套校验语义 | `validators.ts` 全面对齐 `toolsValidate`（身份证日期段、银行卡、中文姓名、邮箱、端口、URL、IP）；新增 validators 测试 |
+| 两套校验语义 | `validators.ts` 与 `toolsValidate` 同步校验真实出生日期、严格整数端口与各格式规则；新增 validators/common 测试 |
 | 新增包 stylelint 报错 | `packages/form/src/style.css` 的 `0px` 改为 `0`，`max-width` 改为 `width <=` range 写法 |

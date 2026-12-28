@@ -116,18 +116,31 @@ public class FileHandlerService {
     }
 
     /**
-     * 把引擎内部相对路径转换成对外访问地址。
+     * 把引擎内部相对路径转换成对外访问地址，已是绝对 URL 的输入原样返回。
      *
-     * @param relativePath {@link #getRelativePath(String)} 的结果，如 {@code /file-1-abc.mp4}
-     * @return 以 {@link #PUBLIC_FILE_PATH_PREFIX} 开头的同源地址
+     * @param relativePath {@link #getRelativePath(String)} 的结果，如 {@code /file-1-abc.mp4}，或已构造好的绝对 URL
+     * @return 以 {@link #PUBLIC_FILE_PATH_PREFIX} 开头的同源地址，或入参的绝对 URL
      */
     public static String toPublicPath(String relativePath) {
         String path = PUBLIC_FILE_PATH_PREFIX;
         if (ObjectUtils.isEmpty(relativePath)) {
             return withBaseUrl(path);
         }
+        if (isAbsoluteUrl(relativePath)) {
+            return relativePath;
+        }
         String normalized = relativePath.startsWith("/") ? relativePath : "/" + relativePath;
+        if (normalized.equals(path) || normalized.startsWith(path + "/")) {
+            return withBaseUrl(normalized);
+        }
         return withBaseUrl(path + normalized);
+    }
+
+    private static boolean isAbsoluteUrl(String value) {
+        return value.regionMatches(true, 0, "http://", 0, 7)
+                || value.regionMatches(true, 0, "https://", 0, 8)
+                || value.regionMatches(true, 0, "ftp://", 0, 6)
+                || value.regionMatches(true, 0, "file://", 0, 7);
     }
 
     /**
@@ -229,7 +242,6 @@ public class FileHandlerService {
      * @return 图片访问地址
      */
     public String getPdf2jpgUrl(String pdfFilePath, int index) {
-        String baseUrl = BaseUrlFilter.getBaseUrl();
         pdfFilePath = pdfFilePath.replace(fileDir, "");
         String pdfFolder = pdfFilePath.substring(0, pdfFilePath.length() - 4);
         // 对整个路径进行编码，包括特殊字符
@@ -239,7 +251,7 @@ public class FileHandlerService {
                 .replaceAll("%5C", "/")  // 恢复反斜杠
                 .replaceAll("\\+", "%20");  // 空格处理
         // 构建URL：使用_作为分隔符（这是kkFileView压缩包预览的常见格式）
-        String url = baseUrl + encodedPath + "/" + index + PDF2JPG_IMAGE_FORMAT;
+        String url = toPublicPath(encodedPath + "/" + index + PDF2JPG_IMAGE_FORMAT);
         return url;
 
     }

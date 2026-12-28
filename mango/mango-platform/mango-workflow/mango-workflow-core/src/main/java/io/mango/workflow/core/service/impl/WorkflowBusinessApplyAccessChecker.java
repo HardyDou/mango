@@ -16,7 +16,7 @@ import java.util.List;
  * 统一执行业务申请读取权限校验。
  * <p>
  * 业务模块通过 Provider 在自己的业务表上完成细粒度判断；没有匹配 Provider
- * 时仅允许当前租户内的申请人读取，避免历史接口在未接入 Provider 时退化成全局可读。
+ * 时仅校验租户一致，同租户登录用户即可读取（业务独立部署时 Provider 不在平台进程）。
  */
 @Component
 public class WorkflowBusinessApplyAccessChecker {
@@ -49,10 +49,8 @@ public class WorkflowBusinessApplyAccessChecker {
         List<WorkflowBusinessApplyDataPermissionProvider> matched = providers.orderedStream()
                 .filter(provider -> supports(provider, businessType))
                 .toList();
-        boolean allowed = matched.isEmpty()
-                ? defaultOwnerTenantCheck(context)
-                : matched.stream().anyMatch(provider -> provider.canRead(context));
-        return allowed;
+        return matched.isEmpty()
+                || matched.stream().anyMatch(provider -> provider.canRead(context));
     }
 
     /** 从 Workflow 持久化事实构造不可伪造的权限上下文。 */
@@ -78,14 +76,6 @@ public class WorkflowBusinessApplyAccessChecker {
 
     private boolean supports(WorkflowBusinessApplyDataPermissionProvider provider, String businessType) {
         return provider != null && provider.supports(businessType);
-    }
-
-    private boolean defaultOwnerTenantCheck(WorkflowBusinessApplyAccessVO context) {
-        Long currentUser = MangoContextHolder.userId();
-        if (currentUser == null) {
-            return false;
-        }
-        return currentUser.equals(context.getApplicantId());
     }
 
     private String normalize(String value) {

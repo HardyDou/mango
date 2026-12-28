@@ -53,7 +53,7 @@ grep -rn "待领取\|CLAIMABLE\|claimTask\|/workflow/tasks/claim" path/to/backen
 适用：业务希望“任务到达即到人”，例如“沿用上一轮办理人”。
 
 1. 节点设 `assignmentMode=AUTO`。
-2. 选择策略：`autoAssignmentStrategy=ROUND_ROBIN`（轮询）、`LEAST_TASKS`（任务量最少）、`AFFINITY`（优先同一流程实例最近完成任务且仍在候选集的人）、`NODE_AFFINITY`（优先同一节点最早处理过的人，可配 `nodeAffinityScope=BUSINESS_KEY|AFFINITY_KEY` 跨轮次复用）。
+2. 选择策略：`autoAssignmentStrategy=ROUND_ROBIN`（轮询）、`LEAST_TASKS`（任务量最少）、`AFFINITY`（优先同一流程实例最近完成任务且仍在候选集的人）、`NODE_AFFINITY`（优先同一节点最近处理过的人，可配 `nodeAffinityScope=BUSINESS_KEY|AFFINITY_KEY` 跨轮次复用）。
 3. 删除业务侧的自动领取代码；任务从创建起就带 `assignee`。
 4. 删除 `actions.claim`。
 

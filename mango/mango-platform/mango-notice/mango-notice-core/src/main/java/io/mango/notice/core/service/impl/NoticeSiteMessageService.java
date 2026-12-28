@@ -10,7 +10,7 @@ import io.mango.common.vo.PageResult;
 import io.mango.infra.context.api.MangoContextHolder;
 import io.mango.infra.event.api.DomainEvent;
 import io.mango.infra.event.api.IDomainEventPublisher;
-import io.mango.infra.realtime.api.RealtimeApi;
+import io.mango.realtime.api.RealtimeApi;
 import io.mango.notice.api.command.CompleteNoticeSiteMessageActionCommand;
 import io.mango.notice.api.command.ExecuteNoticeSiteMessageActionCommand;
 import io.mango.notice.api.command.MarkNoticeReadCommand;

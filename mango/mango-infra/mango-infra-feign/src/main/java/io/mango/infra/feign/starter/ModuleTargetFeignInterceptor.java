@@ -5,10 +5,13 @@ import feign.RequestTemplate;
 import io.mango.infra.module.api.ModuleInfo;
 import io.mango.infra.module.api.ModuleInfoResolver;
 import org.springframework.beans.factory.ObjectProvider;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.core.Ordered;
 
 import java.net.URI;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 /**
  * Rewrites Feign module targets to real deployment service targets.
@@ -17,14 +20,39 @@ public class ModuleTargetFeignInterceptor implements RequestInterceptor, Ordered
 
     public static final int ORDER = 0;
 
-    private final ObjectProvider<ModuleInfoResolver> resolverProvider;
+    private static final Logger LOG = LoggerFactory.getLogger(ModuleTargetFeignInterceptor.class);
+
+    private final Supplier<ModuleInfoResolver> resolverSupplier;
 
     public ModuleTargetFeignInterceptor(ObjectProvider<ModuleInfoResolver> resolverProvider) {
-        this.resolverProvider = resolverProvider;
+        this.resolverSupplier = uniqueResolver(resolverProvider);
     }
 
     ModuleTargetFeignInterceptor(ModuleInfoResolver resolver) {
-        this.resolverProvider = new StaticModuleInfoResolverProvider(resolver);
+        this.resolverSupplier = () -> resolver;
+    }
+
+    ModuleTargetFeignInterceptor(Supplier<ModuleInfoResolver> resolverSupplier) {
+        this.resolverSupplier = resolverSupplier;
+    }
+
+    ModuleTargetFeignInterceptor(ObjectProvider<CompositeModuleInfoResolver> compositeProvider,
+                                 ObjectProvider<ModuleInfoResolver> resolverProvider) {
+        this(ModuleInfoResolverSuppliers.prefer(compositeProvider::getIfAvailable, resolverProvider));
+    }
+
+    /**
+     * 多个解析器并存且都标了 primary 时 getIfAvailable 会抛异常，这里退化为「没有解析器」交给调用方降级。
+     */
+    private static Supplier<ModuleInfoResolver> uniqueResolver(ObjectProvider<ModuleInfoResolver> provider) {
+        return () -> {
+            try {
+                return provider.getIfAvailable();
+            } catch (RuntimeException e) {
+                LOG.debug("Mango module resolver lookup skipped: {}", e.getMessage());
+                return null;
+            }
+        };
     }
 
     @Override
@@ -39,12 +67,15 @@ public class ModuleTargetFeignInterceptor implements RequestInterceptor, Ordered
         if (moduleName == null || moduleName.isBlank()) {
             return;
         }
-        ModuleInfoResolver resolver = resolverProvider.getIfAvailable();
+        ModuleInfoResolver resolver = resolverSupplier.get();
         if (resolver == null) {
+            LOG.debug("Mango module target not resolved: module={}, reason=no ModuleInfoResolver", moduleName);
             return;
         }
         Optional<ModuleInfo> moduleInfo = resolver.resolve(moduleName);
         if (moduleInfo.isEmpty()) {
+            LOG.debug("Mango module target not resolved: module={}, resolver={}, reason=no module deployment info",
+                    moduleName, resolver.getClass().getSimpleName());
             return;
         }
 
@@ -110,32 +141,4 @@ public class ModuleTargetFeignInterceptor implements RequestInterceptor, Ordered
         return withLeadingSlash;
     }
 
-    private static class StaticModuleInfoResolverProvider implements ObjectProvider<ModuleInfoResolver> {
-
-        private final ModuleInfoResolver resolver;
-
-        StaticModuleInfoResolverProvider(ModuleInfoResolver resolver) {
-            this.resolver = resolver;
-        }
-
-        @Override
-        public ModuleInfoResolver getObject(Object... args) {
-            return resolver;
-        }
-
-        @Override
-        public ModuleInfoResolver getIfAvailable() {
-            return resolver;
-        }
-
-        @Override
-        public ModuleInfoResolver getIfUnique() {
-            return resolver;
-        }
-
-        @Override
-        public ModuleInfoResolver getObject() {
-            return resolver;
-        }
-    }
 }

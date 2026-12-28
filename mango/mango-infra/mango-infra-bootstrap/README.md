@@ -60,12 +60,15 @@ MangoApplication.run(MyApplication.class, args);
 | `mango.bootstrap.environment-key` | `default` | 同一环境的锁、回执和 Runtime lease 作用域。 |
 | `mango.bootstrap.lock-timeout-seconds` | `30` | 获取数据库级 Bootstrap 锁的最长时间。 |
 | `mango.bootstrap.instance-id` | 自动生成 | Runtime 实例 lease 标识。 |
+| `mango.bootstrap.runtime-lease-enabled` | `true` | `false` 表示参与方模式：本应用不申请、不续租 Runtime lease，收执由引导方（例如平台应用）持有。多个应用共用同一个库时必须为其余应用关闭；该开关在 `run()` 与 Web 容器初始化（`RuntimeReceiptServletContextInitializer`）两处都生效。 |
 | `mango.bootstrap.runtime-lease-ttl` | `30s` | Runtime lease 过期时间。 |
 | `mango.bootstrap.runtime-heartbeat-interval` | `10s` | Runtime lease 续租间隔。 |
 | `mango.release.id` | 无 | 必填，当前发布标识。 |
 | `mango.release.revision` | 无 | 必填，制品源码 revision。 |
 | `mango.release.generation` | `0` | 必填且必须为正数。 |
 | `mango.release.fingerprint` | 空 | 可选的构建期预期 fingerprint；填写后严格匹配。 |
+| `mango.bootstrap.control.url` | 空 | 收执库地址。留空时 `mango_bootstrap_control` 写在应用自己的库；每个应用独立库时填平台库，见 6.2。 |
+| `mango.bootstrap.control.username` / `.password` / `.driver-class-name` | `com.mysql.cj.jdbc.Driver` | 收执库连接信息，仅 `url` 非空时生效。 |
 
 ### 6.1 引导上下文与应用自动配置
 
@@ -76,6 +79,31 @@ MangoApplication.run(MyApplication.class, args);
 否则网关应用在引导阶段会报
 `required a bean of type 'org.springframework.boot.autoconfigure.web.ServerProperties'`。
 该排除项只对引导上下文生效（回执、结构校验、迁移照常），运行时上下文不受影响。
+
+### 6.2 收执库（`mango.bootstrap.control.*`）
+
+`mango_bootstrap_control` 是**权威账本**：应用 bootstrap 时写它，平台侧 `JdbcBootstrapRepository.assertAuthoritative`
+在登记资源声明（`POST /resource/declarations/register`）时读它校验 `release id` / `generation` / `fingerprint`。
+
+默认两者都在同一个库，所以单体/共库形态没问题。**每个应用一个独立库**时账本会分裂：
+
+- 应用把控制行写进自己的库；
+- 平台仍读自己的库 → `BOOTSTRAP_RECEIPT_MISSING`（资源声明登记 500，接口因此没有访问模式登记）。
+
+配置 `mango.bootstrap.control.url` 指向平台库即可：应用的表结构（Flyway）仍在自己库，
+只有控制行落到平台库，平台校验才能通过。收执库需已存在 `mango_bootstrap_control`
+表（平台应用 bootstrap 时会建；先起平台、再起业务应用）。
+
+```yaml
+mango:
+  bootstrap:
+    control:
+      url: ${MANGO_BOOTSTRAP_CONTROL_URL:jdbc:mysql://127.0.0.1:3306/mango_dev_mango_001}
+      username: ${MANGO_DB_USERNAME:}
+      password: ${MANGO_DB_PASSWORD:}
+```
+
+启动日志会打印 `Mango bootstrap control store uses a dedicated database: url=…`，便于确认生效。
 
 ## 7. API 与扩展
 
@@ -235,3 +263,9 @@ Maven `1.0.30`/`1.0.3x` 业务仓升级必须消费 Maven `1.0.31`、`@mango/pmo
 既有环境按 `plan -> apply --strategy=rolling -> verify -> runtime -> finalize` 执行。`apply` 只写入候选 generation，确认新 Runtime receipt 的 environment、revision、generation、fingerprint 和 fencing token 一致且旧 lease 排空后才可 finalize。finalize 前失败使用 `abort`，它清除 candidate、恢复 stable 写权并递增 fencing token；finalize 开始后只能续跑 finalize。Runtime 不执行 Flyway、Resource 初始化或自动修复缺失回执。
 
 Maven `1.0.31` 的 Resource 步骤 fingerprint 使用独立的 canonical JSON mapper，不再受 Bootstrap 非 Web 与 Runtime Web/HTTP Jackson 序列化差异影响。诊断时可开启 DEBUG 查看 Runtime 总 fingerprint、逐步骤 hash、Resource 模块数和声明数；日志不输出完整业务声明或敏感字段。
+
+### 6.3 关闭引导
+
+无持久化需求的服务（文件预览引擎、纯网关等）设置 `mango.bootstrap.enabled=false` 后，
+引导自动装配整体不生效：不建表、不写收执行、不做运行期租约，也不会因为 classpath 上碰巧存在 H2
+而把内存库当成正式库。默认 `true`，缺省行为不变。

@@ -28,7 +28,10 @@ public enum CommonCode implements BizCode {
     NOT_FOUND(404, "资源不存在"),
 
     /** 系统繁忙。 */
-    SERVER_ERROR(500, "系统繁忙，请稍后再试");
+    SERVER_ERROR(500, "系统繁忙，请稍后再试"),
+
+    /** 下游服务暂不可用。 */
+    SERVICE_UNAVAILABLE(503, "服务暂不可用，请稍后重试");
 
     /** 业务状态码。 */
     private final int code;

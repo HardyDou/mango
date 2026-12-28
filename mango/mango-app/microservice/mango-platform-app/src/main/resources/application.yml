@@ -32,11 +32,51 @@ mybatis-plus:
 mango:
   captcha:
     required-paths: []
+  web:
+    # 部署在网关之后：信任网关清空外部同名头后下发的主体头
+    gateway-trust-headers: true
+    inner:
+      token: ${MANGO_INTERNAL_CALL_TOKEN:}
+      additional-paths:
+        - /resource/declarations/register
   gateway:
     auth-enabled: true
   security:
+    # 本应用的主安全链由 auth-starter 提供；authorization-starter 的兜底链会让
+    # 两条 any-request 链并存直接启动失败（UnreachableFilterChainException）。
+    default-chain-enabled: false
     jwt:
       secret: ${JWT_SECRET:mango-secret-key-for-jwt-token-generation-must-be-at-least-256-bits}
+  auth:
+    security:
+      permit-paths:
+        - /error
+        - /realtime/transports/websocket
+        - /realtime/transports/sse
+        - /realtime/transports/probe/**
+  access:
+    ip-whitelist:
+      enabled: true
+      rules:
+        # /actuator/** 不参与 API 资源声明同步，探针只能靠本白名单放行
+        - path-pattern: /actuator/health/**
+          methods:
+            - GET
+          cidrs:
+            - 127.0.0.1/32
+            - ::1/128
+            - 10.0.0.0/8
+            - 172.16.0.0/12
+            - 192.168.0.0/16
+        - path-pattern: /actuator/info
+          methods:
+            - GET
+          cidrs:
+            - 127.0.0.1/32
+            - ::1/128
+            - 10.0.0.0/8
+            - 172.16.0.0/12
+            - 192.168.0.0/16
   crypto:
     sm4:
       secret-key: ${MANGO_CRYPTO_SM4_SECRET_KEY:}
@@ -48,6 +88,11 @@ mango:
         default-tenant-id: ${MANGO_DEFAULT_TENANT_ID:1}
     flyway:
       modules:
+        # cms 与信息采集合并进平台应用部署，迁移随平台库一起执行
+        mango-cms:
+          enabled: true
+        mango-information:
+          enabled: true
         system:
           enabled: true
           out-of-order: true
@@ -112,6 +157,10 @@ mango:
   event:
     outbox:
       enabled: true
+  infra:
+    realtime:
+      server:
+        enabled: true
 
 flowable:
   database-schema-update: false

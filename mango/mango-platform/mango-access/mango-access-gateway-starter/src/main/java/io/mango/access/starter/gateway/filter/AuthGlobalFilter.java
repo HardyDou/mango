@@ -88,6 +88,8 @@ public class AuthGlobalFilter implements GlobalFilter, Ordered {
             headers.remove(MangoContextHeaders.PARTY_TYPE);
             headers.remove(MangoContextHeaders.PARTY_ID);
             headers.remove(MangoContextHeaders.APP_CODE);
+            // 内部调用令牌只能由服务间 Feign 携带；外部请求伪造该头必须剥离，否则可绕过下游资源鉴权。
+            headers.remove(MangoContextHeaders.INTERNAL_CALL);
         }).build();
     }
 

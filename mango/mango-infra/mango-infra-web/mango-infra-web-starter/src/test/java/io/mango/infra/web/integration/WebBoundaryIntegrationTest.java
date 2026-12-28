@@ -4,7 +4,6 @@ import io.mango.common.exception.BizException;
 import io.mango.common.result.R;
 import io.mango.infra.kv.api.IKvStore;
 import io.mango.infra.web.api.Inner;
-import io.mango.infra.web.util.InternalCallSignature;
 import jakarta.validation.constraints.NotBlank;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -49,7 +48,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
         properties = {
                 "spring.main.banner-mode=off",
                 "spring.jackson.deserialization.fail-on-unknown-properties=true",
-                "mango.web.inner.secret=web-e2e-secret"
+                "mango.web.inner.token=web-e2e-secret"
         })
 @ExtendWith(OutputCaptureExtension.class)
 @Tag("flow")
@@ -141,29 +140,19 @@ class WebBoundaryIntegrationTest {
     }
 
     @Test
-    void innerCall_validSignature_passesOnceAndRejectsReplay() {
-        String path = "/test/web/inner";
-        String rawQuery = "tag=2&tag=1";
-        String timestamp = Long.toString(System.currentTimeMillis());
-        String nonce = "web-e2e-nonce";
-        String signature = InternalCallSignature.sign(timestamp, nonce, "GET", path,
-                InternalCallSignature.canonicalizeRawQuery(rawQuery), SECRET);
-        HttpHeaders headers = new HttpHeaders();
-        headers.set("X-Internal-Call", "true");
-        headers.set("X-Internal-Timestamp", timestamp);
-        headers.set("X-Internal-Nonce", nonce);
-        headers.set("X-Internal-Signature", signature);
-        HttpEntity<Void> request = new HttpEntity<>(headers);
-
-        ResponseEntity<String> first = restTemplate.exchange(path + "?" + rawQuery,
-                HttpMethod.GET, request, String.class);
-        ResponseEntity<String> replay = restTemplate.exchange(path + "?" + rawQuery,
-                HttpMethod.GET, request, String.class);
-
+    void innerCall_validToken_passesAndWrongTokenIsRejected() {
+        HttpHeaders ok = new HttpHeaders();
+        ok.set("X-Internal-Call", SECRET);
+        ResponseEntity<String> first = restTemplate.exchange("/test/web/inner?tag=2&tag=1",
+                HttpMethod.GET, new HttpEntity<Void>(ok), String.class);
         assertEquals(HttpStatus.OK, first.getStatusCode());
         assertEquals("1,2", first.getBody());
-        assertEquals(HttpStatus.FORBIDDEN, replay.getStatusCode());
-        assertTrue(replay.getBody().contains("Nonce already used"));
+
+        HttpHeaders wrong = new HttpHeaders();
+        wrong.set("X-Internal-Call", "not-the-token");
+        ResponseEntity<String> rejected = restTemplate.exchange("/test/web/inner?tag=2&tag=1",
+                HttpMethod.GET, new HttpEntity<Void>(wrong), String.class);
+        assertEquals(HttpStatus.FORBIDDEN, rejected.getStatusCode());
     }
 
     @Test

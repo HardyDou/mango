@@ -1,6 +1,6 @@
 # @mango/file Components
 
-本入口说明 `@mango/file` 的公共组件：`MUpload`、`MangoAttachmentUploadGrid` 和 `FilePreviewPanel`。它们用于业务表单上传文件、按资料分类上传、详情页预览文件、工作流运行时表单上传附件。
+本入口说明 `@mango/file` 的公共组件：`MUpload`、`MangoAttachmentUploadGrid`、`FilePreviewPanel` 和 `MangoPdfStampLocator`。它们用于业务表单上传文件、按资料分类上传、详情页预览文件、工作流运行时表单上传附件，以及在 PDF 页面拖拽定位签章。
 
 ## 1. 概览
 
@@ -13,6 +13,7 @@
 | 普通文件上传 | `MUpload`                                                                                |
 | 分类卡片上传 | `MangoAttachmentUploadGrid`                                                              |
 | 预览文件     | `FilePreviewPanel`                                                                       |
+| PDF 签章定位 | `MangoPdfStampLocator`                                                                   |
 | 上传组件类型 | `UploadColumn`、`UploadColumnKey`、`UploadDisplay`、`UploadSizeRules`、`UploadValueType` |
 
 ### 分类卡片上传
@@ -322,14 +323,92 @@ const fileIds = ref<string[]>([]);
 - 未入库文本用 `textContent` 渲染；`file` 只用于展示文件名和大小。
 - 没有可预览内容时展示空态，不会自动下载。
 
+### PDF 签章拖拽定位
+
+`MangoPdfStampLocator` 是弹框形态的 PDF 页面签章定位器：按 `fileId` 走 Mango 文件预览令牌契约加载 PDF（`PDF` 直接读取预览内容，`CONVERTING` 轮询转换进度后读取已生成的 PDF 产物），在页面上点选签章放下并拖动调整位置，输出页码与毫米坐标。组件不绑定业务签章枚举、图标、默认尺寸或表单字段，全部由宿主通过 props 传入，组件只负责渲染与交互。
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue';
+import { MangoPdfStampLocator, type MangoPdfStampPosition, type MangoPdfStampTemplate } from '@mango/file';
+import '@mango/file/style.css';
+
+const visible = ref(true);
+const templates: MangoPdfStampTemplate[] = [
+  {
+    code: 1,
+    label: '企业公章',
+    icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" />',
+    widthMm: 38,
+    heightMm: 38,
+  },
+];
+const positions = ref<MangoPdfStampPosition[]>([{ code: 1, page: 1, x: 60, y: 240 }]);
+
+function handleConfirm(next: MangoPdfStampPosition[]) {
+  positions.value = next;
+}
+</script>
+
+<template>
+  <MangoPdfStampLocator
+    v-model:visible="visible"
+    :file-id="fileId"
+    :templates="templates"
+    :positions="positions"
+    multi
+    @confirm="handleConfirm"
+  />
+</template>
+```
+
+Props：
+
+| Prop        | 类型                       | 默认值             | 说明                                                            |
+| ----------- | -------------------------- | ------------------ | --------------------------------------------------------------- |
+| `visible`   | `boolean`                  | 必填               | 弹框显隐，支持 `v-model:visible`。                              |
+| `fileId`    | `string \| number \| null` | `null`             | 文件 ID 或 `mango-file:<id>` token，按 Mango 预览契约读取 PDF。 |
+| `templates` | `MangoPdfStampTemplate[]`  | `[]`               | 可选签章定义列表，决定工具栏中的签章项。                        |
+| `positions` | `MangoPdfStampPosition[]`  | `[]`               | 回显位置；`x`/`y` 为页面内章中心毫米坐标（PDF 原点在左下角）。  |
+| `title`     | `string`                   | `PDF 签章位置设置` | 弹框标题。                                                      |
+| `multi`     | `boolean`                  | `false`            | 是否允许一次定位多个签章。                                      |
+
+类型：
+
+| 类型                    | 字段                                                                                                                                   |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `MangoPdfStampTemplate` | `code: string \| number`、`label: string`、`icon: string \| Component`（SVG 字符串或 Vue 组件）、`widthMm: number`、`heightMm: number` |
+| `MangoPdfStampPosition` | `code: string \| number`、`page: number`（从 1 开始）、`x: number`、`y: number`（毫米）                                                |
+
+Events：
+
+| 事件             | 参数                      | 说明                                                             |
+| ---------------- | ------------------------- | ---------------------------------------------------------------- |
+| `update:visible` | `boolean`                 | 弹框关闭、取消或确定后同步显隐。                                 |
+| `confirm`        | `MangoPdfStampPosition[]` | 点击确定时回传当前全部签章位置，宿主据此映射业务字段并写回表单。 |
+| `cancel`         | 无                        | 点击取消或关闭弹框时触发，不改变位置数据。                       |
+
+`fileId` 读取链路：`fileApi.previewLink(fileId)` 取得 `renderMode` 与 `previewToken`；`PDF` 调用 `fileApi.previewContentByToken(token, { signal })`，`CONVERTING` 先 `previewProgress` 轮询，完成后 `previewArtifact` 读取 PDF 产物；其它模式提示“该文件暂不支持在 PDF 页面上定位”。签章边界按 PDF 当前页实际毫米尺寸限制，不假设固定 A4 页面。
+
+宿主 Vite 开发态请将 `@mango/file` 加入 `optimizeDeps.exclude`，避免依赖预构建把 `dist/assets` 内的 pdf.js worker 相对地址搬到 `.vite/deps` 下导致 404：
+
+```ts
+// vite.config.ts
+export default defineConfig({
+  optimizeDeps: { exclude: ['pdfjs-dist', '@mango/file'] },
+});
+```
+
 ## 5. 后端依赖
 
-| 能力                             | 后端依赖                                                     |
-| -------------------------------- | ------------------------------------------------------------ |
-| 上传、批量上传、下载、预览元数据 | `mango-file`。                                               |
-| 分片上传和秒传                   | `/file/files/uploads` 上传会话接口。                         |
-| 文档预览链接                     | `mango-file-preview` 的 `/file-preview/files/preview-link`。 |
-| Office/PDF 等文件处理            | `mango-infra-fileproc`。                                     |
+| 能力                             | 后端依赖                                                                                                |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| 上传、批量上传、下载、预览元数据 | `mango-file`。                                                                                          |
+| 分片上传和秒传                   | `/file/files/uploads` 上传会话接口。                                                                    |
+| 文档预览链接                     | `mango-file-preview` 的 `/file-preview/files/preview-link`。                                            |
+| 预览内容、转换进度与产物令牌接口 | `mango-file-preview` 的 `/file-preview/files/preview-content`、`preview-progress`、`preview-artifact`。 |
+| PDF 渲染与 worker 资源           | `pdfjs-dist`，worker 由构建产出到 `dist/assets` 并随包发布。                                            |
+| Office/PDF 等文件处理            | `mango-infra-fileproc`。                                                                                |
 
 ## 6. 权限与数据边界
 
@@ -349,6 +428,7 @@ const fileIds = ref<string[]>([]);
 2. 上传字段使用 `MUpload v-model="fileIds" value-type="id"`，业务接口保存文件 ID。
 3. 详情页使用 `FilePreviewPanel :file-id="fileId"` 回显预览和下载入口。
 4. 上传大小、扩展名、秒传和预览地址以后端 `GET /file/settings` 返回值为准。
+5. 需要在 PDF 上拖拽定位签章时使用 `MangoPdfStampLocator`，传入 `fileId`、`templates`、`positions` 并监听 `confirm`。
 
 ## 8. 问题排查
 
@@ -369,6 +449,14 @@ const fileIds = ref<string[]>([]);
 检查 `preview-link` 返回的 `renderMode`。`NOT_SUPPORTED` 只展示下载提示，不会自动下载；
 不要再用地址字段或扩展名让组件猜测渲染方式。
 
+**签章定位弹框提示“该文件暂不支持在 PDF 页面上定位”**
+
+检查 `preview-link` 返回的 `renderMode`；当前仅 `PDF` 与 `CONVERTING`（可转换为 PDF 的 Office 文件）支持页面拖拽定位。
+
+**非 PDF 文件长时间停在“文件转换中”**
+
+检查 `mango-file-preview` 转换引擎以及 `/file-preview/files/preview-progress`、`preview-artifact` 的返回状态。
+
 ## 9. 相关文档
 
 - [@mango/file README](../../README.md)
@@ -377,6 +465,12 @@ const fileIds = ref<string[]>([]);
 - [能力说明维护规范](../../../../../mango-pmo/rules/08-capability-docs.md)
 
 ## 10. 变更影响记录
+
+- 2026-12-24：新增 `MangoPdfStampLocator` PDF 签章拖拽定位组件，以及 `fileApi.previewContentByToken`、
+  `previewProgress`、`previewArtifact` 三个预览令牌接口封装。组件只接收 `fileId`、宿主注入的签章
+  `templates` / `positions` 与 `confirm` / `cancel` 回调，签章枚举、图标与尺寸不再内置；边界限制改为按当前页
+  实际尺寸计算。`pdfjs-dist` 作为包依赖，worker 资源随 `dist/assets` 发布（库构建 `base: './'`）。本记录不代表
+  npm 版本已经发布。
 
 - 2026-11-20：`FilePreviewPanel` 与 `MangoFilePreviewDialog` 的预览契约收敛为「给 `fileId` 即可」。
   渲染类型取自 `/file-preview/files/preview-link` 新增的 `renderMode` 字段，渲染分派收拢到一处，前端不再解析

@@ -1,6 +1,7 @@
 package io.mango.file.preview.starter;
 
 import io.mango.file.api.vo.FileDownloadVO;
+import io.mango.file.preview.core.config.FilePreviewProperties;
 import io.mango.file.preview.core.service.IFilePreviewService;
 import io.mango.file.preview.core.task.IFilePreviewTaskService;
 import io.mango.file.preview.starter.controller.FilePreviewPageController;
@@ -174,7 +175,7 @@ class FilePreviewPublicFileHttpTest {
         @Bean
         FilePreviewPageController filePreviewPageController(
                 IFilePreviewService filePreviewService, IFilePreviewTaskService previewTaskService) {
-            return new FilePreviewPageController(filePreviewService, previewTaskService);
+            return new FilePreviewPageController(filePreviewService, previewTaskService, new FilePreviewProperties());
         }
     }
 }

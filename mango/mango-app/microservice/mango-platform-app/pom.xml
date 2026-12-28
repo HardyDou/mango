@@ -39,8 +39,12 @@
             <artifactId>mango-infra-event-starter</artifactId>
         </dependency>
         <dependency>
-            <groupId>io.mango.infra.realtime</groupId>
-            <artifactId>mango-infra-realtime-starter</artifactId>
+            <groupId>io.mango.platform.realtime</groupId>
+            <artifactId>mango-realtime-starter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.mango.platform.event</groupId>
+            <artifactId>mango-platform-event-starter</artifactId>
         </dependency>
 
         <dependency>
@@ -73,6 +77,10 @@
         </dependency>
         <dependency>
             <groupId>io.mango.platform.resource</groupId>
+            <artifactId>mango-resource-starter-remote</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.mango.platform.resource</groupId>
             <artifactId>mango-resource-sync-starter</artifactId>
         </dependency>
         <dependency>
@@ -96,6 +104,30 @@
             <artifactId>mango-notice-starter</artifactId>
         </dependency>
         <dependency>
+            <groupId>io.mango.platform.home</groupId>
+            <artifactId>mango-home-starter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.mango.platform.calendar</groupId>
+            <artifactId>mango-calendar-starter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.mango.platform.link</groupId>
+            <artifactId>mango-link-starter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.mango.platform.gridlayout</groupId>
+            <artifactId>mango-grid-layout-starter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.mango.platform.integration</groupId>
+            <artifactId>mango-integration-starter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.mango.extension.ai</groupId>
+            <artifactId>mango-ai-starter</artifactId>
+        </dependency>
+        <dependency>
             <groupId>io.mango.platform.numgen</groupId>
             <artifactId>mango-numgen-starter</artifactId>
         </dependency>
@@ -108,12 +140,16 @@
             <artifactId>mango-job-starter</artifactId>
         </dependency>
         <dependency>
-            <groupId>io.mango.platform.file</groupId>
-            <artifactId>mango-file-starter</artifactId>
+            <groupId>io.mango.platform.cms</groupId>
+            <artifactId>mango-cms-starter</artifactId>
         </dependency>
         <dependency>
-            <groupId>io.mango.platform.file.preview</groupId>
-            <artifactId>mango-file-preview-starter</artifactId>
+            <groupId>io.mango.platform.information</groupId>
+            <artifactId>mango-information-starter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.mango.platform.file</groupId>
+            <artifactId>mango-file-starter-remote</artifactId>
         </dependency>
         <dependency>
             <groupId>io.mango.platform.template</groupId>
@@ -140,6 +176,11 @@
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
             <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
         </dependency>
     </dependencies>
 

@@ -60,3 +60,27 @@ test('fails closed when a required public version position is missing', () => {
     /npm view command must contain exactly one source version/u,
   );
 });
+
+test('treats an already projected README as up to date', () => {
+  const projected = projectCliReadmeVersion(source, '1.0.107', '1.0.108');
+  assert.equal(projectCliReadmeVersion(projected, '1.0.107', '1.0.108'), projected);
+  assert.doesNotThrow(() => assertCliReadmeProjection({
+    sourceContent: projected,
+    projectedContent: projected,
+    sourceVersion: '1.0.107',
+    targetVersion: '1.0.108',
+  }));
+});
+
+test('rejects a projection that diverges from an already projected README', () => {
+  const projected = projectCliReadmeVersion(source, '1.0.107', '1.0.108');
+  assert.throws(
+    () => assertCliReadmeProjection({
+      sourceContent: projected,
+      projectedContent: projected.replace('@mango/cli@1.0.108 --registry', '@mango/cli@1.0.109 --registry'),
+      sourceVersion: '1.0.107',
+      targetVersion: '1.0.108',
+    }),
+    /CLI README differs from the deterministic release version projection/u,
+  );
+});

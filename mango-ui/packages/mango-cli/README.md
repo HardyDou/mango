@@ -9,7 +9,7 @@
 | 项目          | 值                                                                                                                                        |
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | NPM 包        | `@mango/cli`                                                                                                                              |
-| 当前发布版本  | `1.4.23`                                                                                                                                  |
+| 当前发布版本  | `1.5.7`                                                                                                                                   |
 | bin 命令      | `mango`、`mango-cli`                                                                                                                      |
 | 命令入口      | `src/index.mjs`                                                                                                                           |
 | 发布 registry | 由发布配置或 `MANGO_RELEASE_NPM_PUBLISH_REGISTRY` 注入                                                                                    |
@@ -23,6 +23,7 @@
 | 新建 Mango 业务项目            | `mango init <project> --preset full`、`mango init <project> --preset custom`                                      | 新项目目录                                                                    |
 | custom 项目追加 Mango 可选能力 | `mango add file workflow --project-dir <dir>`                                                                     | 前端依赖、页面注册、runtime config、后端 POM、`mango.config.json`             |
 | 生成业务模块骨架               | `mango module add order --aggregate sales-order --project-dir <dir>`                                              | `backend/modules`、`frontend/packages`、POM、Flyway 模块开关、业务配置        |
+| 生成独立业务应用               | `mango app add order-service --module order --port 5561 --project-dir <dir>`                                      | `backend/apps`、`backend/pom.xml`、`mango.dev.json`、模块 `module-service`    |
 | 检查和同步业务 PMO bundle      | `mango pmo status`、`mango pmo check`、`mango pmo sync`、`mango pmo upgrade`、`mango pmo rollback`                | `business-pmo`、`.agents/skills`、部分 `business-docs`、`AGENTS.md`、兼容脚本 |
 | 初始化和启动本地开发工作区     | `mango workspace init`、`mango workspace status`、`mango workspace doctor`、`mango dev doctor`、`mango dev start` | `.mango/workspace.json`、`.mango/dev-workspace.env`、`.mango/run`             |
 | 拉取当前 Mango 版本文档包      | `mango docs pull`、`mango docs status`、`mango docs path`                                                         | `.mango/docs/<mango.version>`                                                 |
@@ -72,8 +73,8 @@ CLI 不负责：
 
 ```bash
 npm view @mango/pmo@1.3.8 version --registry "$MANGO_NPM_REGISTRY"
-npm view @mango/cli@1.4.23 version --registry "$MANGO_NPM_REGISTRY"
-npm install -g @mango/cli@1.4.23 --registry "$MANGO_NPM_REGISTRY"
+npm view @mango/cli@1.5.7 version --registry "$MANGO_NPM_REGISTRY"
+npm install -g @mango/cli@1.5.7 --registry "$MANGO_NPM_REGISTRY"
 ```
 
 两个查询都返回精确版本后，该批次才可供业务项目安装。PMO 升级会整体同步 baseline、Agent 入口和 `.agents/skills`，不需要逐个安装 Skill。
@@ -111,6 +112,14 @@ mango add file notice --project-dir demo-custom
 ```bash
 mango module add order --aggregate sales-order --aggregate-name 销售订单 --module-name 订单模块 --project-dir demo-custom
 ```
+
+生成独立业务应用（把一个业务模块拆成单独进程）：
+
+```bash
+mango app add order-service --module order --port 5561 --project-dir demo-custom
+```
+
+生成 `backend/apps/order-service`（pom、`OrderServiceApplication`、`application.yml`），把 `apps/order-service` 挂进 `backend/pom.xml` 的 `mango-cli:business-apps` 标记块，在 `mango.dev.json` 追加同名 app（复用已有 Spring Boot app 的 `lifecycleKey`、`goal`、`bootstrapReceiptDirectory`，端口写在 `MANGO_<APP>_PORT`），并给模块的 `module.properties` 写 `module-service=<app>`。未传 `--db` 时与已有后端共用工作区库；传 `--db` 时该 app 独占该库。名字与已有模块子模块（如 `order-api`）冲突、端口被占用都会直接失败且不留下半生成应用。拆分后跨进程调用还需要把调用方换成 `-starter-remote` 并配置模块地址解析（见 issue #1539）。
 
 显式传入的 `--module-name` 和 `--aggregate-name` 是中文展示名，至少包含一个中文字符。CLI 在创建目录或修改 POM、配置、入口和 lockfile 前完成校验；纯英文显示名会直接失败且不留下半生成模块。未传 `--module-name` 时继续使用带“模块”的默认显示名，未传 `--aggregate-name` 时保持现有聚合 Pascal 名兼容行为。
 
@@ -359,6 +368,7 @@ Maven 批次的 `prepare` 调用同一个 batch 入口，把 non-app reactor 只
 | `mango init <project>`           | 生成业务项目                                                                                                                  | `--preset`、`--modules`、`--topology`、`--package`                                           | 新项目目录                                                                                             |
 | `mango add <module...>`          | custom 项目追加 Mango 可选能力                                                                                                | `--project-dir`                                                                              | `frontend/package.json`、`frontend/src/main.ts`、runtime config、后端 POM、`mango.config.json`         |
 | `mango module add <module>`      | 生成业务模块骨架                                                                                                              | `--aggregate`、`--aggregate-name`、`--module-name`、`--project-dir`、`--force`               | `backend/modules`、`frontend/packages`、POM、前端入口、Flyway 模块配置、`mango.config.json`            |
+| `mango app add <app>`            | 生成独立业务应用（微服务拆分），登记到后端 reactor、`mango.dev.json` 与模块 `module-service`                                         | `--module`、`--port`、`--db`、`--project-dir`、`--force`                                     | `backend/apps`、`backend/pom.xml`、`mango.dev.json`、模块 `module.properties`                          |
 | `mango module doctor mango-link` | 聚合安装、Flyway、Resource、Authorization 和真实浏览器页面证据                                                                | `--app`、`--backend-url`、`--frontend-url`、`--project-dir`、`--json`、`--strict`            | 不改项目文件；启动临时 loopback callback 和隔离浏览器上下文                                            |
 | `mango docs pull`                | 拉取当前 Mango 版本文档包                                                                                                     | `--project-dir`、`--version`、`--maven-repository`、`--force`                                | `.mango/docs/<version>`、`.mango/docs/current.json`                                                    |
 | `mango docs status`              | 查看当前 Mango 版本文档包状态                                                                                                 | `--project-dir`                                                                              | 不改文件                                                                                               |
@@ -474,6 +484,7 @@ CLI 生成或更新的数据库相关入口：
 | 业务 API 模板        | `frontend/packages/<module>-api/src/api.ts`                                                             | `createXxxApi(HttpClient)` 的类型化 CRUD 端口                                        | host 注入的 client instance | 注册业务页面前创建                      | 禁止 Vue、Axios、环境变量和绝对 endpoint                                                |
 | 业务聚合列表页模板   | `frontend/packages/<module>/src/views/<module>/<aggregate>/index.vue`                                   | 基于 `@mango/common` 列表四件套和 `MangoDialog` 的 CRUD 起点，默认启用常用搜索项折叠 | component key               | `mango module add` 后写入前端页面包     | 检查列表四件套、`MangoDialog`、语义锚点和前端页面增量门禁；特殊页面支持按类型或整页例外 |
 | Flyway 模块开关      | `backend/app/src/main/resources/application.yml` 的 `business-flyway-modules` managed block             | `<module>.enabled: true`                                                             | module code                 | `mango module add` 后写入，应用启动读取 | 检查 application.yml 中模块已登记                                                       |
+| 迁移清单来源          | `mango app add` 生成的 `application.yml` 的 `mango.persistence.flyway.modules`                          | 只生成需要覆盖的模块（`authorization` 的 `out-of-order`、业务模块），其余按 classpath 自动执行 | module code                 | `mango app add` 生成后由应用启动读取 | 需要严格清单时设 `mango.persistence.flyway.allow-undeclared-modules: false`                  |
 | 平台模块 migration   | 生成项目后端依赖中的 Mango starter                                                                      | 平台模块表、菜单、权限、字典或默认数据                                               | 各平台模块定义              | 应用启动 Flyway 执行                    | 查模块 README 和 Flyway history                                                         |
 | 本地数据库连接       | `.mango/dev-workspace.env`                                                                              | DB host、port、name、username、password                                              | 无                          | `mango dev start` 注入后端启动参数      | `mango workspace status` 查看端口和数据库，`mango dev logs <backend>` 查 datasource     |
 
@@ -608,7 +619,7 @@ Issue #690 覆盖 CLI、Maven plugin、Bootstrap/runtime、Resource、BSQL、Boo
 
 ### Issue #805 待发布影响
 
-full preset 会在生成的 `application.yml` 中显式启用 `mango.event.outbox.enabled=true`，使默认可见的系统事件菜单与 `/system/events` Controller 装配状态一致；同时生成真实 `favicon.ico`，并将 CLI README、生成 README 与 `release-versions.json` 的 CLI/PMO tuple 纳入自检。新建 full 项目不需额外启动参数。
+full preset 会在生成的后端中显式引入 `mango-platform-event-starter`、`mango-realtime-starter`，并在 `application.yml` 中启用 `mango.event.outbox.enabled=true`、`mango.infra.realtime.server.enabled=true`，使默认可见的系统事件菜单、`/system/events` Controller 与 `/realtime/**` 传输端点装配状态一致；同时生成真实 `favicon.ico`，并将 CLI README、生成 README 与 `release-versions.json` 的 CLI/PMO tuple 纳入自检。新建 full 项目不需额外启动参数。
 
 已有项目不会被 `mango init` 自动改写；若展示系统事件菜单，需在已有配置中显式启用该开关并确认 KV Outbox 存储可用。最终升级应使用发布计划解析的完整精确 tuple，不要把当前 `1.0.107` 与未发布候选源码混用。发布候选门禁会在安装前检查 Admin full 是否保留 CMS registrar external import，发布后还需用纯消费仓和全新缓存完成 full + monolith 运行验收。
 

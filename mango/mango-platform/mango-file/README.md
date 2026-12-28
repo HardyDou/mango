@@ -974,3 +974,11 @@ Flyway 路径：`mango-file-core/src/main/resources/db/migration/file`。
 ## 15. 升级与兼容
 
 - 下一批次（Issue #1207）：新增 `PUT /file/files` 文件信息编辑、`POST /file/files/replace` 内容替换、分片会话 `replaceFileId`、菜单权限码 `file:files:edit` 和 `file:files:replace`，以及 `file_upload_session.replace_file_id` 迁移。文件 ID、业务引用和既有上传、预览、下载接口保持兼容；平台管理员角色默认获得新权限码，其它角色需要升级后授权。升级后执行资源声明同步刷新菜单版本 3 和 Flyway `V7`，验证小文件替换、大文件分片替换和预览重新生成；回滚时恢复上一版本应用，`V7` 新增列可由旧版本忽略。
+
+## 20. 模块契约版本
+
+`mango-file-starter` 的 `META-INF/mango/module.properties` 以 `contract-version=1` 声明对外契约版本
+（`FileApi` 方法集合与 DTO 语义）；`mango-file-starter-remote` 在 `META-INF/mango/module-contracts.properties`
+声明 `mango-file=1`。改变 `FileApi` 的对外方法或 DTO 语义时两处一起递增，消费者升级前会收到启动期
+`Mango module contract mismatch` 提示（`mango.microservice.strict=true` 时直接失败）。
+

@@ -77,6 +77,7 @@ public class AuthRoleDataScopeResourceHandler implements ResourceHandler {
                 .fieldDescription("scopeMode", "ALL、SELF、SELF_ORG、SELF_ORG_AND_CHILDREN、ORG。")
                 .fieldDescription("scopeValues", "范围值，ORG 模式下为组织 ID 字符串列表。")
                 .fieldDescription("orgCodes", "ORG 模式下的组织编码列表，handler 会解析为组织 ID。")
+                .fieldDescription("includeChildren", "是否包含下级组织：ORG 作用于所选组织，SELF_ORG 作用于当前成员主部门；SELF_ORG_AND_CHILDREN 固定包含下级。")
                 .build();
     }
 

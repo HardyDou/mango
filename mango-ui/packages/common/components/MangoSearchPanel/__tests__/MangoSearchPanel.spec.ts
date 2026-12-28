@@ -5,6 +5,7 @@ import MangoSearchPanel from '../index.vue';
 
 const ElFormStub = {
   name: 'ElForm',
+  props: { model: [Object, Array] },
   template: '<form class="el-form"><slot /></form>',
 };
 
@@ -87,6 +88,7 @@ describe('MangoSearchPanel 配置驱动模式', () => {
 
     expect(wrapper.text()).toContain('关键词');
     expect(wrapper.find('[data-field="keyword"]').exists()).toBe(true);
+    expect(wrapper.findComponent({ name: 'ElForm' }).props('model')).toBe(model);
 
     await wrapper.findComponent({ name: 'ElInput' }).vm.$emit('update:modelValue', '保函');
 
@@ -147,6 +149,18 @@ describe('MangoSearchPanel 配置驱动模式', () => {
 
     expect(first.findComponent({ name: 'ElInput' }).props('modelValue')).toBe('保函');
     expect(second.findComponent({ name: 'ElInput' }).props('modelValue')).toBeUndefined();
+  });
+
+  it('未传 model 时外层 el-form 绑定实例内部对象', async () => {
+    const wrapper = mount(MangoSearchPanel, {
+      props: { items: [{ key: 'keyword', label: '关键词', type: 'input' }] },
+      global,
+    });
+
+    expect(wrapper.findComponent({ name: 'ElForm' }).props('model')).toEqual({});
+    await wrapper.findComponent({ name: 'ElInput' }).vm.$emit('update:modelValue', '保函');
+    await nextTick();
+    expect(wrapper.findComponent({ name: 'ElForm' }).props('model')).toEqual({ keyword: '保函' });
   });
 
   it('items 为空数组时回落 default 插槽', () => {

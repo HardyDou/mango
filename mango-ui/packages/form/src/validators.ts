@@ -28,11 +28,21 @@ function createPatternValidator(pattern: RegExp, message: string): Validator {
   };
 }
 
+function isValidIdCard(value: string): boolean {
+  if (!patterns.idCard.test(value)) return false;
+  const year = Number(value.slice(6, 10));
+  const month = Number(value.slice(10, 12));
+  const day = Number(value.slice(12, 14));
+  const date = new Date(year, month - 1, day);
+  return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
+}
+
 // 端口与 toolsValidate#verifyPort 一致: 1..65535 的整数
 function createPortValidator(message: string): Validator {
   return (_rule, value, callback) => {
     if (isEmptyValue(value)) return callback();
-    const portNum = typeof value === 'string' ? parseInt(value, 10) : Number(value);
+    const raw = String(value).trim();
+    const portNum = /^\d+$/.test(raw) ? Number(raw) : Number.NaN;
     callback(Number.isInteger(portNum) && portNum >= 1 && portNum <= 65535 ? undefined : new Error(message));
   };
 }
@@ -40,7 +50,10 @@ function createPortValidator(message: string): Validator {
 export const builtinValidators: Record<BuiltinValidatorName, Validator> = {
   phone: createPatternValidator(patterns.phone, '请输入正确的手机号'),
   email: createPatternValidator(patterns.email, '请输入正确的邮箱地址'),
-  idCard: createPatternValidator(patterns.idCard, '请输入正确的身份证号'),
+  idCard: (_rule, value, callback) => {
+    if (isEmptyValue(value)) return callback();
+    callback(isValidIdCard(String(value).trim()) ? undefined : new Error('请输入正确的身份证号'));
+  },
   bankCard: createPatternValidator(patterns.bankCard, '请输入正确的银行卡号'),
   chineseName: createPatternValidator(patterns.chineseName, '请输入正确的中文姓名'),
   url: createPatternValidator(patterns.url, '请输入正确的 URL 地址'),

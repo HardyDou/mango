@@ -66,6 +66,29 @@ public final class FileDownloaders {
     }
 
     /**
+     * 取已注册下载器提供的最先可用下载地址。
+     *
+     * @param fileAttribute 文件属性
+     * @return 无可用实现时返回 {@code null}
+     */
+    public static String downloadUrl(FileAttribute fileAttribute) {
+        if (fileAttribute == null) {
+            return null;
+        }
+        for (FileDownloader downloader : DOWNLOADERS) {
+            try {
+                String url = downloader.downloadUrl(fileAttribute);
+                if (url != null && !url.isEmpty()) {
+                    return url;
+                }
+            } catch (RuntimeException e) {
+                LOGGER.warn("预览下载地址生成失败，按无入口处理：{}", e.getMessage());
+            }
+        }
+        return null;
+    }
+
+    /**
      * 尝试用已注册的下载器处理。
      *
      * @return 没有下载器支持时返回 {@code null}，交由引擎内置实现处理

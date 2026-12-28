@@ -44,6 +44,7 @@ public class FilePreviewPermitPathBeanPostProcessor implements BeanPostProcessor
             "/file-preview/files/preview-progress",
             "/file-preview/files/preview-content",
             "/file-preview/files/preview-artifact",
+            "/file-preview/files/preview-source",
             "/file-preview/sources",
             "/file-preview/generated",
             // 引擎落盘文件的唯一放行前缀：页面内图片、音视频、转换产物都挂在这里，根级宽匹配仍不放行。

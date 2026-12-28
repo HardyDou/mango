@@ -46,7 +46,7 @@ class WorkflowApiSurfaceContractTest {
      * SHA-256。
      */
     private static final String HTTP_FINGERPRINT =
-            "86a4c7ad2d53736c768efca21c1e9fbb4eda819b168e1a3bee3863e15a68774b";
+            "cf456e566da09413f1fd91e0df9d946ca9db3e8c552b670e6a39940951f23b44";
 
     private static final List<Class<?>> PUBLIC_APIS = List.of(
             WorkflowBusinessApplyApi.class,

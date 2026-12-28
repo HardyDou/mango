@@ -44,7 +44,7 @@
 | `pdf` | PDF.js 直接读取 `/file-preview/files/preview-content` | 否 | 加密 PDF 需要密码；超大 PDF 首屏依赖分页加载 |
 | 图片（`jpg`、`png`、`gif`、`webp`、`bmp`、`svg` 等） | 引擎 `/picturesPreview` 直接展示（`svg` 走 `svg.ftl`） | 否 | `heic`/`heif` 走 `heic.ftl`、`avif` 归入图片通道，均依赖浏览器解码能力；浏览器不支持时需前端转码或降级为下载 |
 | `mp4` | 引擎 `media.ftl` 以 HTML5 `<video>` 播放 | 否 | 仅 H.264 视频 + AAC 音频的组合在各浏览器稳定可播；其它编码（H.265/HEVC、AV1、ProRes 等）可能只有声音或直接黑屏 |
-| `zip`（及 `rar`、`7z` 等压缩包） | 引擎压缩包页 `compress.ftl`，内部文件通过 `/compressed-file` 读取 | 否（不进入平台 PDF 转换队列） | 加密压缩包需要密码；解包落在 `file-dir` 之外的解包目录（默认同级 `_extracted`），占用该目录磁盘空间 |
+| `zip`（及 `rar`、`7z` 等压缩包） | 引擎压缩包页 `compress.ftl`，内部文件通过 `/compressed-file` 读取；包内 `doc`/`docx`/`ppt`/`pptx`/`odt`/`ods`/`odp` 条目由引擎转 PDF 展示（kk Office 插件未启用时回退平台 `ConvertApi`） | 否（整体不进平台 PDF 转换队列；包内 Office 条目由引擎转换） | 加密压缩包需要密码；解包落在 `file-dir` 之外的解包目录（默认同级 `_extracted`），占用该目录磁盘空间；包内 Office 条目的转换可用性取决于引擎侧 Office 插件或平台 `ConvertApi` 是否支持该后缀 |
 
 ### 2.3 能力边界
 
@@ -78,10 +78,12 @@
 - `/preview-file/**` 由 `cn.keking.config.WebConfig` 映射到引擎落盘目录 `ConfigConstants.getFileDir()`，对外地址由 `FileHandlerService#getPublicPath` 统一拼装（`FileHandlerService.PUBLIC_FILE_PATH_PREFIX`）。
 - 页面里的地址都以引擎解析出的基地址 `baseUrl` 拼装，`cn.keking.web.filter.BaseUrlFilter` 依次取 `X-Base-Url`、配置 `base.url`、转发头 `X-Forwarded-Host`/`X-Forwarded-Proto`/`X-Forwarded-Prefix`，最后才回落到请求自身的 `Host`。经前端 dev server 或 Nginx 代理访问时，代理会改写 `Host`（如 `changeOrigin: true`），必须传上述转发头，否则页面里的脚本、样式与 `/preview-file/**` 子资源会指向代理自身地址，表现为压缩包目录空白、图片与视频 404。
 - `FileHandlerService#toPublicPath` 返回的地址同样带 `baseUrl` 前缀（例如 `/api/preview-file/…`），浏览器因此能经同一入口取到落盘文件；`/preview-file/**` 与根路径 `/**` 两条静态映射保持不变。
+- 引擎页面里的所有落盘文件地址都必须经 `FileHandlerService#toPublicPath` / `#getPublicPath` 输出为 `/preview-file/**`（Office/PDF/TIFF/CAD 转换产物、`CommonPreviewImpl` 的 `currentUrl`、TIF 分页图与 PDF 转图片缓存地址）；若直接按根级文件名拼 `baseUrl`，浏览器取 PDF/图片时会被安全层拦截返回 401。`toPublicPath` 对已带 `/preview-file` 前缀的路径幂等，不会重复拼接。
 - 压缩包解包目录**不在** `file-dir` 内：`CompressFileReader#unRar` 把包内容解到 `ConfigConstants.getDecompressDir()`（默认 `file-dir` 同级目录 `_extracted`，`decompress.dir` 可覆盖），该目录不参与 `/preview-file/**` 与根路径 `/**` 两条静态映射，因此不再有 `/preview-file/<解包目录>/<条目>` 这类匿名可达的条目地址。
 - 压缩包条目统一走 `GET /compressed-file`（`FileController`）：`kkCompressfileKey` 是解包键（`bundle.zip_`，嵌套包再加 `_decompression` 前缀），`kkCompressfilepath` 是包内相对路径；`CompressFileEntryService#resolveEntryPath` 先做非法字符、`kkCompressfilepath` 必须位于 `kkCompressfileKey/` 之下、解析后必须仍在解包根内三层校验，再 `Files.newInputStream` 流式返回，越界返回 400、条目不存在返回 404。
 - `FilePreviewPermitPathBeanPostProcessor#PERMIT_PATHS` 里**只有** `/preview-file/**` 这一个根级文件前缀；禁止改成 `/**`、`/file-*`、`/**/*.mp4` 这类宽匹配，否则整个引擎落盘目录都会变成匿名可读。放行清单由 `FilePreviewEngineResourceRegistrarTest#permitPaths_allowOnlyTheSinglePublicFilePrefixForEngineFiles` 锁定：以 `/preview-file` 开头的条目必须恰好一条。
 - `previewUrl`/`preview-entry` 返回的地址带网关前缀 `/api`（网关据此路由到 `mango-file-preview`）。单进程直连（不走网关，直接用 `http://127.0.0.1:<port>` 访问应用）时需剥掉 `/api` 前缀，否则 404。
+- 统一前缀部署：入口把 `/preview/` 反向代理到本应用并剥掉前缀，同时传 `X-Forwarded-Prefix: /preview`（以及带端口的 `X-Forwarded-Host`），`mango.file-preview.engine-public-base-url` 配成 `https://<host>/preview`。引擎页面按 `baseUrl` 自动带前缀，平台 PDF 查看页按 `engine-public-base-url` 的路径拼 `/preview/pdfjs/web/viewer.html`；这样根级白名单只剩 `X-Forwarded-Prefix` 对应的那一个前缀。
 
 
 ### 独立部署的路由表
@@ -285,6 +287,8 @@ cache:
 
 `FilePreviewOfficeConversionSelfCheck` 在启动期自检：kk 插件开启时不做任何提示；关闭时逐个 `PDF_CONVERSION` 扩展名（doc/docx/ppt/pptx/odt/ods/odp）询问 `ConvertApi` 能否转 PDF，只要仍有不可转换的扩展名就 `WARN` 一次，并指名具体扩展名、两族开关和端口冲突，避免用户点开文件才看到「未启用 Office 转换」。
 
+引擎侧预览 Office 文件时（含压缩包内 Office 条目）优先使用 kk Office 插件；插件未启用或不可用时，经 `cn.keking.spi.OfficePdfConverters` 回退到平台 `ConvertApi` 转 PDF（`mango-file-preview-starter` 在存在 `ConvertApi` 时注册 `FilePreviewEngineOfficePdfConverter` 并在销毁时注销）。若没有任何可用的转换实现，才返回「暂未启用 Office 转换能力」并在失败页保留下载入口；转换失败返回对应失败文案，不再落到「版本不兼容」误导文案。失败页（`fileNotSupported.ftl`）以及压缩包条目下载通过源文件 token 的 `GET /file-preview/files/preview-source?token=...` 提供附件下载。
+
 ## 7. YAML 配置字段
 
 | 配置项 | 默认值 | 含义 |
@@ -294,7 +298,7 @@ cache:
 | `mango.file-preview.entry-path` | `/api/file-preview/files/preview-entry` | 预览入口地址（浏览器侧相对路径，可写完整 URL）。默认带 `/api` 是因为标准部署经前端代理访问；直连后端或代理前缀不是 `/api` 的部署必须覆盖，否则签发出来的 `previewUrl` 会 404 |
 | `mango.file-preview.source-path` | `/file-preview/sources` | `url` 兜底通道下预览引擎读取源文件的短期 URL 前缀 |
 | `mango.file-preview.source-base-url` | 无（`url` 兜底时必填） | 仅供 `url` 兜底通道使用：引擎经该地址访问 Mango 的 `/file-preview/sources`。**不再从当前请求地址推断**：走 `url` 兜底但未配置时报 `180004`，不会静默回退。其 host 会自动加入引擎信任列表，无需重复写 `trust.host` |
-| `mango.file-preview.engine-public-base-url` | 空 | 引擎对外地址的**纯 origin**（可选带部署上下文，如 `https://engine.example.com/engine`）；**不要填 `/api`**（`/api` 是应用网关前缀，独立部署时平台自动剥离），也不要填 `engine-path` |
+| `mango.file-preview.engine-public-base-url` | 空 | 引擎对外地址的**纯 origin**（可选带部署上下文，如 `https://engine.example.com/engine`，该路径前缀同时用于 PDF 查看页 `/pdfjs/web/viewer.html`）；**不要填 `/api`**（`/api` 是应用网关前缀，独立部署时平台自动剥离），也不要填 `engine-path` |
 | `mango.file-preview.remote.base-url` | 无（开启远程直取时必填） | **引擎回打应用的地址**（引擎侧配置）。`mango.file-preview.remote.enabled=true` 时必填（缺失时引擎侧启动失败并点名该配置项）；`engine-public-base-url` 未配置不会失败，应用产出相对地址，仅内嵌部署正确 |
 | `mango.file-preview.source-token-expire-seconds` | `86400` | 入口 token 和源文件 token 有效期，单位秒 |
 | `mango.file-preview.standalone-ui-enabled` | `false` | 是否允许访问 kkFileView 独立首页和演示文件管理入口 |
@@ -349,7 +353,7 @@ Office 转换后的 PDF 由 PDF.js 通过同源 `/file-preview/generated?token=.
 - 流式转发：`feign.Response` 在响应体未知或超阈值时返回活动流（feign-core 13.6 的 `InvocationContext.MAX_RESPONSE_BUFFER_SIZE`），调用方负责关闭，异常路径与空 body 都转成 `code=1` / `下载失败: <原因>`；
 - 日志级别：`mango.feign.logger-level` 保持默认 `BASIC`，**不得**设为 `FULL`——`FULL` 会把响应体重新缓冲整个文件；
 - 凭据边界：取流请求不带用户登录态，授权凭据就是路径上的短期一次性票据（`file-preview:source:*`，绑定发起方上下文，取流时校验并恢复该上下文再判文件权限）；
-- 内部调用签名（可选）：`mango-infra-feign-starter` 在配置 `mango.internal-call.secret` 后会为该 Feign 调用附加 HMAC 内部调用头，接收端只对登记为内部接口的路径做校验——`/file-preview/sources` 不在内部路径集合内（它在 `FilePreviewPermitPathBeanPostProcessor#PERMIT_PATHS` 中），因此该签名是纵深防御的一层附加信息，**不是**授权依据，也不新增服务间令牌、不改 permit 白名单；
+- 内部调用签名（可选）：`mango-infra-feign-starter` 在配置 `mango.web.inner.token` 后会为该 Feign 调用附加 HMAC 内部调用头，接收端只对登记为内部接口的路径做校验——`/file-preview/sources` 不在内部路径集合内（它在 `FilePreviewPermitPathBeanPostProcessor#PERMIT_PATHS` 中），因此该签名是纵深防御的一层附加信息，**不是**授权依据，也不新增服务间令牌、不改 permit 白名单；
 - 装配互斥：内嵌进程已有 `FilePreviewEngineDownloader` 时，远程下载器（`@ConditionalOnMissingBean(FileDownloader.class)`）不会重复注册；
 - 开关语义：`mango.file-preview.internal-source-enabled` 是运维总开关。置 `false` 表示**强制**走 `url` 兜底（排除取源实现），与 `mango.file-preview.remote.enabled` 是“与”关系：只要总开关关着，即使远程直取已配置也不会使用。
 
@@ -399,6 +403,7 @@ HTTP 接口前缀是 `/file-preview`。
 | GET | `/file-preview/files/preview-progress?token=...` | PUBLIC | 查询 Office 转换进度 |
 | GET | `/file-preview/files/preview-content?token=...` | PUBLIC | 原生 PDF 读取原文件交给 PDF.js |
 | GET | `/file-preview/files/preview-artifact?token=...` | PUBLIC | Office 转换产物读取（同为 token 鉴权） |
+| GET | `/file-preview/files/preview-source?token=...` | PUBLIC | 预览失败页/压缩包条目的原文件附件下载（源文件 token 鉴权，`Content-Disposition: attachment`） |
 | GET | `/file-preview/sources?token=...` | PUBLIC | 预览引擎读取源文件流 |
 | GET | `/file-preview/generated?token=...&fileName=...` | PUBLIC | 在 source token 有效期内读取对应的转换 PDF |
 
@@ -425,7 +430,7 @@ token 行为：
 
 Office 转换统一使用 LibreOffice/JODConverter；只有显式关闭 `mango.fileproc.convert.office-to-pdf-enabled` 时才回退 Aspose。XLSX/CSV 的引擎 Web 预览不依赖引擎 Office 插件。
 
-压缩包（`zip`、`rar`、`7z` 等）由引擎的压缩包预览页渲染，内部文件通过 `/compressed-file` 读取，不再进入 PDF 转换队列。
+压缩包（`zip`、`rar`、`7z` 等）由引擎的压缩包预览页渲染，内部文件通过 `/compressed-file` 读取，不再进入 PDF 转换队列；包内 Office 条目转换失败或类型不支持时，失败页与条目下载走 `/compressed-file?...&download=true` 或 `/file-preview/files/preview-source` 的附件入口。
 
 ## 9. 返回字段
 

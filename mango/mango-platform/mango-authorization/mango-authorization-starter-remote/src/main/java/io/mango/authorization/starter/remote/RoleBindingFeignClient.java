@@ -18,22 +18,22 @@ import java.util.List;
 /**
  * 角色绑定远程客户端。
  */
-@FeignClient(name = "mango-authorization", contextId = "roleBindingFeignClient", path = "/authorization")
+@FeignClient(name = "mango-authorization", contextId = "roleBindingFeignClient", path = "/authorization/roles")
 public interface RoleBindingFeignClient extends RoleBindingApi {
 
     @Override
-    @GetMapping("/roles/lookup-id")
+    @GetMapping("/lookup-id")
     R<Long> findRoleId(@SpringQueryMap RoleLookupQuery query);
 
     @Override
-    @PostMapping("/roles/subject-bindings/ensure")
+    @PostMapping("/subject-bindings/ensure")
     R<Boolean> ensureSubjectRoleBinding(@RequestBody SubjectRoleBindingCommand command);
 
     @Override
-    @DeleteMapping("/roles/subject-bindings")
+    @DeleteMapping("/subject-bindings")
     R<Integer> deleteSubjectRoleBindings(@RequestBody DeleteSubjectRoleBindingsCommand command);
 
     @Override
-    @GetMapping("/roles/subject-bindings/subjects")
+    @GetMapping("/subject-bindings/subjects")
     R<List<Long>> listSubjectIdsByRole(@SpringQueryMap SubjectRoleBindingQuery query);
 }

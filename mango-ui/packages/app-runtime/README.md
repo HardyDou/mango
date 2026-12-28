@@ -108,6 +108,23 @@ createMangoWujieVueApp({
 | `profile`     | 运行模式，支持 `monolith`、`hybrid`、`micro`。 |
 | `modules`     | 模块运行方式映射。                             |
 | `diagnostics` | 配置诊断结果，由加载器补充。                   |
+| `theme`       | 壳外观：主色、顶栏/菜单栏底色与文字色（可选）。 |
+| `layout`      | 壳布局：布局模式与顶栏/菜单/tab 开关（可选）。 |
+
+`theme` 与 `layout` 让**同一个壳产物**按部署换外观，各系统群只需维护自己的 `runtime-config.json`：
+
+```json
+{
+  "profile": "hybrid",
+  "theme": { "primary": "#096AA7", "topBar": "#096AA7", "menuBarColor": "#FFFFFF" },
+  "layout": { "layout": "classic", "isTagsview": true, "isFixedHeader": false },
+  "modules": {}
+}
+```
+
+- 未写的字段保留壳的默认值；写空字符串或省略视为不覆盖。
+- 只有壳（`@mango/admin-shell`）会消费这两个字段；微应用通过壳注入的运行时主题自动跟随，不需要自己读配置。
+- 需要结构性改版（菜单置底、三区拖拽）仍要 fork 壳变体，配置只覆盖颜色与既有布局开关。
 
 `MangoModuleRuntimeConfig`：
 

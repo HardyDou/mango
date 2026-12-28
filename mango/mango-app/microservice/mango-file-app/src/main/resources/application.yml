@@ -1,0 +1,79 @@
+server:
+  port: ${MANGO_FILE_APP_PORT:8085}
+
+spring:
+  application:
+    name: mango-file-app
+  servlet:
+    multipart:
+      # 与 platform-app 一致：默认 1MB 会让多文件上传/预览产物保存全部 3406
+      max-file-size: 10GB
+      max-request-size: 10GB
+  datasource:
+    url: ${MANGO_DB_URL:jdbc:mysql://127.0.0.1:3306/mango_dev_file_app?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai}
+    driver-class-name: ${MANGO_DB_DRIVER:com.mysql.cj.jdbc.Driver}
+    username: ${MANGO_DB_USERNAME:mango_dev}
+    password: ${MANGO_DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 2
+  cloud:
+    # 默认按「被入口固定寻址」部署；交给注册中心做寻址时用环境变量打开（与 platform-app 一致）
+    nacos:
+      discovery:
+        enabled: ${MANGO_NACOS_DISCOVERY_ENABLED:false}
+        register-enabled: ${MANGO_NACOS_DISCOVERY_ENABLED:false}
+        server-addr: ${MANGO_NACOS_SERVER_ADDR:127.0.0.1:8848}
+      config:
+        enabled: false
+    service-registry:
+      auto-registration:
+        enabled: ${MANGO_NACOS_DISCOVERY_ENABLED:false}
+    discovery:
+      enabled: true
+
+mango:
+  bootstrap:
+    control:
+      url: ${MANGO_BOOTSTRAP_CONTROL_URL:}
+      username: ${MANGO_DB_USERNAME:}
+      password: ${MANGO_DB_PASSWORD:}
+  web:
+    # 部署在网关之后：信任网关清空外部同名头后下发的主体头
+    gateway-trust-headers: true
+  microservice:
+    token: ${MANGO_INTERNAL_CALL_TOKEN:}
+    services:
+      mango-platform-app: ${MANGO_PLATFORM_APP_URI:http://127.0.0.1:8081}
+    modules:
+      mango-file: mango-file-app
+      mango-resource: mango-platform-app
+      mango-authorization: mango-platform-app
+  persistence:
+    mybatis-plus:
+      tenant:
+        default-tenant-id: ${MANGO_DEFAULT_TENANT_ID:1}
+    flyway:
+      modules:
+        authorization:
+          enabled: true
+          out-of-order: true
+        file:
+          enabled: true
+        kv:
+          enabled: true
+  kv:
+    store:
+      type: jdbc
+    capability:
+      enabled: true
+      locker: true
+      token-store: true
+  file:
+    enabled: true
+
+springdoc:
+  api-docs:
+    enabled: true
+    path: /v3/api-docs
+  packages-to-scan: io.mango

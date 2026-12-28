@@ -37,7 +37,7 @@ public interface PaymentRemoteClient extends PaymentApi {
 }
 ```
 
-调用内部接口时，调用方配置 `mango.internal-call.secret`，接收方配置同一个 `mango.web.inner.secret`。
+调用内部接口时，调用方与接收方配置同一个 `mango.web.inner.token`。
 
 ## 6. 配置说明
 配置前缀：`mango.feign`。`connect-timeout`、`read-timeout`、`retry`、`logger-level`、`interceptor-enabled`、`module-target-enabled` 绑定到 `FeignProperties`；`enabled`、`internal-call-enabled`、`token-propagation-enabled` 是自动配置条件开关。
@@ -58,8 +58,7 @@ public interface PaymentRemoteClient extends PaymentApi {
 
 | 配置 | 默认值 | 含义 |
 |------|--------|------|
-| `mango.internal-call.secret` | 空 | 调用方 HMAC-SHA256 共享密钥；为空时不添加内部调用头。 |
-| `mango.internal-call.secret-version` | `1` | 调用方写入 `X-Internal-Secret-Version` 的密钥版本。 |
+| `mango.web.inner.token` | 空 | 调用方与接收方共用的内部调用令牌，调用方写入 `X-Internal-Call` 头；为空时不添加该头。 |
 
 示例：
 
@@ -95,6 +94,44 @@ mango:
 2. 没有动态 `URI` 时，通过模块注册信息解析 `serviceName` 和 `contextPath`。
 3. 最终请求地址必须包含目标服务的 context path，避免微服务部署下路径缺失。
 
+模块解析器（`ModuleInfoResolver`）可以并存，优先级固定为：**注册中心自报（`DiscoveryModuleInfoResolver`）→ 资源中心（`RemoteModuleInfoResolver`）→ 部署配置**。部署配置只作为最后兜底，一旦真的有模块靠它寻址，启动后会打 WARN 提示改用实例 metadata 自报；不要把 `mango.microservice.modules` 当常规配置维护。多个来源由 `CompositeModuleInfoResolver` 合并，动态来源返回空或抛异常时自动落到配置，不再退化成「服务名 = 模块名」去撞 LoadBalancer（否则报 `Load balancer does not contain an instance for the service <module>`）。
+
+```yaml
+mango:
+  microservice:
+    modules:
+      mango-authorization: mango-platform-app
+      guarantee: baohan-system
+    module-paths:
+      guarantee: /guarantee
+```
+
+### 7.2 注册中心自报模块清单
+
+服务启动时把 classpath 上每个 `META-INF/mango/module.properties` 的模块名汇总成一段清单，写进注册中心实例的 metadata（键 `mango-modules`，值为逗号分隔的模块名）：
+
+```yaml
+spring:
+  cloud:
+    nacos:
+      discovery:
+        metadata:
+          mango-modules: mango-authorization,mango-system,mango-organization
+```
+
+`DiscoveryModuleInfoResolver` 读回这份 metadata 建立「模块 → 服务」索引，于是：
+
+- 一个服务承载多个模块，只需一条实例记录；
+- 模块搬到别的服务，客户端代码与配置都不用改；
+- 迁移期两个服务同时声明同一模块，按服务名稳定选取同一 owner 并打 WARN（`Mango module is declared by both A and B; deterministically using A`），不依赖注册顺序；长期应消除重复声明；
+- 实例下线时 metadata 一起消失，不会留下僵尸地址。
+
+部署在子路径时（`server.servlet.context-path=/plt`，或环境变量 `SERVER_SERVLET_CONTEXT_PATH`），服务把 `/plt` 自报为 `mango-context-path`，调用方补这一层即可：`/plt` + 客户端里的 `/file/files/page`。模块自己的 `/file` 不在这一步重复拼接。默认部署在 `/` 下时不登记该键，行为与以前一致。
+
+开关与缓存：`mango.feign.module-discovery-enabled`（默认 `true`）、`mango.feign.module-discovery-cache-seconds`（默认 30）。清单由 `ModuleSelfDeclarationEnvironmentPostProcessor` 注入，显式写了 `spring.cloud.nacos.discovery.metadata.mango-modules` 时以显式值为准。
+
+无注册中心的部署还要把服务地址交给服务发现：`mango.microservice.services` 会展开成 `spring.cloud.discovery.client.simple.instances.*`，同时需要 `spring.cloud.discovery.enabled=true`，否则 Feign 的 LoadBalancer 拿不到实例。
+
 ## 8. 数据与初始化
 无数据库 migration、无 Runner、无 Initializer、无初始化数据。
 
@@ -111,7 +148,7 @@ mango:
 ## 11. 问题排查
 - 下游拿不到 token：检查 `token-propagation-enabled` 是否开启，入口请求是否带 Authorization。
 - 下游拿不到 tenant/user：检查 `mango-infra-context` 是否已有上下文，`interceptor-enabled` 是否开启。
-- 内部接口 403：检查调用方 `mango.internal-call.secret` 和接收方 `mango.web.inner.secret` 是否一致，时间戳是否过期，nonce 是否重复。
+- 内部接口 403：检查调用方与接收方的 `mango.web.inner.token` 是否一致，时间戳是否过期，nonce 是否重复。
 - 动态目标请求 404：检查目标模块是否注册了正确 `serviceName` 和 `contextPath`，以及 Feign client 是否使用动态 `URI` 方法。
 - 重试导致重复写：写接口必须有幂等约束，或在业务 Feign 配置中调整重试策略。
 
@@ -141,3 +178,21 @@ mvn -f mango/pom.xml \
 
 ## 14. 补充资料
 - [Mango 能力地图](../../../mango-docs/capabilities/README.md)
+
+### 7.2 模块契约版本
+
+远端适配器在 `META-INF/mango/module-contracts.properties` 声明自己编译时针对的模块契约版本
+（`模块名=版本`），提供方在 `META-INF/mango/module.properties` 用 `contract-version` 声明同一版本，
+并通过实例 metadata `mango-module-contracts` 上报。启动期由 `mango-infra-module-starter` 的
+`ModuleContractValidator` 比对：不一致默认 WARN，`mango.microservice.strict=true` 时失败；提供方未申报
+（无注册中心、单体形态）不视为不一致。寻址与契约是两件事：前者决定请求发往哪个实例，后者决定双方
+是否还能按同一份 DTO 语义通信。
+
+### 7.3 无阻塞负载均衡时的实例解析
+
+Spring Cloud 只在阻塞式 Web 应用里创建阻塞 `LoadBalancerClient`；网关是 WebFlux 应用，Feign 拿不到它，
+`http://<服务名>` 会退化成 DNS 解析并失败（容器内报 `Connection refused`）。
+`mango-infra-feign-starter` 因此提供 `DiscoveryInstanceFeignClient`：请求发出前把服务名换成实例的
+`host:port`。选实例优先交给标准 `LoadBalancerClient`（阻塞式应用有它），没有时按 `DiscoveryClient`
+实例轮询（WebFlux 应用走这条）；两种情况的实例来源都是注册中心。
+开关 `mango.feign.discovery-instance-enabled`（默认 `true`），无 `DiscoveryClient` 时退回默认客户端。

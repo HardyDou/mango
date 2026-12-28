@@ -74,3 +74,8 @@ test('projects the generated project README release tuple', () => {
   );
   assert.equal(CLI_FULL_README_TEMPLATE_PATH, 'mango-ui/packages/mango-cli/templates/full/README.md');
 });
+
+test('treats an already projected full frontend template as up to date', () => {
+  const projected = projectCliFullFrontendTemplateVersion(source, '1.0.107', '1.0.108');
+  assert.equal(projectCliFullFrontendTemplateVersion(projected, '1.0.107', '1.0.108'), projected);
+});

@@ -142,8 +142,10 @@
         :data="assignableMenus"
         node-key="menuId"
         show-checkbox
+        check-strictly
         default-expand-all
-        :props="{ label: 'menuName', children: 'children' }"
+        :props="{ label: 'menuName', children: 'children', disabled: 'disabled' }"
+        @check="handleMenuCheck"
       >
         <template #default="{ data }">
           <span class="assign-tree-node">
@@ -226,7 +228,7 @@
               />
             </el-select>
             <span v-else>
-              {{ dataScopeModeLabel(row.scopeMode) }}
+              {{ dataScopeModeLabel(row.scopeMode, row.includeChildren) }}
             </span>
           </template>
         </el-table-column>
@@ -245,6 +247,20 @@
               class="form-select"
               placeholder="请选择组织范围"
             />
+            <div
+              v-if="isEditingDataScope(row) && canConfigureIncludeChildren(dataScopeEditRow.scopeMode)"
+              class="data-scope-children-field"
+            >
+              <el-checkbox v-model="dataScopeEditRow.includeChildren" data-test="data-scope-include-children">
+                包含下级组织
+              </el-checkbox>
+            </div>
+            <div
+              v-else-if="isEditingDataScope(row) && dataScopeEditRow.scopeMode === 'SELF_ORG_AND_CHILDREN'"
+              class="data-scope-children-field"
+            >
+              <el-checkbox :model-value="true" disabled>固定包含下级部门</el-checkbox>
+            </div>
             <span v-else-if="isEditingDataScope(row)"> - </span>
             <span v-else>
               {{ dataScopeValueLabel(row) }}
@@ -317,7 +333,8 @@ import { appApi, type AppLoginContext, type AuthorizationApp } from '../../api/a
 import { roleApi, type DataScopeMode, type RoleDataScopeVO, type RoleVO } from '../../api/role';
 import type { SysMenuVO } from '../../api/menu';
 import { orgApi, type SysOrg } from '../../api/org';
-import { assignedMenuIds, authorizedLeafMenuIds } from './menu-tree-state';
+import { assignedMenuIds, normalizeMenuIds, syncButtonDisabledState, toggledMenuIds } from './menu-tree-state';
+import { canConfigureIncludeChildren, resolveIncludeChildren } from './data-scope-state';
 
 interface DataScopeResourceOption {
   code: string;
@@ -339,6 +356,7 @@ interface DataScopeEditRow {
   resourceCode: string;
   scopeMode: DataScopeMode;
   scopeValues: string[];
+  includeChildren: boolean;
   status: number;
   isNew: boolean;
 }
@@ -425,6 +443,7 @@ const dataScopeEditRow = reactive<DataScopeEditRow>({
   resourceCode: '',
   scopeMode: 'SELF',
   scopeValues: [],
+  includeChildren: false,
   status: 1,
   isNew: false,
 });
@@ -621,12 +640,25 @@ async function handleAssignMenus(row: RoleVO) {
     ]);
     assignableMenus.value = menus;
     await nextTick();
-    menuTreeRef.value?.setCheckedKeys(authorizedLeafMenuIds(menus, checkedMenuIds), false);
+    applyMenuTreeCheckedState(normalizeMenuIds(checkedMenuIds));
   } catch (error) {
     console.error('加载角色权限失败:', error);
   } finally {
     assignLoading.value = false;
   }
+}
+
+function applyMenuTreeCheckedState(menuIds: ApiId[]) {
+  menuTreeRef.value?.setCheckedKeys(menuIds, false);
+  syncButtonDisabledState(assignableMenus.value, menuIds);
+}
+
+function handleMenuCheck(data: SysMenuVO) {
+  const tree = menuTreeRef.value;
+  if (!tree) return;
+  const checkedKeys = tree.getCheckedKeys(false) as ApiId[];
+  const checked = checkedKeys.some((menuId) => String(menuId) === String(data.menuId));
+  applyMenuTreeCheckedState(toggledMenuIds(assignableMenus.value, checkedKeys, data.menuId, checked));
 }
 
 async function handleAssignSubmit() {
@@ -784,6 +816,7 @@ function resetDataScopeEditRow() {
     resourceCode: '',
     scopeMode: 'SELF',
     scopeValues: [],
+    includeChildren: false,
     status: 1,
     isNew: false,
   });
@@ -795,6 +828,7 @@ function addDataScope() {
     resourceCode: '',
     scopeMode: 'SELF_ORG',
     scopeValues: [],
+    includeChildren: false,
     status: 1,
     isNew: true,
   });
@@ -806,6 +840,7 @@ function editDataScope(row: RoleDataScopeVO) {
     resourceCode: row.resourceCode,
     scopeMode: row.scopeMode || 'SELF',
     scopeValues: row.scopeValues || [],
+    includeChildren: resolveIncludeChildren(row.scopeMode || 'SELF', Boolean(row.includeChildren)),
     status: row.status ?? 1,
     isNew: false,
   });
@@ -846,7 +881,7 @@ async function saveDataScopeEditRow() {
       resourceCode: dataScopeEditRow.resourceCode,
       scopeMode: dataScopeEditRow.scopeMode,
       scopeValues: dataScopeEditRow.scopeMode === 'ORG' ? dataScopeEditRow.scopeValues.map(String) : [],
-      includeChildren: dataScopeEditRow.scopeMode === 'SELF_ORG_AND_CHILDREN',
+      includeChildren: resolveIncludeChildren(dataScopeEditRow.scopeMode, dataScopeEditRow.includeChildren),
       status: dataScopeEditRow.status,
     });
     ElMessage.success('保存成功');
@@ -859,8 +894,12 @@ async function saveDataScopeEditRow() {
   }
 }
 
-function dataScopeModeLabel(mode: DataScopeMode) {
-  return dataScopeModeOptions.find((item) => item.value === mode)?.label || mode;
+function dataScopeModeLabel(mode: DataScopeMode, includeChildren?: boolean) {
+  const label = dataScopeModeOptions.find((item) => item.value === mode)?.label || mode;
+  if (canConfigureIncludeChildren(mode) && includeChildren) {
+    return `${label}（含下级）`;
+  }
+  return label;
 }
 
 function dataScopeValueLabel(row: RoleDataScopeVO) {
@@ -924,6 +963,10 @@ onMounted(() => {
 
 .data-scope-table {
   width: 100%;
+}
+
+.data-scope-children-field {
+  margin-top: 6px;
 }
 
 .data-resource-cell {

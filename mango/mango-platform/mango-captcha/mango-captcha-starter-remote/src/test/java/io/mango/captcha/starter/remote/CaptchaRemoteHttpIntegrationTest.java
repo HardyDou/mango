@@ -55,7 +55,7 @@ class CaptchaRemoteHttpIntegrationTest {
                         "spring.cloud.openfeign.client.config.mango-captcha.url=" + baseUrl,
                         "spring.cloud.openfeign.client.config.captchaFeignClient.url=" + baseUrl,
                         "mango.feign.module-target-enabled=false",
-                        "mango.internal-call.secret=captcha-integration-secret");
+                        "mango.web.inner.token=captcha-integration-secret");
 
         contextRunner.run(context -> {
             assertThat(context).hasNotFailed();
@@ -93,8 +93,8 @@ class CaptchaRemoteHttpIntegrationTest {
                 "POST /captcha/verify",
                 "POST /captcha/send");
         assertThat(REQUESTS).allSatisfy(request -> {
-            assertThat(request.internalCall()).isEqualTo("true");
-            assertThat(request.signature()).isNotBlank();
+            assertThat(request.internalCall()).isEqualTo("captcha-integration-secret");
+            
         });
         assertThat(REQUESTS.get(6).body()).contains("\"key\":\"remote-key\"", "\"code\":\"7\"");
         assertThat(REQUESTS.get(8).body()).contains("\"target\":\"13800138000\"", "\"businessType\":\"login\"");
@@ -108,7 +108,7 @@ class CaptchaRemoteHttpIntegrationTest {
                 path,
                 body,
                 exchange.getRequestHeaders().getFirst("X-Internal-Call"),
-                exchange.getRequestHeaders().getFirst("X-Internal-Signature")));
+                null));
         byte[] response = responseJson(path).getBytes(StandardCharsets.UTF_8);
         exchange.getResponseHeaders().set("Content-Type", "application/json");
         exchange.sendResponseHeaders(200, response.length);

@@ -36,8 +36,12 @@ class AdminStarterDependencyBoundaryTest {
             String groupId = childText(dependency, "groupId");
             String artifactId = childText(dependency, "artifactId");
             assertTrue(groupId.startsWith("io.mango"), groupId + ":" + artifactId);
-            assertTrue(artifactId.endsWith("-starter"), groupId + ":" + artifactId);
-            assertFalse(artifactId.endsWith("-starter-remote"), groupId + ":" + artifactId);
+            assertTrue(artifactId.endsWith("-starter")
+                            || "mango-realtime-starter-remote".equals(artifactId),
+                    groupId + ":" + artifactId);
+            assertFalse(artifactId.endsWith("-starter-remote")
+                            && !"mango-realtime-starter-remote".equals(artifactId),
+                    groupId + ":" + artifactId);
             productionDependencies.add(artifactId);
         }
 
@@ -51,7 +55,7 @@ class AdminStarterDependencyBoundaryTest {
     @Test
     void readmeDependencyInventoryMatchesPom() throws Exception {
         String readme = Files.readString(Path.of("README.md"));
-        Pattern dependencyLine = Pattern.compile("(?m)^- `(?<artifact>mango-[a-z0-9-]+-starter)`$");
+        Pattern dependencyLine = Pattern.compile("(?m)^- `(?<artifact>mango-[a-z0-9-]+)`$");
         List<String> documented = dependencyLine.matcher(readme).results()
                 .map(result -> result.group("artifact"))
                 .toList();

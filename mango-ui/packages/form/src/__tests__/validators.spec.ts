@@ -26,7 +26,7 @@ describe('builtinValidators', () => {
   it.each<[BuiltinValidatorName, string[]]>([
     ['phone', ['13800138000', '19912345678']],
     ['email', ['a@b.co', 'user.name+tag@example.com']],
-    ['idCard', ['110101199003071234', '11010119900307123X']],
+    ['idCard', ['110101199003071234', '11010119900307123X', '11010119920229123X']],
     ['bankCard', ['6222021234567890', '1234567890']],
     ['chineseName', ['张三', '欧阳修']],
     ['url', ['https://www.example.com', 'http://example.com/path?x=1']],
@@ -42,7 +42,17 @@ describe('builtinValidators', () => {
     ['phone', ['12345678901', '1380013800']],
     ['email', ['a@b.c', 'abc', 'a@.com']],
     // 身份证必须校验出生日期段, 且不能以 0 开头
-    ['idCard', ['000000000000000000', '110101199013011234', '110101199003321234', '11010119900307123']],
+    [
+      'idCard',
+      [
+        '000000000000000000',
+        '110101199013011234',
+        '110101199003321234',
+        '110101199002301234',
+        '110101199002291234',
+        '11010119900307123',
+      ],
+    ],
     ['bankCard', ['0123456789', '123456789', '1234567890123456789012345678901']],
     ['chineseName', ['张', '·张三', '张三··', '张三1']],
     ['url', ['ftp://example.com', 'example.com', 'https://']],
@@ -62,6 +72,9 @@ describe('builtinValidators', () => {
     expect(runValidator(builtinValidators.port, '65536')).toBeDefined();
     expect(runValidator(builtinValidators.port, 0)).toBeDefined();
     expect(runValidator(builtinValidators.port, 'abc')).toBeDefined();
+    expect(runValidator(builtinValidators.port, '8080abc')).toBeDefined();
+    expect(runValidator(builtinValidators.port, '80.5')).toBeDefined();
+    expect(runValidator(builtinValidators.port, '8080.9')).toBeDefined();
   });
 
   it('字符串值先 trim 再校验', () => {

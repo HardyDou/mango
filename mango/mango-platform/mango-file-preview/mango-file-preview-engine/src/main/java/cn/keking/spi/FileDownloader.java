@@ -41,4 +41,14 @@ public interface FileDownloader {
         return false;
     }
 
+    /**
+     * 预览失败页可用的下载地址（相对站点根路径）。默认不提供下载入口。
+     *
+     * @param fileAttribute 文件属性
+     * @return 下载地址；返回 {@code null} 表示不提供
+     */
+    default String downloadUrl(FileAttribute fileAttribute) {
+        return null;
+    }
+
 }

@@ -69,7 +69,7 @@ class PaymentRemoteHttpIntegrationTest {
                         "spring.cloud.openfeign.client.config.paymentChannelCallbackFeignClient.url=" + baseUrl,
                         "spring.cloud.openfeign.client.config.paymentOpenFeignClient.url=" + baseUrl,
                         "mango.feign.module-target-enabled=false",
-                        "mango.internal-call.secret=payment-issue-570-secret");
+                        "mango.web.inner.token=payment-issue-570-secret");
 
         contextRunner.run(context -> {
             assertThat(context).hasNotFailed();
@@ -111,8 +111,8 @@ class PaymentRemoteHttpIntegrationTest {
         assertThat(REQUESTS.get(3).body()).contains(
                 "\"appId\":\"IT_570_APP\"", "\"signature\":\"IT_570_SIGNATURE\"");
         assertThat(REQUESTS).allSatisfy(request -> {
-            assertThat(request.internalCall()).isEqualTo("true");
-            assertThat(request.signature()).isNotBlank();
+            assertThat(request.internalCall()).isEqualTo("payment-issue-570-secret");
+            
         });
     }
 
@@ -123,7 +123,7 @@ class PaymentRemoteHttpIntegrationTest {
                 exchange.getRequestURI(),
                 body,
                 exchange.getRequestHeaders().getFirst("X-Internal-Call"),
-                exchange.getRequestHeaders().getFirst("X-Internal-Signature")));
+                null));
         byte[] response = "{\"code\":200,\"success\":true,\"msg\":\"success\",\"data\":null}"
                 .getBytes(StandardCharsets.UTF_8);
         exchange.getResponseHeaders().set("Content-Type", "application/json");

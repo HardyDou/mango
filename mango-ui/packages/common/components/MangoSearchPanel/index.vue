@@ -7,7 +7,7 @@
   >
     <el-form
       class="mango-search-panel__form"
-      :model="model"
+      :model="searchModel"
       :label-width="labelWidth"
       :label-position="labelPosition"
       :label-suffix="labelSuffix"

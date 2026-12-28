@@ -157,7 +157,7 @@ mvn -f mango/pom.xml \
 1. Web 应用接入 `mango-infra-web-starter`。
 2. 内部接口在 Controller 类或方法上标记 `@Inner`。
 3. 应用接入 `mango-infra-kv`，保证 nonce 存储可用。
-4. 接收方配置 `mango.web.inner.secret`，调用方配置 `mango.internal-call.secret`。
+4. 接收方与调用方配置同一个 `mango.web.inner.token`（逗号分隔可挂多把用于轮换）。
 5. 用无签名请求、错误签名请求、合法签名请求和重复 nonce 请求分别验证内部接口保护。
 
 ## 11. 问题排查

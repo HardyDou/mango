@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<settings xmlns="http://maven.apache.org/SETTINGS/1.0.0"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.0.0 https://maven.apache.org/xsd/settings-1.0.0.xsd">
+  <mirrors>
+    <mirror>
+      <id>mango-maven-public</id>
+      <mirrorOf>*</mirrorOf>
+      <url>https://nexus.inner.yunxinbaokeji.com/repository/maven-public/</url>
+    </mirror>
+  </mirrors>
+  <profiles>
+    <profile>
+      <id>mango-repositories</id>
+      <repositories>
+        <repository>
+          <id>mango-maven-public</id>
+          <url>https://nexus.inner.yunxinbaokeji.com/repository/maven-public/</url>
+          <releases><enabled>true</enabled></releases>
+          <snapshots>
+            <enabled>true</enabled>
+            <updatePolicy>always</updatePolicy>
+          </snapshots>
+        </repository>
+      </repositories>
+      <pluginRepositories>
+        <pluginRepository>
+          <id>mango-maven-public</id>
+          <url>https://nexus.inner.yunxinbaokeji.com/repository/maven-public/</url>
+          <releases><enabled>true</enabled></releases>
+          <snapshots>
+            <enabled>true</enabled>
+            <updatePolicy>always</updatePolicy>
+          </snapshots>
+        </pluginRepository>
+      </pluginRepositories>
+    </profile>
+  </profiles>
+  <activeProfiles>
+    <activeProfile>mango-repositories</activeProfile>
+  </activeProfiles>
+</settings>

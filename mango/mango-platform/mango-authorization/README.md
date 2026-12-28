@@ -15,7 +15,7 @@
 | API 资源同步 | 通过 `mango-resource` 的 `API_RESOURCE` 资源类型扫描 Controller 注解、配置资源和 Gateway route，并同步到 `authorization_api_resource` |
 | 菜单管理 | 保存目录、菜单、按钮权限、页面 key、路由、运行类型和可见状态 |
 | 菜单资源 | 消费 Resource Registry 的 `AUTH_MENU` 声明，批量注册模块菜单、按钮权限、页面 key 和默认角色授权 |
-| 角色授权 | 管理角色、成员角色绑定、角色菜单授权 |
+| 角色授权 | 管理角色、成员角色绑定、角色菜单与按钮授权；按钮权限可授予，父页面需同时授权 |
 | 成员直接角色摘要 | 按当前租户、当前应用批量返回最多 200 个租户成员的启用直接角色，不计算继承角色 |
 | 租户范围批量角色绑定 | 按全部启用成员、指定成员、组织或组织及下级组织预览、幂等绑定和解除角色 |
 | 内置默认角色 | 正式资源初始化 `ROLE_ADMIN`、`ROLE_LOGIN`、`ROLE_ANONYMOUS`；机构初始化时自动创建并继承平台默认菜单授权 |
@@ -138,6 +138,8 @@
 10. 访问受保护接口，确认无权限返回 403、授权后通过。
 
 基础接口不用给每个角色或用户单独配置权限。所有登录用户都应具备的 `PERMISSION` 接口，挂到隐藏菜单并授权给 `ROLE_LOGIN`；匿名可用接口挂到隐藏菜单并授权给 `ROLE_ANONYMOUS`。管理员只需要分配业务菜单，系统会自动授予该菜单的 `apiCodes`。
+
+按钮权限（`menu_type=3`）现在可以在角色「分配权限」树中勾选授予。提交时按钮 id 与页面 id 一并进入 `POST /authorization/roles/menus` 的 `menuIds`；后端会校验每个按钮的父页面在本轮请求中提交或角色已拥有，否则返回 403（`无权分配该菜单权限`），因此不会产生没有父页面的孤儿按钮。请求未携带某个按钮时，父页面仍在授权范围内的按钮关系会原样保留（#1493）。
 
 `authorization-common-bootstrap.yml` 会为平台租户初始化 `ROLE_ADMIN`、`ROLE_LOGIN` 和 `ROLE_ANONYMOUS`；`ROLE_ADMIN` 的平台内建角色因此不依赖 demo 开关，全新库在 `demo-enabled=false` 下也能被业务声明引用（`SYNC_ONCE` 语义下已存在的角色不会被声明覆盖名称、状态与排序）。机构创建或启动基线对账时，`AuthorizationTenantProvisioner` 会为每个启用机构补齐这两个系统角色，并复制平台角色的默认菜单授权；业务代码不应给普通成员逐个绑定这两个角色。
 
@@ -348,7 +350,7 @@ Mango API 资源按访问模式分为三类：
 | POST | `/authorization/roles/batch/preview` | 预览租户范围内启用成员，需要 `authorization:role:batch-assign` |
 | POST | `/authorization/roles/batch/assign` | 幂等批量绑定租户成员角色，需要 `authorization:role:batch-assign` |
 | POST | `/authorization/roles/batch/unassign` | 批量解除租户成员角色，需要 `authorization:role:batch-assign` |
-| POST | `/authorization/roles/menus` | 给角色分配菜单 |
+| POST | `/authorization/roles/menus` | 给角色分配菜单和按钮权限；提交按钮时父页面需同时提交或角色已拥有该页面授权 |
 | GET/POST/DELETE | `/authorization/data-scopes/roles` | 查询、保存、删除角色数据权限 |
 | GET | `/authorization/data-scopes/effective` | 查询当前成员在资源上的生效数据权限 |
 | GET/POST/PUT/DELETE | `/authorization/apps` | 应用入口管理 |
@@ -383,11 +385,13 @@ Mango API 资源按访问模式分为三类：
 | `SELF_ORG_AND_CHILDREN` | 当前成员主部门及下级部门数据 | 大部门负责人看部门树数据 |
 | `ORG` | 指定组织集合数据 | 固定组织授权，不随用户主部门变化 |
 
+`includeChildren` 控制是否把所选范围扩展到下级组织：`ORG` 按所选组织生效，`SELF_ORG` 按当前成员主部门生效；`SELF_ORG + includeChildren=true` 等价于 `SELF_ORG_AND_CHILDREN`，`SELF_ORG_AND_CHILDREN` 始终包含下级。多角色合并时，仅启用 `includeChildren` 的 `ORG` 记录会展开其组织下级。
+
 管理端配置路径：
 
 1. 角色管理：进入 `/#/system/role`，在角色行点击“数据权限”。
 2. 数据资源：在表格新增行里从树形选择器选择资源。页面只展示 list 类资源，通常和业务列表查询权限码一致，例如 `workflow:definition:list`。
-3. 数据范围：选择“全部 / 本人 / 本人部门 / 本人部门及下级 / 指定组织”，保存后立即按角色生效。
+3. 数据范围：选择“全部 / 本人 / 本人部门 / 本人部门及下级 / 指定组织”；选择“本人部门”或“指定组织”时可勾选“包含下级组织”，保存后立即按角色生效。
 4. 用户配置：进入成员管理，把用户加入部门并设置“主部门”，再在“分配成员角色”里选择角色。
 
 部门管理员的推荐配置是：只维护一个可复用角色，例如 `部门管理员`；该角色的数据权限选择 `SELF_ORG` 或 `SELF_ORG_AND_CHILDREN`。不同部门的管理员分配同一个角色，系统按每个成员自己的主部门解析数据范围。

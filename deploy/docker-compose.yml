@@ -1,0 +1,43 @@
+# 平台栈：网关 + 平台应用（每个部署主机一份，业务系统通过它统一入口）。
+# 业务前缀路由通过 SPRING_APPLICATION_JSON 注入，业务仓不需要改平台代码。
+services:
+  platform:
+    image: ${PLATFORM_IMAGE}
+    restart: unless-stopped
+    environment:
+      MANGO_DB_URL: jdbc:mysql://${DB_HOST}:${DB_PORT}/${DB_NAME}?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
+      MANGO_DB_USERNAME: ${DB_USERNAME}
+      MANGO_DB_PASSWORD: ${DB_PASSWORD}
+      MANGO_INTERNAL_CALL_TOKEN: ${MANGO_INTERNAL_CALL_TOKEN}
+    expose:
+      - "8081"
+    networks:
+      mango-platform:
+        aliases:
+          - mango-platform-app
+
+  gateway:
+    image: ${GATEWAY_IMAGE}
+    restart: unless-stopped
+    depends_on:
+      - platform
+    environment:
+      MANGO_PLATFORM_APP_URI: http://platform:8081
+      MANGO_INTERNAL_CALL_TOKEN: ${MANGO_INTERNAL_CALL_TOKEN}
+      # 服务拓扑只声明一次：网关据此生成服务发现、模块归属与业务路由（见 mango-app/README §9.1）。
+      SPRING_APPLICATION_JSON: >-
+        {"mango":{"microservice":{
+          "services":{"mango-platform-app":"http://platform:8081","business-app":"${BUSINESS_APP_URI}"},
+          "modules":{"mango-system":"mango-platform-app"},
+          "routes":[{"paths":["/biz/**"],"service":"business-app"}]}}}
+    ports:
+      - "${GATEWAY_HOST_PORT}:8080"
+    networks:
+      mango-platform:
+        aliases:
+          - mango-gateway
+
+# 固定网络名，供保函/风控两个业务栈以 external 方式接入（网关是唯一入口）。
+networks:
+  mango-platform:
+    name: mango-platform

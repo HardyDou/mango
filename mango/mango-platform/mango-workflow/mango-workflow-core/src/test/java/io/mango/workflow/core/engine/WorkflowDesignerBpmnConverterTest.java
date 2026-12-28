@@ -4,8 +4,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import io.mango.identity.api.AuthUserProvider;
 import io.mango.workflow.core.model.WorkflowApprovalNodeConfig;
 import io.mango.workflow.api.enums.WorkflowAssignmentMode;
-import io.mango.workflow.api.enums.WorkflowAutoAssignmentStrategy;
 import io.mango.workflow.api.enums.WorkflowNodeAffinityFallback;
+import io.mango.workflow.api.enums.WorkflowWorkloadDefinition;
+import io.mango.workflow.api.enums.WorkflowWorkloadScope;
+import io.mango.workflow.api.enums.WorkflowWorkloadTieBreaker;
 import org.flowable.bpmn.model.BpmnModel;
 import org.flowable.bpmn.model.ExtensionElement;
 import org.flowable.bpmn.model.MultiInstanceLoopCharacteristics;
@@ -124,8 +126,35 @@ class WorkflowDesignerBpmnConverterTest {
         WorkflowApprovalNodeConfig config = new ObjectMapper().readValue(
                 task.getExtensionElements().get("mangoApprovalConfig").get(0).getElementText(),
                 WorkflowApprovalNodeConfig.class);
-        assertThat(config.getAutoAssignmentStrategy()).isEqualTo(WorkflowAutoAssignmentStrategy.AFFINITY);
+        assertThat(config.getAutoAssignmentStrategy()).isEqualTo("AFFINITY");
         assertThat(config.getNodeAffinityFallback()).isEqualTo(WorkflowNodeAffinityFallback.ROUND_ROBIN);
+    }
+
+    @Test
+    void toModel_shouldPreserveTotalTasksWorkloadAndCustomStrategyConfig() throws Exception {
+        UserTask task = approvalTask("""
+                {
+                  "assignmentMode": "AUTO",
+                  "autoAssignmentStrategy": "CUSTOM_PICK",
+                  "workloadScope": "PROCESS_DEFINITION",
+                  "workloadProcessDefinitionKey": "risk_control",
+                  "workloadNodeKey": "risk_specialist_review",
+                  "workloadDefinition": "COMPLETED_PROCESS",
+                  "workloadTieBreaker": "RANDOM",
+                  "assigneeIds": ["1001"]
+                }
+                """);
+
+        WorkflowApprovalNodeConfig config = new ObjectMapper().readValue(
+                task.getExtensionElements().get("mangoApprovalConfig").get(0).getElementText(),
+                WorkflowApprovalNodeConfig.class);
+        assertThat(task.getAssignee()).isNull();
+        assertThat(config.getAutoAssignmentStrategy()).isEqualTo("CUSTOM_PICK");
+        assertThat(config.getWorkloadScope()).isEqualTo(WorkflowWorkloadScope.PROCESS_DEFINITION);
+        assertThat(config.getWorkloadProcessDefinitionKey()).isEqualTo("risk_control");
+        assertThat(config.getWorkloadNodeKey()).isEqualTo("risk_specialist_review");
+        assertThat(config.getWorkloadDefinition()).isEqualTo(WorkflowWorkloadDefinition.COMPLETED_PROCESS);
+        assertThat(config.getWorkloadTieBreaker()).isEqualTo(WorkflowWorkloadTieBreaker.RANDOM);
     }
 
     @Test
@@ -212,6 +241,45 @@ class WorkflowDesignerBpmnConverterTest {
 
         assertThat(task.getLoopCharacteristics()).isNull();
         assertThat(task.getAssignee()).isNull();
+    }
+
+    @Test
+    void toModel_shouldDeferRuntimeSwitchAndPreserveAttendanceFilter() throws Exception {
+        UserTask task = approvalTask("""
+                {
+                  "assignmentMode": "AUTO",
+                  "attendanceFilterEnabled": false,
+                  "assignmentModeSwitchType": "SYSTEM_CONFIG",
+                  "assignmentModeSwitchKey": "risk.initial.auto.dispatch",
+                  "assigneeIds": ["1001"]
+                }
+                """);
+
+        assertThat(task.getAssignee()).isNull();
+        WorkflowApprovalNodeConfig config = new ObjectMapper().readValue(
+                task.getExtensionElements().get("mangoApprovalConfig").get(0).getElementText(),
+                WorkflowApprovalNodeConfig.class);
+        assertThat(config.isAttendanceFilterEnabled()).isFalse();
+        assertThat(config.getAssignmentModeSwitchType().name()).isEqualTo("SYSTEM_CONFIG");
+        assertThat(config.getAssignmentModeSwitchKey()).isEqualTo("risk.initial.auto.dispatch");
+    }
+
+    @Test
+    void toModel_shouldDeferStaticClaimWithProcessVariableSwitch() throws Exception {
+        UserTask task = approvalTask("""
+                {
+                  "assignmentMode": "CLAIM",
+                  "assignmentModeSwitchType": "PROCESS_VARIABLE",
+                  "assignmentModeSwitchKey": "autoFlag",
+                  "assigneeIds": ["1001"]
+                }
+                """);
+
+        assertThat(task.getAssignee()).isNull();
+        WorkflowApprovalNodeConfig config = new ObjectMapper().readValue(
+                task.getExtensionElements().get("mangoApprovalConfig").get(0).getElementText(),
+                WorkflowApprovalNodeConfig.class);
+        assertThat(config.getAssignmentModeSwitchKey()).isEqualTo("autoFlag");
     }
 
     private UserTask approvalTask(String approvalConfigJson) {

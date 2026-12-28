@@ -260,6 +260,29 @@ mango:
 | `datasource-routing.annotation-enabled` | `true` | 是否启用 `@PersistenceDataSource` 注解 |
 | `datasource-routing.module-enabled` | `true` | 是否按模块包自动选择事务管理器 |
 
+### 跨库事务边界（`#1543`）
+
+一个事务只在一个库里原子。模块 A 的事务里调用使用另一个库的模块 B 时，B 的事务**独立提交**，A 回滚不会撤销它。
+
+| 配置 | 默认值 | 行为 |
+|------|--------|------|
+| `cross-database.fail-fast` | `false` | `false`：打一条带 `traceId`/`requestId`/`userId` 的 WARN，内层独立提交；`true`：在**内层事务开启前**抛 `CrossDatabaseTransactionRejectedException`（业务码 `CROSS_DATABASE_TRANSACTION_REJECTED`），外层完整回滚、内层一行不落库 |
+
+不做分布式事务（XA/Seata/TCC）：跨库一致性靠业务补偿或「把两个模块放同一个库」。指标与对账脚本仍未实现，见 `#1543`。
+
+### `#1560` 启动期校验
+
+数据源的归属有三级来源：`@PersistenceDataSource` 注解 &gt; 模块包归属（`persistence-package`）&gt; 模块默认
+（`persistence-datasource`）。配置写错时最后一级会静默回落到主库，表现为「写进了错误的库」。启动时会做三类检查：
+
+- **引用不存在的数据源**（`modules.<module>.datasource` 或 `module.properties` 里的 `persistence-datasource`）→
+  打一条 WARN，逐条列出 `来源 -> 数据源名`，并列出已声明的数据源；这些 mapper 会落到主库。
+- **`datasources.<primary>.url` 与 `spring.datasource.url` 不一致** → WARN。bootstrap 用 `spring.datasource`，
+  模块路由用声明的 primary，两者指向不同库时数据会分叉。
+- **声明了 `datasources` 但 `module-datasource.enabled=false`** → WARN，此时所有 mapper 都走主库。
+
+三处都只 WARN 不中断启动：`mango-job` 这类「模块数据源按需缺省」的用法依赖回落语义。
+
 每个环境变量同样可声明数据源，两种形态等价（`_` 代替 `.`）：`MANGO_PERSISTENCE_DATASOURCES_INFORMATION_URL`、`MANGO_PERSISTENCE_DATASOURCES_INFORMATION_USERNAME`、`MANGO_PERSISTENCE_DATASOURCES_INFORMATION_PASSWORD`。
 
 模块归属由 jar 包里的 `META-INF/mango/module.properties` 声明：
@@ -425,7 +448,12 @@ mango:
 2. 有依赖时：必须显式配置 mango.persistence.flyway.modules，并把被依赖模块放在前面；不要依赖未配置 modules 时的模块名自然排序表达业务依赖。
 3. 跨模块修复：一条 SQL 同时修复多个模块表、或必须在多个模块完成后执行时，应放入单独的发布编排模块，例如 release-20260708，并在 modules 中排在相关模块之后，使用独立 history table。
 4. 事务边界：模块之间没有全局事务；某个模块失败后，已成功模块的 history 不会回滚，恢复时继续由各模块 Flyway history 控制幂等。
+5. 清单来源：`modules` 只写需要覆盖的模块（`enabled`、`out-of-order`、`locations` 等），未写的模块按 classpath 自动执行，并在启动时打一条 WARN 列出它们；把 `mango.persistence.flyway.allow-undeclared-modules` 设为 `false` 可恢复「漏写就启动失败」的严格模式。
 ```
+
+| 配置 | 默认值 | 含义 |
+|------|--------|------|
+| `allow-undeclared-modules` | `true` | classpath 上存在但未在 `modules` 声明的迁移模块是否按默认配置自动执行；`false` 时抛 `Mango Flyway classpath migration modules are not fully declared` |
 
 显式模块顺序示例：
 

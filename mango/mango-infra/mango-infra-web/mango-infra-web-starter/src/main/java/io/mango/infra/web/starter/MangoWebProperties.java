@@ -15,10 +15,24 @@ public class MangoWebProperties {
     private static final long DEFAULT_CORS_MAX_AGE_SECONDS = 3600L;
     private static final long DEFAULT_INNER_TIMEOUT_SECONDS = 300L;
 
+    /**
+     * 是否信任网关下发的 X-Mango-* 主体头。仅部署在网关之后的服务可开启；
+     * 单体或可直接访问端口的服务保持 false，避免外部伪造身份头。
+     */
+    private boolean gatewayTrustHeaders = false;
+
     private final Cors cors = new Cors();
     private final Inner inner = new Inner();
     private final Mdc mdc = new Mdc();
     private final RequestContext requestContext = new RequestContext();
+
+    public boolean isGatewayTrustHeaders() {
+        return gatewayTrustHeaders;
+    }
+
+    public void setGatewayTrustHeaders(boolean gatewayTrustHeaders) {
+        this.gatewayTrustHeaders = gatewayTrustHeaders;
+    }
 
     @SuppressFBWarnings(value = "EI_EXPOSE_REP", justification = "Spring configuration exposes nested bindable beans")
     public Cors getCors() {
@@ -116,10 +130,15 @@ public class MangoWebProperties {
 
     public static class Inner {
         private boolean enabled = true;
-        private String secret = "";
-        private long timestampToleranceSeconds = DEFAULT_INNER_TIMEOUT_SECONDS;
-        private long nonceTtlSeconds = DEFAULT_INNER_TIMEOUT_SECONDS;
+
+        /**
+         * 内部调用令牌，Feign 拦截器与服务端过滤器读同一个键。
+         *
+         * <p>支持逗号分隔的多把（轮换期新旧并存），空值表示未配置。
+         */
+        private String token = "";
         private long pathRefreshIntervalSeconds = DEFAULT_INNER_TIMEOUT_SECONDS;
+        private List<String> additionalPaths = new ArrayList<>();
 
         public boolean isEnabled() {
             return enabled;
@@ -129,28 +148,12 @@ public class MangoWebProperties {
             this.enabled = enabled;
         }
 
-        public String getSecret() {
-            return secret;
+        public String getToken() {
+            return token;
         }
 
-        public void setSecret(String secret) {
-            this.secret = secret;
-        }
-
-        public long getTimestampToleranceSeconds() {
-            return timestampToleranceSeconds;
-        }
-
-        public void setTimestampToleranceSeconds(long timestampToleranceSeconds) {
-            this.timestampToleranceSeconds = timestampToleranceSeconds;
-        }
-
-        public long getNonceTtlSeconds() {
-            return nonceTtlSeconds;
-        }
-
-        public void setNonceTtlSeconds(long nonceTtlSeconds) {
-            this.nonceTtlSeconds = nonceTtlSeconds;
+        public void setToken(String token) {
+            this.token = token;
         }
 
         public long getPathRefreshIntervalSeconds() {
@@ -159,6 +162,14 @@ public class MangoWebProperties {
 
         public void setPathRefreshIntervalSeconds(long pathRefreshIntervalSeconds) {
             this.pathRefreshIntervalSeconds = pathRefreshIntervalSeconds;
+        }
+
+        public List<String> getAdditionalPaths() {
+            return additionalPaths;
+        }
+
+        public void setAdditionalPaths(List<String> additionalPaths) {
+            this.additionalPaths = additionalPaths == null ? new ArrayList<>() : additionalPaths;
         }
     }
 

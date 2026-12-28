@@ -8,6 +8,7 @@ import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.info.Contact;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.info.License;
+import org.springdoc.core.customizers.OperationCustomizer;
 import org.springdoc.core.models.GroupedOpenApi;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfigureAfter;
@@ -15,6 +16,7 @@ import org.springframework.boot.autoconfigure.AutoConfigureBefore;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Import;
 
 /**
@@ -32,6 +34,8 @@ import org.springframework.context.annotation.Import;
 @Import(ModuleGroupedOpenApiRegistrar.class)
 public class DocAutoConfiguration {
 
+    public static final String AUTHORIZATION_HEADER_SCHEME = "Authorization";
+
     @Bean
     public OpenAPI mangoOpenAPI(DocProperties properties) {
         return new OpenAPI()
@@ -45,22 +49,21 @@ public class DocAutoConfiguration {
                         .license(new License()
                                 .name(properties.getLicense())))
                 .components(new Components()
-                        .addSecuritySchemes(MangoApiScopeOperationCustomizer.AUTHORIZATION_HEADER_SCHEME, new SecurityScheme()
+                        .addSecuritySchemes(AUTHORIZATION_HEADER_SCHEME, new SecurityScheme()
                                 .type(SecurityScheme.Type.APIKEY)
                                 .in(SecurityScheme.In.HEADER)
                                 .name("Authorization")
                                 .description("输入 Bearer <accessToken>，调试时会作为 Authorization 请求头发送")))
-                .addSecurityItem(new SecurityRequirement().addList(MangoApiScopeOperationCustomizer.AUTHORIZATION_HEADER_SCHEME));
+                .addSecurityItem(new SecurityRequirement().addList(AUTHORIZATION_HEADER_SCHEME));
     }
 
     @Bean
     @ConditionalOnProperty(prefix = "mango.doc.module-grouping", name = "include-default-group", havingValue = "true", matchIfMissing = true)
-    public GroupedOpenApi publicApi(DocProperties properties) {
+    public GroupedOpenApi publicApi(DocProperties properties, ObjectProvider<OperationCustomizer> customizers) {
         GroupedOpenApi.Builder builder = GroupedOpenApi.builder()
                 .group(properties.getGroup())
-                .pathsToMatch(properties.getPathsToMatch())
-                .addOperationCustomizer(new MangoApiScopeOperationCustomizer(
-                        properties.getModuleGrouping().isIncludeScopeTags()));
+                .pathsToMatch(properties.getPathsToMatch());
+        customizers.orderedStream().forEach(builder::addOperationCustomizer);
         return builder.build();
     }
 

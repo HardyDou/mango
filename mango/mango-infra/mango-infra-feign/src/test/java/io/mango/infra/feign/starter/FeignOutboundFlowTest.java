@@ -10,7 +10,6 @@ import io.mango.infra.context.api.MangoContextHeaders;
 import io.mango.infra.context.api.MangoContextHolder;
 import io.mango.infra.context.api.MangoContextSnapshot;
 import io.mango.infra.module.api.ModuleInfo;
-import io.mango.infra.web.util.InternalCallSignature;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -55,7 +54,7 @@ class FeignOutboundFlowTest {
                         "/probe",
                         "test")));
         InternalCallFeignInterceptor internalCall = new InternalCallFeignInterceptor();
-        ReflectionTestUtils.setField(internalCall, "sharedSecret", SECRET);
+        ReflectionTestUtils.setField(internalCall, "token", SECRET);
         MangoContextHolder.set(new MangoContextSnapshot(
                 "request-flow", "trace-flow", "tenant-flow", 11L, 22L,
                 "principal-flow", "USER", "TENANT", 33L,
@@ -78,10 +77,7 @@ class FeignOutboundFlowTest {
         assertThat(request.authorization()).isEqualTo("Bearer flow-token");
         assertThat(request.tenantId()).isEqualTo("tenant-flow");
         assertThat(request.memberId()).isEqualTo("22");
-        String expected = InternalCallSignature.sign(
-                request.timestamp(), request.nonce(), "GET", request.path(),
-                InternalCallSignature.canonicalizeRawQuery(request.query()), SECRET);
-        assertThat(request.signature()).isEqualTo(expected);
+        assertThat(request.internalCall()).isEqualTo(SECRET);
     }
 
     private void captureAndRespond(HttpExchange exchange, AtomicReference<CapturedRequest> captured) throws IOException {
@@ -91,9 +87,7 @@ class FeignOutboundFlowTest {
                 exchange.getRequestHeaders().getFirst("Authorization"),
                 exchange.getRequestHeaders().getFirst(MangoContextHeaders.TENANT_ID),
                 exchange.getRequestHeaders().getFirst(MangoContextHeaders.MEMBER_ID),
-                exchange.getRequestHeaders().getFirst("X-Internal-Timestamp"),
-                exchange.getRequestHeaders().getFirst("X-Internal-Nonce"),
-                exchange.getRequestHeaders().getFirst("X-Internal-Signature")));
+                exchange.getRequestHeaders().getFirst("X-Internal-Call")));
         byte[] body = "ok".getBytes(StandardCharsets.UTF_8);
         exchange.sendResponseHeaders(200, body.length);
         exchange.getResponseBody().write(body);
@@ -107,6 +101,6 @@ class FeignOutboundFlowTest {
     }
 
     record CapturedRequest(String path, String query, String authorization, String tenantId,
-                           String memberId, String timestamp, String nonce, String signature) {
+                           String memberId, String internalCall) {
     }
 }

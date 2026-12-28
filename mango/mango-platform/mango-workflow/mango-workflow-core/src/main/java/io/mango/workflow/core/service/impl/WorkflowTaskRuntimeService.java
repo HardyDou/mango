@@ -8,12 +8,14 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.mango.common.result.Require;
+import io.mango.authorization.api.IAuthorizationProvider;
 import io.mango.common.vo.PageResult;
 import io.mango.infra.context.api.MangoContextHolder;
 import io.mango.identity.api.AuthUserProvider;
 import io.mango.identity.api.TenantMemberProvider;
 import io.mango.identity.api.vo.AuthUserVO;
 import io.mango.identity.api.vo.TenantMemberVO;
+import io.mango.system.api.spi.SystemConfigProvider;
 import io.mango.workflow.api.enums.WorkflowCode;
 import io.mango.workflow.api.command.AddSignWorkflowTaskCommand;
 import io.mango.workflow.api.command.ClaimWorkflowTaskCommand;
@@ -36,6 +38,7 @@ import io.mango.workflow.api.enums.WorkflowTaskRuntimeStatus;
 import io.mango.workflow.api.enums.WorkflowParticipantType;
 import io.mango.workflow.api.enums.WorkflowAssignmentMode;
 import io.mango.workflow.api.enums.WorkflowAutoAssignmentStrategy;
+import io.mango.workflow.api.WorkflowAutoAssignmentStrategyProvider;
 import io.mango.workflow.api.enums.WorkflowNodeAffinityFallback;
 import io.mango.workflow.api.enums.WorkflowNodeAffinityScope;
 import io.mango.workflow.api.query.WorkflowTaskPageQuery;
@@ -80,6 +83,8 @@ import io.mango.workflow.core.service.IWorkflowParticipationService;
 import io.mango.workflow.core.service.WorkflowTaskAdvanceResult;
 import io.mango.workflow.core.support.WorkflowNodeActionConfigResolver;
 import io.mango.workflow.core.support.WorkflowReturnTargetSupport;
+import io.mango.workflow.core.support.WorkflowRuntimeAssignmentSupport;
+import io.mango.workflow.core.support.WorkflowTaskAdministratorSupport;
 import io.mango.workflow.core.support.WorkflowTaskAssigneeSourceResolver;
 import io.mango.workflow.core.support.WorkflowTaskCompletionSupport;
 import lombok.RequiredArgsConstructor;
@@ -98,6 +103,7 @@ import org.flowable.task.api.Task;
 import org.flowable.task.api.TaskQuery;
 import org.flowable.task.api.history.HistoricTaskInstance;
 import org.flowable.variable.api.history.HistoricVariableInstance;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.dao.DuplicateKeyException;
@@ -155,6 +161,9 @@ public class WorkflowTaskRuntimeService implements IWorkflowTaskRuntimeService {
     private final WorkflowRuntimeCandidateLinker candidateLinker;
     private final WorkflowTaskAssigneeSourceResolver assignSourceResolver;
     private final WorkflowTaskViewAssembler taskViewAssembler;
+    private final ObjectProvider<SystemConfigProvider> systemConfigProvider;
+    private final ObjectProvider<WorkflowAutoAssignmentStrategyProvider> autoAssignmentStrategyProviders;
+    private final ObjectProvider<IAuthorizationProvider> authorizationProvider;
     @Override
     public PageResult<WorkflowTaskVO> todo(WorkflowTaskPageQuery query) {
         WorkflowTaskPageQuery resolved = taskViewAssembler.resolve(query);
@@ -644,6 +653,7 @@ public class WorkflowTaskRuntimeService implements IWorkflowTaskRuntimeService {
                 pool ? "回收进候选池时不能同时指定目标办理人" : "改派必须指定目标办理人或选择回收进候选池");
         Task task = taskService.createTaskQuery().taskId(command.getTaskId()).singleResult();
         Require.notNull(task, WorkflowCode.TASK_NOT_FOUND);
+        ensureTaskAdministrator(task);
         String originalAssignee = task.getAssignee();
         if (pool) {
             WorkflowTaskAssigneeSource source = requireRecyclableSource(task);
@@ -681,7 +691,7 @@ public class WorkflowTaskRuntimeService implements IWorkflowTaskRuntimeService {
         Require.notBlank(taskId, WorkflowCode.TASK_INVALID, "任务ID不能为空");
         Task task = taskService.createTaskQuery().taskId(taskId).singleResult();
         Require.notNull(task, WorkflowCode.TASK_NOT_FOUND);
-        Require.isTrue(isCurrentUserIdentifier(task.getAssignee()) || currentUserCanClaim(task) || isAdminUser(),
+        Require.isTrue(isCurrentUserIdentifier(task.getAssignee()) || currentUserCanClaim(task) || isTaskAdministrator(task),
                 WorkflowCode.TASK_REASSIGN_FORBIDDEN, "无权查看该任务的可选办理人");
         WorkflowApprovalNodeConfig config = taskApprovalConfig(task);
         if (config == null) {
@@ -691,7 +701,7 @@ public class WorkflowTaskRuntimeService implements IWorkflowTaskRuntimeService {
         WorkflowAssigneeResolver.ResolvedAssignees resolved = assigneeResolver.resolve(config, variables,
                 initiator(task.getProcessInstanceId()), task.getTaskDefinitionKey());
         String currentAssignee = task.getAssignee();
-        return resolveCandidates(resolved).stream().map(userId -> {
+        return resolveCandidates(resolved, config).stream().map(userId -> {
             AuthUserVO user = authUserProvider.getByIdForAuth(userId);
             WorkflowTaskAssigneeVO option = new WorkflowTaskAssigneeVO();
             option.setUserId(userId);
@@ -783,7 +793,10 @@ public class WorkflowTaskRuntimeService implements IWorkflowTaskRuntimeService {
         if (resolved == null || resolved.empty()) {
             return false;
         }
-        boolean usersChanged = candidateLinker.applyUsers(task, resolved.users());
+        List<String> users = config.isAttendanceFilterEnabled()
+                ? WorkflowRuntimeAssignmentSupport.filterOnDutyIdentifiers(jdbcTemplate, currentTenantId(),
+                        resolved.users(), this::resolveUserId) : resolved.users();
+        boolean usersChanged = candidateLinker.applyUsers(task, users);
         boolean groupsChanged = candidateLinker.applyGroups(task, resolved.groups());
         return usersChanged || groupsChanged;
     }
@@ -1164,9 +1177,7 @@ public class WorkflowTaskRuntimeService implements IWorkflowTaskRuntimeService {
 
     private Map<String, Object> mergeVariables(String processInstanceId, Map<String, Object> submitted) {
         Map<String, Object> variables = new LinkedHashMap<>(readStoredVariables(processInstanceId));
-        if (submitted != null) {
-            variables.putAll(submitted);
-        }
+        WorkflowTaskAdministratorSupport.mergeVariables(variables, submitted);
         return variables;
     }
 
@@ -1410,17 +1421,28 @@ public class WorkflowTaskRuntimeService implements IWorkflowTaskRuntimeService {
         if (config == null) {
             return false;
         }
-        if (config.getAssignmentMode() == WorkflowAssignmentMode.AUTO) {
-            return autoAssign(task, config);
+        Map<String, Object> variables = readStoredVariables(task.getProcessInstanceId());
+        WorkflowAssignmentMode effectiveMode = WorkflowRuntimeAssignmentSupport.effectiveAssignmentMode(
+                task, config, variables, systemConfigProvider, runtimeService);
+        if (effectiveMode == WorkflowAssignmentMode.AUTO) {
+            return autoAssign(task, config, variables);
+        }
+        if (WorkflowRuntimeAssignmentSupport.hasRuntimeAssignmentSwitch(config)) {
+            return linkNodeCandidates(task);
         }
         if (WorkflowAssigneeCollection.EMPTY_ASSIGNEE.equals(task.getAssignee())) {
+            if (WorkflowRuntimeAssignmentSupport.isEmptyStrategyPool(config)) {
+                return linkNodeCandidates(task);
+            }
             return resolveEmptyRuntimeAssignee(task, config);
         }
-        Map<String, Object> variables = readStoredVariables(task.getProcessInstanceId());
         WorkflowAssigneeResolver.ResolvedAssignees resolved = assigneeResolver.applyEmptyStrategy(config,
                 assigneeResolver.resolve(config, variables, initiator(task.getProcessInstanceId()), task.getTaskDefinitionKey()),
                 variables);
         if (resolved.empty()) {
+            if (resolved.emptyStrategy() != null && resolved.emptyStrategy().isPool()) {
+                return linkNodeCandidates(task);
+            }
             return applyAutoEmptyStrategy(task, resolved.emptyStrategy(), variables);
         }
         boolean usersChanged = applyResolvedRuntimeUsers(task, variables, resolved.users(), config);
@@ -1436,40 +1458,50 @@ public class WorkflowTaskRuntimeService implements IWorkflowTaskRuntimeService {
                 && !WorkflowAssigneeCollection.EMPTY_ASSIGNEE.equals(assignee);
     }
     /** 严格 ROUND_ROBIN 自动派单；候选、游标和 Flowable 办理人位于同一事务。 */
-    private boolean autoAssign(Task task, WorkflowApprovalNodeConfig config) {
+    private boolean autoAssign(Task task, WorkflowApprovalNodeConfig config, Map<String, Object> variables) {
         String assignee = task.getAssignee();
         if (StringUtils.hasText(assignee) && !assignee.startsWith("${mangoRuntimeAssignee_")) {
             return false;
         }
-        Map<String, Object> variables = readStoredVariables(task.getProcessInstanceId());
         WorkflowAssigneeResolver.ResolvedAssignees resolved = assigneeResolver.resolve(config, variables,
                 initiator(task.getProcessInstanceId()), task.getTaskDefinitionKey());
-        List<Long> candidates = resolveCandidates(resolved);
-        WorkflowAutoAssignmentStrategy strategy = config.getAutoAssignmentStrategy() == null
-                ? WorkflowAutoAssignmentStrategy.ROUND_ROBIN : config.getAutoAssignmentStrategy();
+        List<Long> candidates = resolveCandidates(resolved, config);
+        WorkflowAutoAssignmentSelector selector = new WorkflowAutoAssignmentSelector(jdbcTemplate);
+        WorkflowAutoAssignmentStrategy strategy = WorkflowAutoAssignmentSelector.resolveBuiltInStrategy(
+                config.getAutoAssignmentStrategy());
+        String strategyCode = StringUtils.hasText(config.getAutoAssignmentStrategy())
+                ? config.getAutoAssignmentStrategy().trim() : WorkflowAutoAssignmentStrategy.ROUND_ROBIN.name();
         WorkflowNodeAffinityFallback nodeAffinityFallback = config.getNodeAffinityFallback() == null
                 ? WorkflowNodeAffinityFallback.CLAIM : config.getNodeAffinityFallback();
         WorkflowNodeAffinityScope nodeAffinityScope = config.getNodeAffinityScope() == null
                 ? WorkflowNodeAffinityScope.PROCESS_INSTANCE : config.getNodeAffinityScope();
-        // NODE_AFFINITY 显式声明 CLAIM 时，空候选按待领取处理，不能阻断业务提交。
-        if (strategy != WorkflowAutoAssignmentStrategy.NODE_AFFINITY
-                || nodeAffinityFallback != WorkflowNodeAffinityFallback.CLAIM) {
-            requireCandidates(candidates, task, config);
+        boolean poolStrategy = WorkflowRuntimeAssignmentSupport.isEmptyStrategyPool(config);
+        // NODE_AFFINITY 显式声明 CLAIM 或配置留池策略时，空候选按待领取处理，不能阻断业务提交。
+        if (!poolStrategy && (strategy != WorkflowAutoAssignmentStrategy.NODE_AFFINITY
+                || nodeAffinityFallback != WorkflowNodeAffinityFallback.CLAIM)) {
+            WorkflowRuntimeAssignmentSupport.requireCandidates(candidates, task, config);
+        }
+        if (candidates.isEmpty() && poolStrategy) {
+            linkNodeCandidates(task);
+            return false;
         }
         WorkflowAutoAssignmentStateEntity state =
                 strategy == WorkflowAutoAssignmentStrategy.NODE_AFFINITY
                         && nodeAffinityFallback != WorkflowNodeAffinityFallback.ROUND_ROBIN
                         ? null : loadAssignmentState(task);
-        WorkflowAutoAssignmentSelector.Decision decision = new WorkflowAutoAssignmentSelector(jdbcTemplate)
-                .decide(task, candidates, state == null ? null : state.getLastAssignedUserId(), strategy,
-                        nodeAffinityFallback, nodeAffinityScope);
+        WorkflowAutoAssignmentSelector.Decision decision =
+                new WorkflowAutoAssignmentCustomStrategy(autoAssignmentStrategyProviders, repositoryService,
+                        runtimeService, this::currentTenantId, this::processKey, this::businessKey)
+                        .resolveDecision(task, candidates, config, variables, strategy, strategyCode, state, selector);
         Long selected = decision.userId();
         if (selected == null) {
             candidateLinker.applyGroups(task, resolved.groups());
-            candidateLinker.applyUsers(task, resolved.users());
+            candidateLinker.applyUsers(task, config.isAttendanceFilterEnabled()
+                    ? WorkflowRuntimeAssignmentSupport.filterOnDutyIdentifiers(jdbcTemplate, currentTenantId(),
+                            resolved.users(), this::resolveUserId) : resolved.users());
             return false;
         }
-        if (state != null) {
+        if (state != null && decision.advanceRoundRobinCursor()) {
             state.setLastAssignedUserId(selected);
             state.setUpdatedBy(MangoContextHolder.userId());
             state.setUpdatedAt(LocalDateTime.now());
@@ -1480,17 +1512,10 @@ public class WorkflowTaskRuntimeService implements IWorkflowTaskRuntimeService {
         task.setAssignee(assigneeKey);
         assignSourceResolver.mark(task, WorkflowTaskAssigneeSource.AUTO_ASSIGN);
         recordCurrentAssignee(task);
-        Map<String, Object> audit = new LinkedHashMap<>();
-        audit.put("assignmentMode", WorkflowAssignmentMode.AUTO.name());
-        audit.put("strategy", strategy.name());
-        audit.put("assigneeUserId", selected);
-        if (strategy == WorkflowAutoAssignmentStrategy.NODE_AFFINITY) {
-            audit.put("nodeAffinityFallback", nodeAffinityFallback.name());
-            audit.put("nodeAffinityScope", nodeAffinityScope.name());
-            audit.put("nodeAffinityHit", decision.affinityScope() == null
-                    ? "FALLBACK" : decision.affinityScope().name());
-        }
-        saveRecord(task, WorkflowTaskAction.AUTO_ASSIGN, "自动派单", audit, selected, assigneeIdentifier(selected));
+        saveRecord(task, WorkflowTaskAction.AUTO_ASSIGN, "自动派单",
+                WorkflowAutoAssignmentCustomStrategy.audit(strategy, strategyCode, selected,
+                        nodeAffinityFallback, nodeAffinityScope, decision),
+                selected, assigneeIdentifier(selected));
         return true;
     }
 
@@ -1501,12 +1526,12 @@ public class WorkflowTaskRuntimeService implements IWorkflowTaskRuntimeService {
                 ? user.getUsername() : String.valueOf(userId);
     }
 
-    private List<Long> resolveCandidates(WorkflowAssigneeResolver.ResolvedAssignees resolved) {
+    private List<Long> resolveCandidates(WorkflowAssigneeResolver.ResolvedAssignees resolved,
+                                         WorkflowApprovalNodeConfig config) {
         List<Long> candidates = new java.util.ArrayList<>();
         addUserCandidates(candidates, resolved.users());
         addGroupCandidates(candidates, resolved.groups());
-        candidates.sort(Long::compareTo);
-        return candidates;
+        return WorkflowRuntimeAssignmentSupport.resolveCandidates(jdbcTemplate, currentTenantId(), candidates, config);
     }
 
     private void addUserCandidates(List<Long> candidates, List<String> users) {
@@ -1538,20 +1563,6 @@ public class WorkflowTaskRuntimeService implements IWorkflowTaskRuntimeService {
 
     private boolean isEligibleCandidate(Long userId, AuthUserVO user) {
         return user != null && user.getStatus() == 1 && activeMemberId(userId) != null;
-    }
-
-    private void requireCandidates(List<Long> candidates, Task task, WorkflowApprovalNodeConfig config) {
-        if (!candidates.isEmpty()) {
-            return;
-        }
-        String message = "tenant=" + MangoContextHolder.tenantId()
-                + ", processDefinitionId=" + task.getProcessDefinitionId()
-                + ", nodeKey=" + task.getTaskDefinitionKey()
-                + ", nodeName=" + task.getName()
-                + ", assigneeType=" + (config.getAssigneeType() == null ? "UNKNOWN" : config.getAssigneeType().name())
-                + ", candidateSource=resolvedUsers";
-        Require.isTrue(false, WorkflowCode.AUTO_ASSIGN_NO_CANDIDATE,
-                WorkflowCode.AUTO_ASSIGN_NO_CANDIDATE.getMessage() + "（" + message + "）");
     }
 
     private WorkflowAutoAssignmentStateEntity loadAssignmentState(Task task) {
@@ -1586,20 +1597,13 @@ public class WorkflowTaskRuntimeService implements IWorkflowTaskRuntimeService {
         }
     }
 
-    static Long nextRoundRobinCandidate(List<Long> sortedCandidates, Long previous) {
-        if (previous != null) {
-            for (Long candidate : sortedCandidates) {
-                if (candidate.compareTo(previous) > 0) {
-                    return candidate;
-                }
-            }
-        }
-        return sortedCandidates.get(0);
-    }
     private boolean resolveEmptyRuntimeAssignee(Task task, WorkflowApprovalNodeConfig config) {
         WorkflowEmptyAssigneeStrategy strategy = config.getEmptyAssigneeStrategy() == null
                 ? WorkflowEmptyAssigneeStrategy.TO_ADMIN
                 : config.getEmptyAssigneeStrategy();
+        if (strategy.isPool()) {
+            return linkNodeCandidates(task);
+        }
         if (strategy == WorkflowEmptyAssigneeStrategy.TO_ADMIN) {
             String configuredAdmin = definitionAdminUsers(task.getProcessInstanceId()).stream()
                     .findFirst()
@@ -1686,16 +1690,8 @@ public class WorkflowTaskRuntimeService implements IWorkflowTaskRuntimeService {
     }
 
     private List<String> definitionAdminUsers(String processInstanceId) {
-        Object value = readStoredVariables(processInstanceId).get(WorkflowAssigneeResolver.DEFINITION_ADMIN_USERS_VAR);
-        if (value == null) {
-            return List.of();
-        }
-        if (value instanceof List<?> list) {
-            return list.stream().map(String::valueOf).filter(StringUtils::hasText).toList();
-        }
-        return Arrays.stream(String.valueOf(value).split("\\s*,\\s*"))
-                .filter(StringUtils::hasText)
-                .toList();
+        return WorkflowTaskAdministratorSupport.adminUsers(
+                readStoredVariables(processInstanceId).get(WorkflowAssigneeResolver.DEFINITION_ADMIN_USERS_VAR));
     }
 
     private Map<String, String> taskFormPermissions(Task task, String formJson) {
@@ -1974,6 +1970,17 @@ public class WorkflowTaskRuntimeService implements IWorkflowTaskRuntimeService {
 
     private boolean isAdminUser() {
         return "admin".equals(currentUser());
+    }
+
+    private void ensureTaskAdministrator(Task task) {
+        Require.isTrue(isTaskAdministrator(task), WorkflowCode.TASK_REASSIGN_FORBIDDEN, "无权改派任务");
+    }
+
+    private boolean isTaskAdministrator(Task task) {
+        String processInstanceId = task.getProcessInstanceId();
+        List<String> admins = StringUtils.hasText(processInstanceId)
+                ? definitionAdminUsers(processInstanceId) : List.of();
+        return WorkflowTaskAdministratorSupport.isAdministrator(authorizationProvider, admins);
     }
 
     private Long currentTenantId() {

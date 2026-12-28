@@ -1,25 +1,29 @@
 package io.mango.infra.feign.starter;
 
-import io.mango.infra.module.api.ModuleInfo;
 import io.mango.infra.module.api.ModuleInfoResolver;
 import org.springframework.beans.factory.ObjectProvider;
 
 import java.net.URI;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 /**
  * Resolves Mango module names to real service targets for Feign calls.
  */
 public class ModuleTargetResolver {
 
-    private final ObjectProvider<ModuleInfoResolver> resolverProvider;
+    private final Supplier<ModuleInfoResolver> resolverSupplier;
 
     public ModuleTargetResolver(ObjectProvider<ModuleInfoResolver> resolverProvider) {
-        this.resolverProvider = resolverProvider;
+        this.resolverSupplier = resolverProvider::getIfAvailable;
     }
 
     public ModuleTargetResolver(ModuleInfoResolver resolver) {
-        this.resolverProvider = new StaticModuleInfoResolverProvider(resolver);
+        this.resolverSupplier = () -> resolver;
+    }
+
+    public ModuleTargetResolver(Supplier<ModuleInfoResolver> resolverSupplier) {
+        this.resolverSupplier = resolverSupplier;
     }
 
     /**
@@ -42,7 +46,7 @@ public class ModuleTargetResolver {
         if (moduleName == null || moduleName.isBlank()) {
             return Optional.empty();
         }
-        ModuleInfoResolver resolver = resolverProvider.getIfAvailable();
+        ModuleInfoResolver resolver = resolverSupplier.get();
         if (resolver == null) {
             return Optional.empty();
         }
@@ -50,32 +54,4 @@ public class ModuleTargetResolver {
                 .map(moduleInfo -> URI.create("http://" + moduleInfo.serviceName() + moduleInfo.contextPath()));
     }
 
-    private static class StaticModuleInfoResolverProvider implements ObjectProvider<ModuleInfoResolver> {
-
-        private final ModuleInfoResolver resolver;
-
-        StaticModuleInfoResolverProvider(ModuleInfoResolver resolver) {
-            this.resolver = resolver;
-        }
-
-        @Override
-        public ModuleInfoResolver getObject(Object... args) {
-            return resolver;
-        }
-
-        @Override
-        public ModuleInfoResolver getIfAvailable() {
-            return resolver;
-        }
-
-        @Override
-        public ModuleInfoResolver getIfUnique() {
-            return resolver;
-        }
-
-        @Override
-        public ModuleInfoResolver getObject() {
-            return resolver;
-        }
-    }
 }

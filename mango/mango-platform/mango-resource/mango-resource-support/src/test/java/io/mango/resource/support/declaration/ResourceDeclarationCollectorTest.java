@@ -27,6 +27,13 @@ class ResourceDeclarationCollectorTest {
         assertThat(collector.collect())
                 .extracting(ResourceDeclaration::getId)
                 .containsExactlyInAnyOrder("stable-resource", "runtime-resource");
+        assertThat(collector.hasRuntimeProviders()).isTrue();
+
+        DefaultListableBeanFactory bootstrapOnlyBeans = new DefaultListableBeanFactory();
+        bootstrapOnlyBeans.registerSingleton("stableProvider", provider("stable", true));
+        ResourceDeclarationCollector bootstrapOnlyCollector = new ResourceDeclarationCollector(
+                bootstrapOnlyBeans.getBeanProvider(ResourceProvider.class));
+        assertThat(bootstrapOnlyCollector.hasRuntimeProviders()).isFalse();
     }
 
     private static ResourceProvider provider(String moduleCode, boolean participatesInBootstrap) {

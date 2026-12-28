@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { projectPmoPluginVersion, projectPmoVersionedFile } from './release-pmo-plugin-lib.mjs';
+import { assertPmoVersionedFileProjection, projectPmoPluginVersion, projectPmoVersionedFile } from './release-pmo-plugin-lib.mjs';
 
 test('projects the PMO plugin manifest version deterministically', () => {
   const source = `${JSON.stringify({ name: 'mango-pmo', version: '1.3.16', skills: './skills/' }, null, 2)}\n`;
@@ -38,5 +38,33 @@ test('projects document contract current-version assertions', () => {
   assert.equal(
     projectPmoVersionedFile('mango-pmo/tests/document-contract/document-contract.test.mjs', source, '1.3.16', '1.4.0'),
     'const current = "1.4.0";\nmessage.includes("pmoVersion 必须为 1.4.0");\n',
+  );
+});
+
+test('accepts an already projected source when the projection equals the source', () => {
+  const source = `${JSON.stringify({ name: 'mango-pmo', version: '1.4.0' }, null, 2)}\n`;
+  assert.doesNotThrow(() =>
+    assertPmoVersionedFileProjection({
+      path: 'mango-pmo/plugin-src/.codex-plugin/plugin.json',
+      sourceContent: source,
+      projectedContent: source,
+      sourceVersion: '1.3.16',
+      targetVersion: '1.4.0',
+    }),
+  );
+});
+
+test('rejects a projection that diverges from an already projected source', () => {
+  const source = `${JSON.stringify({ name: 'mango-pmo', version: '1.4.0' }, null, 2)}\n`;
+  assert.throws(
+    () =>
+      assertPmoVersionedFileProjection({
+        path: 'mango-pmo/plugin-src/.codex-plugin/plugin.json',
+        sourceContent: source,
+        projectedContent: source.replace('1.4.0', '1.4.1'),
+        sourceVersion: '1.3.16',
+        targetVersion: '1.4.0',
+      }),
+    /already projected source/u,
   );
 });

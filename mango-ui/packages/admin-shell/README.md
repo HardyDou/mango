@@ -306,6 +306,7 @@ Shell 会安装管理端基础指令和权限相关运行时。业务包新增�
 | 菜单树         | `/authorization/menus/user?fmt=tree&appCode=internal-admin`。   |
 | 页面 loader    | `@mango/admin-pages` 注册表。                                   |
 | runtime config | `@mango/app-runtime` 加载的 `/runtime-config.json` 或默认配置。 |
+| runtime preferences | `runtime-config.json` 的 `theme`/`layout` 在启动时写入壳的 theme/layout store，并向已挂载微应用广播 `theme-change`。 |
 | 登录态         | `@mango/auth` 和 `@mango/common` session。                      |
 | 主题和布局     | Shell stores。                                                  |
 
@@ -414,3 +415,8 @@ Shell 会注册 unauthorized handler 并清理 session 后跳转 `/login`。检�
 ## 消息交互与目标兜底
 
 顶部铃铛和站内信详情复用 `@mango/notice` 的 `openNoticeTarget()`：先解析消息 `targetKey`（静态平台目标、当前用户运行时菜单、已注册页面路由），再尝试参数里的 `fallbackTargetKey`，最后退回消息中心（`notice:site-message` → `/profile?tab=notice-site-message`）。兜底到消息中心时提示「消息目标未注册，已打开消息中心」；只有连消息中心都不可用时才提示「目标未注册或当前无权访问」。Shell 不解析业务页面权限，菜单授权仍由宿主菜单决定。
+
+## 微应用加载占位
+
+`runtimeHost.mountMicroMenu` 在调用 `adapter.mount` 之前，会先往容器写入一个带 `data-mango-runtime-loading="true"` 的占位元素（文案「正在加载应用…」），挂载成功后移除；挂载失败时占位保留，页面不会出现空白。占位只影响首屏渲染，不改变微应用加载协议（`__WUJIE_MOUNT`/`__WUJIE_UNMOUNT`）、菜单解析、鉴权或租户上下文。
+
