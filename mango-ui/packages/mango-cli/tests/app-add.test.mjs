@@ -108,6 +108,17 @@ test('app add generates an app module and wires pom, manifest and module-service
     assert.match(yml, /name: order-service/u);
     assert.match(yml, /MANGO_ORDER_SERVICE_PORT/u);
     assert.match(yml, /enabled: true/u);
+    assert.match(
+      yml,
+      /bootstrap:\n    control:\n      url: \$\{MANGO_BOOTSTRAP_CONTROL_URL:\}\n      username: \$\{MANGO_BOOTSTRAP_CONTROL_USERNAME:root\}\n      password: \$\{MANGO_BOOTSTRAP_CONTROL_PASSWORD:\}/u,
+    );
+    assert.match(yml, /microservice:\n    token: \$\{MANGO_INTERNAL_CALL_TOKEN:\}/u);
+    assert.match(yml, /mango-platform-app: http:\/\/mango-platform-app:8081/u);
+    assert.match(
+      yml,
+      /mango\.persistence\.datasources\.<name>\..* \+ mango\.persistence\.modules\.<module>\.datasource=<name>/u,
+    );
+    assert.doesNotMatch(yml, /persistence\.module-service/u);
     assert.match(yml, /authorization:/u);
 
     const backendPomText = readFileSync(join(root, 'backend/pom.xml'), 'utf8');
