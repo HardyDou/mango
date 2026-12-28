@@ -21,6 +21,14 @@ final class RealtimeConditions {
         }
     }
 
+    static class ServerEnabled extends SpringBootCondition {
+
+        @Override
+        public ConditionOutcome getMatchOutcome(ConditionContext context, AnnotatedTypeMetadata metadata) {
+            return outcome(isServerEnabled(context.getEnvironment()), "realtime server enabled");
+        }
+    }
+
     static class PublishEnabled extends SpringBootCondition {
 
         @Override
@@ -87,6 +95,10 @@ final class RealtimeConditions {
 
     private static boolean isEnabled(Environment environment) {
         return environment.getProperty(PREFIX + ".enabled", Boolean.class, true);
+    }
+
+    private static boolean isServerEnabled(Environment environment) {
+        return environment.getProperty(PREFIX + ".server.enabled", Boolean.class, false);
     }
 
     private static boolean isPublishEnabled(Environment environment) {

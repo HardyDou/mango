@@ -90,7 +90,7 @@
 
         <dependency>
             <groupId>io.mango.platform.realtime</groupId>
-            <artifactId>mango-realtime-starter</artifactId>
+            <artifactId>mango-realtime-starter-remote</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>

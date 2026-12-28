@@ -47,7 +47,7 @@
 | `resource_code` | 资源编码，通常使用列表或查询权限码 |
 | `scope_mode` | `ALL`、`SELF`、`SELF_ORG`、`SELF_ORG_AND_CHILDREN`、`ORG` |
 | `scope_values` | JSON 数组，`ORG` 时保存组织 ID；动态本人部门类模式通常为空 |
-| `include_children` | 兼容字段，`ORG` 可表达固定组织包含下级；`SELF_ORG_AND_CHILDREN` 按当前成员主部门固定包含下级 |
+| `include_children` | 是否包含下级：`ORG` 作用于所选组织集合，`SELF_ORG` 作用于当前成员主部门；`SELF_ORG_AND_CHILDREN` 固定包含当前主部门下级 |
 | `status` | 状态 |
 | 审计字段 | `created_by`、`created_at`、`updated_by`、`updated_at` |
 
@@ -61,8 +61,8 @@
 2. 查询这些角色在目标资源下启用的数据权限。
 3. 多角色合并：
    - 任一角色为 `ALL`，最终为 `ALL`。
-   - 否则合并所有 `ORG` 指定组织 ID。
-   - 如果存在 `SELF_ORG`，最终按当前成员主部门解析。
+   - 否则合并所有 `ORG` 指定组织 ID，并记录其中启用 `includeChildren` 的组织集合；解析阶段仅对该集合展开下级组织。
+   - 如果存在 `SELF_ORG`，最终按当前成员主部门解析；启用 `includeChildren` 时归一为 `SELF_ORG_AND_CHILDREN` 并展开主部门下级。
    - 如果存在 `SELF_ORG_AND_CHILDREN`，最终按当前成员主部门及下级部门解析。
    - 如果存在 `SELF`，最终保留本人范围。
    - 无任何配置时默认 `SELF`。

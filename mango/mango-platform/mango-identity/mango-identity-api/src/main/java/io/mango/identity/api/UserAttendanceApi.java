@@ -32,7 +32,7 @@ public interface UserAttendanceApi {
 
     R<UserAttendanceVO> myCurrent();
 
-    R<UserAttendanceDailyVO> myDaily(@NotNull LocalDate date);
+    R<UserAttendanceDailyVO> myDaily(LocalDate date);
 
-    R<UserAttendanceDailyVO> daily(@NotNull LocalDate date);
+    R<UserAttendanceDailyVO> daily(LocalDate date);
 }

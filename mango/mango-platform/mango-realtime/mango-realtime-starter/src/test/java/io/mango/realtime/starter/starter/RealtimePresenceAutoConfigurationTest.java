@@ -16,7 +16,8 @@ class RealtimePresenceAutoConfigurationTest {
             .withConfiguration(AutoConfigurations.of(MangoRealtimeAutoConfiguration.class))
             .withPropertyValues(
                     "mango.infra.realtime.mode=polling",
-                    "mango.infra.realtime.polling.enabled=true");
+                    "mango.infra.realtime.polling.enabled=true",
+                    "mango.infra.realtime.server.enabled=true");
 
     @Test
     void realtimePresenceService_usesKvWhenKvStoreSupportsSortedSet() {

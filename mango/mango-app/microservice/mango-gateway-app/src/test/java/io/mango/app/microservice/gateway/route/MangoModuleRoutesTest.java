@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * 网关路由由模块解析结果生成，不再写死服务地址与前缀。
@@ -113,6 +114,34 @@ class MangoModuleRoutesTest {
 
         assertThat(routes).extracting(MangoGatewayRoutes.ResolvedRoute::paths)
                 .containsExactly(List.of("/file/**"), List.of("/system/**"));
+    }
+
+    @Test
+    void putsNestedModulePathBeforeParentModulePath() {
+        ModuleInfoResolver resolver = module -> Optional.of(
+                new ModuleInfo(module, "svc-" + module, "", "/", "x"));
+        ModulePathProvider paths = () -> Map.of(
+                "mango-platform-event", "/system/events",
+                "mango-system", "/system");
+
+        List<MangoGatewayRoutes.ResolvedRoute> routes = MangoModuleRoutes.routes(resolver, List.of(paths),
+                List.of());
+
+        assertThat(routes).extracting(MangoGatewayRoutes.ResolvedRoute::paths)
+                .containsExactly(List.of("/system/events/**"), List.of("/system/**"));
+    }
+
+    @Test
+    void failsFastWhenModuleResolutionFails() {
+        ModuleInfoResolver resolver = module -> {
+            throw new IllegalStateException("Mango module mango-file is served by both a and b");
+        };
+        ModulePathProvider paths = () -> Map.of("mango-file", "/file");
+
+        assertThatThrownBy(() -> MangoModuleRoutes.routes(resolver, List.of(paths), List.of()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("mango-file")
+                .hasMessageContaining("served by both");
     }
 
     @Test

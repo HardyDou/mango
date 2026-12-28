@@ -736,6 +736,16 @@
                 <version>${project.version}</version>
             </dependency>
             <dependency>
+                <groupId>io.mango.platform.event</groupId>
+                <artifactId>mango-platform-event-core</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.mango.platform.event</groupId>
+                <artifactId>mango-platform-event-starter</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
                 <groupId>io.mango.platform.realtime</groupId>
                 <artifactId>mango-realtime-api</artifactId>
                 <version>${project.version}</version>

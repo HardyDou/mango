@@ -1,7 +1,7 @@
 # Mango Admin Starter
 
 ## 1. 概览
-`mango-admin-starter` 是 Mango 后端管理端能力聚合 starter。宿主应用引入它后，会一次性获得管理后台常用的基础设施和平台能力 starter。
+`mango-admin-starter` 是 Mango 后端管理端能力聚合 starter。宿主应用引入它后，会一次性获得管理后台常用的基础设施和平台能力 starter；实时消息只聚合 remote client，不聚合 realtime server。
 
 它只做 Maven 依赖聚合，不提供自己的 Controller、Service、Mapper、配置文件、migration 或 seed 数据。
 
@@ -16,11 +16,12 @@
 
 ## 3. 能力边界
 - 微服务调用方不应直接引入它；调用方应选择具体 `starter-remote`。
+- 不聚合 `mango-realtime-starter` 服务端；平台服务需自行显式引入并开启 realtime server。
 - 不用于裁剪后的轻量服务；轻量服务应按需引入具体 starter。
 - 不承载业务私有模块，业务 starter 应由业务 app 自己引入。
 
 ## 4. 模块入口
-`mango-admin-starter` 聚合公开的本地运行时 starter，不直接依赖 common、API、core、support 或 `starter-remote` 模块。真正的 Bean、Controller、migration、Runner、Initializer、配置属性都来自被聚合的 starter。
+`mango-admin-starter` 聚合公开的本地运行时 starter 和 realtime remote client，不直接依赖 common、API、core、support 或除 realtime 外的 `starter-remote` 模块。真正的 Bean、Controller、migration、Runner、Initializer、配置属性都来自被聚合的 starter。
 
 信息采集默认随单体打包（`with-information` profile）。把它部署成独立进程时用 `-Dwithout-information` 构建单体，避免同一套 `/information/**` 由两个进程同时提供；见[信息采集独立部署](../../mango-docs/guides/operations/information-standalone-deployment.md)。
 
@@ -81,9 +82,10 @@ Maven 依赖：
 - `mango-infra-kv-starter`
 - `mango-infra-event-starter`
 - `mango-infra-ip-location-starter`
-- `mango-realtime-starter`
+- `mango-realtime-starter-remote`
 - `mango-infra-persistence-web-starter`
 - `mango-infra-doc-starter`
+- `mango-authorization-doc-starter`
 - `mango-infra-web-starter`
 
 聚合的平台 starter：

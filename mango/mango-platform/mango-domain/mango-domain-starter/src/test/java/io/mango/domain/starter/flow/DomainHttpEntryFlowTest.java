@@ -32,6 +32,7 @@ import static org.assertj.core.api.Assertions.assertThat;
                 "spring.datasource.driver-class-name=org.h2.Driver",
                 "spring.flyway.enabled=false",
                 "mango.persistence.mybatis-plus.tenant.enabled=false",
+                "mango.web.gateway-trust-headers=true",
                 "mybatis-plus.mapper-locations=classpath:/mapper/domain/*.xml"
         })
 class DomainHttpEntryFlowTest {

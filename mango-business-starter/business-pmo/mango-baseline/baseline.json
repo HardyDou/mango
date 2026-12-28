@@ -3,8 +3,8 @@
   "packageVersion": "1.7.3",
   "schemaVersion": 2,
   "source": "mango-pmo",
-  "sourceCommit": "8147985052e20f9b3d087954ae58ff884bc153b0",
-  "bundleSha256": "5be2de076326ef0c9b3db9d840d1eed46a4a69a0b85efc38ef3dc0d705a9fab4",
+  "sourceCommit": "dacb5014efaf5f6414b9a77bf9ebacda5632516b",
+  "bundleSha256": "1fc0c107fb7c94f3220068d569d2fdcdee76480ebd1223649344921d84e8c93b",
   "contracts": [
     {
       "contractId": "business-requirements",
@@ -1357,6 +1357,13 @@
       "mode": "0644"
     },
     {
+      "path": "tools/check-module-metadata-paths.mjs",
+      "sha256": "dc34c681a1cd3912272e086ddd723354d5d69bcbc460cc08d2404875f0088482",
+      "size": 6858,
+      "kind": "tool",
+      "mode": "0644"
+    },
+    {
       "path": "tools/check-module-version-pins.mjs",
       "sha256": "934628b7e9f751781bdaa28ad5a575cfaf189cecdc35584e17f7a7673a8d09eb",
       "size": 10891,
@@ -1372,8 +1379,8 @@
     },
     {
       "path": "tools/check-pom-inheritance.mjs",
-      "sha256": "8340322a9fc593a938a3db7498b2f91f0da43a62fd717e1ceaaa210ae8cd59e3",
-      "size": 7321,
+      "sha256": "0ecda7bbb68d6c721315c67af4cfbc6834e6df70f819d5e3dd189b20541a624c",
+      "size": 8106,
       "kind": "tool",
       "mode": "0644"
     },

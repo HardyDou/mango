@@ -1,5 +1,8 @@
 package io.mango.workflow.core.service.impl;
 
+import io.mango.authorization.api.AuthorizationQuery;
+import io.mango.authorization.api.IAuthorizationProvider;
+import io.mango.authorization.api.vo.AuthorizationSnapshotVO;
 import io.mango.workflow.core.model.WorkflowProcessStartedContext;
 import io.mango.common.exception.BizException;
 import com.baomidou.mybatisplus.autoconfigure.MybatisPlusAutoConfiguration;
@@ -25,6 +28,7 @@ import io.mango.workflow.api.command.CreateWorkflowBusinessApplyCommand;
 import io.mango.workflow.api.command.ReassignWorkflowTaskCommand;
 import io.mango.workflow.api.command.RejectWorkflowTaskCommand;
 import io.mango.workflow.api.command.ReturnWorkflowTaskCommand;
+import io.mango.workflow.api.command.SaveWorkflowTaskDraftCommand;
 import io.mango.workflow.api.command.TransferWorkflowTaskCommand;
 import io.mango.workflow.api.command.WorkflowJsonRequest;
 import io.mango.workflow.api.enums.WorkflowAutoAssignmentStrategy;
@@ -89,6 +93,7 @@ import javax.sql.DataSource;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.time.LocalDateTime;
 
@@ -144,6 +149,8 @@ class WorkflowTaskRuntimeServiceIntegrationTest {
     private TestSystemConfigProvider systemConfigProvider;
     @Autowired
     private TestCustomStrategyProvider customStrategyProvider;
+    @Autowired
+    private TestAuthorizationProvider authorizationProvider;
     private WorkflowAutoAssignmentSelector selector;
     private long attendanceId;
 
@@ -158,6 +165,7 @@ class WorkflowTaskRuntimeServiceIntegrationTest {
         selector = new WorkflowAutoAssignmentSelector(jdbcTemplate);
         systemConfigProvider.clear();
         customStrategyProvider.reset();
+        authorizationProvider.reset();
         attendanceId = 1L;
         eventPublisher.clear();
         rebuildWorkflowTables();
@@ -419,6 +427,88 @@ class WorkflowTaskRuntimeServiceIntegrationTest {
                 .taskDefinitionKey("risk_specialist_review")
                 .singleResult()
                 .getAssignee()).isEqualTo("legal");
+    }
+
+    @Test
+    void definitionAdministratorCanReassignOnlyOwnWorkflow() {
+        prepareActiveMembers();
+        StartedWorkflow started = startFinanceAutoAssignWorkflow("BIZ-DEF-ADMIN");
+        runtimeService.setVariable(started.processInstanceId(), "mangoDefinitionAdminUsers", List.of("finance_manager"));
+        Task task = taskService.createTaskQuery()
+                .processInstanceId(started.processInstanceId())
+                .taskDefinitionKey("finance_review")
+                .singleResult();
+        assertThat(task.getAssignee()).isEqualTo("finance");
+
+        switchMember(1002L, "finance_manager", 1002L);
+        assertThat(taskRuntimeService.assigneeOptions(task.getId())).isNotEmpty();
+        ReassignWorkflowTaskCommand reassign = new ReassignWorkflowTaskCommand();
+        reassign.setTaskId(task.getId());
+        reassign.setTargetUserId("admin");
+        reassign.setComment("流程管理员改派");
+        taskRuntimeService.reassign(reassign);
+        assertThat(taskService.createTaskQuery().taskId(task.getId()).singleResult().getAssignee())
+                .isEqualTo("admin");
+
+        switchUser(1001L, "admin");
+        StartedWorkflow other = startFinanceAutoAssignWorkflow("BIZ-DEF-OTHER");
+        Task otherTask = taskService.createTaskQuery()
+                .processInstanceId(other.processInstanceId())
+                .taskDefinitionKey("finance_review")
+                .singleResult();
+        switchMember(1002L, "finance_manager", 1002L);
+        ReassignWorkflowTaskCommand denied = new ReassignWorkflowTaskCommand();
+        denied.setTaskId(otherTask.getId());
+        denied.setTargetUserId("admin");
+        assertThatThrownBy(() -> taskRuntimeService.reassign(denied))
+                .hasMessageContaining("无权改派任务");
+        assertThatThrownBy(() -> taskRuntimeService.assigneeOptions(otherTask.getId()))
+                .hasMessageContaining("无权查看该任务的可选办理人");
+    }
+
+    @Test
+    void taskVariablesCannotEscalateDefinitionAdministrator() {
+        prepareActiveMembers();
+        String config = """
+                {"assignmentMode":"AUTO","autoAssignmentStrategy":"ROUND_ROBIN","assigneeType":"SPECIFIED_USER",
+                 "assigneeIds":["finance"],"actions":{"complete":{"enabled":true},"save":{"enabled":true},"transfer":{"enabled":true}}}
+                """;
+        StartedWorkflow started = startCustomAutoWorkflow("BIZ-DEF-ADMIN-TAMPER",
+                "admin_tamper_runtime", config, Map.of());
+        runtimeService.setVariable(started.processInstanceId(), "mangoDefinitionAdminUsers", List.of("someone_else"));
+        Task task = singleTask(started.processInstanceId());
+
+        switchMember(1002L, "finance", 1002L);
+        SaveWorkflowTaskDraftCommand draft = new SaveWorkflowTaskDraftCommand();
+        draft.setTaskId(task.getId());
+        draft.setComment("草稿");
+        draft.setVariables(WorkflowJsonRequest.of(Map.of("mangoDefinitionAdminUsers", List.of("finance"))));
+        taskRuntimeService.saveDraft(draft);
+
+        ReassignWorkflowTaskCommand reassign = new ReassignWorkflowTaskCommand();
+        reassign.setTaskId(task.getId());
+        reassign.setTargetUserId("admin");
+        assertThatThrownBy(() -> taskRuntimeService.reassign(reassign))
+                .hasMessageContaining("无权改派任务");
+    }
+
+    @Test
+    void platformAdministratorRoleCanReassignTasks() {
+        prepareActiveMembers();
+        StartedWorkflow started = startFinanceAutoAssignWorkflow("BIZ-ROLE-ADMIN");
+        Task task = taskService.createTaskQuery()
+                .processInstanceId(started.processInstanceId())
+                .taskDefinitionKey("finance_review")
+                .singleResult();
+
+        switchMember(1005L, "workflow_operator", 1005L);
+        authorizationProvider.setRoles(Set.of("ROLE_ADMIN"));
+        ReassignWorkflowTaskCommand reassign = new ReassignWorkflowTaskCommand();
+        reassign.setTaskId(task.getId());
+        reassign.setTargetUserId("admin");
+        taskRuntimeService.reassign(reassign);
+        assertThat(taskService.createTaskQuery().taskId(task.getId()).singleResult().getAssignee())
+                .isEqualTo("admin");
     }
 
     @Test
@@ -2634,6 +2724,29 @@ class WorkflowTaskRuntimeServiceIntegrationTest {
         @Bean
         TestCustomStrategyProvider customStrategyProvider() {
             return new TestCustomStrategyProvider();
+        }
+
+        @Bean
+        TestAuthorizationProvider authorizationProvider() {
+            return new TestAuthorizationProvider();
+        }
+    }
+
+    static class TestAuthorizationProvider implements IAuthorizationProvider {
+
+        private volatile Set<String> roleCodes = Set.of();
+
+        void reset() {
+            roleCodes = Set.of();
+        }
+
+        void setRoles(Set<String> roles) {
+            roleCodes = Set.copyOf(roles);
+        }
+
+        @Override
+        public AuthorizationSnapshotVO load(AuthorizationQuery query) {
+            return AuthorizationSnapshotVO.of(roleCodes, Set.of(), Set.of());
         }
     }
 

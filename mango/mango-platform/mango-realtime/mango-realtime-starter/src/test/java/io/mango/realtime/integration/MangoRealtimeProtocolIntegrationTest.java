@@ -48,6 +48,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
                         + "org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration",
                 "mango.kv.store.type=memory",
                 "mango.infra.realtime.outbox.enabled=false",
+                "mango.infra.realtime.server.enabled=true",
                 "mango.infra.realtime.inbound.enabled=true",
                 "server.shutdown=immediate"
         })

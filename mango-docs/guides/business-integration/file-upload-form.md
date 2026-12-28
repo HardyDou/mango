@@ -327,3 +327,5 @@ pnpm -F @mango/file test
 > Office 转换来源（无影响）：预览的 docx/xlsx/pptx → PDF 由 fileproc 的 Aspose 转换器完成（`office.plugin.enabled` 默认 false，镜像无需安装 LibreOffice），转换产物仍由应用出页；上传接口、`fileId` 契约与权限边界均不变。中文字体缺失由 Aspose 字体替换表映射到 Noto/文泉驿，不改变渲染入口。
 
 > Issue #1532 影响说明（业务契约不变）：压缩包内 `doc`/`docx`/`ppt`/`pptx`/`odt`/`ods`/`odp` 条目预览与单独上传的 Office 文件一致——引擎 Office 插件未启用时回退平台 `ConvertApi` 转 PDF 展示（`OfficePdfConverters`），不再出现「Mango 文件预览暂未启用 Office 转换能力」而包内同类型文件单独却可预览的差异；仅在没有任何可用转换实现时才提示未启用转换。失败页（未启用转换 / 引擎回源失败 / 类型不支持）均提供「下载文件」入口，走 `GET /file-preview/files/preview-source?token=...`（源文件 token 鉴权、附件下载），压缩包条目下载为 `/compressed-file?...&download=true`。上传接口、`fileId`/`fileIds` 契约、权限与租户边界不变。
+
+> PDF 签章拖拽定位组件影响说明（上传与预览契约不变）：`@mango/file` 新增 `MangoPdfStampLocator` 公共组件与 `previewContentByToken`、`previewProgress`、`previewArtifact` 预览令牌接口封装。业务表单仍只保存 `fileId`，上传、回显、预览、下载接口和权限、租户边界不变；需要在 PDF 页面上放置或调整签章位置时，将 `fileId`、签章模板与回显位置通过 props 传入组件，组件按预览令牌契约读取文件后由 `confirm` 回调返回页码与毫米坐标，坐标随业务表单自行保存。

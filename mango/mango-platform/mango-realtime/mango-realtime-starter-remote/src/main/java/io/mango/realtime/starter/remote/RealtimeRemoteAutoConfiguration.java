@@ -8,21 +8,21 @@ import io.mango.realtime.support.inbound.IRealtimeInboundService;
 import io.mango.realtime.support.inbound.RealtimeInboundService;
 import io.mango.realtime.support.inbound.RealtimeInboundUnknownTypePolicy;
 import org.springframework.beans.factory.ListableBeanFactory;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingClass;
+import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.cloud.openfeign.EnableFeignClients;
 import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 
 /**
  * Auto-configuration for remote realtime publishing.
  */
-@Configuration
-@ConditionalOnMissingClass("io.mango.realtime.starter.MangoRealtimeAutoConfiguration")
+@AutoConfiguration(afterName = "io.mango.realtime.starter.MangoRealtimeAutoConfiguration")
+@ConditionalOnProperty(prefix = "mango.infra.realtime.server", name = "enabled", havingValue = "false", matchIfMissing = true)
+@ConditionalOnMissingBean(RealtimeApi.class)
 @EnableFeignClients(basePackageClasses = RealtimeFeignClient.class)
 @EnableConfigurationProperties(RealtimeRemoteProperties.class)
 public class RealtimeRemoteAutoConfiguration {

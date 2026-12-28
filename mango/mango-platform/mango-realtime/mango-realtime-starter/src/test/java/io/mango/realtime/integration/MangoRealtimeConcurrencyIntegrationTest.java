@@ -41,6 +41,7 @@ import static org.junit.jupiter.api.Assertions.*;
                         + "org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration",
                 "mango.kv.store.type=memory",
                 "mango.infra.realtime.outbox.enabled=false",
+                "mango.infra.realtime.server.enabled=true",
                 "server.shutdown=immediate"
         })
 class MangoRealtimeConcurrencyIntegrationTest {

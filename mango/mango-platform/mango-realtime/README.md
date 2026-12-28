@@ -1,7 +1,7 @@
 # Mango Realtime
 
 ## 1. 概览
-`mango-realtime` 提供 Mango 服务端实时消息基础设施，覆盖 WebSocket、SSE、HTTP Polling、协议协商、在线 presence、订阅、服务端发布、客户端上行、跨实例转发和基于 KV Outbox 的可靠实时投递。
+`mango-realtime` 提供 Mango 服务端实时消息基础设施，覆盖 WebSocket、SSE、HTTP Polling、协议协商、在线 presence、订阅、服务端发布、客户端上行、跨实例转发和基于 KV Outbox 的可靠实时投递。实时 server starter 只由平台服务显式启用；业务服务使用 remote client starter 接入。
 
 ## 2. 功能清单
 
@@ -24,11 +24,11 @@
 - `mango-realtime-api`：实时消息 DTO、发布 API、上行 API、receiver API、listener 注解。
 - `mango-realtime-core`：session、presence、subscription、publish、protocol adapter、inbound forward。
 - `mango-realtime-support`：上行 listener 扫描和调用。
-- `mango-realtime-starter`：本地实时服务、HTTP/SSE/WebSocket/Polling endpoint、outbox dispatcher。
-- `mango-realtime-starter-remote`：业务服务远程接入 realtime 服务，提供 Feign client 和 receiver 自动注册。
+- `mango-realtime-starter`：平台实时服务端，提供 HTTP/SSE/WebSocket/Polling endpoint、outbox dispatcher 和跨节点转发；需显式开启 `mango.infra.realtime.server.enabled=true`。
+- `mango-realtime-starter-remote`：业务服务远程客户端，提供 Feign client 和 receiver 自动注册，不暴露平台实时传输 endpoint。
 
 ## 5. 接入方式
-实时服务端：
+实时服务端（仅平台服务，例如 `mango-platform-app`、`mango-monolith-app`）：
 
 ```xml
 <dependency>
@@ -37,7 +37,17 @@
 </dependency>
 ```
 
-业务服务只远程发布或接收上行消息：
+并在配置中显式开启：
+
+```yaml
+mango:
+  infra:
+    realtime:
+      server:
+        enabled: true
+```
+
+业务服务只远程发布或接收上行消息（`mango-admin-starter` 已聚合 remote starter）：
 
 ```xml
 <dependency>
@@ -81,6 +91,7 @@ public void onMessage(RealtimeInboundMessage message) {
 | 配置 | 默认值 | 含义 |
 |------|--------|------|
 | `enabled` | `true` | 是否启用实时基础设施。 |
+| `server.enabled` | `false` | 是否由当前服务提供 realtime server（Controller/传输 endpoint）；仅平台服务开启。 |
 | `mode` | `AUTO` | 协议模式：`AUTO`、`SSE`、`WEBSOCKET`、`POLLING`。 |
 | `sse.enabled` | `true` | AUTO 模式下是否启用 SSE。 |
 | `sse.endpoint` | `/realtime/transports/sse` | SSE 建连 endpoint。 |
@@ -221,7 +232,7 @@ Realtime 建连和客户端传输属于登录用户基础能力，不需要为�
 `LOGIN` 只表示允许建立实时通道，不表示允许订阅所有 topic、向任意业务对象发送消息或接收任意租户消息。订阅关系、上行消息类型、目标用户/群组/租户仍必须在业务 listener、receiver 或发布服务中继续校验。
 
 ## 10. 快速开始
-1. realtime 服务接入 starter，并配置 Redis KV store。
+1. 平台服务接入 `mango-realtime-starter`，设置 `mango.infra.realtime.server.enabled=true`，并配置 Redis KV store；业务服务接入 `mango-realtime-starter-remote`。
 2. 前端先调用 negotiate，再按返回能力选择 WebSocket、SSE 或 Polling。
 3. 服务端发布消息时明确 target type、tenant id、user id 或 group id。
 4. 需要上行消息时，业务服务接入 remote starter，声明 `@RealtimeInboundMessageListener`。
@@ -229,7 +240,7 @@ Realtime 建连和客户端传输属于登录用户基础能力，不需要为�
 
 ## 11. 问题排查
 - 启动失败提示 presence requires sorted set：改用 Redis KV store，Memory/JDBC 不一定满足 sorted set 需求。
-- 客户端连不上：先调 negotiate，再检查 CORS、allowed origins、网关是否支持 WebSocket/SSE。
+- 客户端连不上：先调 negotiate，再检查 CORS、allowed origins、网关是否支持 WebSocket/SSE；平台服务需确认 `mango.infra.realtime.server.enabled=true`。
 - 消息只在本节点可见：检查 presence KV、node service name、outbound endpoint 和跨节点网络。
 - 上行消息没处理：检查 `inbound.enabled`、`inbound.mode`、listener 注解类型和 receiver 注册。
 - 可靠投递不生效：检查 realtime outbox 和 KV outbox 两层开关。

@@ -35,6 +35,15 @@ public class MangoRealtimeProperties {
     private RealtimeMode mode = RealtimeMode.AUTO;
 
     /**
+     * Server endpoint switch; disabled by default so only explicit server apps expose realtime endpoints.
+     */
+    @Getter(onMethod_ = @SuppressFBWarnings(value = "EI_EXPOSE_REP",
+            justification = "Spring configuration binding requires a mutable nested property bean"))
+    @Setter(onMethod_ = @SuppressFBWarnings(value = "EI_EXPOSE_REP2",
+            justification = "Spring configuration binding requires a mutable nested property bean"))
+    private Server server = new Server();
+
+    /**
      * SSE protocol settings.
      */
     @Getter(onMethod_ = @SuppressFBWarnings(value = "EI_EXPOSE_REP",
@@ -151,6 +160,13 @@ public class MangoRealtimeProperties {
 
     public boolean isRemoteEndpointEffectiveEnabled() {
         return isPublishEffectiveEnabled() && remote.isEndpointEnabled();
+    }
+
+    @Getter
+    @Setter
+    public static class Server {
+
+        private boolean enabled;
     }
 
     @Getter

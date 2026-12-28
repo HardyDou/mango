@@ -9,7 +9,7 @@
 | 层级 | 能力范围 | 作用 |
 |---|---|---|
 | 基础设施 | Context、Persistence、Event、KV、Web、Feign、Fileproc、Sensitive、Module | 为上层模块提供上下文、数据、通信、文件处理和运行时基础。 |
-| 平台模块 | Auth、Identity、Org、Authorization、Access、System、Resource、File、Workflow、Job、Notice、Realtime 等 | 提供可被业务项目复用的后端业务能力。 |
+| 平台模块 | Auth、Identity、Org、Authorization、Access、System、Platform Event、Resource、File、Workflow、Job、Notice、Realtime 等 | 提供可被业务项目复用的后端业务能力。 |
 | 前端能力 | Admin Shell、Admin Pages、Common、Form、RBAC、File、Workflow、Job 等 | 提供管理端运行壳、页面注册、公共组件和领域页面。 |
 | 业务项目能力 | Business Starter、Mango CLI、Business PMO | 创建业务项目、初始化环境、接入能力和执行交付流程。 |
 | 文档与治理 | PMO rules、templates、designs、plans、evidence | 约束研发过程，记录设计决定和可复核交付事实。 |
@@ -24,12 +24,12 @@
 |---|---|---|---|
 | Context | 保存当前请求、用户、租户、应用和登录域上下文。 | 不负责登录、授权或业务数据。 | [Context README](../../mango/mango-infra/mango-infra-context/README.md) |
 | Persistence | 提供数据源、租户隔离、Flyway、Mapper 和持久化基础。 | 不负责业务实体和业务规则。 | [Persistence README](../../mango/mango-infra/mango-infra-persistence/README.md) |
-| Event | 发布和消费领域事件，支持本地总线和 Outbox 传递。 | 不决定业务状态机和订阅方幂等语义。 | [Event README](../../mango/mango-infra/mango-infra-event/README.md) |
+| Event | 提供领域事件契约、进程内发布订阅和本地 Outbox；跨服务 transport 由平台事件模块显式启用。 | 不决定业务状态机和订阅方幂等语义。 | [Event README](../../mango/mango-infra/mango-infra-event/README.md) |
 | KV | 提供 Memory、Redis、JDBC 等键值、锁和临时状态存储。 | 不替代业务数据库。 | [KV README](../../mango/mango-infra/mango-infra-kv/README.md) |
 | Web | 提供 HTTP、请求上下文、错误响应和 Web 安全基础。 | 不定义具体业务 API。 | [Web README](../../mango/mango-infra/mango-infra-web/README.md) |
 | Feign | 提供服务间 HTTP 调用和远程 API 适配。 | 不负责业务重试策略和数据权限。 | [Feign README](../../mango/mango-infra/mango-infra-feign/README.md) |
 | Fileproc | 提供 Office、PDF、图片和文档转换处理。PDF 压缩使用 Ghostscript 重写结构并降采样图像，保留矢量文字。 | 不保存文件记录或决定文件权限。 | [Fileproc README](../../mango/mango-infra/mango-infra-fileproc/README.md) |
-| Realtime | 提供 WebSocket、SSE 和跨实例实时消息传递。 | 不负责消息业务模板和接收人规则。 | [Realtime README](../../mango/mango-platform/mango-realtime/README.md) |
+| Realtime | 提供 WebSocket、SSE 和跨实例实时消息传递；平台服务显式启用 server，业务服务使用 remote client。 | 不负责消息业务模板和接收人规则。 | [Realtime README](../../mango/mango-platform/mango-realtime/README.md) |
 | Sensitive | 提供敏感字段处理和安全边界。 | 不拥有业务密钥或租户权限模型。 | [Sensitive README](../../mango/mango-infra/mango-infra-sensitive/README.md) |
 | Module | 提供模块元数据、装配和运行态诊断。 | 不替代模块自身健康检查。 | [Module README](../../mango/mango-infra/mango-infra-module/README.md) |
 
@@ -52,6 +52,7 @@
 | 模块 | 能做什么 | 说明入口 |
 |---|---|---|
 | System | 管理系统字典、系统参数、国际化消息和系统基础数据。 | [System README](../../mango/mango-platform/mango-system/README.md) |
+| Platform Event | 提供平台系统事件查询/详情/重消费接口以及跨服务事件 transport 的显式装配，仅平台服务声明 `/system/events` 模块。 | [Platform Event README](../../mango/mango-platform/mango-platform-event/README.md) |
 | Resource Registry | 收集资源声明，按 Handler 同步菜单、字典、流程定义、文件配置等初始化资源；消息模板等运营可改数据使用 `SYNC_ONCE`。 | [Resource README](../../mango/mango-platform/mango-resource/README.md) |
 | Domain | 管理业务域及其基础配置。 | [Domain README](../../mango/mango-platform/mango-domain/README.md) |
 | Calendar | 管理日历、工作日和时间规则。 | [Calendar README](../../mango/mango-platform/mango-calendar/README.md) |

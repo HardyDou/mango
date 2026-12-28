@@ -41,7 +41,7 @@ public class SaveRoleDataScopeCommand implements Serializable {
     @Size(max = 1000, message = "数据范围值不能超过1000项")
     private List<String> scopeValues = new ArrayList<>();
 
-    @Schema(description = "是否包含下级组织，ORG 模式作用于所选组织，SELF_ORG_AND_CHILDREN 模式固定包含当前主体主组织下级")
+    @Schema(description = "是否包含下级组织：ORG 作用于所选组织，SELF_ORG 作用于当前成员主部门，SELF_ORG_AND_CHILDREN 固定包含当前主体主组织下级")
     @NotNull(message = "是否包含下级组织不能为空")
     private Boolean includeChildren = Boolean.FALSE;
 

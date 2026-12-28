@@ -175,9 +175,9 @@ app 层只装配权限能力。菜单、权限和租户数据由 `mango-authoriz
 
 拓扑选择对权限的影响：
 
-- 单体：本地 starter 直接提供权限、菜单和业务接口。
-- 微服务平台 app：提供 auth、identity、authorization、system 等平台接口。
-- 微服务业务 app：通过 remote starter 调用平台能力，并同步自己的业务资源。
+- 单体：本地 starter 直接提供权限、菜单和业务接口；显式启用 realtime server 和 platform event 服务端接口。
+- 微服务平台 app：提供 auth、identity、authorization、system、platform event 以及 realtime server 接口。
+- 微服务业务 app：通过 remote starter 调用平台能力，并同步自己的业务资源；不提供 `/system/events` 或 realtime server endpoint。
 - 网关：通过 `mango-access-gateway-starter` 做边界鉴权和路由。
 - Resource Registry：单体在本进程消费资源声明；微服务中普通能力 app 远程上报声明，Resource 能力 app 负责注册中心和目标分发。
 

@@ -159,11 +159,16 @@ public class DiscoveryModuleInfoResolver
                         if (trimmed.isEmpty()) {
                             continue;
                         }
-                        ModuleInfo existing = index.putIfAbsent(trimmed,
-                                new ModuleInfo(trimmed, serviceName, contextPath, "/", "discovery"));
+                        ModuleInfo candidate = new ModuleInfo(trimmed, serviceName, contextPath, "/", "discovery");
+                        ModuleInfo existing = index.putIfAbsent(trimmed, candidate);
                         if (existing != null && !existing.serviceName().equals(serviceName)) {
-                            LOG.warn("Mango module {} is served by both {} and {}; keep {}",
-                                    trimmed, existing.serviceName(), serviceName, existing.serviceName());
+                            if (serviceName.compareTo(existing.serviceName()) < 0) {
+                                index.put(trimmed, candidate);
+                            }
+                            String winner = serviceName.compareTo(existing.serviceName()) < 0
+                                    ? serviceName : existing.serviceName();
+                            LOG.warn("Mango module {} is declared by both {} and {}; deterministically using {}",
+                                    trimmed, existing.serviceName(), serviceName, winner);
                         }
                     }
                 }

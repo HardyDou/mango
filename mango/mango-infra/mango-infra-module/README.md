@@ -227,4 +227,22 @@ Nacos 对单实例 metadata 有 1024 字节上限。聚合型应用（如打包 
 
 ### 实例 metadata 的预算裁剪顺序
 
+### 实例 metadata 的预算裁剪顺序
+
 实例 metadata 服务端上限 1024 字节，自报按「模块名 → 契约版本 → 模块路径」顺序填充；模块路径超出 900 字节预算时先保留非 `mango-infra-*` 的业务模块前缀（基础设施模块本身没有对外 HTTP 入口），其余由 `mango.microservice.module-paths` 或资源中心补齐，并打 WARN。
+
+裁剪只保证模块名仍可寻址；若路径被裁掉，网关/消费者只能看到模块名而不知道前缀，整段请求会返回 404。因此聚合应用（尤其是 `mango-platform-app`）中 `module-path` 不等于默认 `/<模块短码>` 的平台模块，必须在所有运行形态的 `mango.microservice.module-paths` 中显式配置，值必须与 `module.properties` 的 `module-path` 完全一致：
+
+- 源码网关：`mango/mango-app/microservice/mango-gateway-app/src/main/resources/application.yml`
+- 部署网关：拓扑目录的 `module-paths.yml`（部署脚本/网关生成 `gateway-routes.yml` 或运行时配置时同步）
+- 当前需要显式声明的完整清单由检查器从源码实时计算，不在此手抄；示例：`mango-platform-event: /system/events`
+
+检查命令（CI Java gate 的 `check-pom-inheritance.mjs --strict` 会同步执行本检查）：
+
+```bash
+node mango-pmo/tools/check-module-metadata-paths.mjs
+node mango-pmo/tools/check-pom-inheritance.mjs --strict
+# 可选：--module-paths /path/to/module-paths.yml
+```
+
+该检查只覆盖平台模块的声明与显式配置；新增非默认路径模块时需同时补网关/部署配置，否则 CI 会阻断。

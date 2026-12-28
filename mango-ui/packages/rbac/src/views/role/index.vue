@@ -228,7 +228,7 @@
               />
             </el-select>
             <span v-else>
-              {{ dataScopeModeLabel(row.scopeMode) }}
+              {{ dataScopeModeLabel(row.scopeMode, row.includeChildren) }}
             </span>
           </template>
         </el-table-column>
@@ -247,6 +247,20 @@
               class="form-select"
               placeholder="请选择组织范围"
             />
+            <div
+              v-if="isEditingDataScope(row) && canConfigureIncludeChildren(dataScopeEditRow.scopeMode)"
+              class="data-scope-children-field"
+            >
+              <el-checkbox v-model="dataScopeEditRow.includeChildren" data-test="data-scope-include-children">
+                包含下级组织
+              </el-checkbox>
+            </div>
+            <div
+              v-else-if="isEditingDataScope(row) && dataScopeEditRow.scopeMode === 'SELF_ORG_AND_CHILDREN'"
+              class="data-scope-children-field"
+            >
+              <el-checkbox :model-value="true" disabled>固定包含下级部门</el-checkbox>
+            </div>
             <span v-else-if="isEditingDataScope(row)"> - </span>
             <span v-else>
               {{ dataScopeValueLabel(row) }}
@@ -320,6 +334,7 @@ import { roleApi, type DataScopeMode, type RoleDataScopeVO, type RoleVO } from '
 import type { SysMenuVO } from '../../api/menu';
 import { orgApi, type SysOrg } from '../../api/org';
 import { assignedMenuIds, normalizeMenuIds, syncButtonDisabledState, toggledMenuIds } from './menu-tree-state';
+import { canConfigureIncludeChildren, resolveIncludeChildren } from './data-scope-state';
 
 interface DataScopeResourceOption {
   code: string;
@@ -341,6 +356,7 @@ interface DataScopeEditRow {
   resourceCode: string;
   scopeMode: DataScopeMode;
   scopeValues: string[];
+  includeChildren: boolean;
   status: number;
   isNew: boolean;
 }
@@ -427,6 +443,7 @@ const dataScopeEditRow = reactive<DataScopeEditRow>({
   resourceCode: '',
   scopeMode: 'SELF',
   scopeValues: [],
+  includeChildren: false,
   status: 1,
   isNew: false,
 });
@@ -799,6 +816,7 @@ function resetDataScopeEditRow() {
     resourceCode: '',
     scopeMode: 'SELF',
     scopeValues: [],
+    includeChildren: false,
     status: 1,
     isNew: false,
   });
@@ -810,6 +828,7 @@ function addDataScope() {
     resourceCode: '',
     scopeMode: 'SELF_ORG',
     scopeValues: [],
+    includeChildren: false,
     status: 1,
     isNew: true,
   });
@@ -821,6 +840,7 @@ function editDataScope(row: RoleDataScopeVO) {
     resourceCode: row.resourceCode,
     scopeMode: row.scopeMode || 'SELF',
     scopeValues: row.scopeValues || [],
+    includeChildren: resolveIncludeChildren(row.scopeMode || 'SELF', Boolean(row.includeChildren)),
     status: row.status ?? 1,
     isNew: false,
   });
@@ -861,7 +881,7 @@ async function saveDataScopeEditRow() {
       resourceCode: dataScopeEditRow.resourceCode,
       scopeMode: dataScopeEditRow.scopeMode,
       scopeValues: dataScopeEditRow.scopeMode === 'ORG' ? dataScopeEditRow.scopeValues.map(String) : [],
-      includeChildren: dataScopeEditRow.scopeMode === 'SELF_ORG_AND_CHILDREN',
+      includeChildren: resolveIncludeChildren(dataScopeEditRow.scopeMode, dataScopeEditRow.includeChildren),
       status: dataScopeEditRow.status,
     });
     ElMessage.success('保存成功');
@@ -874,8 +894,12 @@ async function saveDataScopeEditRow() {
   }
 }
 
-function dataScopeModeLabel(mode: DataScopeMode) {
-  return dataScopeModeOptions.find((item) => item.value === mode)?.label || mode;
+function dataScopeModeLabel(mode: DataScopeMode, includeChildren?: boolean) {
+  const label = dataScopeModeOptions.find((item) => item.value === mode)?.label || mode;
+  if (canConfigureIncludeChildren(mode) && includeChildren) {
+    return `${label}（含下级）`;
+  }
+  return label;
 }
 
 function dataScopeValueLabel(row: RoleDataScopeVO) {
@@ -939,6 +963,10 @@ onMounted(() => {
 
 .data-scope-table {
   width: 100%;
+}
+
+.data-scope-children-field {
+  margin-top: 6px;
 }
 
 .data-resource-cell {

@@ -266,7 +266,7 @@ WorkflowProcessWithdrawResultVO result = workflowProcessApi.withdraw(withdraw).g
 
 释放只清空承办人并补齐当前候选人，不删除多实例子任务、不改审批人集合，所以会签和依次审批的计票口径不变。释放后的任务写入任务级标记 `mangoReleasedToPool`，运行时推进不再对它自动派单；节点再次进入会生成新任务，自动派单照常生效。释放前会按节点配置重新解析候选人，解析不出候选人时直接失败并保留原承办人，避免产生无人可领的任务。
 
-管理员用 `POST /workflow/tasks/reassign` 处置承办人请假、调岗、离职或派错人：传 `targetUserId` 改派给具体人，传 `pool=true` 回收进候选池。回收进池和释放共用同一条来源白名单，也不要求调用者是当前承办人；改派给具体人同样只受 `workflow:task:reassign` 权限点约束，按人展开和指定类任务只能改派给具体人。改派要求当前租户启用成员，台账记录实际办理人和原承办人。转办、改派和退回指定都写入 `assignSource`，接手人不能再把这些任务放回池子。
+管理员用 `POST /workflow/tasks/reassign` 处置承办人请假、调岗、离职或派错人：传 `targetUserId` 改派给具体人，传 `pool=true` 回收进候选池。接口只要求登录，服务端校验调用者是平台管理员（`admin` 账号或持有 `ROLE_ADMIN` 角色）或当前流程定义 `adminUsers` 中的流程管理员；普通用户不能改派他人任务。回收进池和释放共用同一条来源白名单，也不要求调用者是当前承办人；按人展开和指定类任务只能改派给具体人。改派要求当前租户启用成员，台账记录实际办理人和原承办人。转办、改派和退回指定都写入 `assignSource`，接手人不能再把这些任务放回池子。
 
 平台写入 Flowable `ASSIGNEE_` 的值统一为登录用户名，无法解析用户名时回落用户 ID；历史数据里同时存在用户 ID 和用户名，读取侧仍按双形态解析。`GET /workflow/tasks/assignee-options` 按节点配置返回当前时候选成员，供转办和改派选择目标办理人，自动派单任务没有候选身份链也能拿到清单。
 
@@ -815,7 +815,7 @@ Workflow 参数校验约束统一由 `mango-workflow-api` 的 `XxxApi` 契约声
 | 认领并返回结果 | `POST /workflow/tasks/claim-result` | `workflow:task:claim` |
 | 释放 | `POST /workflow/tasks/unclaim` | `workflow:task:unclaim` |
 | 释放并返回结果 | `POST /workflow/tasks/unclaim-result` | `workflow:task:unclaim` |
-| 改派或回收进候选池 | `POST /workflow/tasks/reassign` | `workflow:task:reassign` |
+| 改派或回收进候选池 | `POST /workflow/tasks/reassign` | 登录；平台管理员或当前流程定义管理员 |
 | 查询任务可选办理人 | `GET /workflow/tasks/assignee-options?taskId=` | `workflow:task:list` |
 | 待办统计 | `GET /workflow/tasks/todo/summary` | `workflow:task:list` |
 | 我的任务统计 | `GET /workflow/tasks/my/summary` | `workflow:task:list` |

@@ -97,7 +97,8 @@ class MangoJobRemoteDispatchFlowTest {
                         "mango.job.native.worker-address", "http://127.0.0.1:" + workerPort,
                         "mango.job.native.worker-heartbeat-interval-millis", "600000",
                         "mango.persistence.flyway.enabled", "false",
-                        "mango.persistence.schema-validation.enabled", "false"
+                        "mango.persistence.schema-validation.enabled", "false",
+                        "mango.web.inner.token", "job-remote-e2e-secret"
                 ))
                 .run();
     }
@@ -127,6 +128,7 @@ class MangoJobRemoteDispatchFlowTest {
         properties.put("mango.persistence.flyway.enabled", "true");
         properties.put("mango.persistence.mybatis-plus.tenant.enabled", "false");
         properties.put("mango.persistence.schema-validation.enabled", "false");
+        properties.put("mango.web.inner.token", "job-remote-e2e-secret");
         return properties;
     }
 

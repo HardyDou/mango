@@ -4,6 +4,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { analyse } from '../tools/check-pom-inheritance.mjs';
+import {
+  collectConfiguredModulePaths,
+  collectDeclaredPlatformModulePaths,
+  defaultModulePath,
+  evaluate,
+} from '../tools/check-module-metadata-paths.mjs';
 
 function pom({ groupId = 'io.mango', artifactId, parent = null, dependencyManagement = false, pluginManagement = false }) {
   const parentBlock = parent
@@ -88,4 +94,85 @@ test('父链落到非基座 POM（如 mango-bom）时报告 PARENT_CHAIN_UNRESOL
   const findings = analyse(root).findings;
   assert.deepEqual(findings.map((item) => item.rule).sort(), ['PARENT_CHAIN_UNRESOLVED', 'PARENT_CHAIN_UNRESOLVED']);
   assert.deepEqual(findings.map((item) => item.file).sort(), ['dangling/pom.xml', 'orphan/pom.xml']);
+});
+
+
+function moduleProperties(name, path) {
+  return `module-name=${name}\nmodule-path=${path}\ncontract-version=1\n`;
+}
+
+test('defaultModulePath strips the mango prefix', () => {
+  assert.equal(defaultModulePath('mango-file'), '/file');
+  assert.equal(defaultModulePath('org'), '/org');
+});
+
+test('collectDeclaredPlatformModulePaths keeps only non-default production paths', () => {
+  const root = fixture({
+    'mango/mango-platform/demo/src/main/resources/META-INF/mango/module.properties': moduleProperties(
+      'mango-file',
+      '/file',
+    ),
+    'mango/mango-platform/demo/src/main/resources/META-INF/mango/module.properties.extra': '',
+    'mango/mango-platform/event/src/main/resources/META-INF/mango/module.properties': moduleProperties(
+      'mango-platform-event',
+      '/system/events',
+    ),
+    'mango/mango-platform/multi/src/main/resources/META-INF/mango/module.properties': moduleProperties(
+      'mango-payment',
+      '/payment, /openapi/pay',
+    ),
+    'mango/mango-platform/ignored/src/test/resources/META-INF/mango/module.properties': moduleProperties(
+      'mango-infra-doc-flow',
+      '/stale-doc-flow/',
+    ),
+  });
+
+  const declared = collectDeclaredPlatformModulePaths(root);
+  assert.deepEqual(
+    [...declared].sort(),
+    [
+      ['mango-payment', '/payment,/openapi/pay'],
+      ['mango-platform-event', '/system/events'],
+    ],
+  );
+});
+
+test('collectConfiguredModulePaths reads nested module-paths yaml', () => {
+  const root = fixture({
+    'gateway/application.yml': `mango:
+  microservice:
+    module-paths:
+      mango-platform-event: /system/events
+      mango-org: "/org,/post"
+    routes:
+      - paths: ["/biz/**"]
+`,
+  });
+
+  const configured = collectConfiguredModulePaths(root, join(root, 'gateway/application.yml'));
+  assert.equal(configured.get('mango-platform-event'), '/system/events');
+  assert.equal(configured.get('mango-org'), '/org,/post');
+  assert.equal(configured.has('mango-payment'), false);
+});
+
+test('evaluate reports missing and mismatched explicit paths', () => {
+  const declared = new Map([
+    ['mango-platform-event', '/system/events'],
+    ['mango-org', '/org,/post'],
+  ]);
+  const configured = new Map([
+    ['mango-platform-event', '/events'],
+  ]);
+  assert.deepEqual(evaluate({ declared, configured }), {
+    missing: [{ name: 'mango-org', expected: '/org,/post' }],
+    mismatched: [{ name: 'mango-platform-event', expected: '/system/events', actual: '/events' }],
+  });
+});
+
+test('repository gateway configuration covers all non-default platform module paths', () => {
+  const repoRoot = new URL('../../', import.meta.url).pathname;
+  const declared = collectDeclaredPlatformModulePaths(repoRoot);
+  const configured = collectConfiguredModulePaths(repoRoot);
+  assert.deepEqual(evaluate({ declared, configured }), { missing: [], mismatched: [] });
+  assert.ok(declared.has('mango-platform-event'));
 });

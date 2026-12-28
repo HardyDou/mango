@@ -1,4 +1,4 @@
-package io.mango.system.core.event;
+package io.mango.platform.event.core.event;
 
 import io.mango.common.vo.PageResult;
 import io.mango.system.api.event.command.ReconsumeSystemEventCommand;

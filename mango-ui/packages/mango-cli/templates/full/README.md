@@ -5,7 +5,7 @@
 
 生成项目包含：
 
-- `backend`：Spring Boot 后端应用，full preset 默认依赖 `io.mango:mango-admin-starter`。
+- `backend`：Spring Boot 后端应用，full preset 默认依赖 `io.mango:mango-admin-starter`，并显式引入 `mango-platform-event-starter` 与 `mango-realtime-starter` 作为生成应用的平台能力宿主。
 - `frontend`：Vue 管理后台，full preset 默认使用 `@mango/admin/full` 和 `@mango/admin/style-full.css`。
 - `frontend/pnpm-workspace.yaml`：前端 workspace 范围和 pnpm 11 依赖构建白名单。
 - `business-pmo`：业务仓库锁定的 PMO baseline、文档契约、Agent、检查工具和项目 Skill 入口。
@@ -18,7 +18,7 @@
 
 | 能力 | 使用入口 | 说明 |
 |------|----------|------|
-| 后端业务应用 | `backend/app` | full preset 默认依赖 `io.mango:mango-admin-starter`。 |
+| 后端业务应用 | `backend/app` | full preset 默认依赖 `io.mango:mango-admin-starter`，并显式引入 `mango-platform-event-starter`、`mango-realtime-starter`。 |
 | 前端管理后台 | `frontend` | full preset 默认使用 `@mango/admin/full` 和 `@mango/admin/style-full.css`。 |
 | 本地开发编排 | `mango.dev.json`、`.mango/workspace.json`、Mango CLI | 后端、前端启动、日志、状态和停止。 |
 | 平台能力接入 | 后端 starter、前端 `@mango/*` 包 | 认证、授权、系统、文件、模板、通知、编号、日历、工作流、job 等。 |
@@ -146,7 +146,8 @@ npm --prefix frontend run build
 | `application.yml` | `mango.access.ip-whitelist.enabled` | `true` | IP 白名单开关 | health 默认只允许本机和内网 CIDR | `application.yml` |
 | `application.yml` | `mango.crypto.sm4.secret-key` | `${MANGO_CRYPTO_SM4_SECRET_KEY:}` | SM4 密钥 | 加解密能力依赖该值 | `application.yml` |
 | `application.yml` | `mango.kv.store.type` | `jdbc` | KV 存储类型 | KV、token store、outbox 使用 JDBC | `application.yml` |
-| `application.yml` | `mango.event.outbox.enabled` | `true` | 领域事件 Outbox 开关 | 注册 `/system/events` Controller，与 full 默认系统事件菜单保持一致 | `application.yml` |
+| `application.yml` | `mango.event.outbox.enabled` | `true` | 领域事件 Outbox 开关 | 配合 `mango-platform-event-starter` 注册 `/system/events` Controller，与 full 默认系统事件菜单保持一致 | `application.yml` |
+| `application.yml` | `mango.infra.realtime.server.enabled` | `true` | Realtime Server 开关 | 生成应用作为单机平台宿主暴露 `/realtime/**` 传输端点；拆分微服务后仅由平台服务开启 | `application.yml` |
 | `application.yml` | `mango.persistence.mybatis-plus.tenant.default-tenant-id` | `${MANGO_DEFAULT_TENANT_ID:1}` | 默认租户 ID | 租户字段默认值 | `application.yml` |
 | `application.yml` | `mango.persistence.flyway.modules.*.enabled` | 多数平台模块为 `true` | Flyway 模块开关 | 决定系统、授权、文件、工作流等 migration 是否执行 | `application.yml` |
 | `application.yml` | `mango.ip-location.xdb-location` | `file:./config/ip-location/ip2region_v4.xdb` | IP 库位置 | IP 定位能力读取该文件 | `application.yml` |
@@ -186,7 +187,7 @@ npm --prefix frontend run build
 | `backend/app/pom.xml` | `business-dependencies` | `mango module add` 追加业务 starter 依赖 |
 | `application.yml` | `business-flyway-modules` | `mango module add` 追加业务 Flyway 模块开关 |
 
-full preset 默认后端 app 依赖 `io.mango:mango-admin-starter`。平台默认资源来自各模块 Flyway、Resource Registry 和模块自身的 TenantProvisioner；租户、组织、账号等生产数据应由业务开通、后台维护或导入流程管理。
+full preset 默认后端 app 依赖 `io.mango:mango-admin-starter`，并显式引入 `mango-platform-event-starter`、`mango-realtime-starter`，使生成应用自身具备平台事件与实时传输能力。拆分微服务后，业务服务应使用 `mango-realtime-starter-remote`，`/system/events` 与 realtime server 由平台服务承载。平台默认资源来自各模块 Flyway、Resource Registry 和模块自身的 TenantProvisioner；租户、组织、账号等生产数据应由业务开通、后台维护或导入流程管理。
 
 ### 7.2 前端扩展
 
@@ -252,7 +253,7 @@ full preset 会启用授权、身份、组织、系统等平台模块的 migrati
 | 文件上传大小不符合预期 | multipart 上限仍是模板默认值 | 修改 `spring.servlet.multipart.max-file-size` 和 `max-request-size`；模板默认均为 10GB |
 | Office 预览不可用 | kk 引擎 `KK_OFFICE_PLUGIN_ENABLED=false`，或平台 `mango.fileproc.convert.office-to-pdf-enabled=false` | 二选一启用：kk 引擎设置 `KK_OFFICE_PLUGIN_ENABLED=true` 并配置 `KK_OFFICE_HOME`；平台侧启用 `MANGO_FILEPROC_CONVERT_OFFICE_TO_PDF_ENABLED=true`；启动日志会 WARN 点名仍不可转换的扩展名 |
 | 菜单没有初始化 | 对应模块 migration 或资源同步未执行 | 查 Flyway history、资源同步日志和授权模块配置 |
-| 系统事件菜单请求 404 | 已有项目未启用领域事件 Outbox，或 KV Outbox 存储未就绪 | 确认 `mango.event.outbox.enabled=true`、`mango.kv.store.type=jdbc` 和 Outbox 表已由当前 Bootstrap/Flyway 链初始化 |
+| 系统事件菜单请求 404 | 已有项目未启用领域事件 Outbox、缺少 `mango-platform-event-starter`，或 KV Outbox 存储未就绪 | 确认依赖 `mango-platform-event-starter`、`mango.event.outbox.enabled=true`、`mango.kv.store.type=jdbc` 和 Outbox 表已由当前 Bootstrap/Flyway 链初始化 |
 | 浏览器请求 `/favicon.ico` 返回 404 | 旧项目的 `frontend/public` 没有该静态资产 | 从新版 full 模板同步真实 `favicon.ico`，或由业务品牌资产替换 |
 | 租户或管理员账号为空 | 业务开通、后台维护或导入流程未执行 | 执行业务初始化 runbook，并检查 identity、org、authorization 目标表 |
 

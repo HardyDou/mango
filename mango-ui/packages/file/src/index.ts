@@ -8,6 +8,13 @@ export type {
   MangoFilePreviewDialogEmits,
   MangoFilePreviewDialogProps,
 } from './components/MangoFilePreviewDialog.types';
+export { default as MangoPdfStampLocator } from './components/MangoPdfStampLocator.vue';
+export type {
+  MangoPdfStampCode,
+  MangoPdfStampLocatorProps,
+  MangoPdfStampPosition,
+  MangoPdfStampTemplate,
+} from './components/MangoPdfStampLocator.types';
 export { default as MangoAttachmentUploadGrid } from './components/MangoAttachmentUploadGrid.vue';
 export type {
   MangoAttachmentUploadCategory,

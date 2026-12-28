@@ -76,7 +76,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
                 + "org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration,"
                 + "org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration,"
                 + "io.mango.infra.crypto.starter.CryptoAutoConfiguration,"
-                + "io.mango.realtime.starter.MangoRealtimeAutoConfiguration"
+                + "io.mango.realtime.starter.remote.RealtimeRemoteAutoConfiguration"
 })
 @AutoConfigureMockMvc
 class AiHttpContractFlowTest {

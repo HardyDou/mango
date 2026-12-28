@@ -6,7 +6,7 @@
         <div class="personal-attendance-card__header">
           <div>
             <div class="personal-attendance-card__title">我的出勤</div>
-            <div class="personal-attendance-card__desc">自助上岗、下岗，并查看每天上岗日志</div>
+            <div class="personal-attendance-card__desc">自助上岗、下岗，并查看每日出勤区间记录（未维护记录的日期默认按正常上班）</div>
           </div>
           <div class="personal-attendance-card__status" data-field="personal.attendance.current">
             <span>当前状态：</span>
@@ -16,7 +16,15 @@
           </div>
         </div>
         <el-alert
-          v-if="!canSelfOperate"
+          v-if="currentError"
+          type="error"
+          :closable="false"
+          show-icon
+          class="personal-attendance-card__alert"
+          title="出勤状态加载失败，请重试"
+        />
+        <el-alert
+          v-else-if="currentLoaded && !canSelfOperate"
           type="info"
           :closable="false"
           show-icon
@@ -28,7 +36,7 @@
             type="primary"
             data-action="personal.attendance.clock-in"
             :loading="clockLoading === 'in'"
-            :disabled="!canSelfOperate || currentStatus === 'ON_DUTY' || clockLoading !== ''"
+            :disabled="currentError || !canSelfOperate || currentStatus === 'ON_DUTY' || clockLoading !== ''"
             @click="clockIn"
           >
             上岗
@@ -37,7 +45,7 @@
             type="warning"
             data-action="personal.attendance.clock-out"
             :loading="clockLoading === 'out'"
-            :disabled="!canSelfOperate || currentStatus === 'OFF_DUTY' || clockLoading !== ''"
+            :disabled="currentError || !canSelfOperate || currentStatus === 'OFF_DUTY' || clockLoading !== ''"
             @click="clockOut"
           >
             下岗
@@ -67,7 +75,7 @@
         row-key="id"
         border
         stripe
-        empty-text="当日暂无上岗日志"
+        empty-text="当日暂无出勤记录"
         data-surface="personal.attendance.table"
       >
         <el-table-column prop="displayName" label="用户" min-width="140" show-overflow-tooltip>
@@ -115,13 +123,19 @@ import {
 defineOptions({ name: 'PersonalAttendanceView' });
 
 const current = ref<UserAttendanceVO | null>(null);
+const currentLoaded = ref(false);
+const currentError = ref(false);
 const dailyDate = ref(today());
 const dailyItems = ref<UserAttendanceDailyItemVO[]>([]);
 const clockLoading = ref<'' | 'in' | 'out'>('');
 const dailyLoading = ref(false);
 
-const currentStatus = computed<UserAttendanceStatus>(() => current.value?.attendanceStatus ?? 'ON_DUTY');
-const currentStatusLabel = computed(() => current.value?.attendanceStatusLabel || statusLabel(currentStatus.value));
+const currentStatus = computed<UserAttendanceStatus | undefined>(() => current.value?.attendanceStatus);
+const currentStatusLabel = computed(() => {
+  if (currentError.value) return '状态未知';
+  if (!currentLoaded.value) return '加载中';
+  return current.value?.attendanceStatusLabel || statusLabel(currentStatus.value);
+});
 const canSelfOperate = computed(() => currentStatus.value === 'ON_DUTY' || currentStatus.value === 'OFF_DUTY');
 
 function today() {
@@ -161,7 +175,16 @@ function durationLabel(minutes?: number) {
 }
 
 async function loadCurrent() {
-  current.value = await attendanceApi.myCurrent();
+  currentError.value = false;
+  try {
+    current.value = await attendanceApi.myCurrent();
+  } catch {
+    current.value = null;
+    currentError.value = true;
+    ElMessage.error('出勤状态加载失败，请重试');
+  } finally {
+    currentLoaded.value = true;
+  }
 }
 
 async function loadDaily() {
@@ -171,7 +194,7 @@ async function loadDaily() {
     dailyItems.value = result?.items ?? [];
   } catch {
     dailyItems.value = [];
-    ElMessage.error('上岗日志加载失败，请重试');
+    ElMessage.error('每日出勤记录加载失败，请重试');
   } finally {
     dailyLoading.value = false;
   }

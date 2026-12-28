@@ -56,12 +56,8 @@ public class UserAttendanceService implements IUserAttendanceService {
         }
         String tenantId = MangoContextHolder.tenantId();
         Require.notBlank(tenantId, IdentityCode.VALIDATION_ERROR, "当前租户上下文无效");
-        Long memberCount = tenantMemberMapper.selectCount(new LambdaQueryWrapper<TenantMemberEntity>()
-                .eq(TenantMemberEntity::getTenantId, tenantId)
-                .eq(TenantMemberEntity::getUserId, command.getUserId())
-                .eq(TenantMemberEntity::getStatus, 1)
-                .isNull(TenantMemberEntity::getLeftAt));
-        Require.isTrue(memberCount != null && memberCount > 0, IdentityCode.VALIDATION_ERROR, "用户不是当前租户启用成员");
+        lockActiveMember(tenantId, command.getUserId());
+        ensureNoOverlap(tenantId, command.getUserId(), command.getEffectiveFrom(), command.getEffectiveTo(), command.getId());
         if (command.getId() != null) {
             int updated = userAttendanceMapper.update(null, new LambdaUpdateWrapper<UserAttendanceEntity>()
                     .eq(UserAttendanceEntity::getId, command.getId())
@@ -142,6 +138,7 @@ public class UserAttendanceService implements IUserAttendanceService {
         Long userId = currentUserId();
         String tenantId = requireTenantId();
         LocalDateTime now = LocalDateTime.now();
+        lockActiveMember(tenantId, userId);
         UserAttendanceEntity current = findCurrent(tenantId, userId, now);
         if (current != null) {
             UserAttendanceStatus status = UserAttendanceStatus.fromCode(current.getAttendanceStatus(), UserAttendanceStatus.ON_DUTY);
@@ -167,6 +164,7 @@ public class UserAttendanceService implements IUserAttendanceService {
         Long userId = currentUserId();
         String tenantId = requireTenantId();
         LocalDateTime now = LocalDateTime.now();
+        lockActiveMember(tenantId, userId);
         UserAttendanceEntity current = findCurrent(tenantId, userId, now);
         if (current != null) {
             UserAttendanceStatus status = UserAttendanceStatus.fromCode(current.getAttendanceStatus(), UserAttendanceStatus.ON_DUTY);
@@ -191,14 +189,45 @@ public class UserAttendanceService implements IUserAttendanceService {
         return current(currentUserId());
     }
 
+    /**
+     * 查询指定日期的出勤区间记录；没有记录时由调用方按默认正常上班处理。
+     */
     @Override
     public UserAttendanceDailyVO myDaily(LocalDate date) {
         return dailyForUser(requireTenantId(), currentUserId(), date);
     }
 
+    /**
+     * 查询租户指定日期的出勤区间记录；没有记录不代表不在岗。
+     */
     @Override
     public UserAttendanceDailyVO daily(LocalDate date) {
         return dailyForUser(requireTenantId(), null, date);
+    }
+
+    private void lockActiveMember(String tenantId, Long userId) {
+        TenantMemberEntity member = tenantMemberMapper.selectOne(new LambdaQueryWrapper<TenantMemberEntity>()
+                .eq(TenantMemberEntity::getTenantId, tenantId)
+                .eq(TenantMemberEntity::getUserId, userId)
+                .eq(TenantMemberEntity::getStatus, 1)
+                .isNull(TenantMemberEntity::getLeftAt)
+                .last("limit 1 for update"));
+        Require.isTrue(member != null, IdentityCode.VALIDATION_ERROR, "用户不是当前租户启用成员");
+    }
+
+    private void ensureNoOverlap(String tenantId, Long userId, LocalDateTime from, LocalDateTime to, Long excludeId) {
+        LambdaQueryWrapper<UserAttendanceEntity> query = new LambdaQueryWrapper<UserAttendanceEntity>()
+                .eq(UserAttendanceEntity::getTenantId, tenantId)
+                .eq(UserAttendanceEntity::getUserId, userId)
+                .lt(to != null, UserAttendanceEntity::getEffectiveFrom, to)
+                .and(wrapper -> wrapper.isNull(UserAttendanceEntity::getEffectiveTo)
+                        .or().gt(UserAttendanceEntity::getEffectiveTo, from));
+        if (excludeId != null) {
+            query.ne(UserAttendanceEntity::getId, excludeId);
+        }
+        Long overlap = userAttendanceMapper.selectCount(query);
+        Require.isTrue(overlap == null || overlap == 0, IdentityCode.VALIDATION_ERROR,
+                "该用户在此时间范围内已有出勤记录");
     }
 
     private UserAttendanceEntity findCurrent(String tenantId, Long userId, LocalDateTime at) {
