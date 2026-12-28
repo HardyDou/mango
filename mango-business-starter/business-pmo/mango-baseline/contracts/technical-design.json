@@ -27,7 +27,7 @@
     ],
     "fixed": {
       "documentType": "technical-design",
-      "pmoVersion": "1.7.3",
+      "pmoVersion": "1.7.4",
       "schemaRevision": "1"
     },
     "historicalPmoVersions": [
@@ -60,7 +60,8 @@
       "1.6.4",
       "1.7.0",
       "1.7.1",
-      "1.7.2"
+      "1.7.2",
+      "1.7.3"
     ]
   },
   "localPrefixes": [

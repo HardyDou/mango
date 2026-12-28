@@ -1,10 +1,10 @@
 {
   "packageName": "@mango/pmo",
-  "packageVersion": "1.7.3",
+  "packageVersion": "1.7.4",
   "schemaVersion": 2,
   "source": "mango-pmo",
-  "sourceCommit": "dacb5014efaf5f6414b9a77bf9ebacda5632516b",
-  "bundleSha256": "1fc0c107fb7c94f3220068d569d2fdcdee76480ebd1223649344921d84e8c93b",
+  "sourceCommit": "86583fcb875d4234079491573207373ec7ad0df2",
+  "bundleSha256": "8139c488993d20d1831015753d9e43aff5265bb194108419b855f1af93d563ef",
   "contracts": [
     {
       "contractId": "business-requirements",
@@ -49,11 +49,11 @@
   ],
   "plugin": {
     "path": "package-root",
-    "sha256": "28b3e7bab1051140d9dcd326e4e1e7899588badd93ef531755627ab2f1f3361d",
+    "sha256": "7a1fa2284d47043e3b7e99b461302623861a5f012ceab25bdac716639bf98fe4",
     "files": [
       {
         "path": ".codex-plugin/plugin.json",
-        "sha256": "8405b4f940632c71ef196c95b161cf2e1a2bc49ded67aabe94f4a8f15af89397",
+        "sha256": "9f8c1f379b477355e52fe7459b746970224095d98d5f3e53e5cb594cca4b97ee",
         "size": 738,
         "kind": "plugin",
         "mode": "0644"
@@ -350,7 +350,7 @@
   "files": [
     {
       "path": "README.md",
-      "sha256": "8069122ad08cbffcad2f9dd2b054ca5c2d68bf973f40007385b0d3dac9f732b6",
+      "sha256": "2799691004a021c99f938bc7b834badaea0d9b8de481cf453ed507cd08f09a84",
       "size": 30202,
       "kind": "documentation",
       "mode": "0644"
@@ -420,8 +420,8 @@
     },
     {
       "path": "contracts/business-requirements.json",
-      "sha256": "807a9a05a3b6fc1de564c4b3f318abadb3b7da453dba22b798e0ccbc432181a6",
-      "size": 12488,
+      "sha256": "c90cb0c9d35a713c73a7a626d2f053b26f7469a46ce5e1a4f855fa153ff584bb",
+      "size": 12503,
       "kind": "contract",
       "mode": "0644"
     },
@@ -455,22 +455,22 @@
     },
     {
       "path": "contracts/implementation-plan.json",
-      "sha256": "b4e863c11105a976de1783d8250d2462dac02248d0c63ba7e0e27f4b25e4bf2a",
-      "size": 13344,
+      "sha256": "8246f4e9c11e87cf789ac5b03e11baba2376f329c180fd999f171028ca628e97",
+      "size": 13359,
       "kind": "contract",
       "mode": "0644"
     },
     {
       "path": "contracts/system-requirements.json",
-      "sha256": "bf48b2cd492683a2a64fb4f3cefeb796474a9bb33795f277be54c32379cab521",
-      "size": 14443,
+      "sha256": "8077142a0f3292e60043adb77d8cd6aab1167606b32b8c7cc446d622ad9717a9",
+      "size": 14458,
       "kind": "contract",
       "mode": "0644"
     },
     {
       "path": "contracts/technical-design.json",
-      "sha256": "5df8dd72921ecf35022d001b1af0b012d1444a3fa2cccf5caf4068a6eea01f5c",
-      "size": 16988,
+      "sha256": "94e99812655816baffba39f8e7a88f3e156d9f01e8a7f80969ec5faf29199f8c",
+      "size": 17003,
       "kind": "contract",
       "mode": "0644"
     },
@@ -742,7 +742,7 @@
     },
     {
       "path": "rules/index.json",
-      "sha256": "d48531ca2aae9e7be5f4ac8291e704757962820c66362298426b0ee3648ab6a8",
+      "sha256": "96a6fa91ae9b709c1b5c7940d4d69ef9d832b5961377601a77a15549538d503f",
       "size": 38649,
       "kind": "rule",
       "mode": "0644"
@@ -798,7 +798,7 @@
     },
     {
       "path": "rules/product/05-document-lifecycle.md",
-      "sha256": "95969572446146ed5aa447b5cd8a7f54de5f87be9fe581243bb60bbf6ca4d705",
+      "sha256": "10f3c5fab428dce059e3d486aab38294d1cbfbbc0782dd7e161779d0b1c0aac6",
       "size": 9678,
       "kind": "rule",
       "mode": "0644"

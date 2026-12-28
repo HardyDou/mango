@@ -1,3 +1,15 @@
+## 1.5.8
+
+- 随 Mango 1.18.0 发布：CLI 应用模板补充微服务拓扑、内部调用与收执库配置，并同步实时/事件平台 split 与模块路径 metadata 校验。
+- Maven 版本矩阵锁定到 Maven `1.18.0` 与同批次 206 个发布坐标；`@mango/pmo` 升级并锁定 `1.7.4`。
+
+### PMO Required Checks
+
+- `check-module-metadata-paths.mjs`
+  - Migration: 随 `@mango/pmo@1.7.4` 同步到业务项目 baseline，并接入现有 `check-pom-inheritance`、PMO gate 与生成工作流校验。
+  - Exception: 无静默例外；历史模块路径超过配置预算时需在网关或对应运行时配置显式声明。
+  - Verify: 执行 `node mango-pmo/tools/check-module-metadata-paths.mjs` 或 `mango pmo check --locked`，确认模块路径元数据无重复、无未声明路径。
+
 ## 1.5.7
 
 - 随 Mango 1.17.7 发布：同步工作流出勤过滤、运行时派单开关与用户出勤维护，并包含模块路径 metadata 解析修复后的 Maven 版本矩阵。
