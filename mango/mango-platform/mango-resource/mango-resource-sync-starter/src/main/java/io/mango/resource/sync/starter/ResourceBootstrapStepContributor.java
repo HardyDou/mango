@@ -19,6 +19,7 @@ import io.mango.resource.api.command.ResourceModuleManifestCommand;
 import io.mango.resource.support.model.ResourceDeclaration;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.util.StringUtils;
 
 import java.util.Comparator;
@@ -32,6 +33,12 @@ import java.util.stream.Collectors;
 public final class ResourceBootstrapStepContributor implements BootstrapStepContributor {
 
     private static final Logger LOG = LoggerFactory.getLogger(ResourceBootstrapStepContributor.class);
+
+    /**
+     * 参与方（与引导方共用注册中心、但有自己的库/收执）没有平台的写授权，平台只接受不带代际与 fencing 的声明载荷。
+     */
+    @Value("${mango.resource.sync.participant-enabled:false}")
+    private boolean participantEnabled;
 
     private final ResourceRegistryProperties properties;
     private final ResourceDeclarationCollector collector;
@@ -332,6 +339,11 @@ public final class ResourceBootstrapStepContributor implements BootstrapStepCont
 
         @Override
         public BootstrapStepResult execute(BootstrapExecutionContext context) {
+            // 参与方模式下由 ResourceParticipantRegistrar 独占登记通道，避免与 bootstrap 步骤双写同一批声明。
+            if (participantEnabled) {
+                return new BootstrapStepResult("Resource participant mode: bootstrap registration skipped",
+                        Map.of("declarations", prepared.declarationCount()));
+            }
             RegisterResourceDeclarationsCommand command = new RegisterResourceDeclarationsCommand();
             command.setAppCode(appCode());
             command.setServiceCode(serviceCode());

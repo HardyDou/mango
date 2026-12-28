@@ -48,6 +48,9 @@ public class ApiResourceAuthorizationManager implements AuthorizationManager<Req
             Supplier<Authentication> authenticationSupplier,
             RequestAuthorizationContext context) {
         HttpServletRequest request = context.getRequest();
+        if (isVerifiedInternalCall(request)) {
+            return new AuthorizationDecision(true);
+        }
         ApiResourceAccessDecisionVO decision = resolveAccessDecision(request.getMethod(), resolveApplicationPath(request));
         ApiResourceAccessMode accessMode = resolveAccessMode(decision);
         boolean granted = switch (accessMode) {

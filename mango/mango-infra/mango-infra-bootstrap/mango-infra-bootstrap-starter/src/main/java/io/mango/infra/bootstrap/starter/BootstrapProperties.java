@@ -15,6 +15,12 @@ public class BootstrapProperties {
     private static final Duration DEFAULT_RUNTIME_LEASE_TTL = Duration.ofSeconds(30);
     private static final Duration DEFAULT_RUNTIME_HEARTBEAT_INTERVAL = Duration.ofSeconds(10);
 
+    /**
+     * 是否启用引导流程。无持久化需求的服务（如文件预览引擎）关掉它，
+     * 避免 classpath 上碰巧存在的 H2 被当成正式库跑一遍引导。
+     */
+    private boolean enabled = true;
+
     private BootstrapMode mode;
     private BootstrapAction action = BootstrapAction.APPLY;
     private BootstrapStrategy strategy = BootstrapStrategy.ROLLING;
@@ -24,10 +30,20 @@ public class BootstrapProperties {
     private int lockTimeoutSeconds = DEFAULT_LOCK_TIMEOUT_SECONDS;
     private String instanceId;
     private Duration runtimeLeaseTtl = DEFAULT_RUNTIME_LEASE_TTL;
+
+    private boolean runtimeLeaseEnabled = true;
     private Duration runtimeHeartbeatInterval = DEFAULT_RUNTIME_HEARTBEAT_INTERVAL;
     private boolean resourceBaselineBuildEnabled;
     private boolean localStartup;
     private Control control = new Control();
+
+    public boolean isEnabled() {
+        return enabled;
+    }
+
+    public void setEnabled(boolean enabled) {
+        this.enabled = enabled;
+    }
 
     public BootstrapMode getMode() {
         return mode;
@@ -91,6 +107,18 @@ public class BootstrapProperties {
 
     public void setInstanceId(String instanceId) {
         this.instanceId = instanceId;
+    }
+
+    /**
+     * 是否为「权威运行时」：只有执行过 bootstrap 的应用持有稳定收执，其他参与方（网关、独立服务）
+     * 的清单指纹必然不同，需要关闭租约与指纹校验，否则启动即 BOOTSTRAP_FINGERPRINT_MISMATCH。
+     */
+    public boolean isRuntimeLeaseEnabled() {
+        return runtimeLeaseEnabled;
+    }
+
+    public void setRuntimeLeaseEnabled(boolean runtimeLeaseEnabled) {
+        this.runtimeLeaseEnabled = runtimeLeaseEnabled;
     }
 
     public Duration getRuntimeLeaseTtl() {

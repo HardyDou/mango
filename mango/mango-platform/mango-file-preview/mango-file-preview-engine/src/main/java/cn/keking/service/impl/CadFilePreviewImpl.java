@@ -160,7 +160,7 @@ public class CadFilePreviewImpl implements FilePreview {
     private String renderPreview(Model model, String cacheName, String outFilePath,
                                  String officePreviewType, String cadPreviewType,
                                  FileAttribute fileAttribute) {
-        cacheName = WebUtils.encodeFileName(cacheName);
+        cacheName = FileHandlerService.toPublicPath(WebUtils.encodeFileName(cacheName));
         String baseUrl = BaseUrlFilter.getBaseUrl();
         int conversionModule= ConfigConstants.getConversionModule();
         if ("tif".equalsIgnoreCase(cadPreviewType)) {

@@ -258,6 +258,7 @@ mango-identity-core/src/main/resources/db/migration/identity
 | `V4__add_external_identity_avatar_file.sql` | 为第三方身份绑定增加 Mango 文件头像 ID |
 | `V5__tenant_member_lifecycle.sql` | 创建成员生命周期事件表；不回填特性上线前已物理删除或已退出的历史成员 |
 | `V6__normalize_internal_org_party_to_tenant.sql` | 将正数值租户下 `INTERNAL_ORG` 用户的错误 `party_id` 归一化为 `tenant_id`；非数值、溢出和其它主体不改动 |
+| `V8__user_attendance.sql` | 创建按租户维护成员出勤状态与生效时间窗的 `user_attendance` 表，支持工作流候选人过滤和用户管理页维护 |
 | `META-INF/mango/resources/identity-common-domain.yml` | 注册 `IDENTITY`（身份管理）业务域 |
 | `META-INF/mango/resources/identity-common-bootstrap.yml` | 默认加载必需的 `admin` 全局账号、租户 1 成员及使用固定关系 ID 的根组织绑定 |
 | `IdentityTenantProvisioner` | 新建租户时，如果当前上下文有创建者用户，则补建成员号 `ADMIN-<tenantId>-<userId>` 的机构管理员成员 |
@@ -305,3 +306,7 @@ mango-identity-core/src/main/resources/db/migration/identity
 ## 资源声明同步模式（#1098）
 
 资源声明的 `sync-mode` 已收敛为 `SYNC_ALWAYS` 和 `SYNC_ONCE`：`AUTO` 映射为 `SYNC_ALWAYS`，`INIT_ONLY`、`MANUAL`、`LOCKED` 映射为 `SYNC_ONCE`。旧值仍可读取并会在启动时输出弃用告警，新声明只写新值。语义与迁移规则见 `mango-resource` README 的 `sync-mode` 章节。
+
+## 用户出勤状态
+
+`/identity/user-attendances/**` 按当前租户成员维护出勤状态（在岗、请假、休假、出差等）和生效时间窗；无有效记录时按在岗处理。工作流节点可通过出勤过滤配置在候选解析、自动派单和亲和匹配时跳过不在岗成员，并可在亲和候选不可用时按节点兜底策略处理。

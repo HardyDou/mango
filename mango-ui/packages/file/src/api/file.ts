@@ -92,6 +92,21 @@ export interface FilePreviewLink {
   expireSeconds?: number;
 }
 
+/** 预览令牌接口的取消参数。 */
+export interface FileRequestOptions {
+  signal?: AbortSignal;
+}
+
+/** 预览产物生成任务状态。 */
+export interface FilePreviewTaskState {
+  fileId?: FileId;
+  status: string;
+  message?: string;
+  progress?: number;
+  queueAhead?: number;
+  previewFileId?: FileId;
+}
+
 export interface FileQuery {
   pageNum?: number;
   pageSize?: number;
@@ -209,6 +224,12 @@ export interface FileApi {
   preview(id: FileId): Promise<FilePreview>;
   previewLink(fileId: FileId): Promise<FilePreviewLink>;
   previewContent(id: FileId): Promise<BinaryDownloadResponse>;
+  /** 通过 preview-link 返回的令牌读取无需转换的原始文件内容。 */
+  previewContentByToken(previewToken: string, options?: FileRequestOptions): Promise<BinaryDownloadResponse>;
+  /** 通过 preview-link 返回的令牌查询转换任务状态。 */
+  previewProgress(previewToken: string, options?: FileRequestOptions): Promise<FilePreviewTaskState>;
+  /** 通过 preview-link 返回的令牌读取已生成的 PDF 产物。 */
+  previewArtifact(previewToken: string, options?: FileRequestOptions): Promise<BinaryDownloadResponse>;
   upload(file: File, params?: FileUploadParams, options?: FileUploadOptions): Promise<FileRecord>;
   uploadPolicy(options?: FileUploadOptions): Promise<FileUploadPolicy>;
   uploadBatch(files: File[], params?: FileUploadParams, options?: FileUploadOptions): Promise<FileRecord[]>;
@@ -325,6 +346,39 @@ export function createFileApi(httpClient?: HttpClient): FileApi {
       });
       const result = toBinaryDownloadResponse(response);
       await assertBinaryBlob(result.data, '文件预览失败');
+      return result;
+    },
+    previewContentByToken: async (previewToken, options) => {
+      const response = await transport.request<Blob | BinaryDownloadResponse>({
+        method: 'GET',
+        url: '/file-preview/files/preview-content',
+        query: { token: previewToken },
+        responseType: 'blob',
+        signal: options?.signal,
+      });
+      const result = toBinaryDownloadResponse(response);
+      await assertBinaryBlob(result.data, '预览文件获取失败');
+      return result;
+    },
+    previewProgress: (previewToken, options) =>
+      transport
+        .request<unknown>({
+          method: 'GET',
+          url: '/file-preview/files/preview-progress',
+          query: { token: previewToken },
+          signal: options?.signal,
+        })
+        .then(fromPreviewTaskState),
+    previewArtifact: async (previewToken, options) => {
+      const response = await transport.request<Blob | BinaryDownloadResponse>({
+        method: 'GET',
+        url: '/file-preview/files/preview-artifact',
+        query: { token: previewToken },
+        responseType: 'blob',
+        signal: options?.signal,
+      });
+      const result = toBinaryDownloadResponse(response);
+      await assertBinaryBlob(result.data, '预览文件获取失败');
       return result;
     },
     upload: (file, params, options) => uploadSmart(api, settingsApi, transport, file, params, options),
@@ -928,6 +982,21 @@ function parseBizMeta(value: unknown): FileBizMeta | undefined {
 function toBinaryDownloadResponse(response: Blob | BinaryDownloadResponse): BinaryDownloadResponse {
   if (response instanceof Blob) return { data: response };
   return response;
+}
+
+function fromPreviewTaskState(item: unknown): FilePreviewTaskState {
+  const record = asRecord(item);
+  return {
+    fileId: record.fileId === undefined || record.fileId === null ? undefined : normalizeId(record.fileId),
+    status: stringValue(record.status) || '',
+    message: stringValue(record.message),
+    progress: numberValue(record.progress),
+    queueAhead: numberValue(record.queueAhead),
+    previewFileId:
+      record.previewFileId === undefined || record.previewFileId === null
+        ? undefined
+        : normalizeId(record.previewFileId),
+  };
 }
 
 async function assertBinaryBlob(blob: Blob, fallbackMessage: string) {

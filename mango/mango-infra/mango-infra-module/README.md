@@ -165,6 +165,29 @@ mango:
 
 只有「模块随本应用打包（classpath 上的 `META-INF/mango/module.properties`）但拓扑里没有它的归属」是提示；把 `mango.microservice.strict` 设为 `true` 时它同样升级为启动失败，适合新环境把配置错误全部炸出来。
 
+## 13.2 模块清单自报
+
+`ModuleSelfDeclarationEnvironmentPostProcessor` 在环境准备阶段枚举 classpath 上所有 `META-INF/mango/module.properties`，把模块名汇总成逗号分隔清单写入 `spring.cloud.nacos.discovery.metadata.mango-modules`，注册中心据此让其它服务反查「模块住在哪个服务」。
+
+- 一份清单只描述**本进程**打包了哪些模块，注册与注销都随实例；
+- 同时登记两条部署属性：`mango-module-paths`（模块身份路径，如 `mango-file=/file`，随模块固定）与 `mango-context-path`（服务部署的 base，如 `/plt`，默认 `/` 时不登记）；
+- 显式配置 `spring.cloud.nacos.discovery.metadata.mango-modules` 时不再覆盖；
+- 该清单只在注册中心场景被读取，没有注册中心时由 `mango.microservice.services`/`mango.microservice.modules` 兜底（见 `mango-infra-feign` README §7）。
+
+### 13.2 模块契约版本
+
+模块对外暴露的 `<module>-api` 语义变化（方法增删、DTO 字段语义变更）时，提供方在自己的
+`META-INF/mango/module.properties` 里递增 `contract-version`（缺省 `1`）；消费者在
+`META-INF/mango/module-contracts.properties` 里声明自己编译时针对的版本：
+
+```properties
+mango-file=1
+```
+
+提供方的版本随实例注册到注册中心（实例 metadata `mango-module-contracts=mango-file=1`），
+消费者启动期比对：不一致默认打 `Mango module contract mismatch: …` WARN，
+`mango.microservice.strict=true` 时启动失败。提供方未申报（无注册中心、单体形态）不视为不一致。
+
 ## 14. 相关文档
 - [后端模块规范](../../../mango-pmo/rules/backend/05-module.md)
 - [能力说明维护规范](../../../mango-pmo/rules/08-capability-docs.md)
@@ -172,3 +195,54 @@ mango:
 
 ## 15. 补充资料
 - [能力地图](../../../mango-docs/capabilities/README.md)
+
+### 13.3 自报实例 metadata
+
+启动时把本进程打包的模块写进注册中心实例 metadata，供网关与 Feign 解析「模块 → 服务」：
+
+| 键 | 内容 | 是否必留 |
+|---|---|---|
+| `mango-modules` | 模块名逗号串 | 必留（寻址必需） |
+| `mango-module-contracts` | `模块=契约版本` 逗号串 | 放得下才留 |
+| `mango-module-paths` | `模块=路径` 逗号串 | 放得下才留 |
+
+Nacos 对单实例 metadata 有 1024 字节上限。聚合型应用（如打包 34 个模块的 `mango-platform-app`）会超限，
+于是按「模块名 → 契约 → 路径」的优先级裁剪，被裁掉时打
+`Mango module self declaration omits …` WARN；被裁掉的路由前缀改由部署配置
+`mango.microservice.module-paths` 提供（网关侧与 metadata 取并集）。
+
+开启服务发现（`spring.cloud.discovery.enabled=true` 或 `spring.cloud.nacos.discovery.enabled=true`）时，
+拓扑校验不再要求把每个模块指向的服务写进 `mango.microservice.services`——地址来自注册中心；
+同时模块名比对会归一化 `mango-` 前缀，短模块码与全名都能匹配。
+
+### 13.4 模块编号与路径工具
+
+`mango-infra-module-api` 提供两个纯函数，网关、Feign、拓扑校验与资源收执共用：
+
+- `ModuleCodes.normalize(moduleCode)` / `ModuleCodes.same(left, right)`：去掉 `mango-` 前缀，
+  让短码（`file`）与全名（`mango-file`）可以互通比较。
+- `ModulePaths.join(contextPath, modulePath)`：部署基准与模块前缀拼接，折叠重复斜杠、去掉末尾斜杠。
+
+判定只有这一份实现；新增调用方时不要另写归一化或拼接。
+
+### 实例 metadata 的预算裁剪顺序
+
+### 实例 metadata 的预算裁剪顺序
+
+实例 metadata 服务端上限 1024 字节，自报按「模块名 → 契约版本 → 模块路径」顺序填充；模块路径超出 900 字节预算时先保留非 `mango-infra-*` 的业务模块前缀（基础设施模块本身没有对外 HTTP 入口），其余由 `mango.microservice.module-paths` 或资源中心补齐，并打 WARN。
+
+裁剪只保证模块名仍可寻址；若路径被裁掉，网关/消费者只能看到模块名而不知道前缀，整段请求会返回 404。因此聚合应用（尤其是 `mango-platform-app`）中 `module-path` 不等于默认 `/<模块短码>` 的平台模块，必须在所有运行形态的 `mango.microservice.module-paths` 中显式配置，值必须与 `module.properties` 的 `module-path` 完全一致：
+
+- 源码网关：`mango/mango-app/microservice/mango-gateway-app/src/main/resources/application.yml`
+- 部署网关：拓扑目录的 `module-paths.yml`（部署脚本/网关生成 `gateway-routes.yml` 或运行时配置时同步）
+- 当前需要显式声明的完整清单由检查器从源码实时计算，不在此手抄；示例：`mango-platform-event: /system/events`
+
+检查命令（CI Java gate 的 `check-pom-inheritance.mjs --strict` 会同步执行本检查）：
+
+```bash
+node mango-pmo/tools/check-module-metadata-paths.mjs
+node mango-pmo/tools/check-pom-inheritance.mjs --strict
+# 可选：--module-paths /path/to/module-paths.yml
+```
+
+该检查只覆盖平台模块的声明与显式配置；新增非默认路径模块时需同时补网关/部署配置，否则 CI 会阻断。

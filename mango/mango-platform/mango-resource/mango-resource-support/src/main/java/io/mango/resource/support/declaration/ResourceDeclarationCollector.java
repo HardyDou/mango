@@ -35,6 +35,14 @@ public class ResourceDeclarationCollector {
         return collectProviders(providers.orderedStream().filter(provider -> !provider.participatesInBootstrap()).toList());
     }
 
+    /**
+     * 当前上下文是否存在运行时声明提供者。bootstrap 非 Web 上下文中控制器扫描提供者不会创建，
+     * 不能据此判定运行时资源已经缺失。
+     */
+    public boolean hasRuntimeProviders() {
+        return providers.orderedStream().anyMatch(provider -> !provider.participatesInBootstrap());
+    }
+
     private List<ResourceDeclaration> collectProviders(Iterable<ResourceProvider> source) {
         List<ResourceDeclaration> declarations = new ArrayList<>();
         for (ResourceProvider provider : source) {

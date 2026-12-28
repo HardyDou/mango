@@ -195,18 +195,10 @@
                                                       "description":  "数据持久层",
                                                       "tooltip":  "数据持久层基础设施"
                                                   },
-    "mango/mango-infra/mango-infra-realtime":  {
-                                                   "description":  "实时通信",
-                                                   "tooltip":  "实时通信基础设施（WebSocket）"
-                                               },
     "mango/mango-infra/mango-infra-sensitive":  {
                                                     "description":  "敏感数据脱敏",
                                                     "tooltip":  "敏感数据脱敏处理"
                                                 },
-    "mango/mango-infra/mango-infra-test":  {
-                                               "description":  "测试工具",
-                                               "tooltip":  "基础设施测试工具"
-                                           },
     "mango/mango-infra/mango-infra-web":  {
                                               "description":  "Web层支持",
                                               "tooltip":  "Web 层基础设施"
@@ -290,6 +282,10 @@
     "mango/mango-platform/mango-payment":  {
                                                "description":  "支付功能",
                                                "tooltip":  "支付功能平台"
+                                           },
+    "mango/mango-platform/mango-realtime":  {
+                                               "description":  "实时通信",
+                                               "tooltip":  "实时通信平台能力"
                                            },
     "mango/mango-platform/mango-resource":  {
                                                 "description":  "资源管理",

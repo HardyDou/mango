@@ -39,6 +39,7 @@ public class ModuleMetadataLoader {
                         normalizedModulePath = modulePath.trim();
                     }
                     String persistenceModule = properties.getProperty("diagnostic.persistence-module");
+                    int contractVersion = parseContractVersion(properties.getProperty("contract-version"), resource.toString());
                     String resourceModule = properties.getProperty("diagnostic.resource-module");
                     modules.add(new ModuleMetadata(
                             moduleName.trim(),
@@ -46,7 +47,8 @@ public class ModuleMetadataLoader {
                             resource.toString(),
                             resource,
                             normalizeNullable(persistenceModule),
-                            normalizeNullable(resourceModule)));
+                            normalizeNullable(resourceModule),
+                            contractVersion));
                 }
             }
         } catch (IOException e) {
@@ -61,6 +63,22 @@ public class ModuleMetadataLoader {
         }
     }
 
+    private int parseContractVersion(String value, String source) {
+        if (value == null || value.isBlank()) {
+            return ModuleMetadata.DEFAULT_CONTRACT_VERSION;
+        }
+        try {
+            int version = Integer.parseInt(value.trim());
+            if (version < 1) {
+                throw new IllegalArgumentException("contract-version must be a positive integer");
+            }
+            return version;
+        } catch (NumberFormatException e) {
+            throw new IllegalStateException(
+                    "Invalid contract-version in " + source + ": " + value.trim(), e);
+        }
+    }
+
     private String normalizeNullable(String value) {
         return value == null || value.isBlank() ? null : value.trim();
     }
@@ -71,10 +89,27 @@ public class ModuleMetadataLoader {
             String source,
             URL resourceUrl,
             String persistenceModule,
-            String resourceModule) {
+            String resourceModule,
+            int contractVersion) {
+
+        /**
+         * 未声明 {@code contract-version} 时的默认对外契约版本。
+         */
+        public static final int DEFAULT_CONTRACT_VERSION = 1;
 
         public ModuleMetadata(String moduleName, String modulePath, String source) {
-            this(moduleName, modulePath, source, null, null, null);
+            this(moduleName, modulePath, source, null, null, null, DEFAULT_CONTRACT_VERSION);
+        }
+
+        public ModuleMetadata(
+                String moduleName,
+                String modulePath,
+                String source,
+                URL resourceUrl,
+                String persistenceModule,
+                String resourceModule) {
+            this(moduleName, modulePath, source, resourceUrl, persistenceModule, resourceModule,
+                    DEFAULT_CONTRACT_VERSION);
         }
 
         public String sourceDescription() {

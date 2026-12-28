@@ -12,6 +12,7 @@ import io.mango.resource.api.command.ResourceModuleManifestCommand;
 import io.mango.resource.api.enums.ResourceApplyMode;
 import io.mango.resource.api.enums.ResourceCode;
 import io.mango.resource.support.ResourceHandler;
+import io.mango.resource.support.ResourceTypes;
 import io.mango.resource.support.ResourceBaselinePolicy;
 import io.mango.resource.support.ResourceTargetDispatcher;
 import io.mango.resource.api.enums.ResourceFieldType;
@@ -210,6 +211,11 @@ public class ResourceRegistryService implements IResourceRegistryService, SmartL
                 command, ResourceCode.RESOURCE_INVALID, "资源声明注册命令不能为空");
         Require.notBlank(validatedCommand.getAppCode(), ResourceCode.RESOURCE_INVALID, "来源应用不能为空");
         Require.notBlank(validatedCommand.getServiceCode(), ResourceCode.RESOURCE_INVALID, "来源服务不能为空");
+        if (!StringUtils.hasText(validatedCommand.getEnvironmentKey())
+                && validatedCommand.getGeneration() == null
+                && validatedCommand.getFencingToken() == null) {
+            return registerParticipantDeclarations(validatedCommand);
+        }
         Require.notBlank(validatedCommand.getEnvironmentKey(), ResourceCode.RESOURCE_INVALID,
                 "Bootstrap 环境标识不能为空");
         long validatedGeneration = Require.nonNull(
@@ -248,6 +254,31 @@ public class ResourceRegistryService implements IResourceRegistryService, SmartL
         log.info("Mango resource remote declarations registered: appCode={}, serviceCode={}, count={}",
                 validatedCommand.getAppCode(), validatedCommand.getServiceCode(), declarations.size());
         return Boolean.TRUE;
+    }
+
+    /**
+     * 参与方应用（没有 Bootstrap 写权限，例如无库的独立服务）注册自己的声明：只做增量登记，
+     * 不参与代际、不做缺失回收；调用方身份由内部调用令牌保证。
+     */
+    private Boolean registerParticipantDeclarations(RegisterResourceDeclarationsCommand command) {
+        List<String> moduleCodes = command.getModuleCodes() == null
+                ? List.of() : List.copyOf(command.getModuleCodes());
+        Require.isTrue(!moduleCodes.isEmpty(), ResourceCode.RESOURCE_INVALID,
+                "参与方注册必须声明自己管理的模块");
+        ResourceApplyMode applyMode = command.getApplyMode() == null
+                ? ResourceApplyMode.EXPAND : command.getApplyMode();
+        Require.isTrue(applyMode == ResourceApplyMode.EXPAND || applyMode == ResourceApplyMode.EVENTUAL,
+                ResourceCode.RESOURCE_INVALID, "参与方注册只支持 EXPAND 或 EVENTUAL 模式");
+        List<ResourceDeclaration> declarations = parseDeclarations(command.getDeclarations());
+        List<ResourceDeclaration> selected = selectDeclarations(declarations, applyMode);
+        boolean synchronizedNow = syncRemote(command.getAppCode(), command.getServiceCode(), moduleCodes,
+                selected, false, false, false);
+        if (synchronizedNow) {
+            log.info("Mango resource declarations registered by participant: appCode={}, serviceCode={}, "
+                    + "modules={}, count={}", command.getAppCode(), command.getServiceCode(), moduleCodes,
+                    selected.size());
+        }
+        return synchronizedNow;
     }
 
     private Boolean registerModuleManifests(RegisterResourceDeclarationsCommand command,
@@ -1449,6 +1480,8 @@ public class ResourceRegistryService implements IResourceRegistryService, SmartL
         Map<String, Long> unprovenByType = new LinkedHashMap<>();
         Map<String, Integer> reclaimedByModule = new LinkedHashMap<>();
         Set<String> runtimeBizKeys = runtimeDeclaredBizKeys();
+        boolean runtimeProviderAvailable = collector.hasRuntimeProviders();
+        int skippedRuntimeResources = 0;
         for (ResourceRegistryRow row : repository.listBySourceAndModules(appCode, serviceCode, managedModules)) {
             assertOperationCanContinue();
             String identity = resourceIdentity(row.getResourceType(), row.getBizKey());
@@ -1456,6 +1489,12 @@ public class ResourceRegistryService implements IResourceRegistryService, SmartL
                     || seenBizKeys.contains(identity)
                     || runtimeBizKeys.contains(identity)
                     || row.getSyncMode() != ResourceSyncMode.SYNC_ALWAYS) {
+                continue;
+            }
+            // bootstrap 非 Web 上下文没有 RequestMappingHandlerMapping，ApiAccessResourceProvider 不会创建，
+            // 此时无法枚举 RUNTIME_EVENTUAL 的 API 资源，不能把未知的运行时资源当成缺失回收。
+            if (!runtimeProviderAvailable && ResourceTypes.API_RESOURCE.equals(row.getResourceType())) {
+                skippedRuntimeResources++;
                 continue;
             }
             boolean unknownOwnership = row.getOwnership() == ResourceOwnership.UNKNOWN;
@@ -1492,6 +1531,11 @@ public class ResourceRegistryService implements IResourceRegistryService, SmartL
             log.warn("Mango resource ownership unproven: {} missing rows stay untouched, reason=UNKNOWN/MANUAL_TAKEOVER; "
                             + "appCode={}, serviceCode={}, byType={}",
                     unproven, appCode, serviceCode, unprovenByType);
+        }
+        if (skippedRuntimeResources > 0) {
+            log.info("Mango resource missing cleanup skipped runtime-owned rows: count={}, reason=no runtime provider "
+                            + "in current context, appCode={}, serviceCode={}",
+                    skippedRuntimeResources, appCode, serviceCode);
         }
     }
 

@@ -45,13 +45,19 @@ class WorkflowBusinessApplyAccessCheckerTest {
     }
 
     @Test
-    void defaultOwnerCheckRequiresTenantAndApplicant() {
+    void missingProviderAllowsSameTenantAndRequiresTenant() {
         when(providers.orderedStream()).thenAnswer(invocation -> Stream.empty());
         WorkflowBusinessApplyEntity apply = apply("RESOURCE", "B-2", 1L, 1001L);
         MangoContextHolder.set(MangoContextSnapshot.empty().withSecurity(
-                1001L, "1", "user", "USER", "USER", 1L, "app"));
+                2002L, "1", "reviewer", "USER", "USER", 1L, "app"));
 
+        assertThat(checker.isAllowed(apply)).isTrue();
         checker.check(apply);
+
+        MangoContextHolder.set(MangoContextSnapshot.empty().withSecurity(
+                1001L, "2", "user", "USER", "USER", 1L, "app"));
+        assertThat(checker.isAllowed(apply)).isFalse();
+
         MangoContextHolder.clear();
         assertThat(checker.isAllowed(apply)).isFalse();
     }

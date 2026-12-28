@@ -1,5 +1,6 @@
 package io.mango.resource.starter.remote;
 
+import io.mango.infra.module.api.ModuleCodes;
 import io.mango.infra.module.api.ModuleInfo;
 import io.mango.infra.module.api.ModuleInfoResolver;
 import io.mango.resource.api.vo.ModuleDeploymentVO;
@@ -72,8 +73,7 @@ public class RemoteModuleInfoResolver implements ModuleInfoResolver {
 
     /** 声明侧用短名（information），模块清单用带前缀的名字（mango-information）。 */
     private static String normalizeModuleCode(String moduleCode) {
-        String trimmed = moduleCode == null ? "" : moduleCode.trim();
-        return trimmed.startsWith("mango-") ? trimmed.substring("mango-".length()) : trimmed;
+        return ModuleCodes.normalize(moduleCode);
     }
 
     /** 清空缓存，供配置刷新或测试使用。 */

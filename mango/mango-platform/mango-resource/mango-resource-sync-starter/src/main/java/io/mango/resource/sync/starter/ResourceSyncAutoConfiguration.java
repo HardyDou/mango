@@ -25,6 +25,7 @@ import org.springframework.boot.autoconfigure.AutoConfigureAfter;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.bind.Bindable;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -103,6 +104,9 @@ public class ResourceSyncAutoConfiguration {
     }
 
     @Bean
+    // 参与方应用自己不做声明上报（平台在运行期调度回本服务执行），只在自己的库里迁移。
+    @ConditionalOnProperty(prefix = "mango.resource.sync", name = "bootstrap-enabled",
+            havingValue = "true", matchIfMissing = true)
     @ConditionalOnBean(ResourceDeclarationApi.class)
     @ConditionalOnMissingBean
     public ResourceBootstrapStepContributor resourceBootstrapStepContributor(
@@ -164,6 +168,25 @@ public class ResourceSyncAutoConfiguration {
 
     private static String stripModulePrefix(String moduleName) {
         return moduleName.startsWith("mango-") ? moduleName.substring("mango-".length()) : moduleName;
+    }
+
+    /**
+     * 没有 Bootstrap 写权限的应用（例如无库的独立服务）用内部调用令牌向平台登记自己的声明。
+     */
+    @Bean(destroyMethod = "close")
+    @ConditionalOnBean(ResourceDeclarationApi.class)
+    // 只在显式声明「本应用是参与方」时创建：参与方没有平台的写授权（收执），
+    // 因此即使容器里存在 BootstrapRuntimeAuthorityProvider（例如它只是被关闭了租约），也不参与上报。
+    @ConditionalOnProperty(prefix = "mango.resource.sync", name = "participant-enabled", havingValue = "true")
+    public ResourceParticipantRegistrar resourceParticipantRegistrar(
+            ResourceRegistryProperties properties,
+            ResourceDeclarationCollector collector,
+            ResourceDeclarationApi resourceDeclarationApi,
+            ResourceManifestSerializer manifestSerializer,
+            @Value("${spring.application.name:}") String applicationName,
+            @Value("${mango.resource.sync.modules:}") List<String> servedModules) {
+        return new ResourceParticipantRegistrar(properties, collector, resourceDeclarationApi,
+                manifestSerializer, applicationName, servedModules);
     }
 
     @Bean

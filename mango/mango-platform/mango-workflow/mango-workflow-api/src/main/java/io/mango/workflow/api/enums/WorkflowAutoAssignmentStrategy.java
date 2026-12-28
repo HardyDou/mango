@@ -9,5 +9,7 @@ public enum WorkflowAutoAssignmentStrategy {
     /** 优先选择同一流程实例最近处理过任务的候选人。 */
     AFFINITY,
     /** 优先选择同一流程实例同一节点最近处理过任务的候选人；无历史时按回退策略处理。 */
-    NODE_AFFINITY
+    NODE_AFFINITY,
+    /** 选择累计有效工作量最少的候选人；工作量口径与平手规则由节点配置决定。 */
+    TOTAL_TASKS
 }

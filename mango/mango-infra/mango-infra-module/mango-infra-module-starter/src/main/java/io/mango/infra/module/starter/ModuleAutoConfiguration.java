@@ -42,6 +42,22 @@ public class ModuleAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
+    public io.mango.infra.module.starter.topology.ModuleContractDeclarationLoader moduleContractDeclarationLoader() {
+        return new io.mango.infra.module.starter.topology.ModuleContractDeclarationLoader();
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    public io.mango.infra.module.starter.topology.ModuleContractValidator moduleContractValidator(
+            io.mango.infra.module.starter.topology.ModuleContractDeclarationLoader declarationLoader,
+            org.springframework.beans.factory.ObjectProvider<io.mango.infra.module.api.ModuleContractProvider> providers,
+            Environment environment) {
+        return new io.mango.infra.module.starter.topology.ModuleContractValidator(declarationLoader, providers,
+                environment.getProperty("mango.microservice.strict", Boolean.class, false));
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
     @ConditionalOnProperty(name = "mango.module.diagnostics.endpoint.enabled", havingValue = "true")
     public ModuleArtifactVersionResolver moduleArtifactVersionResolver() {
         return new ModuleArtifactVersionResolver();

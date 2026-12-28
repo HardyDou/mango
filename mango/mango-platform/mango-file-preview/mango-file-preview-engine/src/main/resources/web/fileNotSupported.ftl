@@ -65,6 +65,20 @@
             margin-top: 20px;
             color: #374151;
         }
+
+        .download {
+            margin-top: 20px;
+        }
+
+        .download-link {
+            display: inline-block;
+            padding: 10px 20px;
+            border-radius: 6px;
+            background: #2563eb;
+            color: #ffffff;
+            font-size: 14px;
+            text-decoration: none;
+        }
     </style>
 </head>
 
@@ -74,6 +88,9 @@
     <h1>文件暂时无法在线预览</h1>
     <p>Mango 当前无法直接预览该 ${fileType} 文件。</p>
     <div class="reason">${msg}</div>
+    <#if downloadUrl??>
+    <p class="download"><a class="download-link" href="${downloadUrl}">下载文件</a></p>
+    </#if>
     <p class="suggestion">你可以先下载文件查看；如果该类型应支持在线预览，请联系管理员检查预览服务配置。</p>
 </div>
 </body>

@@ -49,6 +49,59 @@ describe('WorkflowNodeApprovalConfig', () => {
     expect(el.textContent).toContain('同亲和键');
     unmount();
   });
+
+
+  it('shows workload options for total tasks and custom SPI strategy input', async () => {
+    const config = reactive<WorkflowApprovalNodeConfig>({
+      ...defaultApprovalConfig(),
+      assignmentMode: 'AUTO',
+      autoAssignmentStrategy: 'TOTAL_TASKS',
+      workloadScope: 'PROCESS_DEFINITION',
+      workloadProcessDefinitionKey: 'risk_process',
+      workloadDefinition: 'COMPLETED_PROCESS',
+      workloadTieBreaker: 'RANDOM',
+    });
+    const { el, unmount } = await mountConfig(config);
+
+    expect(el.textContent).toContain('累计工作量最少');
+    expect(el.textContent).toContain('统计范围');
+    expect(el.textContent).toContain('已完成流程数');
+    expect(el.textContent).toContain('平手规则');
+    expect(
+      el.querySelector<HTMLInputElement>('[data-field="workflow.workload-process-definition-key"]')?.value,
+    ).toBe('risk_process');
+
+    config.autoAssignmentStrategy = 'CUSTOM_PICK';
+    await nextTick();
+    expect(el.textContent).not.toContain('统计范围');
+    expect(
+      el.querySelector<HTMLInputElement>('[data-field="workflow.custom-assignment-strategy"]')?.value,
+    ).toBe('CUSTOM_PICK');
+
+    config.autoAssignmentStrategy = 'LEAST_TASKS';
+    await nextTick();
+    expect(el.textContent).toContain('平手规则');
+    unmount();
+  });
+
+  it('shows attendance filter, runtime switch key and pool empty strategy', async () => {
+    const config = reactive<WorkflowApprovalNodeConfig>({
+      ...defaultApprovalConfig(),
+      assignmentModeSwitchType: 'SYSTEM_CONFIG',
+      assignmentModeSwitchKey: 'risk.initial.auto.dispatch',
+      emptyAssigneeStrategy: 'FALLBACK_TO_CLAIM',
+    });
+    const { el, unmount } = await mountConfig(config);
+
+    expect(el.textContent).toContain('出勤过滤');
+    expect(el.textContent).toContain('过滤不在岗候选人');
+    expect(el.textContent).toContain('运行时开关');
+    expect(el.textContent).toContain('留在待领取池');
+    expect(
+      el.querySelector<HTMLInputElement>('[data-field="workflow.assignment-mode-switch-key"]')?.value,
+    ).toBe('risk.initial.auto.dispatch');
+    unmount();
+  });
 });
 
 async function mountConfig(config: any) {
@@ -89,9 +142,12 @@ function registerElementStubs(app: ReturnType<typeof createApp>) {
     props: ['modelValue'],
     template: '<span class="input-number">{{ modelValue }}</span>',
   });
-  app.component('ElSelect', { template: '<div />' });
+  app.component('ElSelect', { template: '<div><slot /></div>' });
   app.component('ElOption', { template: '<div />' });
   app.component('ElTreeSelect', { template: '<div />' });
-  app.component('ElSwitch', { template: '<div />' });
-  app.component('ElInput', { template: '<input />' });
+  app.component('ElSwitch', {
+    props: ['modelValue', 'activeText'],
+    template: '<span>{{ modelValue ? activeText : \'\' }}</span>',
+  });
+  app.component('ElInput', { props: ['modelValue'], template: '<input :value="modelValue" />' });
 }

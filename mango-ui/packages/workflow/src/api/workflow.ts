@@ -18,10 +18,27 @@ export type WorkflowAssigneeType =
   | 'EXPRESSION';
 export type WorkflowApprovalMode = 'COUNTERSIGN' | 'OR_SIGN' | 'SEQUENTIAL';
 export type WorkflowAssignmentMode = 'CLAIM' | 'AUTO';
-export type WorkflowAutoAssignmentStrategy = 'ROUND_ROBIN' | 'LEAST_TASKS' | 'AFFINITY' | 'NODE_AFFINITY';
+export type WorkflowAssignmentModeSwitchType = 'SYSTEM_CONFIG' | 'PROCESS_VARIABLE';
+export type WorkflowAutoAssignmentStrategy =
+  | 'ROUND_ROBIN'
+  | 'LEAST_TASKS'
+  | 'AFFINITY'
+  | 'NODE_AFFINITY'
+  | 'TOTAL_TASKS'
+  | (string & {});
+export type WorkflowWorkloadScope = 'ALL' | 'PROCESS_DEFINITION' | 'NODE';
+export type WorkflowWorkloadDefinition = 'COMPLETED_TASK' | 'COMPLETED_PROCESS';
+export type WorkflowWorkloadTieBreaker = 'ROUND_ROBIN' | 'RANDOM';
 export type WorkflowNodeAffinityFallback = 'CLAIM' | 'ROUND_ROBIN' | 'RANDOM' | 'LEAST_TASKS';
 export type WorkflowNodeAffinityScope = 'PROCESS_INSTANCE' | 'BUSINESS_KEY' | 'AFFINITY_KEY';
-export type WorkflowEmptyAssigneeStrategy = 'AUTO_PASS' | 'AUTO_REJECT' | 'AUTO_END' | 'TO_ADMIN' | 'TO_USER';
+export type WorkflowEmptyAssigneeStrategy =
+  | 'AUTO_PASS'
+  | 'AUTO_REJECT'
+  | 'AUTO_END'
+  | 'TO_ADMIN'
+  | 'TO_USER'
+  | 'FALLBACK_TO_CLAIM'
+  | 'TO_POOL';
 export type WorkflowRejectStrategy = 'END_PROCESS' | 'BACK_TO_START';
 export type WorkflowFormPermission = 'HIDDEN' | 'READONLY' | 'EDITABLE';
 export type WorkflowId = string;
@@ -67,6 +84,14 @@ export interface WorkflowApprovalNodeConfig {
   autoAssignmentStrategy?: WorkflowAutoAssignmentStrategy;
   nodeAffinityFallback?: WorkflowNodeAffinityFallback;
   nodeAffinityScope?: WorkflowNodeAffinityScope;
+  workloadScope?: WorkflowWorkloadScope;
+  workloadProcessDefinitionKey?: string;
+  workloadNodeKey?: string;
+  workloadDefinition?: WorkflowWorkloadDefinition;
+  workloadTieBreaker?: WorkflowWorkloadTieBreaker;
+  attendanceFilterEnabled?: boolean;
+  assignmentModeSwitchType?: WorkflowAssignmentModeSwitchType;
+  assignmentModeSwitchKey?: string;
   assigneeType: WorkflowAssigneeType;
   assigneeIds?: string[];
   roleIds?: string[];
@@ -1060,6 +1085,7 @@ export function defaultApprovalConfig(): WorkflowApprovalNodeConfig {
     autoAssignmentStrategy: 'ROUND_ROBIN',
     nodeAffinityFallback: 'CLAIM',
     nodeAffinityScope: 'PROCESS_INSTANCE',
+    attendanceFilterEnabled: true,
     assigneeType: 'INITIATOR',
     assigneeIds: [],
     roleIds: [],

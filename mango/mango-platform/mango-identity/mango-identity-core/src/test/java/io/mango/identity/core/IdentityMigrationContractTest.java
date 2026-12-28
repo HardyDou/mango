@@ -32,7 +32,8 @@ class IdentityMigrationContractTest {
                         "V4__add_external_identity_avatar_file.sql",
                         "V5__tenant_member_lifecycle.sql",
                         "V6__normalize_internal_org_party_to_tenant.sql",
-                        "V7__drop_identity_user_realm.sql");
+                        "V7__drop_identity_user_realm.sql",
+                        "V8__user_attendance.sql");
 
         String sql = Files.readString(migrations.getFirst()).toUpperCase(Locale.ROOT);
         assertThat(sql).contains("CREATE TABLE IF NOT EXISTS `IDENTITY_USER`")
@@ -55,6 +56,13 @@ class IdentityMigrationContractTest {
                 .contains("`EVENT_TYPE` VARCHAR(16) NOT NULL")
                 .contains("`OPERATOR_USER_ID` BIGINT")
                 .doesNotContain("INSERT INTO", "UPDATE `", "DELETE FROM", "LOCK TABLES");
+
+        String attendanceSql = Files.readString(migrations.get(7)).toUpperCase(Locale.ROOT);
+        assertThat(attendanceSql).contains("CREATE TABLE IF NOT EXISTS `IDENTITY_USER_ATTENDANCE`")
+                .contains("`ATTENDANCE_STATUS`")
+                .contains("`EFFECTIVE_FROM`")
+                .contains("`EFFECTIVE_TO`")
+                .doesNotContain("INSERT INTO", "DELETE FROM", "LOCK TABLES");
 
         String normalizationSql = Files.readString(migrations.get(5)).toUpperCase(Locale.ROOT);
         assertThat(normalizationSql).contains("UPDATE IDENTITY_USER")

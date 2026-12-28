@@ -17,7 +17,6 @@
           </div>
           <div class="approval-record-meta">
             <span>{{ record.operatorName || '-' }}</span>
-            <span v-if="record.taskDefinitionKey">{{ record.taskDefinitionKey }}</span>
           </div>
           <RichTextViewer v-if="record.comment" class="approval-record-comment" :content="record.comment" />
           <slot name="record-extra" :record="record" />

@@ -127,6 +127,22 @@ class MavenDependencyCheckerTest {
     }
 
     @Test
+    void infraDependingOnPlatformIsRejected() {
+        assertThat(checker.check("mango-infra-kv-core", List.of(dependency("mango-system-api"))))
+                .extracting(ArchitectureIssue::ruleId)
+                .containsExactly("MANGO-ARCH-DEP-009");
+    }
+
+    @Test
+    void infraMayDependOnInfraAndCommon() {
+        Dependency kvApi = dependency("mango-infra-kv-api");
+        kvApi.setGroupId("io.mango.infra.kv");
+        Dependency common = dependency("mango-common");
+        common.setGroupId("io.mango.common");
+        assertThat(checker.check("mango-infra-kv-core", List.of(kvApi, common))).isEmpty();
+    }
+
+    @Test
     void starterMayUseExplicitInfrastructureStarter() {
         Dependency dependency = dependency("mango-infra-web-starter");
         dependency.setGroupId("io.mango.infra.web");

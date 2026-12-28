@@ -177,7 +177,7 @@ public class WorkflowTaskController implements WorkflowTaskRuntimeApi {
     }
 
     @PostMapping("/reassign")
-    @ApiAccess(mode = ApiResourceAccessMode.PERMISSION, permission = "workflow:task:reassign")
+    @ApiAccess(mode = ApiResourceAccessMode.LOGIN, desc = "管理员改派或回收任务")
     @Operation(summary = "改派审批任务", description = "管理员把任务改派给指定办理人，或把任务回收进节点候选池")
     @Override
     public R<Boolean> reassign(@RequestBody ReassignWorkflowTaskCommand command) {

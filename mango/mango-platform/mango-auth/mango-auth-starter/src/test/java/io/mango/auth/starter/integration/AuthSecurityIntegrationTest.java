@@ -123,7 +123,7 @@ class AuthSecurityIntegrationTest {
     @DisplayName("unverified internal header must not bypass security")
     void unverifiedInternalHeaderMustNotBypassSecurity() throws Exception {
         mockMvc.perform(get("/integration/secured").header("X-Internal-Call", "true"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isForbidden());
     }
 
     @SpringBootConfiguration

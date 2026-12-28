@@ -23,6 +23,14 @@
             <artifactId>mango-admin-starter</artifactId>
         </dependency>
         <dependency>
+            <groupId>io.mango.platform.realtime</groupId>
+            <artifactId>mango-realtime-starter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.mango.platform.event</groupId>
+            <artifactId>mango-platform-event-starter</artifactId>
+        </dependency>
+        <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>

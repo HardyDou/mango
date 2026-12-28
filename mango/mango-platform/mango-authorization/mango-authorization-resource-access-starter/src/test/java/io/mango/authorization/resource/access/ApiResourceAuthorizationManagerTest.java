@@ -137,6 +137,18 @@ class ApiResourceAuthorizationManagerTest {
     }
 
     @Test
+    @DisplayName("verified internal call should bypass external login and permission checks")
+    void verifiedInternalCallShouldBypassExternalAccessChecks() {
+        ApiResourceAuthorizationManager deniedPermission = manager(ApiResourceAccessMode.PERMISSION, "demo:read", List.of());
+        ApiResourceAuthorizationManager login = manager(ApiResourceAccessMode.LOGIN, null, List.of());
+        MockHttpServletRequest verified = new MockHttpServletRequest("GET", "/system/dict/data/options");
+        verified.setAttribute(InternalCallAttributes.VERIFIED, Boolean.TRUE);
+
+        assertTrue(login.check(() -> null, new RequestAuthorizationContext(verified)).isGranted());
+        assertTrue(deniedPermission.check(() -> null, new RequestAuthorizationContext(verified)).isGranted());
+    }
+
+    @Test
     @DisplayName("internal resource should pass only verified internal calls")
     void internalResourceShouldPassOnlyVerifiedInternalCalls() {
         ApiResourceAuthorizationManager manager =

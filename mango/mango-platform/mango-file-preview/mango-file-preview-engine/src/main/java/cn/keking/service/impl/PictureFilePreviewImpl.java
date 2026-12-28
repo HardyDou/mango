@@ -58,9 +58,9 @@ public class PictureFilePreviewImpl extends CommonPreviewImpl {
     /**
      * 非 http/ftp 的取源地址（fileId 通道下即票据）在浏览器里没有对应 handler，页面里必须改用落盘文件地址。
      *
-     * @param model 已由 {@link CommonPreviewImpl} 写入 {@code currentUrl}（引擎 file 目录下的相对路径）
+     * @param model 已由 {@link CommonPreviewImpl} 写入 {@code currentUrl}（同源地址或带基地址的绝对地址）
      * @param url   原始取源地址
-     * @return {@code /preview-file/} 前缀下的同源地址，取不到落盘文件时保留原地址
+     * @return {@code /preview-file/} 前缀下的地址，取不到落盘文件时保留原地址
      */
     private static String publicUrl(Model model, String url) {
         Object currentUrl = model.asMap().get("currentUrl");

@@ -1682,7 +1682,8 @@ public class CheckMojo extends AbstractMojo {
             return;
         }
         Path moduleInfoFile = pomFile.getParent().resolve(MODULE_PROPERTIES_PATH);
-        if (classifyModule(artifactId) != ModuleType.STARTER) {
+        if (artifactId.startsWith("mango-infra-")
+                || classifyModule(artifactId) != ModuleType.STARTER) {
             rejectUnexpectedModuleInfo(artifactId, moduleInfoFile, issues);
             return;
         }
@@ -1699,11 +1700,10 @@ public class CheckMojo extends AbstractMojo {
     private void rejectUnexpectedModuleInfo(
             String artifactId, Path moduleInfoFile, List<ModuleInfoIssue> issues) {
         if (Files.exists(moduleInfoFile)) {
-            issues.add(
-                    new ModuleInfoIssue(
-                            "CRITICAL",
-                            moduleInfoFile.toString(),
-                            artifactId + " 不允许声明 module.properties；只有本地 starter 可以声明模块信息"));
+            String message = artifactId.startsWith("mango-infra-")
+                    ? artifactId + " 不允许声明 module.properties；基础设施模块不注册模块信息"
+                    : artifactId + " 不允许声明 module.properties；只有本地 starter 可以声明模块信息";
+            issues.add(new ModuleInfoIssue("CRITICAL", moduleInfoFile.toString(), message));
         }
     }
 
@@ -2631,7 +2631,7 @@ public class CheckMojo extends AbstractMojo {
     private boolean isRefactoredWebScope(Path pomFile, String artifactId) {
         String normalized = pomFile.toString().replace('\\', '/');
         return artifactId.startsWith("mango-infra-kv")
-                || artifactId.startsWith("mango-infra-realtime")
+                || artifactId.startsWith("mango-realtime")
                 || artifactId.startsWith("mango-infra-web")
                 || normalized.contains("/mango-common/");
     }
@@ -2724,7 +2724,7 @@ public class CheckMojo extends AbstractMojo {
             if (artifactId == null || classifyModule(artifactId) != ModuleType.STARTER) {
                 return;
             }
-            if ("mango-infra-module-starter".equals(artifactId)) {
+            if (artifactId.startsWith("mango-infra-")) {
                 return;
             }
 

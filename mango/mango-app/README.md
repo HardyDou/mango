@@ -111,28 +111,34 @@ mango:
 
 ### 6.3 网关路由：平台默认 + 业务扩展
 
-平台默认路由写在 `mango-gateway-app` 的 `MangoGatewayRouteDefaults` 里（`/auth/**`、`/system/**`、`/information/**`、`/information/open/**`、`/captcha/**` 等），业务只声明自己新增的前缀，**不需要复制平台前缀，也不会有"漏配一个前缀就 404"**：
+平台默认路由**由模块解析结果生成**，不再写死服务地址与路径：网关启动时向 `ModuleInfoResolver` 查「模块 → 服务」，路径取模块自报的 `module-path`（如 `/file`）加部署 base（`mango-context-path`，如 `/plt`），目标统一是 `lb://<服务名>`。因此：
+
+- 模块新增、搬家、拆到独立服务，网关不需要改配置，重启即生效；
+- 实例由注册中心与 LoadBalancer 处理（多实例分摊、下线自动摘除），路由层不再出现 `http://host:port` 直连地址；
+- 免登录路径是安全策略，显式列在 `mango.gateway.public-paths`（默认 `/captcha/**`、`/information/open/**`）。
+
+业务只声明自己新增的前缀或做显式覆盖：
 
 ```yaml
 mango:
   gateway:
     include-defaults: true          # 默认 true，false 表示完全自管路由
     routes:
-      - id: business-claim            # 新 id = 追加
-        uri: ${MANGO_CLAIM_APP_URI:http://localhost:8085}
+      - id: business-claim                      # 新 id = 追加
+        uri: lb://baohan-claim
         paths: [/claim/**]
-      - id: mango-platform-app      # 与默认同 id = 覆盖
-        uri: ${MANGO_PLATFORM_APP_URI:http://localhost:8081}
-        paths: [/system/**, /authorization/**]
-      - id: mango-business-app      # 关闭默认路由
+      - id: mango-module-mango-system           # 与模块生成的路由同 id = 覆盖
+        uri: lb://mango-system-app
+        paths: [/system/**]
+      - id: mango-module-mango-file             # 关闭某条自动生成的路由
         enabled: false
 ```
 
-规则只有三条：同 `id` 覆盖默认值；`enabled: false` 关闭默认路由；其余按声明顺序追加到默认路由之后。缺 `id`、缺 `uri`、缺 `paths` 会在启动时直接失败，不会静默忽略。
+规则只有三条：同 `id` 覆盖自动生成的路由；`enabled: false` 关闭它；其余按声明顺序追加在后面。自动生成的路由 id 为 `mango-module-<模块名>`，免登录路由 id 为 `mango-public-<序号>`。缺 `id`、缺 `uri`、缺 `paths` 会在启动时直接失败，不会静默忽略。
 
 `accessMode: PUBLIC` 会写成路由 metadata `apiAccessMode`，供 API 资源同步登记为免登录接口（默认只有 `/captcha/**` 与 `/information/open/**`）。
 
-验证方式（本地已实测）：覆盖 `mango-platform-app` 的 uri 指向信息采集 app 后，`/system/**` 立即变成该 app 的 404，`/information/**` 不受影响；去掉覆盖后两者都恢复 200。
+验证方式（本地已实测）：模块实例 metadata 不带 `mango-modules` 时网关启动日志给出 `Mango gateway routes skipped: no module path declared by instances`；带清单与 `mango-module-paths` 后路由数量随模块数变化，`GET /authorization/roles`、`GET /system/dict/type/list` 经网关 200。
 
 ### 6.2 应用镜像中文字体
 
@@ -169,9 +175,9 @@ app 层只装配权限能力。菜单、权限和租户数据由 `mango-authoriz
 
 拓扑选择对权限的影响：
 
-- 单体：本地 starter 直接提供权限、菜单和业务接口。
-- 微服务平台 app：提供 auth、identity、authorization、system 等平台接口。
-- 微服务业务 app：通过 remote starter 调用平台能力，并同步自己的业务资源。
+- 单体：本地 starter 直接提供权限、菜单和业务接口；显式启用 realtime server 和 platform event 服务端接口。
+- 微服务平台 app：提供 auth、identity、authorization、system、platform event 以及 realtime server 接口。
+- 微服务业务 app：通过 remote starter 调用平台能力，并同步自己的业务资源；不提供 `/system/events` 或 realtime server endpoint。
 - 网关：通过 `mango-access-gateway-starter` 做边界鉴权和路由。
 - Resource Registry：单体在本进程消费资源声明；微服务中普通能力 app 远程上报声明，Resource 能力 app 负责注册中心和目标分发。
 
@@ -273,3 +279,28 @@ mango dev start microservice   # 微服务形态（当前受限，见下）
 ### Issue #1167 单体 Flyway 模块声明与冷基线
 
 单体 `application.yml` 不再声明没有 migration 的 `notification` 模块；`mango.persistence.flyway.modules` 只列真实拥有 `db/migration/<module>` 的模块。启用构建期冷基线时，声明了空模块会在空库 fail closed。单体启动、模块顺序、已有库增量迁移和现有配置项均不变。
+
+### 6.4 网关路由的来源
+
+网关启动时按模块解析结果生成路由，不再手写前缀表：
+
+- 「模块 → 服务」来自注册中心实例 metadata（`mango-modules`）或部署配置 `mango.microservice.modules`；
+- 「模块 → 路径前缀」来自 metadata（`mango-module-paths`）与部署配置 `mango.microservice.module-paths` 的并集
+  （聚合型应用 metadata 放不下全部前缀，需要用配置补齐，否则日志出现
+  `Mango gateway routes skipped module …`）；
+- 目标统一是 `lb://<服务名>`，实例由注册中心给出；服务实例下线时对应模块路由立即 503，其它模块不受影响；
+- 部署基准目录看 `spec` 中的 `base`（如文件服务放在 `/plt` 下则前缀为 `/plt/file/**`）。
+
+前缀拼接（部署基准 + 模块路径）与模块编号归一化的实现在 `mango-infra-module-api` 的
+`ModulePaths.join` 与 `ModuleCodes.normalize`，网关与 Feign 共用同一份，不再各写一套。
+
+鉴权仍走 `/authorization/api-resources/access-decision`：网关是 WebFlux 应用，Feign 客户端由
+`DiscoveryInstanceFeignClient` 按注册中心实例寻址（见 `mango-infra-feign` README §7.3）。
+
+### 6.6 预览服务的 Office 转换来源
+
+`mango-file-preview-app` 默认走 fileproc 的 Aspose 转换（`office.plugin.enabled: ${KK_OFFICE_PLUGIN_ENABLED:false}`），镜像不需要安装 LibreOffice；已有 LibreOffice 的部署把 `KK_OFFICE_PLUGIN_ENABLED` 设为 `true` 即可切回引擎插件。
+
+### 6.7 路由刷新
+
+模块路由由 `MangoModuleRouteDefinitionLocator` 持有快照，默认每 30 秒重建并发布 `RefreshRoutesEvent`（`mango.gateway.route-refresh-seconds`，0 表示只在启动期计算一次）。滚动发布时新实例上线、老实例下线都会改变「模块 → 服务」的答案，启动期只算一次会让新服务必须重启网关才可达；解析失败时保留上一份快照并告警。

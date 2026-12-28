@@ -195,6 +195,21 @@
                   <DictTag dict-code="sys_normal_disable" :value="row.status" size="small" />
                 </template>
               </el-table-column>
+              <el-table-column label="出勤状态" width="140">
+                <template #default="{ row }">
+                  <el-tag
+                    v-if="row.attendanceStatus"
+                    :type="attendanceTagType(row.attendanceStatus)"
+                    effect="light"
+                    data-field="user.attendance.status"
+                  >
+                    {{ row.attendanceStatusLabel || attendanceLabel(row.attendanceStatus) }}
+                  </el-tag>
+                  <el-tooltip v-else content="无出勤记录，默认按在岗处理" placement="top">
+                    <el-tag type="success" effect="plain" data-field="user.attendance.status">在岗</el-tag>
+                  </el-tooltip>
+                </template>
+              </el-table-column>
               <el-table-column label="密码状态" width="110">
                 <template #default="{ row }">
                   <el-tag :type="row.passwordResetRequired ? 'warning' : 'success'" effect="light">
@@ -221,7 +236,7 @@
                   {{ formatTime(row.createTime) }}
                 </template>
               </el-table-column>
-              <el-table-column label="操作" :width="selectedOrg ? 700 : 570" fixed="right">
+              <el-table-column label="操作" :width="selectedOrg ? 760 : 630" fixed="right">
                 <template #default="{ row }">
                   <div :data-record-key="`user-actions:${row.username}`">
                     <el-button v-if="selectedOrg" link type="primary" size="small" @click="handleEditOrgPost(row)">
@@ -265,6 +280,15 @@
                       移出当前部门
                     </el-button>
                     <el-button link type="primary" size="small" @click="handleAssignRoles(row)"> 分配角色 </el-button>
+                    <el-button
+                      link
+                      type="primary"
+                      size="small"
+                      data-action="user.attendance"
+                      @click="openAttendanceDialog(row)"
+                    >
+                      出勤
+                    </el-button>
                     <el-button link type="primary" size="small" @click="handleExternalIdentity(row)">
                       企微身份
                     </el-button>
@@ -710,6 +734,95 @@
         <el-button type="primary" :loading="orgMemberSubmitLoading" @click="handleOrgMemberSubmit"> 确定 </el-button>
       </template>
     </el-dialog>
+
+    <el-dialog
+      v-model="attendanceDialogVisible"
+      :title="`出勤状态 - ${attendanceUser?.nickname || attendanceUser?.username || ''}`"
+      width="760px"
+    >
+      <el-alert
+        type="info"
+        show-icon
+        :closable="false"
+        title="按生效时间自动生效；多条记录同时生效时取生效开始时间最新的一条。无记录默认按在岗处理。"
+        class="state-alert"
+      />
+      <el-form
+        ref="attendanceFormRef"
+        :model="attendanceForm"
+        :rules="attendanceRules"
+        label-width="90px"
+        class="attendance-form"
+        data-surface="user.attendance.form"
+      >
+        <el-form-item label="状态" prop="attendanceStatus">
+          <el-select v-model="attendanceForm.attendanceStatus" class="form-select">
+            <el-option
+              v-for="item in attendanceStatusOptions"
+              :key="item.value"
+              :label="item.label"
+              :value="item.value"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="生效开始" prop="effectiveFrom">
+          <el-date-picker
+            v-model="attendanceForm.effectiveFrom"
+            type="datetime"
+            value-format="YYYY-MM-DD HH:mm:ss"
+            placeholder="请选择生效开始时间"
+            class="form-select"
+          />
+        </el-form-item>
+        <el-form-item label="生效结束">
+          <el-date-picker
+            v-model="attendanceForm.effectiveTo"
+            type="datetime"
+            value-format="YYYY-MM-DD HH:mm:ss"
+            placeholder="留空表示长期有效"
+            clearable
+            class="form-select"
+          />
+        </el-form-item>
+        <el-form-item label="备注">
+          <el-input v-model="attendanceForm.remark" maxlength="200" placeholder="选填" clearable />
+        </el-form-item>
+      </el-form>
+      <div class="attendance-toolbar">
+        <span class="attendance-toolbar__hint">
+          {{ attendanceForm.id ? '正在编辑历史记录' : '填写后点击“新增记录”' }}
+        </span>
+        <el-button v-if="attendanceForm.id" size="small" @click="resetAttendanceForm">取消编辑</el-button>
+      </div>
+      <el-table v-loading="attendanceLoading" :data="attendanceRecords" size="small" border>
+        <el-table-column label="状态" width="110">
+          <template #default="{ row }">
+            <el-tag :type="attendanceTagType(row.attendanceStatus)" effect="light">
+              {{ row.attendanceStatusLabel || attendanceLabel(row.attendanceStatus) }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="生效开始" min-width="160">
+          <template #default="{ row }">{{ formatAttendanceTime(row.effectiveFrom) }}</template>
+        </el-table-column>
+        <el-table-column label="生效结束" min-width="160">
+          <template #default="{ row }">{{ formatAttendanceTime(row.effectiveTo) || '长期有效' }}</template>
+        </el-table-column>
+        <el-table-column prop="remark" label="备注" min-width="120" show-overflow-tooltip />
+        <el-table-column label="操作" width="120">
+          <template #default="{ row }">
+            <el-button link type="primary" size="small" @click="editAttendance(row)">编辑</el-button>
+            <el-button link type="danger" size="small" @click="deleteAttendance(row)">删除</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+      <template #footer>
+        <el-button @click="attendanceDialogVisible = false">关闭</el-button>
+        <el-button type="primary" :loading="attendanceSubmitLoading" @click="submitAttendance">
+          {{ attendanceForm.id ? '保存修改' : '新增记录' }}
+        </el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -735,10 +848,13 @@ import { orgApi, type SysOrg } from '../../api/org';
 import { postApi, type PostVO } from '../../api/post';
 import { roleApi, type RoleVO } from '../../api/role';
 import {
+  attendanceApi,
   userApi,
   type ExternalIdentityBindingVO,
   type IdentityAccountAvailabilityVO,
   type IdentityUserVO,
+  type UserAttendanceStatus,
+  type UserAttendanceVO,
   type WecomUserSyncResult,
 } from '../../api/user';
 
@@ -769,6 +885,12 @@ const accountAvailabilityLoading = ref(false);
 const accountAvailabilityError = ref(false);
 const accountAvailability = ref<IdentityAccountAvailabilityVO>();
 const tableData = ref<IdentityUserVO[]>([]);
+const attendanceDialogVisible = ref(false);
+const attendanceLoading = ref(false);
+const attendanceSubmitLoading = ref(false);
+const attendanceUser = ref<IdentityUserVO>();
+const attendanceRecords = ref<UserAttendanceVO[]>([]);
+const attendanceFormRef = ref<FormInstance>();
 const selectedUsers = ref<IdentityUserVO[]>([]);
 const externalIdentities = ref<ExternalIdentityBindingVO[]>([]);
 const roleOptions = ref<RoleVO[]>([]);
@@ -844,6 +966,22 @@ const resetPasswordForm = reactive({
   password: '',
 });
 
+const attendanceStatusOptions: Array<{ label: string; value: UserAttendanceStatus }> = [
+  { label: '正常上班', value: 'ON_DUTY' },
+  { label: '出差', value: 'BUSINESS_TRIP' },
+  { label: '请假', value: 'LEAVE' },
+  { label: '休假', value: 'VACATION' },
+  { label: '不在岗', value: 'OFF_DUTY' },
+];
+
+const attendanceForm = reactive({
+  id: undefined as ApiId | undefined,
+  attendanceStatus: 'ON_DUTY' as UserAttendanceStatus,
+  effectiveFrom: '',
+  effectiveTo: '',
+  remark: '',
+});
+
 const GROUP_ORG_TYPE = 1;
 const COMPANY_ORG_TYPE = 2;
 const DEPARTMENT_ORG_TYPE = 3;
@@ -916,6 +1054,11 @@ const orgMemberRules: FormRules = {
   memberId: [{ required: true, message: '请选择成员', trigger: 'change' }],
 };
 
+const attendanceRules: FormRules = {
+  attendanceStatus: [{ required: true, message: '请选择出勤状态', trigger: 'change' }],
+  effectiveFrom: [{ required: true, message: '请选择生效开始时间', trigger: 'change' }],
+};
+
 const resetPasswordRules: FormRules = {
   password: [
     { required: true, message: '请输入新密码', trigger: 'blur' },
@@ -939,13 +1082,25 @@ async function loadData() {
   try {
     const data = await userApi.page(query);
     const memberIds = data.list.map((item) => item.memberId).filter(Boolean) as ApiId[];
-    const summaries = memberIds.length ? await roleApi.getSubjectRolesBatch(memberIds) : [];
+    const userIds = data.list.map((item) => item.userId).filter(Boolean) as ApiId[];
+    const [summaries, attendance] = await Promise.all([
+      memberIds.length ? roleApi.getSubjectRolesBatch(memberIds) : Promise.resolve([]),
+      userIds.length
+        ? attendanceApi.currentBatch(userIds).catch(() => [] as UserAttendanceVO[])
+        : Promise.resolve([] as UserAttendanceVO[]),
+    ]);
     if (sequence !== loadSequence) return;
+    const attendanceMap = new Map(attendance.map((item) => [String(item.userId), item]));
     const rolesByMemberId = new Map(summaries.map((item) => [String(item.subjectId), item.roles]));
-    tableData.value = data.list.map((item) => ({
-      ...item,
-      roleNames: item.memberId ? rolesByMemberId.get(String(item.memberId))?.map((role) => role.roleName) || [] : [],
-    }));
+    tableData.value = data.list.map((item) => {
+      const attendance = item.userId ? attendanceMap.get(String(item.userId)) : undefined;
+      return {
+        ...item,
+        roleNames: item.memberId ? rolesByMemberId.get(String(item.memberId))?.map((role) => role.roleName) || [] : [],
+        attendanceStatus: attendance?.attendanceStatus,
+        attendanceStatusLabel: attendance?.attendanceStatusLabel,
+      };
+    });
     total.value = data.total;
     selectedUsers.value = [];
   } catch {
@@ -1696,6 +1851,116 @@ function defaultPostId() {
   return postOptions.value[0]?.id;
 }
 
+function attendanceTagType(status?: string) {
+  if (status === 'ON_DUTY') return 'success';
+  if (status === 'BUSINESS_TRIP') return 'primary';
+  if (status === 'LEAVE' || status === 'VACATION') return 'warning';
+  if (status === 'OFF_DUTY') return 'danger';
+  return 'info';
+}
+
+function attendanceLabel(status?: string) {
+  return attendanceStatusOptions.find((item) => item.value === status)?.label || status || '-';
+}
+
+function currentDateTimeValue() {
+  const date = new Date();
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+}
+
+function formatAttendanceTime(value?: string) {
+  if (!value) return '';
+  return value.replace('T', ' ').slice(0, 19);
+}
+
+function resetAttendanceForm() {
+  attendanceForm.id = undefined;
+  attendanceForm.attendanceStatus = 'ON_DUTY';
+  attendanceForm.effectiveFrom = currentDateTimeValue();
+  attendanceForm.effectiveTo = '';
+  attendanceForm.remark = '';
+  nextTick(() => attendanceFormRef.value?.clearValidate());
+}
+
+async function openAttendanceDialog(row: IdentityUserVO) {
+  attendanceUser.value = row;
+  resetAttendanceForm();
+  attendanceDialogVisible.value = true;
+  await loadAttendanceRecords();
+}
+
+async function loadAttendanceRecords() {
+  const userId = attendanceUser.value?.userId;
+  if (!userId) {
+    attendanceRecords.value = [];
+    return;
+  }
+  attendanceLoading.value = true;
+  try {
+    attendanceRecords.value = await attendanceApi.list(userId);
+  } catch {
+    attendanceRecords.value = [];
+    ElMessage.error('出勤记录加载失败，请重试');
+  } finally {
+    attendanceLoading.value = false;
+  }
+}
+
+function editAttendance(record: UserAttendanceVO) {
+  attendanceForm.id = record.id;
+  attendanceForm.attendanceStatus = record.attendanceStatus;
+  attendanceForm.effectiveFrom = record.effectiveFrom ? record.effectiveFrom.replace('T', ' ').slice(0, 19) : '';
+  attendanceForm.effectiveTo = record.effectiveTo ? record.effectiveTo.replace('T', ' ').slice(0, 19) : '';
+  attendanceForm.remark = record.remark || '';
+  nextTick(() => attendanceFormRef.value?.clearValidate());
+}
+
+async function submitAttendance() {
+  const userId = attendanceUser.value?.userId;
+  if (!userId || !attendanceFormRef.value) return;
+  await attendanceFormRef.value.validate();
+  if (attendanceForm.effectiveTo && attendanceForm.effectiveTo <= attendanceForm.effectiveFrom) {
+    ElMessage.warning('生效结束时间必须晚于开始时间');
+    return;
+  }
+  attendanceSubmitLoading.value = true;
+  try {
+    await attendanceApi.save({
+      id: attendanceForm.id,
+      userId,
+      attendanceStatus: attendanceForm.attendanceStatus,
+      effectiveFrom: attendanceForm.effectiveFrom,
+      effectiveTo: attendanceForm.effectiveTo || undefined,
+      remark: attendanceForm.remark || undefined,
+    });
+    ElMessage.success(attendanceForm.id ? '出勤记录已更新' : '出勤记录已新增');
+    resetAttendanceForm();
+    await Promise.all([loadAttendanceRecords(), loadData()]);
+  } finally {
+    attendanceSubmitLoading.value = false;
+  }
+}
+
+async function deleteAttendance(record: UserAttendanceVO) {
+  if (!record.id) return;
+  try {
+    await ElMessageBox.confirm('确认删除这条出勤记录？删除后当前状态会按剩余记录或默认在岗重新计算。', '删除出勤记录', {
+      type: 'warning',
+      confirmButtonText: '删除',
+      cancelButtonText: '取消',
+    });
+  } catch {
+    return;
+  }
+  await attendanceApi.remove(record.id);
+  ElMessage.success('出勤记录已删除');
+  if (attendanceForm.id === record.id) {
+    resetAttendanceForm();
+  }
+  await Promise.all([loadAttendanceRecords(), loadData()]);
+}
+
 function formatTime(value?: string) {
   if (!value) return '';
   return value;
@@ -1903,5 +2168,24 @@ onMounted(async () => {
   .org-tree {
     max-height: 360px;
   }
+}
+
+.attendance-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 16px;
+  margin-top: 16px;
+}
+
+.attendance-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.attendance-toolbar__hint {
+  color: var(--el-text-color-secondary);
+  font-size: 13px;
 }
 </style>

@@ -4,6 +4,7 @@ import io.mango.common.result.R;
 import io.mango.file.api.vo.FileRecordVO;
 import io.mango.common.contract.BinaryHttpAdapter;
 import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -16,7 +17,7 @@ import org.springframework.web.multipart.MultipartFile;
 @FeignClient(name = "mango-file", contextId = "fileBinaryFeignClient", path = "/file/files")
 public interface FileBinaryFeignClient {
 
-    @PostMapping
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     R<FileRecordVO> upload(
             @RequestPart("file") MultipartFile file,
             @RequestParam(value = "purpose", required = false) String purpose,
@@ -26,7 +27,7 @@ public interface FileBinaryFeignClient {
             @RequestParam(value = "bizMeta", required = false) String bizMeta,
             @RequestParam(value = "directoryId", required = false) Long directoryId);
 
-    @PostMapping("/preview-artifacts")
+    @PostMapping(value = "/preview-artifacts", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     R<FileRecordVO> uploadPreviewArtifact(
             @RequestPart("file") MultipartFile file,
             @RequestParam(value = "purpose", required = false) String purpose,

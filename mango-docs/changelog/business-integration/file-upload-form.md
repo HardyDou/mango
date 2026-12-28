@@ -4,6 +4,7 @@
 
 ## 8. 变更影响记录
 
+- 2026-12-16 Issue #1532：压缩包内 `doc`/`docx`/`ppt`/`pptx`/`odt`/`ods`/`odp` 条目预览不再依赖 kk 引擎 Office 插件，未启用时回退平台 `ConvertApi` 转 PDF（`OfficePdfConverters`）；失败页统一提供原文件附件下载（新增 `GET /file-preview/files/preview-source?token=...`，`/compressed-file` 支持 `download=true`），并区分「未启用 Office 转换」「取不到源文件」「类型不支持」文案。上传接口、`fileId`/`fileIds` 契约、权限与租户边界不变，业务无需改动。
 - 2026-09-20 Issue #972：File Preview Office 转换任务增加同版本请求合并、超时恢复、结果缓存隔离和大文件流式读取；业务表单仍只保存 `fileId`/`fileIds`，上传、回显、预览、下载公开 API、权限、租户及本场景接入步骤不变。独立预览引擎如启用多实例需按 File Preview README 配置 Redis 租约。
 
 - 2026-09-01：File Preview 单体嵌入边界调整仅移除 engine JAR 根 `banner.txt`，并由 starter 在宿主组件扫描中排除独立启动入口 `cn.keking.ServerMain`；`ServerMain` 仍保留在 engine JAR 供独立启动使用。单体应用继续复用宿主 Spring 上下文、端口和 Banner，文件上传、回显、预览、下载的公开 API、配置、路由、权限、租户及本场景验收步骤不变。

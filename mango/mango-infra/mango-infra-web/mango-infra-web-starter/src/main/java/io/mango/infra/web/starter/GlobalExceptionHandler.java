@@ -5,6 +5,8 @@ import com.fasterxml.jackson.databind.exc.InvalidFormatException;
 import com.fasterxml.jackson.databind.exc.MismatchedInputException;
 import com.fasterxml.jackson.databind.exc.UnrecognizedPropertyException;
 import io.mango.common.exception.BizException;
+import io.mango.common.exception.ServiceUnavailableException;
+import io.mango.common.result.CommonCode;
 import io.mango.common.result.R;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolation;
@@ -59,6 +61,15 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.OK)
     public R<Void> handleBizException(BizException e) {
         return R.fail(e.getCode(), e.getMessage());
+    }
+
+    @ExceptionHandler(ServiceUnavailableException.class)
+    @ResponseStatus(HttpStatus.SERVICE_UNAVAILABLE)
+    public R<Void> handleServiceUnavailableException(ServiceUnavailableException e) {
+        log.warn("下游服务不可用: {}", e.getMessage());
+        String message = e.getMessage() == null || e.getMessage().isBlank()
+                ? CommonCode.SERVICE_UNAVAILABLE.getMessage() : e.getMessage();
+        return R.fail(CommonCode.SERVICE_UNAVAILABLE.getCode(), message);
     }
 
     // ==================== 参数校验 ====================

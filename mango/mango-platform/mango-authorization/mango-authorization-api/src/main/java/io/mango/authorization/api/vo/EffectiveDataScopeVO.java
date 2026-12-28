@@ -27,4 +27,6 @@ public class EffectiveDataScopeVO implements Serializable {
     private Boolean selfIncluded;
     @Schema(description = "是否包含下级范围")
     private Boolean includeChildren;
+    @Schema(description = "ORG 模式下需要包含下级组织的范围值")
+    private List<String> includeChildrenScopeValues = new ArrayList<>();
 }

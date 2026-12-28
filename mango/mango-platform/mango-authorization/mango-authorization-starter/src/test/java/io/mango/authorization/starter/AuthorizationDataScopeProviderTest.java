@@ -56,6 +56,91 @@ class AuthorizationDataScopeProviderTest {
     }
 
     @Test
+    @DisplayName("resolve should expand SELF_ORG when includeChildren is enabled")
+    void resolve_selfOrg_includeChildren_expandsChildren() {
+        IRoleDataScopeService roleDataScopeService = mock(IRoleDataScopeService.class);
+        TenantMemberProvider tenantMemberProvider = mock(TenantMemberProvider.class);
+        ObjectProvider<SysOrgApi> sysOrgApiProvider = mock(ObjectProvider.class);
+        SysOrgApi sysOrgApi = mock(SysOrgApi.class);
+        when(roleDataScopeService.resolve(any(), eq("workflow:definition:list")))
+                .thenReturn(scope(DataScopeMode.SELF_ORG, true));
+        when(tenantMemberProvider.getEnabledMember(1L, 2L)).thenReturn(member(100L));
+        when(sysOrgApiProvider.getIfAvailable()).thenReturn(sysOrgApi);
+        when(sysOrgApi.children(100L)).thenReturn(R.ok(List.of(org(101L))));
+        when(sysOrgApi.children(101L)).thenReturn(R.ok(List.of(org(102L))));
+        when(sysOrgApi.children(102L)).thenReturn(R.ok(List.of()));
+        setContext();
+
+        AuthorizationDataScopeProvider provider = new AuthorizationDataScopeProvider(
+                roleDataScopeService,
+                tenantMemberProvider,
+                sysOrgApiProvider);
+
+        Optional<DataScopeRule> result = provider.resolve("workflow:definition:list");
+
+        assertThat(result).isPresent();
+        assertThat(result.get().mode()).isEqualTo(DataScopeRule.Mode.ORG);
+        assertThat(result.get().values()).containsExactlyInAnyOrder("100", "101", "102");
+    }
+
+    @Test
+    @DisplayName("resolve should expand only ORG scope values marked includeChildren")
+    void resolve_org_includeChildren_expandsConfiguredValues() {
+        IRoleDataScopeService roleDataScopeService = mock(IRoleDataScopeService.class);
+        TenantMemberProvider tenantMemberProvider = mock(TenantMemberProvider.class);
+        ObjectProvider<SysOrgApi> sysOrgApiProvider = mock(ObjectProvider.class);
+        SysOrgApi sysOrgApi = mock(SysOrgApi.class);
+        EffectiveDataScopeVO scope = scope(DataScopeMode.ORG, true);
+        scope.setScopeValues(List.of("100", "200"));
+        scope.setIncludeChildrenScopeValues(List.of("100"));
+        when(roleDataScopeService.resolve(any(), eq("payment:order:list"))).thenReturn(scope);
+        when(sysOrgApiProvider.getIfAvailable()).thenReturn(sysOrgApi);
+        when(sysOrgApi.children(100L)).thenReturn(R.ok(List.of(org(101L))));
+        when(sysOrgApi.children(101L)).thenReturn(R.ok(List.of()));
+        setContext();
+
+        AuthorizationDataScopeProvider provider = new AuthorizationDataScopeProvider(
+                roleDataScopeService,
+                tenantMemberProvider,
+                sysOrgApiProvider);
+
+        Optional<DataScopeRule> result = provider.resolve("payment:order:list");
+
+        assertThat(result).isPresent();
+        assertThat(result.get().values()).containsExactlyInAnyOrder("100", "200", "101");
+    }
+
+    @Test
+    @DisplayName("resolve should expand explicit ORG children without expanding SELF_ORG children")
+    void resolve_selfOrgWithOrgIncludeChildren_expandsOnlyConfiguredOrgChildren() {
+        IRoleDataScopeService roleDataScopeService = mock(IRoleDataScopeService.class);
+        TenantMemberProvider tenantMemberProvider = mock(TenantMemberProvider.class);
+        ObjectProvider<SysOrgApi> sysOrgApiProvider = mock(ObjectProvider.class);
+        SysOrgApi sysOrgApi = mock(SysOrgApi.class);
+        EffectiveDataScopeVO scope = scope(DataScopeMode.SELF_ORG, true);
+        scope.setScopeValues(List.of("100", "200"));
+        scope.setIncludeChildrenScopeValues(List.of("100"));
+        when(roleDataScopeService.resolve(any(), eq("workflow:definition:list"))).thenReturn(scope);
+        when(tenantMemberProvider.getEnabledMember(1L, 2L)).thenReturn(member(300L));
+        when(sysOrgApiProvider.getIfAvailable()).thenReturn(sysOrgApi);
+        when(sysOrgApi.children(100L)).thenReturn(R.ok(List.of(org(101L))));
+        when(sysOrgApi.children(101L)).thenReturn(R.ok(List.of()));
+        when(sysOrgApi.children(300L)).thenReturn(R.ok(List.of(org(301L))));
+        when(sysOrgApi.children(301L)).thenReturn(R.ok(List.of()));
+        setContext();
+
+        AuthorizationDataScopeProvider provider = new AuthorizationDataScopeProvider(
+                roleDataScopeService,
+                tenantMemberProvider,
+                sysOrgApiProvider);
+
+        Optional<DataScopeRule> result = provider.resolve("workflow:definition:list");
+
+        assertThat(result).isPresent();
+        assertThat(result.get().values()).containsExactlyInAnyOrder("100", "200", "300", "101");
+    }
+
+    @Test
     @DisplayName("resolve should expand SELF_ORG_AND_CHILDREN recursively")
     void resolve_selfOrgAndChildren_expandsChildren() {
         IRoleDataScopeService roleDataScopeService = mock(IRoleDataScopeService.class);
@@ -85,9 +170,14 @@ class AuthorizationDataScopeProviderTest {
     }
 
     private EffectiveDataScopeVO scope(DataScopeMode mode) {
+        return scope(mode, false);
+    }
+
+    private EffectiveDataScopeVO scope(DataScopeMode mode, boolean includeChildren) {
         EffectiveDataScopeVO scope = new EffectiveDataScopeVO();
         scope.setScopeMode(mode);
         scope.setSelfIncluded(false);
+        scope.setIncludeChildren(includeChildren);
         return scope;
     }
 

@@ -1,3 +1,396 @@
+## v2026.12.22-maven-1.17.7-module-path-metadata-fix-release - Mango Maven 1.17.7 模块路径 metadata 修复批次 - 2026-12-22
+
+Status: PUBLISHED_AND_VERIFIED - 206 个 Maven 坐标与 16 个 npm 包已发布并完成消费端验证（GitHub Release 2026-12-22T06:07:19Z）
+Prepared candidate: 28fbec8a2a6591b53e907ce05f10b6892fd239ad635cd24005c2d16a7d4459c9
+
+workflow-contract-fingerprint:
+  api:    0ad366261312dac6e18d3499847c202207c19d56660294f92694887a20eab9ee
+  web:    86a4c7ad2d53736c768efca21c1e9fbb4eda819b168e1a3bee3863e15a68774b
+  changed: none
+  since:  0ad366261312dac6e18d3499847c202207c19d56660294f92694887a20eab9ee / 86a4c7ad2d53736c768efca21c1e9fbb4eda819b168e1a3bee3863e15a68774b
+
+workflow-compatible-additions:
+  - WorkflowAssignmentModeSwitchType: + PROCESS_VARIABLE, SYSTEM_CONFIG
+  - WorkflowEmptyAssigneeStrategy: + FALLBACK_TO_CLAIM, TO_POOL, TO_USER
+
+
+### Pull Requests
+
+- PR #1638 Added - 工作流支持出勤过滤、无候选人待领取池、运行时派单开关与同租户流程撤回校验，并补充身份模块用户出勤 API、数据库迁移及用户维护页面。Packages: 本批全部 Maven 坐标、`@mango/rbac@1.4.0`、`@mango/workflow@1.5.0`、`@mango/cli@1.5.7` 及本批 npm 依赖闭包。Business Adaptation: 升级 Maven 与 npm 闭包后执行 Flyway `identity/V8__user_attendance.sql`，按需配置用户出勤状态、工作流节点出勤过滤和运行时派单开关；审批人候选、待领取池与同租户撤回行为按新能力验证。
+- PR #1640 Fixed - 修复发现中心模块路径 metadata 解析，按 `module=` 条目边界拆分并保留 `mango-org=/org,/post` 等多路径声明，恢复网关 `/post/**` 路由。Packages: `mango-infra-feign-starter`、本批全部 Maven 坐标、`@mango/cli@1.5.7`。Business Adaptation: 升级 Maven 版本并重启网关；无需修改业务代码或数据库，确认网关路由包含所有已声明模块路径。
+
+### Fixed
+
+- 修复 `DiscoveryModuleInfoResolver.parsePaths` 将逗号分隔的模块路径拆成独立条目、丢弃多路径声明的问题；网关现在保留 `mango-org=/org,/post` 中的 `/org/**` 与 `/post/**` 路由。
+- 为 `DiscoveryModuleInfoResolver` 增加多模块多路径回归测试，覆盖 `mango-org=/org,/post` 与 `mango-payment=/payment,/openapi/pay`。
+
+### Added
+
+- 用户出勤：identity 新增 `user_attendance` 表（`V8__user_attendance.sql`）、出勤状态枚举、API、Service、远程 Feign 客户端及用户管理页面的出勤维护入口；工作流候选解析、轮询和亲和候选可跳过不在岗用户，节点支持启用出勤过滤，亲和命中不在岗时回退配置策略。
+- 工作流待领取池：`WorkflowEmptyAssigneeStrategy` 新增留池策略，自动派单无候选人时任务保持待领取并可由候选人领取；拒绝、通过等存量策略保持兼容。
+- 运行时派单开关：工作流节点可通过系统参数或流程变量切换 `CLAIM` / `AUTO`，支持自定义开关名与真值；缺失或非法值回退静态配置，只影响后续进入节点的新任务。
+- 同租户流程撤回：同租户用户具备撤回权限即可撤回流程，跨租户继续按当前租户隔离。
+
+### Changed
+
+- Maven / docs bundle 由 `1.17.6` 升级到 `1.17.7`，全部非应用 Maven 坐标同步升级；本批发布 206 个 Maven 坐标。
+- npm 依赖闭包升级：`@mango/rbac` 1.3.10 → 1.4.0，`@mango/workflow` 1.4.4 → 1.5.0，其余受影响聚合/依赖包按计划同步升级；`@mango/cli` 升至 1.5.7。
+- `@mango/pmo` 保持 `1.7.3` 不变，本批次未修改 PMO 规则包。
+
+### Versions
+
+- 升级前：Maven `1.17.6`，npm `@mango/rbac@1.3.10`、`@mango/workflow@1.4.4`、`@mango/cli@1.5.6`。
+- 升级后：Maven `1.17.7`，npm 闭包为 `@mango/rbac@1.4.0`、`@mango/system@1.1.13`、`@mango/admin-pages@1.3.11`、`@mango/calendar@1.0.68`、`@mango/cms@1.1.13`、`@mango/job@1.0.61`、`@mango/link@1.0.54`、`@mango/notice@1.0.74`、`@mango/numgen@1.0.69`、`@mango/payment@1.0.60`、`@mango/template@1.0.69`、`@mango/workflow@1.5.0`、`@mango/admin-shell@1.2.4`、`@mango/workflow-business-example@1.0.79`、`@mango/admin@2.0.20`、`@mango/cli@1.5.7`。
+- 本批发布 206 个 Maven 坐标与 16 个 npm 包。
+
+### Published Packages
+
+- Maven：全部非应用坐标 `1.17.7`（共 206 个坐标，含 `mango-bom`、`mango-parent`、`mango-docs-bundle`；含修复后的 `mango-infra-feign-starter`）。
+- npm（16 个）：`@mango/rbac@1.4.0`、`@mango/system@1.1.13`、`@mango/admin-pages@1.3.11`、`@mango/calendar@1.0.68`、`@mango/cms@1.1.13`、`@mango/job@1.0.61`、`@mango/link@1.0.54`、`@mango/notice@1.0.74`、`@mango/numgen@1.0.69`、`@mango/payment@1.0.60`、`@mango/template@1.0.69`、`@mango/workflow@1.5.0`、`@mango/admin-shell@1.2.4`、`@mango/workflow-business-example@1.0.79`、`@mango/admin@2.0.20`、`@mango/cli@1.5.7`。
+- 未变更：`@mango/pmo@1.7.3`，以及本批次未触及的第三方依赖坐标。
+
+### Business Impact
+
+- 受影响：使用 Maven 1.17.6 且使用工作流、身份、用户管理、RBAC 或网关模块路径能力的业务项目；使用前端 `@mango/rbac`、`@mango/workflow` 及相关聚合包的项目；需要重启网关以加载新 Maven 制品的部署环境。
+- 不受影响：仅升级 BOM 且未使用工作流、身份、RBAC、通知/模板等变更依赖的纯后端项目；不涉及已删除坐标迁移的本批范围。
+- 数据：PR #1638 新增 Flyway 迁移 `V8__user_attendance.sql`，创建 `user_attendance` 表；无删除、清空或数据破坏操作。升级前需完成数据库备份。
+- 契约：身份模块新增出勤 API 与远程调用；工作流节点配置新增出勤过滤、待领取池与运行时开关；兼容已有拒绝/通过策略与旧任务。网关路径解析修复不改变 API 路径或鉴权规则。
+- 下游消费仓：发布后同步 Maven `1.17.7` 与 npm 闭包；微服务部署重启网关并执行 Flyway；验证模块路由、用户出勤与工作流派单/撤回场景。
+
+### Upgrade Estimate
+
+- Audience: 使用 Mango Maven 1.17.6、工作流/身份/RBAC 前端包或网关路由能力的业务项目
+- Engineering Effort: 更新 Maven 与 npm 闭包，执行数据库迁移，重启网关与相关服务，回归工作流出勤/派单/撤回与岗位路由
+- Execution Window: 30 分钟到 1 小时，可按服务滚动升级
+- Service Downtime: 滚动重启；网关重启期间短暂不可用；数据库迁移按 Flyway 正常窗口执行
+- Rollback Effort: 回退消费端依赖、前端包与服务镜像即可；已执行的数据迁移需按备份与 Flyway 记录评估，不删除已发布坐标
+- Assumptions: Nexus、npm 仓库可访问；业务项目允许执行新增 `user_attendance` 表迁移；升级前已完成数据库备份
+
+### Upgrade Notes
+
+1. 将业务项目 `pom.xml` / BOM 使用的 `mango.version` 改为 `1.17.7`，执行 `mvn -U package`；确认业务服务解析到 `mango-infra-feign-starter:1.17.7`。
+2. 更新前端项目依赖，使用本批 npm 闭包中的目标版本（其中 `@mango/rbac@1.4.0`、`@mango/workflow@1.5.0`、`@mango/cli@1.5.7`），重新安装并构建。
+3. 启动升级后的服务，确认 Flyway 执行 `V8__user_attendance.sql` 成功并创建 `user_attendance` 表；通过用户管理页面验证出勤状态维护。
+4. 重启网关服务并确认启动日志中的模块路由包含 `/org/**`、`/post/**` 等多路径声明；使用管理员访问 `/api/post/page` 与 `/api/org/tree` 验证恢复。
+5. 按业务场景验证工作流节点出勤过滤、无候选人留池、运行时 `CLAIM` / `AUTO` 开关、同租户与跨租户撤回权限，以及既有拒绝/通过策略兼容性。
+6. 执行 `mango pmo check --locked` 与 `mango docs pull`（使用项目锁定版本），重新生成基线并检查无旧依赖残留。
+
+### Verification
+
+- 执行 `mvn -f mango/mango-infra/mango-infra-feign/pom.xml verify`，`DiscoveryModuleInfoResolverTest` 通过，含 `mango-org=/org,/post` 与 `mango-payment=/payment,/openapi/pay` 回归用例。
+- 执行 `node mango-pmo/tools/test-quality-check.mjs --base origin/main`、`node mango-pmo/tools/workspace-layout-check.mjs --root .`、`node mango-ui/scripts/catalog/compile-catalog.mjs --check` 全部通过。
+- 执行 `mvn -f mango/pom.xml -pl :mango-infra-feign-starter -DskipTests=false test`，确认修复模块测试通过；执行受影响 identity/workflow 模块测试并确认 V8 迁移契约通过。
+- `mango release prepare` 完成封存构建与混合消费者验证后，确认 Maven `1.17.7` 与 npm 闭包均可从消费仓解析；发布后执行 `npm view` / `mvn dependency:get` 验证关键坐标，并检查网关 `/api/post/page` 返回 200。
+- 在 5.118 环境验证：网关路由包含 `/post/**`，管理员访问 `/api/post/page` 返回岗位列表，用户管理页可维护出勤状态。
+
+### Rollback
+
+1. 将业务项目 `mango.version` 回退到 `1.17.6` 并恢复上一版 npm 闭包，重新构建应用镜像；保留已发布坐标，不覆盖或删除 `1.17.7` 制品。
+2. 网关若出现路由异常，回退到上一版网关镜像；本次路由修复只影响模块路径 metadata 解析，无需回退业务数据库表结构。
+3. 本次新增 `user_attendance` 表为追加式迁移；如业务必须完全回退，先按数据库备份恢复并核对 Flyway history，不在生产直接删除表。
+4. 5.118 当前热补丁网关包仅作为临时验证，不应作为正式回滚来源；以正式发布的新镜像为准。
+
+### Audit History
+
+- #1637 为 1.17.6 发布收尾 PR，本批次不复用其旧候选或旧制品。
+
+## v2026.12.21-maven-1.17.6-infra-module-boundary-release - Mango Maven 1.17.6 infra 模块边界收口批次 - 2026-12-21
+
+Status: PUBLISHED_AND_VERIFIED - 206 个 Maven 坐标与 2 个 npm 包已发布并完成消费端验证；Tag 与 GitHub Release CREATED_AND_VERIFIED（2026-12-21T07:14:47Z）
+Prepared candidate: a3ae2d3c4f27c34afea42a45c40c81686d42c8f1a1e2233a9defacd6121f953a
+
+### Pull Requests
+
+- #1634 Changed - 收紧 infra 纯库依赖与模块边界：infra 模块不得依赖 `io.mango.platform.*` 且不再声明 `module.properties`；realtime 能力迁移到 `mango-platform`，平台事件模型迁移到 `mango-system`，授权 OpenAPI 定制器迁移到 `mango-authorization-doc-starter`，原 `mango-infra-test` 测试拆分回所属模块，并同步架构校验 `MANGO-ARCH-DEP-009`、PMO 规则、模块说明、catalog 与 CLI 路径。Packages: `mango-realtime` 系列、`mango-authorization-doc-starter`、本批全部 Maven 坐标、`@mango/pmo@1.7.3`、`@mango/cli@1.5.6`。Business Adaptation: 将旧 `io.mango.infra.realtime:mango-infra-realtime-*` 依赖替换为 `io.mango.platform.realtime:mango-realtime-*`；授权 OpenAPI 使用方改引 `io.mango.platform.authorization:mango-authorization-doc-starter`；更新事件 API 包引用与自建 infra 模块约束；升级 npm/PMO 后重新生成项目基线。
+
+### Changed
+
+- Maven / docs bundle 由 `1.17.5` 升级到 `1.17.6`。
+- 新增 `io.mango.platform.realtime:mango-realtime-{api,core,support,starter,starter-remote}` 与 `io.mango.platform.authorization:mango-authorization-doc-starter`，移除 `io.mango.infra.realtime:mango-infra-realtime-{api,core,support,starter,starter-remote}` 发布坐标。
+- 事件模型与管理接口迁移到 `io.mango.system.api.event` 与 `io.mango.system.core.event`；授权 OpenAPI 定制器迁移到 `io.mango.authorization.doc`。
+- infra 纯库不再发布 `META-INF/mango/module.properties`，新增架构依赖约束 `MANGO-ARCH-DEP-009`，并同步 PMO 规则与架构债务预算。
+- `@mango/pmo` 由 `1.7.2` 升级到 `1.7.3`，`@mango/cli` 由 `1.5.5` 升级到 `1.5.6`；CLI 的 Maven 依赖路径与版本矩阵同步到新坐标和 `1.17.6`。
+
+### Versions
+
+- 升级前：Maven `1.17.5`，npm `@mango/pmo@1.7.2`、`@mango/cli@1.5.5`
+- 升级后：Maven `1.17.6`，npm `@mango/pmo@1.7.3`、`@mango/cli@1.5.6`
+- 本批发布 206 个 Maven 坐标与 2 个 npm 包。
+
+### Published Packages
+
+- Maven：全部非应用坐标 `1.17.6`（共 206 个坐标，含 `mango-bom`、`mango-parent`、docs bundle）。
+- 新增 Maven 坐标：`io.mango.platform.realtime:mango-realtime`、`mango-realtime-api`、`mango-realtime-core`、`mango-realtime-support`、`mango-realtime-starter`、`mango-realtime-starter-remote`，以及 `io.mango.platform.authorization:mango-authorization-doc-starter`。
+- 移除 Maven 坐标：`io.mango.infra.realtime:mango-infra-realtime`、`mango-infra-realtime-api`、`mango-infra-realtime-core`、`mango-infra-realtime-support`、`mango-infra-realtime-starter`、`mango-infra-realtime-starter-remote`。
+- npm（2 个）：`@mango/pmo@1.7.3`、`@mango/cli@1.5.6`。
+
+### Business Impact
+
+- 受影响：使用 Mango Maven 1.17.5 且引用 realtime、事件模型、授权 OpenAPI 文档 starter 或平台事件管理接口的业务项目；自定义 Maven 依赖或模块清单的平台/业务服务；使用 `@mango/pmo` 与 `@mango/cli` 的项目。
+- 不受影响：仅使用 BOM 管理依赖且未直接引用旧 `io.mango.infra.realtime` 坐标、未扩展授权 OpenAPI 定制器或事件模型包名的业务项目，升级 BOM 版本即可。
+- 数据：无 DDL 变更，无数据迁移。
+- 契约：旧 realtime 与授权 OpenAPI 定制器坐标不再发布；事件 API 包名改为 `io.mango.system.api.event`；infra 纯库不得声明 `module.properties` 或依赖 `io.mango.platform.*`，违反时架构门禁 `MANGO-ARCH-DEP-009` 失败。
+- 下游消费仓：框架发布后按升级指南迁移微服务分支中的 realtime 依赖坐标，其他业务分支与部署仓本期不调整。
+
+### Upgrade Estimate
+
+- Audience: 使用 Mango Maven 1.17.5、realtime 能力、事件管理 API 或 `@mango/pmo`/`@mango/cli` 的业务项目
+- Engineering Effort: 替换 Maven 坐标与事件/授权 API 包引用，刷新 PMO 基线与 CLI，重建应用
+- Execution Window: 30 分钟到 1 小时可按服务分批完成
+- Service Downtime: 滚动重启；坐标替换后需确认无旧依赖残留
+- Rollback Effort: 回退 Maven 版本与 npm 包即可，无库结构与数据回滚
+- Assumptions: Nexus、npm 仓库可访问；业务代码未在框架之外自行扩展被移动的 infra 内部类
+
+### Upgrade Notes
+
+1. 将业务项目 `pom.xml` 的 `mango.version` 改为 `1.17.6`，执行 `mvn -U package`；优先通过 `mango-bom` 管理平台坐标，并确认构建中不再解析 `io.mango.infra.realtime:*`。
+2. 将旧 realtime 依赖按新坐标替换：`mango-infra-realtime-api` 改为 `io.mango.platform.realtime:mango-realtime-api`，`mango-infra-realtime-starter` 改为 `mango-realtime-starter`，`mango-infra-realtime-starter-remote` 改为 `mango-realtime-starter-remote`，`mango-infra-realtime-core` 改为 `mango-realtime-core`，`mango-infra-realtime-support` 改为 `mango-realtime-support`。
+3. 使用事件管理 API 的代码将 `io.mango.infra.event.api` 改为 `io.mango.system.api.event`，将 `ISystemEventService`/`SystemEventService` 引用改为 `io.mango.system.core.event`，并确认 `mango-system-starter` 已引入。
+4. 授权 OpenAPI 定制器改为依赖 `io.mango.platform.authorization:mango-authorization-doc-starter`，类包名改为 `io.mango.authorization.doc.MangoApiScopeOperationCustomizer`；通用 OpenAPI 文档继续使用 `io.mango.infra.doc:mango-infra-doc-starter`。
+5. 自建或扩展 infra 模块时，纯库不能依赖 `io.mango.platform.*`，不要为纯库添加 `META-INF/mango/module.properties`；测试辅助类按模块拆分到对应模块，不再引用已移除的 `mango-infra-test`。
+6. 前端与脚手架项目升级 `@mango/pmo@1.7.3` 与 `@mango/cli@1.5.6`，用 CLI 更新受管 Maven 路径与业务 PMO 基线后重新构建。
+
+### Verification
+
+- 执行 `node mango-pmo/tools/test-quality-check.mjs --base origin/main`、`node mango-pmo/tools/workspace-layout-check.mjs --root .`、`node mango-pmo/tools/audit-module-readmes.mjs`、`node mango-pmo/tools/audit-readme-source-facts.mjs` 全部通过。
+- 执行 `node mango-ui/scripts/catalog/compile-catalog.mjs --check` 与 `node --test mango-ui/scripts/catalog/*.test.mjs` 通过：packages=35、modules=20、maven=205，11 项测试通过。
+- 执行 Maven 定向测试 `MavenDependencyCheckerTest` 22 项与 `CheckMojoTest` 182 项通过；受影响 realtime/system/authorization/infra/admin 模块 `test-compile` 通过。
+- 执行 `mango-ui` 的 admin 样式与模块治理检查通过；3 个依赖本地 Redis 认证的集成测试在准备阶段按环境假设跳过。
+- 发布准备阶段执行 `release:prepare` 的打包、候选封存与消费端验证，确认 Maven `1.17.6` 与 npm `@mango/pmo@1.7.3`、`@mango/cli@1.5.6` 可解析并完成新坐标迁移样例。
+
+### Rollback
+
+1. 将业务项目 `mango.version` 回退到 `1.17.5` 并恢复旧 `io.mango.infra.realtime:*` 依赖与事件/授权包引用，重新构建部署；本批无 DDL 变更，无需数据回滚。
+2. 前端与脚手架项目回退 `@mango/pmo@1.7.2` 与 `@mango/cli@1.5.5` 并重新生成基线。
+3. 已发布的 `1.17.6` Maven 与 npm 坐标为不可变制品，回滚只调整消费端依赖，不删除或覆盖已发布版本。
+4. 下游微服务分支迁移后如构建失败，先恢复该服务 POM 到 `1.17.5` 坐标组合再排查，不回改其他服务共享分支。
+
+## v2026.12.18-maven-1.17.5-microservice-fixes-release - Mango Maven 1.17.5 微服务修复批次 - 2026-12-18
+
+Status: PUBLISHED_AND_VERIFIED - 205 个 Maven 坐标与 27 个 npm 包已发布并完成消费端验证（GitHub Release 2026-12-18T06:52:35Z）
+Prepared candidate: ae22b51c569d13026e4e327028a104d657e29533f7e2d6f6a8de79b7aaf6e400
+
+### Pull Requests
+
+- #1618 Fixed - 修复工作流派单任务按领取时间排序时与展示时间不一致：派单任务缺少当前任务领取时间时回退当前任务快照领取时间。Packages: `mango-workflow-core`。Business Adaptation: 无需业务改造；升级 Maven 依赖后工作流任务列表按 CLAIMED_AT 排序与展示时间保持一致。
+- #1619 Fixed - 审批时间线不再把 taskDefinitionKey 直接渲染为用户文案。Packages: `@mango/workflow`、`mango-workflow`。Business Adaptation: 升级 `@mango/workflow` 到 1.4.4 并重建前端；审批时间线显示可读的审批节点名称。
+- #1620 Fixed - 文件预览引擎 Office 预览回退平台转换，并补齐转换失败页下载入口。Packages: `mango-file-preview-engine`、`mango-file-preview-starter`。Business Adaptation: 升级 Maven 依赖并重建预览服务；压缩包与 Office 文件转换失败时页面提供下载/回退入口。
+- #1624 Fixed - 修复 Element Plus primary-light-5 被映射为浅底背景色导致链接按钮 hover 文字接近白色不可读。Packages: `@mango/common` 及其依赖包。Business Adaptation: 升级本批前端依赖并重建前端，无需修改业务样式。
+- #1625 Changed - 工作流业务申请读取在缺少业务 Provider 时降级为同租户登录用户可读，保留跨租户拒绝与已有 Provider 的细粒度权限。Packages: `mango-workflow-core`。Business Adaptation: 微服务部署无需业务侧额外注册 Provider；同租户用户可正常查看流程与业务申请详情。
+- #1626 Changed - 内部调用携带有效 X-Internal-Call 令牌后不再套用外部 PUBLIC/LOGIN/PERMISSION 权限校验，非内部路径携带令牌同样校验。Packages: `mango-infra-web-starter`、`mango-authorization-resource-access-starter`。Business Adaptation: 所有服务间调用统一配置相同的 MANGO_INTERNAL_CALL_TOKEN 与 mango.web.inner.token；不要把内部令牌暴露给浏览器或外部调用方。
+- #1628 Fixed - bootstrap finalize 在非 Web 上下文没有运行时 Provider 时不再回收 RUNTIME_EVENTUAL 的 API_RESOURCE 资源。Packages: `mango-resource-core`、`mango-resource-support`。Business Adaptation: 1.17.5 增量升级不会再误删运行时 API 资源；1.17.4 已被误删的资源需按升级指南重启平台运行时恢复登记。
+- #1629 Fixed - Feign 下游异常统一转换：502/503/504 转 ServiceUnavailableException 并返回 HTTP 503 与统一 code 503，响应体 JSON 业务码转 BizException。Packages: `mango-common`、`mango-infra-feign`、`mango-infra-web-starter`。Business Adaptation: 无需改动业务接口签名；业务自定义全局异常处理器如需覆盖统一返回需保留 ServiceUnavailableException 处理。
+
+### Fixed
+
+- 工作流派单任务 CLAIMED_AT 排序回退快照领取时间。
+- 审批时间线不再展示 taskDefinitionKey 原始值。
+- 文件预览引擎 Office 转换回退与失败页下载入口。
+- Element Plus light-5 主题色映射修正，链接按钮 hover 文本可读。
+- bootstrap finalize 不误删非 Web 上下文运行时 API 资源。
+- Feign 下游 5xx 与业务异常统一转换。
+
+### Changed
+
+- Maven / docs bundle 由 `1.17.4` 升级到 `1.17.5`。
+- 内部调用令牌统一鉴权：有效内部调用不再受外部 API 权限注解限制。
+- 工作流业务申请读取缺少 Provider 时按同租户可读降级。
+
+### Versions
+
+- 升级前：Maven `1.17.4`，npm `@mango/cli@1.5.4`、`@mango/common@2.4.2`、`@mango/workflow@1.4.3`
+- 升级后：Maven `1.17.5`，npm 27 个包（见 Published Packages）
+- 本批共发布 27 个 npm 包。
+
+### Published Packages
+
+- Maven：全部非应用坐标 `1.17.5`（共 205 个坐标，含 `mango-bom`、`mango-parent`、docs bundle）。
+- npm（27 个）：`@mango/common@2.4.3`、`@mango/admin-extension@1.1.13`、`@mango/ai@1.2.14`、`@mango/auth@1.1.2`、`@mango/file@1.4.4`、`@mango/detail@1.1.19`、`@mango/grid-layout@1.0.39`、`@mango/grid-widgets@1.0.45`、`@mango/home@1.0.38`、`@mango/information@1.2.4`、`@mango/rbac@1.3.10`、`@mango/site-shell@2.0.11`、`@mango/system@1.1.12`、`@mango/admin-pages@1.3.10`、`@mango/calendar@1.0.67`、`@mango/cms@1.1.12`、`@mango/job@1.0.60`、`@mango/link@1.0.53`、`@mango/notice@1.0.73`、`@mango/numgen@1.0.68`、`@mango/payment@1.0.59`、`@mango/template@1.0.68`、`@mango/workflow@1.4.4`、`@mango/admin-shell@1.2.3`、`@mango/workflow-business-example@1.0.78`、`@mango/admin@2.0.19`、`@mango/cli@1.5.5`。
+
+### Business Impact
+
+- 受影响：使用 Mango Maven 1.17.4 的业务项目；使用 `@mango/common`、`@mango/workflow` 及其依赖前端包的前端项目；使用服务间 Feign 调用、内部调用鉴权、工作流业务申请读取与文件预览的业务系统。
+- 不受影响：未升级依赖的项目保持原行为；未配置内部调用令牌的外部请求仍按 PUBLIC/LOGIN/PERMISSION 外部权限规则执行。
+- 数据：无 DDL 变更；1.17.4 被误删的运行时 API 资源需重启平台运行时重新登记。
+- 契约：新增 `ServiceUnavailableException` 与 `CommonCode.SERVICE_UNAVAILABLE`；`@PublicAccess`/`@ApiAccess` 对外部请求语义不变；内部调用使用统一静态内部令牌。
+
+### Upgrade Estimate
+
+- Audience: 使用 Mango Maven 1.17.4 与前端包 1.17.4 版本的业务项目
+- Engineering Effort: 替换 Maven 版本与 npm 依赖，按升级指南配置内部调用令牌并重建应用
+- Execution Window: 30 分钟到 1 小时可按服务分批完成
+- Service Downtime: 滚动重启；内部调用令牌需各服务一致后一起生效
+- Rollback Effort: 回退依赖版本与前端包即可，无库结构回滚
+- Assumptions: Nexus 与 npm 仓库可访问；各服务配置同一内部调用令牌
+
+### Upgrade Notes
+
+1. 将业务项目 `pom.xml` 的 `mango.version` 改为 `1.17.5`，执行 `mvn -U package` 并通过重建镜像发布平台与应用服务。
+2. 前端项目按版本矩阵升级 27 个 npm 包中实际使用的包，重新构建壳与微应用产物；重点包含 `@mango/common@2.4.3`、`@mango/workflow@1.4.4`、`@mango/admin@2.0.19`、`@mango/admin-shell@1.2.3`、`@mango/cli@1.5.5`。
+3. 所有微服务统一配置同一 `MANGO_INTERNAL_CALL_TOKEN`（对应 `mango.web.inner.token`）；内部 Feign 请求由框架自动附带 X-Internal-Call，不要将令牌透传给浏览器或外部。
+4. 升级 1.17.5 时按 bootstrap plan、apply、finalize、verify 顺序执行；1.17.4 已被误删的 authorization 运行时 API 资源通过重启 platform 运行时重新扫描并恢复登记。
+5. 如业务项目自定义全局异常处理或 Feign 错误解码，保留对 ServiceUnavailableException 与 HTTP 503 统一返回的处理。
+
+### Verification
+
+- 执行 Maven 单元与集成测试：InternalCallFilterTest 10 项、ApiResourceAuthorizationManagerTest 11 项、ResourceDeclarationCollectorTest 与 ResourceRegistrySyncServiceIntegrationTest 75 项、MangoFeignErrorHandlingTest、FeignAutoConfigurationTest、GlobalExceptionHandlerTest 全部通过。
+- 发布准备阶段执行 release:prepare 的打包与消费端验证，确认 Maven 1.17.5 坐标与 npm 27 个包可解析。
+- 升级到 1.17.5 后验证服务间 Feign 调用携带 X-Internal-Call 时可访问内部接口，缺少或错误令牌返回 403。
+- 验证工作流任务列表按 CLAIMED_AT 排序与展示时间一致，审批时间线可读，同租户用户可读取流程详情。
+- 验证 bootstrap finalize 后 authorization 运行时 API 资源保持 ACTIVE，不产生 REMOVED 或 DELETE 记录。
+
+### Rollback
+
+1. 将业务项目 `mango.version` 回退到 1.17.4 并重建部署应用与平台镜像；本批无 DDL 变更，无需数据回滚。
+2. 前端依赖回退到升级前版本并重新构建发布壳与微应用；`@mango/cli` 回退到 1.5.4。
+3. 若升级期间发生内部调用令牌不一致，将所有服务的 `MANGO_INTERNAL_CALL_TOKEN` 恢复为原共享值并滚动重启。
+4. 若 1.17.5 的 bootstrap finalize 之后需要回到 1.17.4，确认运行时 API 资源已重新登记后再执行回退。
+
+## v2026.12.17-maven-1.17.4-file-preview-release - Mango Maven 1.17.4 文件预览链路修复批次 - 2026-12-17
+
+Status: PUBLISHED_AND_VERIFIED - 205 个 Maven 坐标与 1 个 npm 包已发布并完成消费端验证（GitHub Release 2026-12-17T02:04:56Z）
+Prepared candidate: ecf9e63c2e71187c76d2113f0e633fce71bdb9f2637b08fbd3cead199f15073d
+
+### Pull Requests
+
+- #1616 Changed - 修复独立部署文件预览链路：远程预览产物上传的 Feign 客户端声明 multipart 表单类型、预览服务统一路径前缀（PDF 查看器使用 `engine-public-base-url` 的路径前缀，heic/ppt 模板改用 baseUrl）、文件服务补齐 10GB multipart 上限。Packages: `mango-file-starter-remote`, `mango-file-preview-core`, `mango-file-preview-starter`, `mango-file-preview-engine`, `mango-file-app`。Business Adaptation: 独立部署文件预览时设 `mango.file-preview.engine-public-base-url`（可带上下文前缀，如 `https://preview.example.com/preview`），入口用统一前缀反代并传 `X-Forwarded-Prefix`；Office 转换产物可正常保存与预览；文件服务上传大文件不再受 1MB 默认 multipart 限制。
+
+### Changed
+- Maven / docs bundle 由 `1.17.3` 升级到 `1.17.4`。
+- 文件预览：`FilePreviewProperties` 新增 `enginePublicPathPrefix()`；PDF 查看页的 `/pdfjs/web/viewer.html` 按统一前缀生成；`heic.ftl`、`ppt.ftl` 硬编码根路径改为 `${baseUrl}`；README 补充统一前缀部署说明。
+- 远程文件 starter：`FileBinaryFeignClient` 的 `upload` 与 `uploadPreviewArtifact` 声明 `consumes = MediaType.MULTIPART_FORM_DATA_VALUE`，修复预览产物保存时 Jackson 序列化 multipart 文件失败。
+- 文件服务：`mango-file-app` 的 `spring.servlet.multipart.max-file-size` 与 `max-request-size` 设为 `10GB`，与平台应用保持一致。
+
+### Versions
+
+- 升级前：Maven `1.17.3`，npm `@mango/cli@1.5.3`
+- 升级后：Maven `1.17.4`，npm `@mango/cli@1.5.4`
+- 本批共发布 1 个 npm 包。
+
+### Published Packages
+
+- Maven：全部非应用坐标 `1.17.4`（含 `mango-bom`、`mango-parent`、docs bundle）。
+- npm（1 个）：`@mango/cli@1.5.4`。
+
+### Business Impact
+
+- 受影响：独立部署或通过统一前缀访问文件预览的业务项目；使用远程文件服务的业务应用（预览产物保存）；上传大于 1MB 文件的文件服务。
+- 不受影响：未启用文件预览或未使用远程文件服务的部署行为不变。
+- 数据：无 DDL 变更。
+- 契约：无公共 API 方法签名变化；`FilePreviewProperties.enginePublicBaseUrl` 支持带路径前缀的部署上下文；新增预览前缀单元测试。
+
+### Upgrade Estimate
+
+- Audience: 使用 Mango Maven 1.17.3 的业务项目
+- Engineering Effort: 替换依赖版本；独立部署预览时设置 `engine-public-base-url` 与入口前缀反代
+- Execution Window: 30 分钟内可完成
+- Service Downtime: 滚动重启；无停机窗口要求
+- Rollback Effort: 回退依赖与配置即可，无库结构回滚
+- Assumptions: Nexus 可访问；文件服务使用标准 Spring multipart 配置
+
+### Upgrade Notes
+
+1. 将 `pom.xml` 的 `mango.version` 改为 `1.17.4`，重跑 `mvn -U package`。
+2. 独立部署文件预览：入口以统一前缀（如 `/preview/`）反代预览服务并设置 `X-Forwarded-Prefix: /preview`，业务应用配置 `mango.file-preview.engine-public-base-url=https://preview.example.com/preview`。
+3. 使用远程文件服务的业务应用升级到本批，修复预览产物保存时的 multipart 编码失败。
+4. 如自定义覆盖了 `spring.servlet.multipart.max-file-size`，确认文件服务上限满足业务文件大小（应用默认 10GB）。
+
+### Verification
+
+- `curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/actuator/health` → 200
+- 预览入口 `/api/file-preview/files/preview-entry` 重定向到统一前缀地址，`/preview/pdfjs/web/viewer.html` 与 `/preview/js/watermark.js` 返回 200
+- 上传文档、ZIP、CSV 触发预览，`preview-status` 为 SUCCEEDED 且 `preview-artifact` 返回 application/pdf
+- 上传大于 1MB 的文件成功（返回 200，非 3406）
+
+### Rollback
+
+1. 将 `mango.version` 回退到 `1.17.3` 并重新构建部署；本批无库结构变更，无需数据回滚。
+2. 预览入口还原旧路径配置，移除统一前缀反代与 `engine-public-base-url` 的前缀配置。
+3. npm 侧回退：`pnpm add @mango/cli@1.5.3`。
+
+
+## v2026.12.15-maven-1.17.3-remote-starters-release - Mango Maven 1.17.3 参与方登记与远程资源派发批次 - 2026-12-15
+
+Status: PUBLISHED_AND_VERIFIED - 205 个 Maven 坐标与 1 个 npm 包已发布并完成消费端验证（GitHub Release 2026-12-15T04:37:28Z）
+
+Prepared candidate: 7a4758c71bf8fa528df04a6029165e3cef38f517e1f8e8e27e54725e7e88f44c
+
+### Pull Requests
+
+- #1589 Changed - 启动期拓扑自检改为分级失败：配置与实际拓扑不一致按级别报错或告警。Packages: `mango-infra-module`, `mango-app`。Business Adaptation: 微服务部署若配置的服务/模块列表与实际不符，启动日志会按级别点名，不再静默通过；一致时无影响。
+- #1594 Added - Feign 模块寻址支持部署配置兜底：注册中心找不到模块对应服务时按 `mango.microservice` 配置解析。Packages: `mango-infra-feign`。Business Adaptation: 未接入注册中心的部署可继续用配置寻址，无影响。
+- #1596 Added - 服务启动时在注册中心自报模块清单（metadata `mango-modules`），模块归属由 metadata 反查。Packages: `mango-infra-module`, `mango-app`。Business Adaptation: 微服务部署无需再手写每个服务包含哪些模块，网关与平台按自报结果解析；显式配置仍优先。
+- #1597 Changed - 注册中心自报升为模块寻址首选来源，部署配置兜底生效时打印告警。Packages: `mango-infra-feign`。Business Adaptation: 同时存在自报与手写配置时以自报为准，不一致会告警提示。
+- #1598 Changed - 自报元数据带上模块 `contextPath`，供网关生成路由。Packages: `mango-infra-module`, `mango-gateway`。Business Adaptation: 模块部署在子路径下时网关自动生成对应路由，无需手写路由。
+- #1600 Added - 网关路由按模块解析结果生成，统一走 LoadBalancer（不再依赖写死的服务 URI 配置）。Packages: `mango-gateway`, `mango-infra-module`。Business Adaptation: 网关业务路由改由模块归属推导，新增或迁移服务只需服务自报模块。
+- #1602 Added - 模块对外契约版本化（`module.properties` 的 `contract-version` 与 `META-INF/mango/module-contracts.properties`），启动期校验版本一致。Packages: `mango-infra-module`。Business Adaptation: 自研模块可声明契约版本；未声明时按版本 1 处理，不匹配默认告警，严格模式下拒绝启动。
+- #1604 Changed - Nacos 实测收口：模块 metadata 只上报与默认路径不同的例外（控制在注册中心元数据预算内）、拓扑校验分级、网关模块解析器调整、无阻塞负载均衡的实例解析。Packages: `mango-infra-module`, `mango-infra-feign`, `mango-gateway`。Business Adaptation: 使用 Nacos 的微服务部署须升级到本批，否则模块元数据可能因超出预算被拒。
+- #1606 Changed - 模块寻址逻辑收敛：共享模块编号/路径工具、来源冲突检测、优先使用标准负载均衡。Packages: `mango-infra-module`, `mango-infra-feign`, `mango-gateway`。Business Adaptation: 无运行时行为变化，寻址来源冲突时启动日志点名。
+- #1608 Added - 新增 `mango.bootstrap.enabled=false`，无持久化服务（如文件预览）不再误跑引导。Packages: `mango-infra-bootstrap`。Business Adaptation: 无数据库的服务设该开关即可跳过引导与收执初始化。
+- #1609 Added - 网关模块路由每 `mango.gateway.route-refresh-seconds`（默认 30 秒）定期重建，新增服务无需重启网关。Packages: `mango-gateway`。Business Adaptation: 新上线业务服务最多一个刷新周期后即可经网关访问。
+- #1611 Changed - 文件预览服务 KV 默认使用进程内存，无数据源时不再回落到 H2。Packages: `mango-file-preview-app`。Business Adaptation: 预览服务不再依赖 H2 依赖与数据源配置，直接以 `runtime` 启动。
+- #1612 Added - 非引导方微服务以参与方身份登记资源声明（不带代际与围栏），平台与业务应用装配远程资源派发，补齐 system/identity/org/workflow 等远程 starter 客户端与 bean，业务进程从主体头还原用户上下文，`@InternalAccess` 端点纳入内部路径扫描。Packages: `mango-resource`, `mango-authorization`, `mango-infra-web`, `mango-infra-module`, `mango-platform-app`。Business Adaptation: 独立库的业务微服务设 `mango.resource.sync.participant-enabled=true` 后即可把菜单与接口登记到平台；平台侧按 `mango.microservice.modules` 把业务模块派发到对应服务。
+
+### Changed
+
+- Maven / docs bundle 由 `1.17.2` 升级到 `1.17.3`。
+- 模块寻址：注册中心自报 `mango-modules` / `mango-module-paths` / `mango-module-contracts` / `mango-context-path` 成为首选来源，部署配置兜底并告警；模块清单收敛为共享工具，来源冲突启动期点名。
+- 网关：业务路由按模块解析结果生成并统一走 LoadBalancer，每 `mango.gateway.route-refresh-seconds`（默认 30 秒）重建。
+- 契约：新增模块契约版本与 `META-INF/mango/module-contracts.properties`，启动期校验；`mango.microservice.strict=true` 时不匹配直接失败。
+- 引导：`mango.bootstrap.enabled=false` 让无持久化服务跳过引导；`ResourceBootstrapStepContributor` 在参与方模式下不再上报代际与围栏字段；新增 `mango.resource.sync.bootstrap-enabled` 开关。
+- 资源登记：平台 `registerDeclarations` 接受无代际、无围栏的参与方声明；文件资源在平台不可读时回退到声明的 sha256；平台应用装配 `mango-resource-starter-remote` 以远程派发业务模块资源。
+- 远程 starter：补齐 `SysConfigFeignClient`、`AdminBrandingFeignClient`、`DataScopeFeignClient`、`RoleFeignClient`、`WorkflowTaskRuntimeFeignClient` 及对应自动配置 bean；`SysOrgFeignClient` 更名为 `OrgFeignClient` 的 Bean 名对齐 `sysOrgFeignClient`。
+- 内部调用：`InnerMappingScanner` 把 `@InternalAccess` 端点纳入内部路径；`MangoContextWebFilter` 在 `mango.web.gateway-trust-headers=true` 时从 `X-Mango-*` 主体头还原用户上下文。
+- 预览服务：KV 默认进程内存，删除无效的 `spring.cloud.nacos.discovery.secret` 配置键。
+
+### Versions
+
+- 升级前：Maven `1.17.2`，npm `@mango/cli@1.5.2`
+- 升级后：Maven `1.17.3`，npm `@mango/cli@1.5.3`
+- 本批共发布 1 个 npm 包。
+
+### Published Packages
+
+- Maven：全部非应用坐标 `1.17.3`（含 `mango-bom`、`mango-parent`、docs bundle）。
+- npm（1 个）：`@mango/cli@1.5.3`。
+
+### Business Impact
+
+- 受影响：微服务部署（需按注册中心自报模块与服务名解析，Nacos 元数据预算限制生效）；独立库业务微服务（使用参与方登记与远程资源派发）；网关（路由改为按模块解析生成并定期刷新）。
+- 不受影响：单体与共库部署（不配置 `mango.microservice` 与 `mango.resource.sync.participant-enabled` 时行为与 1.17.2 一致）；未启用内部路径扫描的服务。
+- 数据：无 DDL 变更。
+- 契约：`AuthorizationApi`、`DataScopeApi`、`RoleApi`、`SysOrgApi`、`SysConfigApi`、`AdminBrandingApi`、`WorkflowTaskRuntimeApi` 方法签名不变；新增配置键 `mango.bootstrap.enabled`、`mango.resource.sync.bootstrap-enabled`、`mango.web.gateway-trust-headers`、`mango.gateway.route-refresh-seconds`、`mango.microservice.strict`。
+
+### Upgrade Estimate
+
+- Audience: 使用 Mango Maven 1.17.2 的业务项目
+- Engineering Effort: 替换依赖版本并按需补充微服务模块/开关配置
+- Execution Window: 30 分钟内可完成
+- Service Downtime: 滚动重启；无停机窗口要求
+- Rollback Effort: 回退依赖与配置即可，无库结构回滚
+- Assumptions: Nexus 可访问；Nacos 为 2.x；每个服务能解析到 `mango.microservice.modules` 的对应服务
+
+### Upgrade Notes
+
+1. 将 `pom.xml` 的 `mango.version` 改为 `1.17.3`，重跑 `mvn -U package`。
+2. 微服务部署确认每个服务都能解析到 `mango.microservice.modules` 对应的服务名（注册中心或配置）；Nacos 下模块元数据仅上报与默认不同的路径例外。
+3. 独立库的业务微服务：设 `mango.resource.sync.participant-enabled=true`；bootstrap 阶段设 `mango.resource.sync.bootstrap-enabled=false` 只迁移不上报。
+4. 网关之后需要读取用户上下文的业务服务：设 `mango.web.gateway-trust-headers=true`，并确保外部请求不能绕过网关直连这些端口。
+5. 无数据库的预览服务：设 `mango.bootstrap.enabled=false`。
+
+### Verification
+
+- `curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/actuator/health` → 200
+- 启动日志出现 `Mango gateway routes refreshed: routes=` 且业务模块路由可由模块解析得到
+- `select app_code, module_code, state from resource_module_receipt where state='FINALIZED';` 中包含业务应用自身模块
+- 网关访问业务模块前缀路径返回业务响应（非 404/503）
+
+### Rollback
+
+1. 将 `mango.version` 回退到 `1.17.2` 并重新构建部署；本批无库结构变更，无需数据回滚。
+2. 微服务部署回退时，网关路由回到手写路由配置；移除本次新增的开关与配置键即可。
+3. npm 侧回退：`pnpm add @mango/cli@1.5.2`。
+
 ## v2026.12.12-maven-1.17.2-microservice-topology-release - Mango Maven 1.17.2 收执库与清单推导批次 - 2026-12-12
 
 Status: PUBLISHED_AND_VERIFIED - 205 个 Maven 坐标与 19 个 npm 包已发布并完成消费端验证（GitHub Release 2026-12-12T03:00:31Z）

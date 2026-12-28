@@ -41,7 +41,7 @@
 | 业务进度查询 | `WorkflowBusinessProcessApi.latestByBusinessKeys()` 或 `/workflow/business-applies/progress/latest-batch`。 |
 | 历史参与关系只读查询 | `WorkflowParticipationApi` 或 `/workflow/participations/access`、`/workflow/participations/my`；只返回当前租户、当前登录 `userId` 的参与事实，不授予任务办理权。 |
 | 业务声明参与人 | `WorkflowParticipationApi.replaceBusinessParticipants()` 或 `POST /workflow/participations/business`；传入完整 `participantUserIds` 集合，后端按当前租户启用成员原子替换。 |
-| 自动派单 | 审批节点 `assignmentMode=AUTO`；通过 `autoAssignmentStrategy` 选择 `ROUND_ROBIN`、`LEAST_TASKS`、`AFFINITY` 或 `NODE_AFFINITY`，候选为空返回 `AUTO_ASSIGN_NO_CANDIDATE` 并回滚节点事务。`NODE_AFFINITY` 可用 `nodeAffinityScope` 把复用范围从当前实例扩到同业务键或同亲和键。 |
+| 自动派单 | 审批节点 `assignmentMode=AUTO`；通过 `autoAssignmentStrategy` 选择 `ROUND_ROBIN`、`LEAST_TASKS`、`AFFINITY`、`NODE_AFFINITY`、`TOTAL_TASKS` 或业务 SPI 自定义策略码；候选为空返回 `AUTO_ASSIGN_NO_CANDIDATE` 并回滚节点事务。`NODE_AFFINITY` 可用 `nodeAffinityScope` 把复用范围从当前实例扩到同业务键或同亲和键；亲和命中不推进轮询游标。 |
 
 ## 3. 后端接入
 
@@ -91,7 +91,7 @@ module-path=/workflow
 | `WorkflowBusinessProcessApi.latestByBusinessKeys()` | 业务列表补充流程状态时使用的窄接口。 |
 | `WorkflowDefinitionApi.ensurePublished()` | 业务模块内置流程定义时，幂等确保流程已发布。 |
 | `WorkflowProcessApi.start()` | 发起流程实例。 |
-| `WorkflowProcessApi.withdraw()` | 申请人撤回本人运行中的业务审批流程。 |
+| `WorkflowProcessApi.withdraw()` | 同一租户内有权限的用户撤回运行中的业务审批流程。 |
 
 业务模块只能依赖 `mango-workflow-api` 暴露的 `XxxApi`、Command、Query、VO、Enum 和事件 payload 契约。禁止业务模块注入或调用 `mango-workflow-core` 的 `IWorkflow*Service`、`Workflow*ServiceImpl`、`WorkflowEventPublisher`、`WorkflowDomainEvents` 等内部实现；本地单体由 `mango-workflow-starter` 的 Controller 承载 API Bean，远程调用由 `mango-workflow-starter-remote` 的 Feign client 承载 API Bean。
 
@@ -190,7 +190,7 @@ withdraw.setReason("申请资料有误，重新提交");
 WorkflowProcessWithdrawResultVO result = workflowProcessApi.withdraw(withdraw).getData();
 ```
 
-撤回接口只允许当前租户内的原申请人操作，HTTP 权限码为 `workflow:process:withdraw`。只有 `IN_APPROVAL` 可以首次撤回；已是 `WITHDRAWN` 时返回 `idempotent=true` 的成功结果，不重复删除实例、写流水或发布事件；草稿、待提交、通过、驳回、取消和终止等状态返回明确失败。成功后 Flowable 运行实例结束，申请和表单实例状态改为 `WITHDRAWN`，当前任务快照清空，并依次发布 `workflow.process.withdrawn` 与 `workflow.process.ended`。Workflow 只维护审批申请状态，业务单据是否允许撤回、业务状态迁移、快照恢复和重复消费仍由业务模块负责。
+撤回接口只要求操作人与申请属于同一租户，不再限制必须为原申请人；HTTP 权限码为 `workflow:process:withdraw`，具体哪些用户能看到并可操作由角色/列表数据权限控制。只有 `IN_APPROVAL` 可以首次撤回；已是 `WITHDRAWN` 时返回 `idempotent=true` 的成功结果，不重复删除实例、写流水或发布事件；草稿、待提交、通过、驳回、取消和终止等状态返回明确失败。成功后 Flowable 运行实例结束，申请和表单实例状态改为 `WITHDRAWN`，当前任务快照清空，并依次发布 `workflow.process.withdrawn` 与 `workflow.process.ended`。Workflow 只维护审批申请状态，业务单据是否允许撤回、业务状态迁移、快照恢复和重复消费仍由业务模块负责。
 
 ### 3.1 业务模块使用指南
 
@@ -248,7 +248,7 @@ WorkflowProcessWithdrawResultVO result = workflowProcessApi.withdraw(withdraw).g
 
 业务启动命令可携带完整 `participantUserIds` 集合，也可调用 `POST /workflow/participations/business` 进行完整替换。Workflow 会先验证所有用户属于当前租户、账号和成员均启用且未离职，任何一个无效用户都会使整次声明零写入；不得用 username 代替授权身份。
 
-审批节点配置 `assignmentMode` 缺失时按 `CLAIM` 兼容。设置为 `AUTO` 后，运行时从指定用户、角色、岗位、组织或组织主管展开当前租户有效成员，直接在节点事务内设置 assignee。`autoAssignmentStrategy` 缺失时按 `ROUND_ROBIN` 兼容；`LEAST_TASKS` 选择当前租户活动任务最少者并以稳定 `userId` 处理并列；`AFFINITY` 优先选择同一流程实例最近完成任务且仍在候选集中的用户，未命中时回退 `LEAST_TASKS`。`NODE_AFFINITY` 优先选择同一节点最近处理过任务且仍在候选集中的用户；复用范围由 `nodeAffinityScope` 控制，缺失时按 `PROCESS_INSTANCE` 兼容，只查当前流程实例。`BUSINESS_KEY` 先查当前实例，再查同一 `businessType + businessKey` 的其他实例；`AFFINITY_KEY` 再向前查同一 `affinityKey` 的全部历史实例。`affinityKey` 由业务在创建申请或发起流程时传入，表示跨提交保持不变的稳定聚合键（例如项目 ID，不要带版本号），按 `tenant + businessType` 隔离，创建后不可修改。跨实例查询先取最近实例、再取该实例内最近办理人，最多回溯最近 200 条记录；历史办理人不在当前候选集时继续向前回溯。三层都无有效候选、或流程未登记申请中心时，按 `nodeAffinityFallback` 回退：`CLAIM`（默认，待领取）、`ROUND_ROBIN`、`RANDOM`、`LEAST_TASKS`。自动派单审计记录 `nodeAffinityScope`、`nodeAffinityHit`（`PROCESS_INSTANCE`/`BUSINESS_KEY`/`AFFINITY_KEY`/`FALLBACK`）和 `nodeAffinityFallback`，便于回查命中层级。自动派单写 `AUTO_ASSIGN` 记录时，`operator_id`/`operator_name` 记录本次派单的真实承办人（`variables_json.assigneeUserId` 同值），不是触发节点进入的发起人或上一步办理人；流转记录接口按该字段返回 `operatorName`，业务页面显示“自动派单 · 承办人”。`NODE_AFFINITY` 且 `nodeAffinityFallback=CLAIM` 时，候选集为空仍保留角色候选组并进入待领取，流程继续推进；其它策略或回退值在候选为空时返回 `AUTO_ASSIGN_NO_CANDIDATE`，不转 admin，流程推进和状态更新一起回滚。
+审批节点配置 `assignmentMode` 缺失时按 `CLAIM` 兼容。设置为 `AUTO` 后，运行时从指定用户、角色、岗位、组织或组织主管展开当前租户有效成员，直接在节点事务内设置 assignee。`autoAssignmentStrategy` 缺失时按 `ROUND_ROBIN` 兼容；可为内置策略 `ROUND_ROBIN`、`LEAST_TASKS`、`AFFINITY`、`NODE_AFFINITY`、`TOTAL_TASKS`，或业务实现 `WorkflowAutoAssignmentStrategyProvider` 后声明的自定义策略码（内置编码保留，不允许自定义覆盖）。`ROUND_ROBIN` 只在轮询选中时推进 `last_assigned_user_id` 游标；`NODE_AFFINITY` 的亲和命中（实例/业务键/亲和键）是定向派单，不修改游标，只有无命中后的轮询兜底或平手轮询才推进。`LEAST_TASKS` 批量统计当前租户 `ACT_RU_TASK` 活动任务数（避免按候选人 N+1 查询），最少者唯一则选中，并列时按 `workloadTieBreaker`（默认 `ROUND_ROBIN`，可配 `RANDOM`）处理。`AFFINITY` 优先选择同一流程实例最近完成任务且仍在候选集中的用户，未命中时回退 `LEAST_TASKS`。`TOTAL_TASKS` 按累计有效工作量选择最少者：`workloadScope` 支持 `ALL`（默认，全部流程）、`PROCESS_DEFINITION`、`NODE`，分别可用 `workloadProcessDefinitionKey` / `workloadNodeKey` 指定范围，缺省时流程范围取当前实例的流程定义 Key、节点范围取当前节点 Key；`workloadDefinition` 支持 `COMPLETED_TASK`（默认，`workflow_task_record.action=COMPLETE` 按记录去重）和 `COMPLETED_PROCESS`（`workflow_process_participant.participant_type=COMPLETED_HANDLER` 按流程实例去重）；平手按 `workloadTieBreaker`（默认 `ROUND_ROBIN`，可配 `RANDOM`）。`ROUND_ROBIN` 平手推进游标，`RANDOM` 不推进。`NODE_AFFINITY` 优先选择同一节点最近处理过任务且仍在候选集中的用户；复用范围由 `nodeAffinityScope` 控制，缺失时按 `PROCESS_INSTANCE` 兼容，只查当前流程实例。`BUSINESS_KEY` 先查当前实例，再查同一 `businessType + businessKey` 的其他实例；`AFFINITY_KEY` 再向前查同一 `affinityKey` 的全部历史实例。`affinityKey` 由业务在创建申请或发起流程时传入，表示跨提交保持不变的稳定聚合键（例如项目 ID，不要带版本号），按 `tenant + businessType` 隔离，创建后不可修改。跨实例查询先取最近实例、再取该实例内最近办理人，最多回溯最近 200 条记录；历史办理人不在当前候选集时继续向前回溯。三层都无有效候选、或流程未登记申请中心时，按 `nodeAffinityFallback` 回退：`CLAIM`（默认，待领取）、`ROUND_ROBIN`、`RANDOM`、`LEAST_TASKS`。自动派单审计记录 `nodeAffinityScope`、`nodeAffinityHit`（`PROCESS_INSTANCE`/`BUSINESS_KEY`/`AFFINITY_KEY`/`FALLBACK`）和 `nodeAffinityFallback`，便于回查命中层级。自动派单写 `AUTO_ASSIGN` 记录时，`operator_id`/`operator_name` 记录本次派单的真实承办人（`variables_json.assigneeUserId` 同值），不是触发节点进入的发起人或上一步办理人；流转记录接口按该字段返回 `operatorName`，业务页面显示“自动派单 · 承办人”。`NODE_AFFINITY` 且 `nodeAffinityFallback=CLAIM` 时，候选集为空仍保留角色候选组并进入待领取，流程继续推进；其它策略或回退值在候选为空时返回 `AUTO_ASSIGN_NO_CANDIDATE`，不转 admin，流程推进和状态更新一起回滚。 候选集为空时 `TOTAL_TASKS` 同样返回 `AUTO_ASSIGN_NO_CANDIDATE`并回滚。业务 SPI 扩展点位于 `mango-workflow-api` 的 `WorkflowAutoAssignmentStrategyProvider`（`strategyCode()` + `select(WorkflowAutoAssignmentContext)`，上下文包含租户、流程实例/定义、任务、业务键、候选集合和变量）。单体部署把 Provider 声明为同一应用内的 Spring Bean；微服务部署把 Provider 作为 workflow 服务宿主侧的扩展包/自动配置 Bean 加载（接口在 `mango-workflow-api`，业务 BFF 不能跨进程直接注入 Bean）。返回值必须是当前候选集内的稳定 `userId`；Provider 缺失、抛出异常、返回空或非候选时统一回落 `ROUND_ROBIN`，不绕过候选、出勤、租户和权限校验。
 
 ### 3.4 设计器候选数据 Provider
 
@@ -266,7 +266,7 @@ WorkflowProcessWithdrawResultVO result = workflowProcessApi.withdraw(withdraw).g
 
 释放只清空承办人并补齐当前候选人，不删除多实例子任务、不改审批人集合，所以会签和依次审批的计票口径不变。释放后的任务写入任务级标记 `mangoReleasedToPool`，运行时推进不再对它自动派单；节点再次进入会生成新任务，自动派单照常生效。释放前会按节点配置重新解析候选人，解析不出候选人时直接失败并保留原承办人，避免产生无人可领的任务。
 
-管理员用 `POST /workflow/tasks/reassign` 处置承办人请假、调岗、离职或派错人：传 `targetUserId` 改派给具体人，传 `pool=true` 回收进候选池。回收进池和释放共用同一条来源白名单，也不要求调用者是当前承办人；改派给具体人同样只受 `workflow:task:reassign` 权限点约束，按人展开和指定类任务只能改派给具体人。改派要求当前租户启用成员，台账记录实际办理人和原承办人。转办、改派和退回指定都写入 `assignSource`，接手人不能再把这些任务放回池子。
+管理员用 `POST /workflow/tasks/reassign` 处置承办人请假、调岗、离职或派错人：传 `targetUserId` 改派给具体人，传 `pool=true` 回收进候选池。接口只要求登录，服务端校验调用者是平台管理员（`admin` 账号或持有 `ROLE_ADMIN` 角色）或当前流程定义 `adminUsers` 中的流程管理员；普通用户不能改派他人任务。回收进池和释放共用同一条来源白名单，也不要求调用者是当前承办人；按人展开和指定类任务只能改派给具体人。改派要求当前租户启用成员，台账记录实际办理人和原承办人。转办、改派和退回指定都写入 `assignSource`，接手人不能再把这些任务放回池子。
 
 平台写入 Flowable `ASSIGNEE_` 的值统一为登录用户名，无法解析用户名时回落用户 ID；历史数据里同时存在用户 ID 和用户名，读取侧仍按双形态解析。`GET /workflow/tasks/assignee-options` 按节点配置返回当前时候选成员，供转办和改派选择目标办理人，自动派单任务没有候选身份链也能拿到清单。
 
@@ -352,7 +352,7 @@ public class ExpenseWorkflowEventSubscriber implements DomainEventSubscriber {
 | 记录办理动作审计 | `workflow.task.completed` | 该事件只表示当前任务刚完成，不代表下一节点快照已刷新。 |
 | 回写业务通过状态 | `workflow.process.completed` | 流程正常结束后发布。 |
 | 回写业务驳回状态 | `workflow.process.rejected` | 流程被驳回后发布。 |
-| 回写业务撤回状态 | `workflow.process.withdrawn` | 申请人成功撤回运行中流程后发布，payload 包含撤回原因和 `ended=true`。 |
+| 回写业务撤回状态 | `workflow.process.withdrawn` | 同租户内有权限的用户成功撤回运行中流程后发布，payload 包含撤回原因、操作人和 `ended=true`。 |
 | 做流程结束清理 | `workflow.process.ended` | 驳回、撤回或终止都会触发。 |
 
 事件订阅方应把 `eventId`、`processInstanceId + completedTaskId` 或 `businessType + businessKey + eventType` 作为幂等键，避免跨实例或跨服务投递时重复回写业务状态。
@@ -412,6 +412,8 @@ registerMangoWorkflowAdminPages();
 | `components/runtimeForm` | `business-component` | 运行时表单组件导出。 |
 | `components/businessApply` | `business-component` | 业务申请组件导出。 |
 | `components/businessApproval` | `business-component` | 业务审批组件导出。 |
+
+`WorkflowApprovalTimeline` 只展示操作人、动作（`actionName`）、意见等可读字段，不渲染内部 `taskDefinitionKey`；节点名称请用 `taskName` 或 `WorkflowNodeTimeline`。
 
 页面注册 key：
 
@@ -617,7 +619,7 @@ mango-workflow-starter/src/main/resources/META-INF/mango/resources/workflow-comm
 - 数据范围配置为「全部」但当前用户没有 `workflow:task:all` 时，平台退化成本人范围并记一条 WARN，避免只配了列表权限的用户看到全租户任务；`TENANT` / `CUSTOM` 两种模式在本接口一律退化成本人范围并记 WARN（不做静默放开，也不让列表页 500）。
 - `scope=ALL` 表示调用方明确要跨人视图，服务端仍校验 `workflow:task:all`，缺少权限返回 `TASK_QUERY_FORBIDDEN`。
 - 业务申请可见性只在传入 `businessKeys` 且业务模块注册了 `WorkflowBusinessApplyDataPermissionProvider` 时参与收窄；不传 `businessKeys` 时不做逐申请 Provider 过滤，范围由租户、`scope` 和权限码决定。未注册 Provider 时本接口不做"申请人本人"兜底，因为该兜底属于按 ID 读详情的语义，与批量管理视图不兼容。
-- 排序 `NULL` 归尾：`endTime`、`claimTime` 为空的任务在 `asc` 和 `desc` 下都排在最后。
+- 排序 `NULL` 归尾：`endTime`、`claimTime` 为空的任务在 `asc` 和 `desc` 下都排在最后。`claimTime` 与列表展示值同口径：任务无 `ACT_HI_TASKINST.CLAIM_TIME_` 时（平台派单任务）取 `workflow_business_apply_current_task.claim_time` 快照参与排序。
 - `returned` 表示该申请是否发生过退回（依据 `workflow_task_record.action = 'RETURN'`）。退回不改变 `apply_status`，因此"退回待修改"用 `applyStatus=IN_APPROVAL + returned=true` 表达，不新增平台状态值。
 - `lastReturnAt` / `lastReturnTarget` 表示该申请最近一次退回的时间和目标节点，取自最新一条 `RETURN` 动作记录的 `variables_json.targetTaskDefinitionKey`。
 - `cancelCause` 是机器可读的原因：`CANCELED` 任务恒有值（`REJECTED` = 所在申请被驳回、`WITHDRAWN` = 申请已撤回、`TERMINATED` = 流程已终止/取消、`OTHER` = 被牵连作废等其他终止），`DONE` 任务在该任务上有驳回/退回处理记录时也有值（`REJECTED` / `RETURNED`），其余状态为 `null`。`deleteReason` 保留引擎原始文案，只能用于排查，不能用于状态判断。
@@ -629,7 +631,7 @@ mango-workflow-starter/src/main/resources/META-INF/mango/resources/workflow-comm
   - 五个细状态互斥且覆盖全量：`TERMINATED` 是「有 `DELETE_REASON_`、本人既没驳回也没退回、申请状态不是 `WITHDRAWN`」的兜底桶，因此任意一行任务恰好命中一个细状态，`statuses=[DONE, CANCELED]` 与不限状态的行集完全一致（集成测试用「六态计数之和 == 总数 + 两两行集不相交」钉住这条性质）。
 - `statuses=[DONE]` 返回「本人办过」的任务：常规完成，外加**本人驳回或退回、随后流程实例被删除**的任务；本人未办理、被牵连终止的任务落在 `CANCELED` / `TERMINATED`，不会混进「已办理」。
 - `assigneeIds` 接受业务 `user_id`：引擎 `ASSIGNEE_` 存的是用户名时，平台通过 `identity_user.username` 映射，并强制经 `tenant_member` 校验该用户属于任务所在租户，跨租户同名用户不会串号。
-- `sortBy=claimTime` 在本接口的 SQL 层可排序（与引擎 API 不同），仍保持空值归尾。
+- `sortBy=claimTime` 在本接口的 SQL 层可排序（与引擎 API 不同），仍保持空值归尾；排序键用 `coalesce(ACT_HI_TASKINST.CLAIM_TIME_, workflow_business_apply_current_task.claim_time)`，平台派单任务按快照时间升降序正确翻转，不会因引擎认领时间为空全部落到 `ID_` 兜底。
 - 本接口按行同时填充用户态字段 `claimable`、`unclaimable`、`releasable`：`releasable` 只取决于任务事实，`claimable`、`unclaimable` 取决于调用者，与 `scope` 取值无关（`scope=ALL` 时他人任务也会给出自己的 `claimable`，`unclaimable` 恒为 `false`）。`claimStatus=NONE` 表示未认领且候选用户、候选组都为空，即「当前无人可领」，与运行态任务详情一致。
 - `applyKeyword` 可选：模糊匹配申请编号（`apply_code`）、申请标题（`apply_title`）、申请摘要（`apply_summary`）三列中的任意一列；输入里的 `%`、`_`、`\` 按字面匹配。它和 `keyword` 互不替代，可以同时传：`keyword` 只匹配任务名称和节点定义 Key。
 - 业务需要按自己的业务字段（保函种类、受益人、版本状态等）精确多选筛选时，创建申请时通过 `filterAttributes` 登记键值，列表查询用 `applyAttributeFilters`；版本状态这类提交后会变化的值用 `PUT /workflow/business-applies/filter-attributes`（请求体传 `applyId` 与新的属性数组）整体覆盖刷新。属性按申请保存，同一业务键多轮申请各自保留自己的值，查 V2 的属性只返回 V2 的任务。属性由业务写入，平台不做业务表回读，业务漏更新会被筛选结果直接体现。
@@ -778,7 +780,7 @@ Workflow 参数校验约束统一由 `mango-workflow-api` 的 `XxxApi` 契约声
 |------|------|--------|
 | 发起流程 | `POST /workflow/processes/start` | `workflow:process:start` |
 | 创建业务申请并发起流程 | `POST /workflow/processes/start-business` | `workflow:process:start` |
-| 撤回运行中的业务审批 | `POST /workflow/processes/withdraw` | `workflow:process:withdraw`，且只能由原申请人操作 |
+| 撤回运行中的业务审批 | `POST /workflow/processes/withdraw` | `workflow:process:withdraw`，同租户内有权限的用户可操作 |
 | 我的发起 | `GET /workflow/processes/initiated` | `workflow:task:list` |
 | 流程详情 | `GET /workflow/processes/detail` | `LOGIN`，仅要求登录 |
 | 流程历史 | `GET /workflow/processes/history` | `workflow:process:detail` |
@@ -813,7 +815,7 @@ Workflow 参数校验约束统一由 `mango-workflow-api` 的 `XxxApi` 契约声
 | 认领并返回结果 | `POST /workflow/tasks/claim-result` | `workflow:task:claim` |
 | 释放 | `POST /workflow/tasks/unclaim` | `workflow:task:unclaim` |
 | 释放并返回结果 | `POST /workflow/tasks/unclaim-result` | `workflow:task:unclaim` |
-| 改派或回收进候选池 | `POST /workflow/tasks/reassign` | `workflow:task:reassign` |
+| 改派或回收进候选池 | `POST /workflow/tasks/reassign` | 登录；平台管理员或当前流程定义管理员 |
 | 查询任务可选办理人 | `GET /workflow/tasks/assignee-options?taskId=` | `workflow:task:list` |
 | 待办统计 | `GET /workflow/tasks/todo/summary` | `workflow:task:list` |
 | 我的任务统计 | `GET /workflow/tasks/my/summary` | `workflow:task:list` |
@@ -877,7 +879,7 @@ taskRuntimeApi.returnTask(command);
 | `workflow.task.unclaimed` | 候选任务释放并刷新当前任务快照后 | 同步待领取状态和候选人。 |
 | `workflow.process.completed` | 流程正常完成后 | 回写业务通过状态。 |
 | `workflow.process.rejected` | 流程被驳回后 | 回写业务驳回状态。 |
-| `workflow.process.withdrawn` | 原申请人成功撤回运行中流程后 | 回写业务撤回状态；包含原因、申请人、操作人和 `ended=true`。 |
+| `workflow.process.withdrawn` | 同租户内有权限的用户成功撤回运行中流程后 | 回写业务撤回状态；包含原因、申请人、操作人和 `ended=true`。 |
 | `workflow.process.ended` | 流程被驳回、撤回或终止后 | 做流程结束类清理。 |
 
 事件通过 `mango-infra-event` 的 `IDomainEventPublisher` 发布。单体单实例默认可使用内存总线；单体多实例、微服务或微服务多实例部署时，应启用 `mango.event.outbox.enabled=true`，跨进程分发再配置 `mango.event.transport=redis-stream`。事件是至少一次投递语义，订阅方必须按 `eventId`、`processInstanceId + completedTaskId` 或业务主键自做幂等。需要同步拿到刷新后快照的前端/业务调用，不要依赖异步事件回读，应使用 `complete-result` 或 `return` 响应。业务订阅方只使用 `mango-workflow-api` 中的 `WorkflowEventTypes` 和 `WorkflowEventPayloadVO` 作为契约，禁止引用 workflow core 事件实现类。

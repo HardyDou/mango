@@ -83,7 +83,7 @@ public class TiffFilePreviewImpl implements FilePreview {
             } else {
                 // 如果已有缓存，直接渲染预览
                 if ("pdf".equalsIgnoreCase(tifPreviewType)) {
-                    model.addAttribute("pdfUrl", WebUtils.encodeFileName(cacheName));
+                    model.addAttribute("pdfUrl", FileHandlerService.toPublicPath(WebUtils.encodeFileName(cacheName)));
                     return PDF_FILE_PREVIEW_PAGE;
                 } else if ("jpg".equalsIgnoreCase(tifPreviewType)) {
                     List<String> imgCache = fileHandlerService.getImgCache(cacheName);
@@ -180,13 +180,13 @@ public class TiffFilePreviewImpl implements FilePreview {
                 if (response.isFailure()) {
                     return otherFilePreview.notSupportedFile(model, fileAttribute, response.getMsg());
                 }
-                model.addAttribute("currentUrl", fileHandlerService.getRelativePath(response.getContent()));
+                model.addAttribute("currentUrl", fileHandlerService.getPublicPath(response.getContent()));
                 if (ConfigConstants.isCacheEnabled()) {
                     // 加入缓存
                     fileHandlerService.addConvertedFile(fileName, fileHandlerService.getRelativePath(outFilePath));
                 }
             } else {
-                model.addAttribute("currentUrl", WebUtils.encodeFileName(fileName));
+                model.addAttribute("currentUrl", FileHandlerService.toPublicPath(WebUtils.encodeFileName(fileName)));
             }
             return TIFF_FILE_PREVIEW_PAGE;
         }

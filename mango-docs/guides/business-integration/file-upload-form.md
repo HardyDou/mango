@@ -1,5 +1,11 @@
 # 文件上传表单接入
 
+> 模块契约版本（`mango-file=1`）只是跨进程兼容性声明：上传、下载、预览的接口路径、参数与返回结构不变，
+> 本指南描述的接入方式无需调整；升级时若看到 `Mango module contract mismatch`，说明消费方 `-starter-remote`
+> 与提供方版本不一致，按提示对齐依赖版本即可。
+
+> Infra 边界清理影响说明：本次只调整 `mango-infra-*` 模块边界、测试归属与模块注册元数据，文件上传、下载、预览接口和表单接入方式不变。
+
 ## 1. 适用场景
 
 业务表单需要上传合同、图片、附件或导入文件，并在详情页回显、下载或预览。
@@ -317,3 +323,9 @@ pnpm -F @mango/file test
 
 > 压缩包内文件预览说明（业务契约不变）：压缩包条目由预览引擎按自身解包目录读取，不再回源业务站点，因此业务无需把自身域名加入 `trust.host`，也无需为包内文件另建下载端点；条目取不到时提示「预览服务取不到该文件（可能已被清理），请重新打开压缩包或下载原文件」，转换未启用提示「未启用 Office 转换，可下载查看」，类型不支持提示「该类型暂不支持在线预览，可下载查看」——三类不再统一兜底成「文件不存在或已被删除」。上传接口、`fileId` 契约、预览页地址与验收点均不变；反代需透传 `X-Forwarded-*` 并把 `/api/*` 转给预览应用。
 > 压缩包条目参数非法时的失败形态（无影响）：条目地址里的 `kkCompressfileKey`/`kkCompressfilepath` 若带 `..` 段，过滤器直接 403；即便被已授信站点放行，解析失败也按上面的「取不到该文件」提示返回，不再出现 500。业务侧无需改动。
+
+> Office 转换来源（无影响）：预览的 docx/xlsx/pptx → PDF 由 fileproc 的 Aspose 转换器完成（`office.plugin.enabled` 默认 false，镜像无需安装 LibreOffice），转换产物仍由应用出页；上传接口、`fileId` 契约与权限边界均不变。中文字体缺失由 Aspose 字体替换表映射到 Noto/文泉驿，不改变渲染入口。
+
+> Issue #1532 影响说明（业务契约不变）：压缩包内 `doc`/`docx`/`ppt`/`pptx`/`odt`/`ods`/`odp` 条目预览与单独上传的 Office 文件一致——引擎 Office 插件未启用时回退平台 `ConvertApi` 转 PDF 展示（`OfficePdfConverters`），不再出现「Mango 文件预览暂未启用 Office 转换能力」而包内同类型文件单独却可预览的差异；仅在没有任何可用转换实现时才提示未启用转换。失败页（未启用转换 / 引擎回源失败 / 类型不支持）均提供「下载文件」入口，走 `GET /file-preview/files/preview-source?token=...`（源文件 token 鉴权、附件下载），压缩包条目下载为 `/compressed-file?...&download=true`。上传接口、`fileId`/`fileIds` 契约、权限与租户边界不变。
+
+> PDF 签章拖拽定位组件影响说明（上传与预览契约不变）：`@mango/file` 新增 `MangoPdfStampLocator` 公共组件与 `previewContentByToken`、`previewProgress`、`previewArtifact` 预览令牌接口封装。业务表单仍只保存 `fileId`，上传、回显、预览、下载接口和权限、租户边界不变；需要在 PDF 页面上放置或调整签章位置时，将 `fileId`、签章模板与回显位置通过 props 传入组件，组件按预览令牌契约读取文件后由 `confirm` 回调返回页码与毫米坐标，坐标随业务表单自行保存。

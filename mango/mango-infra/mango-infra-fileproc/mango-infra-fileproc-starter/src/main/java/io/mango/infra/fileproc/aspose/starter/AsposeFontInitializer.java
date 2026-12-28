@@ -115,7 +115,9 @@ public class AsposeFontInitializer implements InitializingBean {
                 missing.add(required);
             }
         }
-        if (!missing.isEmpty()) {
+        List<String> uncovered = uncoveredBySubstitution(missing, available);
+        if (!uncovered.isEmpty()) {
+            missing = uncovered;
             reportFontProblem("Aspose 字体自检：缺少字体 " + missing + "（已启用 " + enabledProducts
                     + "）。中文族名（如「宋体」）由 Aspose 内置映射解析到 SimSun，不会出现在字体枚举里；"
                     + "请安装对应字体，或用 mango.fileproc.aspose.fonts-folders 追加字体目录。", enabledProducts);
@@ -130,6 +132,26 @@ public class AsposeFontInitializer implements InitializingBean {
      *
      * <p>只有 {@code mango.fileproc.aspose.font-check-fatal=true} 时才升级为启动失败。</p>
      */
+    /**
+     * 过滤掉已被字体替换表覆盖的缺失字体：{@code SimSun} 这类商业字体装不上，
+     * 由替换表映射到 Noto/文泉驿等可用字体，此时不是问题，不该按 ERROR 报。
+     */
+    private List<String> uncoveredBySubstitution(List<String> missing, Set<String> available) {
+        Map<String, List<String>> substitutions = asposeProperties.getFontSubstitutions();
+        List<String> uncovered = new ArrayList<>();
+        for (String required : missing) {
+            List<String> candidates = substitutions == null ? null : substitutions.get(required);
+            boolean covered = candidates != null && candidates.stream().anyMatch(available::contains);
+            if (!covered) {
+                uncovered.add(required);
+            }
+        }
+        if (uncovered.isEmpty()) {
+            LOGGER.info("Aspose 字体自检通过：{} 由字体替换表覆盖（替换表条目 {} 个）", missing, substitutions.size());
+        }
+        return uncovered;
+    }
+
     private void reportFontProblem(String message, List<AsposeProduct> enabledProducts) {
         if (asposeProperties.isFontCheckFatal()) {
             throw new IllegalStateException(message + "（font-check-fatal=true，启动中止）");

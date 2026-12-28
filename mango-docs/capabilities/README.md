@@ -8,15 +8,15 @@
 
 | 层级 | 能力范围 | 作用 |
 |---|---|---|
-| 基础设施 | Context、Persistence、Event、KV、Web、Feign、Fileproc、Realtime、Sensitive、Module | 为上层模块提供上下文、数据、通信、文件处理和运行时基础。 |
-| 平台模块 | Auth、Identity、Org、Authorization、Access、System、Resource、File、Workflow、Job、Notice 等 | 提供可被业务项目复用的后端业务能力。 |
+| 基础设施 | Context、Persistence、Event、KV、Web、Feign、Fileproc、Sensitive、Module | 为上层模块提供上下文、数据、通信、文件处理和运行时基础。 |
+| 平台模块 | Auth、Identity、Org、Authorization、Access、System、Platform Event、Resource、File、Workflow、Job、Notice、Realtime 等 | 提供可被业务项目复用的后端业务能力。 |
 | 前端能力 | Admin Shell、Admin Pages、Common、Form、RBAC、File、Workflow、Job 等 | 提供管理端运行壳、页面注册、公共组件和领域页面。 |
 | 业务项目能力 | Business Starter、Mango CLI、Business PMO | 创建业务项目、初始化环境、接入能力和执行交付流程。 |
 | 文档与治理 | PMO rules、templates、designs、plans、evidence | 约束研发过程，记录设计决定和可复核交付事实。 |
 
 ## 2. 基础设施能力
 
-后端编译与运行基线为 Java 21，Maven 使用 `--release 21`；Context、Crypto、Org、System 和应用宿主统一继承该基线。入口见 [Parent README](../../mango/mango-parent/README.md)、[App README](../../mango/mango-app/README.md) 和 [Infra Test README](../../mango/mango-infra/mango-infra-test/README.md)。
+后端编译与运行基线为 Java 21，Maven 使用 `--release 21`；Context、Crypto、Org、System 和应用宿主统一继承该基线。入口见 [Parent README](../../mango/mango-parent/README.md) 和 [App README](../../mango/mango-app/README.md)。
 
 [Common README](../../mango/mango-common/README.md) 提供公共模型入口；`PageResult.of` 对 `size <= 0` 返回 `pages=0`，保留原始 page、size、total 值。Resource 和 Workflow 的初始化与契约说明仍以各自 README 为准，测试路径或历史升级 fixture 不作为生产初始化入口。
 
@@ -24,12 +24,12 @@
 |---|---|---|---|
 | Context | 保存当前请求、用户、租户、应用和登录域上下文。 | 不负责登录、授权或业务数据。 | [Context README](../../mango/mango-infra/mango-infra-context/README.md) |
 | Persistence | 提供数据源、租户隔离、Flyway、Mapper 和持久化基础。 | 不负责业务实体和业务规则。 | [Persistence README](../../mango/mango-infra/mango-infra-persistence/README.md) |
-| Event | 发布和消费领域事件，支持本地总线和 Outbox 传递。 | 不决定业务状态机和订阅方幂等语义。 | [Event README](../../mango/mango-infra/mango-infra-event/README.md) |
+| Event | 提供领域事件契约、进程内发布订阅和本地 Outbox；跨服务 transport 由平台事件模块显式启用。 | 不决定业务状态机和订阅方幂等语义。 | [Event README](../../mango/mango-infra/mango-infra-event/README.md) |
 | KV | 提供 Memory、Redis、JDBC 等键值、锁和临时状态存储。 | 不替代业务数据库。 | [KV README](../../mango/mango-infra/mango-infra-kv/README.md) |
 | Web | 提供 HTTP、请求上下文、错误响应和 Web 安全基础。 | 不定义具体业务 API。 | [Web README](../../mango/mango-infra/mango-infra-web/README.md) |
 | Feign | 提供服务间 HTTP 调用和远程 API 适配。 | 不负责业务重试策略和数据权限。 | [Feign README](../../mango/mango-infra/mango-infra-feign/README.md) |
 | Fileproc | 提供 Office、PDF、图片和文档转换处理。PDF 压缩使用 Ghostscript 重写结构并降采样图像，保留矢量文字。 | 不保存文件记录或决定文件权限。 | [Fileproc README](../../mango/mango-infra/mango-infra-fileproc/README.md) |
-| Realtime | 提供 WebSocket、SSE 和跨实例实时消息传递。 | 不负责消息业务模板和接收人规则。 | [Realtime README](../../mango/mango-infra/mango-infra-realtime/README.md) |
+| Realtime | 提供 WebSocket、SSE 和跨实例实时消息传递；平台服务显式启用 server，业务服务使用 remote client。 | 不负责消息业务模板和接收人规则。 | [Realtime README](../../mango/mango-platform/mango-realtime/README.md) |
 | Sensitive | 提供敏感字段处理和安全边界。 | 不拥有业务密钥或租户权限模型。 | [Sensitive README](../../mango/mango-infra/mango-infra-sensitive/README.md) |
 | Module | 提供模块元数据、装配和运行态诊断。 | 不替代模块自身健康检查。 | [Module README](../../mango/mango-infra/mango-infra-module/README.md) |
 
@@ -52,6 +52,7 @@
 | 模块 | 能做什么 | 说明入口 |
 |---|---|---|
 | System | 管理系统字典、系统参数、国际化消息和系统基础数据。 | [System README](../../mango/mango-platform/mango-system/README.md) |
+| Platform Event | 提供平台系统事件查询/详情/重消费接口以及跨服务事件 transport 的显式装配，仅平台服务声明 `/system/events` 模块。 | [Platform Event README](../../mango/mango-platform/mango-platform-event/README.md) |
 | Resource Registry | 收集资源声明，按 Handler 同步菜单、字典、流程定义、文件配置等初始化资源；消息模板等运营可改数据使用 `SYNC_ONCE`。 | [Resource README](../../mango/mango-platform/mango-resource/README.md) |
 | Domain | 管理业务域及其基础配置。 | [Domain README](../../mango/mango-platform/mango-domain/README.md) |
 | Calendar | 管理日历、工作日和时间规则。 | [Calendar README](../../mango/mango-platform/mango-calendar/README.md) |
@@ -63,7 +64,7 @@
 |---|---|---|
 | File | 管理文件记录、存储配置、上传、下载、访问、信息编辑、内容替换和归档。 | [File README](../../mango/mango-platform/mango-file/README.md) |
 | File Preview | 管理文档预览入口、转换状态和预览产物。 | [File Preview README](../../mango/mango-platform/mango-file-preview/README.md) |
-| Workflow | 管理流程定义、业务申请、审批任务、办理人和审批进度；退回可指定目标办理人；角色/岗位/组织审批人在节点进入时按 `approvalMode` 展开为每人一条任务（或签一人办结、会签按比例、依次按序），成员变化对下一次提交生效；自动派单支持轮询、任务量最少、流程亲和和节点亲和；按业务类型查询全部任务（业务主键可选，含在途、已办理、已终止，范围 `SELF`/`ALL`）；申请关键字 `applyKeyword` 模糊匹配申请编号、申请标题和申请摘要（摘要推荐 `名称：值，名称：值` 结构承载可检索业务字段）；申请可筛属性 `filterAttributes` 支持不少于 20 个业务自定义键值、多值字段和 `applyAttributeFilters` 精确筛选（条件间且、条件内或），可按 `applyTime` 排序并用 `applyTimeBegin/End` 过滤，同一批属性进入事件载荷 `applyAttributes` 和通知变量 `applyAttribute_<key>`；按业务键读取审批流转记录（发起/认领/通过/退回/驳回，多实例扁平返回，无行级数据权限）；默认通知可用 `mango.workflow.notice.enabled` 关闭，查看目标支持在申请快照 `customConfig` 中声明 `viewPath`、`viewQuery`、`viewActionLabel`（对待办提醒和终态通知都生效），`viewActionEnabled=false` 时不注入默认按钮。 | [Workflow README](../../mango/mango-platform/mango-workflow/README.md) |
+| Workflow | 管理流程定义、业务申请、审批任务、办理人和审批进度；退回可指定目标办理人；角色/岗位/组织审批人在节点进入时按 `approvalMode` 展开为每人一条任务（或签一人办结、会签按比例、依次按序），成员变化对下一次提交生效；自动派单支持轮询、任务量最少（批量统计）、累计有效工作量 `TOTAL_TASKS`、流程亲和和节点亲和，并支持业务通过 `WorkflowAutoAssignmentStrategyProvider` SPI 扩展自定义策略（失败回落轮询，亲和命中不推进轮询游标）；按业务类型查询全部任务（业务主键可选，含在途、已办理、已终止，范围 `SELF`/`ALL`）；申请关键字 `applyKeyword` 模糊匹配申请编号、申请标题和申请摘要（摘要推荐 `名称：值，名称：值` 结构承载可检索业务字段）；申请可筛属性 `filterAttributes` 支持不少于 20 个业务自定义键值、多值字段和 `applyAttributeFilters` 精确筛选（条件间且、条件内或），可按 `applyTime` 排序并用 `applyTimeBegin/End` 过滤，同一批属性进入事件载荷 `applyAttributes` 和通知变量 `applyAttribute_<key>`；按业务键读取审批流转记录（发起/认领/通过/退回/驳回，多实例扁平返回，无行级数据权限）；默认通知可用 `mango.workflow.notice.enabled` 关闭，查看目标支持在申请快照 `customConfig` 中声明 `viewPath`、`viewQuery`、`viewActionLabel`（对待办提醒和终态通知都生效），`viewActionEnabled=false` 时不注入默认按钮。 | [Workflow README](../../mango/mango-platform/mango-workflow/README.md) |
 | Job | 管理定时任务、任务执行、调度状态和执行记录。 | [Job README](../../mango/mango-platform/mango-job/README.md) |
 | Notice | 管理站内消息、公告、通知渠道、消息模板和投递记录。 | [Notice README](../../mango/mango-platform/mango-notice/README.md) |
 | Numgen | 管理编号规则和业务编号生成。 | [Numgen README](../../mango/mango-platform/mango-numgen/README.md) |

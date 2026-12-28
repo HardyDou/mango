@@ -1,3 +1,28 @@
+## 1.5.7
+
+- 随 Mango 1.17.7 发布：同步工作流出勤过滤、运行时派单开关与用户出勤维护，并包含模块路径 metadata 解析修复后的 Maven 版本矩阵。
+- Maven 版本矩阵锁定到 Maven `1.17.7` 与同批次 206 个发布坐标；`@mango/pmo` 保持 `1.7.3`。
+
+## 1.5.6
+
+- 随 Mango 1.17.6 发布：CLI 生成与检查使用的 Maven 依赖坐标同步为 `io.mango.platform.realtime:mango-realtime-*`，并更新事件与授权 OpenAPI 文档模块路径。
+- Maven 版本矩阵锁定到 Maven `1.17.6` 与同批次 205 个发布坐标；`@mango/pmo` 升级到 `1.7.3`。
+
+## 1.5.5
+
+- 随 Mango 1.17.5 发布：内部调用统一鉴权、bootstrap finalize 运行时资源保护、Feign 异常统一返回、工作流访问降级、主题 light-5 修复与文件预览引擎修复。
+- Maven 版本矩阵锁定到 Maven `1.17.5` 与同批次发布坐标；`@mango/pmo` 无本批变更。
+
+## 1.5.4
+
+- 随 Mango 1.17.4 发布：文件预览链路修复（统一预览前缀、远程预览产物 multipart 上传、文件服务 10GB multipart 上限）。
+- Maven 版本矩阵锁定到 Maven `1.17.4` 与同批次发布坐标；`@mango/pmo` 无本批变更。
+
+## 1.5.3
+
+- 随 Mango 1.17.3 发布：参与方资源登记与远程资源派发、模块寻址自报与网关路由刷新、远程 starter 补齐。
+- Maven 版本矩阵锁定到 Maven `1.17.3` 与同批次发布坐标；`@mango/pmo` 无本批变更。
+
 ## 1.5.2
 
 - 随 Mango 1.17.2 发布：迁移/资源/拓扑清单改以 classpath 与拓扑推导为准，启动期点名配置与实际不一致。

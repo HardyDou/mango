@@ -86,6 +86,23 @@ class WorkflowTaskHistoryMapperIntegrationTest {
     }
 
     @Test
+    void sortsDispatchedTasksBySnapshotClaimTimeInBothDirections() {
+        // T1/T6 是引擎派单任务：ACT_HI_TASKINST.CLAIM_TIME_ 为空，领取时间只存在 current_task 快照里
+        insertApply(50L, TENANT_ID, "RC5", "IN_APPROVAL", 210L, "P5",
+                "GR20260105000005", "保函风控审核_派单排序", "廊坊硕坚 / 履约保函");
+        insertTask("T6", "初审", "FIRST_REVIEW", "P5", "erin",
+                LocalDateTime.of(2026, 1, 1, 10, 0), null, null, null);
+        jdbcTemplate.update("insert into workflow_business_apply_current_task "
+                        + "(id, apply_id, process_instance_id, task_id, assign_source, claim_time, arrived_at) "
+                        + "values (?, ?, ?, ?, ?, ?, ?)",
+                9003L, 50L, "P5", "T6", "AUTO_ASSIGN",
+                LocalDateTime.of(2026, 1, 1, 10, 1), LocalDateTime.of(2026, 1, 1, 10, 0));
+
+        assertThat(taskIdsOf(claimTimeCriteria("asc"))).containsExactly("T1", "T6", "T2", "T3");
+        assertThat(taskIdsOf(claimTimeCriteria("desc"))).containsExactly("T6", "T1", "T2", "T3");
+    }
+
+    @Test
     void readsAssignSourceAndSnapshotClaimTimeWithoutDuplicatingRows() {
         WorkflowTaskHistoryCriteria criteria = criteria(List.of("RC1"));
 
@@ -662,6 +679,18 @@ class WorkflowTaskHistoryMapperIntegrationTest {
         assertThat(links).hasSize(1);
         assertThat(links.get(0).getUserId()).isEqualTo("alice");
         assertThat(links.get(0).getGroupId()).isEqualTo("ROLE_REVIEWER");
+    }
+
+    private WorkflowTaskHistoryCriteria claimTimeCriteria(String direction) {
+        return WorkflowTaskHistoryCriteria.builder()
+                .tenantId(TENANT_ID)
+                .businessType(BUSINESS_TYPE)
+                .includeTodo(true)
+                .includeDone(true)
+                .includeCanceled(true)
+                .sortColumn("claimTime")
+                .sortDirection(direction)
+                .build();
     }
 
     private WorkflowTaskHistoryCriteria criteria(List<String> businessKeys) {

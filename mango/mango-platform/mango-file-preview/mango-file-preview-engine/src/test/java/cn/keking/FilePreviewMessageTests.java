@@ -22,6 +22,8 @@ class FilePreviewMessageTests {
         assertTrue(template.contains("Mango 文件预览"));
         assertTrue(template.contains("文件暂时无法在线预览"));
         assertTrue(template.contains("请联系管理员检查预览服务配置"));
+        assertTrue(template.contains("<#if downloadUrl??>"));
+        assertTrue(template.contains("class=\"download-link\""));
         assertFalse(template.contains("kk开源社区"));
         assertFalse(template.contains("知识星球"));
     }

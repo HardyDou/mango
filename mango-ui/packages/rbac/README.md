@@ -136,6 +136,7 @@ const users = await userApi.page({ pageNum: 1, pageSize: 20 });
 | 新增/编辑 | 在弹窗表格内直接新增、编辑、保存或删除                         |
 | 数据资源  | 使用树形选择器，只展示 list 类资源，通常对应业务查询权限码     |
 | 范围模式  | 支持 `ALL`、`SELF`、`SELF_ORG`、`SELF_ORG_AND_CHILDREN`、`ORG` |
+| 包含下级  | `SELF_ORG`/`ORG` 可勾选 `includeChildren`，编辑保存与列表展示均保留该配置；`SELF_ORG_AND_CHILDREN` 固定包含下级 |
 | 用户生效  | “本人部门”类范围按成员管理里的主部门动态生效                   |
 
 给部门管理员配置数据权限时，不需要为每个部门创建不同角色。维护一个部门管理员角色，数据范围选“本人部门”或“本人部门及下级”；再到成员管理给用户设置主部门并分配这个角色即可。
@@ -208,6 +209,7 @@ const users = await userApi.page({ pageNum: 1, pageSize: 20 });
 - Issue #805 待发布修复在 `postApi` 边界将后端分页字段 `total`、`current`、`size` 的 numeric string 转为 number，并将已确认的 Element Plus Radio value 用法从废弃 `label` 迁移到 `value`。后端大 ID 仍按字符串传递；岗位分页 API、表单值、页面 key、菜单、权限和租户语义不变。
 
 - 本次用户管理页新增锁定状态、密码状态、解锁按钮常驻展示、重置密码弹窗和首次登录密码提示。用户列表仍使用 `userApi` 既有接口，只是把重置密码从 prompt 改成完整表单并统一接入密码策略提示；`system:user:unlock` 需要后端权限资源和角色授权同时生效，未授权时按钮会禁用或接口会返回无权限。该变更不改变用户列表、角色授权、组织和岗位页面的 component key、页面注册方式和接口路径。
+- Issue #1636 用户管理页新增出勤状态列与出勤记录弹窗，按当前租户维护成员出勤状态和生效时间，复用 `/identity/user-attendances/**` 接口；不新增菜单、页面 key 或按钮权限码，未授权时仍由 identity 接口访问模式校验。
 
 ## 12. 升级与兼容
 

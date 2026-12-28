@@ -34,6 +34,8 @@ public final class MavenDependencyChecker {
                     "mango-identity-starter-remote",
                     "mango-authorization-starter-remote");
     private static final String RESOURCE_GROUP = "io.mango.platform.resource";
+    private static final String INFRA_ARTIFACT_PREFIX = "mango-infra-";
+    private static final String PLATFORM_GROUP_PREFIX = "io.mango.platform";
     private static final Set<String> RESOURCE_RUNTIME =
             Set.of(
                     "mango-resource-core",
@@ -70,6 +72,7 @@ public final class MavenDependencyChecker {
                     dependency, reactorArtifactIds, architecturalGroupPrefixes)) {
                 continue;
             }
+            checkInfrastructureDependency(context, issues);
             checkApiDependency(context, issues);
             checkCoreDependency(context, issues);
             checkSupportDependency(context, issues);
@@ -106,6 +109,26 @@ public final class MavenDependencyChecker {
                         context.targetArtifactId(),
                         "starter-remote must use mango-infra-feign-starter"));
         return true;
+    }
+
+    private void checkInfrastructureDependency(
+            DependencyContext context, List<ArchitectureIssue> issues) {
+        if (context.sourceArtifactId() == null
+                || !context.sourceArtifactId().startsWith(INFRA_ARTIFACT_PREFIX)) {
+            return;
+        }
+        String targetGroupId = context.dependency().getGroupId();
+        if (targetGroupId == null
+                || !(PLATFORM_GROUP_PREFIX.equals(targetGroupId)
+                        || targetGroupId.startsWith(PLATFORM_GROUP_PREFIX + "."))) {
+            return;
+        }
+        issues.add(
+                issue(
+                        "MANGO-ARCH-DEP-009",
+                        context.sourceArtifactId(),
+                        context.targetArtifactId(),
+                        "infra must not depend on platform modules"));
     }
 
     private void checkApiDependency(DependencyContext context, List<ArchitectureIssue> issues) {

@@ -11,7 +11,7 @@ test('exports resolved coordinates, dependency management, scope and optional fr
     ['mango-system-core', 'mango-platform/mango-system/mango-system-core'],
     ['mango-bom', 'mango-bom'],
     ['mango-monolith-app', 'mango-app/monolith/mango-monolith-app'],
-    ['mango-infra-test', 'mango-infra/mango-infra-test'],
+    ['mango-sample-test', 'mango-infra/mango-sample-test'],
   ]);
   const inventory = exportMavenInventory(EFFECTIVE_POM, modulePaths);
   assert.equal(inventory.reactorModuleCount, 5);
@@ -124,7 +124,7 @@ const EFFECTIVE_POM = `
   </project>
   <project>
     <groupId>io.mango.infra</groupId>
-    <artifactId>mango-infra-test</artifactId>
+    <artifactId>mango-sample-test</artifactId>
     <version>1.2.3</version>
     <packaging>jar</packaging>
   </project>

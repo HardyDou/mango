@@ -274,7 +274,7 @@ PDF/DOCX 中的表格、图片、可见印章和已有签名外观会作为页�
 - `AsposeFontFolderRegistrar`：把 `mango.fileproc.aspose.fonts-folders` 追加到现有字体来源，留空时不触碰进程级 `FontSettings`。
 - `AsposeFontSubstitutionInitializer`：把 `mango.fileproc.aspose.font-substitutions` 与 `default-font-name` 写入字体替换表，同样留空时不触碰进程级 `FontSettings`。
 
-模块元数据位于 `mango-infra-fileproc-starter/src/main/resources/META-INF/mango/module.properties`。
+fileproc 是纯 infra 依赖库，不在自身声明 `META-INF/mango/module.properties`；`/fileproc` 等访问路径由实际提供 HTTP 入口的平台或业务模块注册。
 
 ## 9. 管理入口
 本模块没有菜单和权限码。
@@ -312,3 +312,7 @@ PDF/DOCX 中的表格、图片、可见印章和已有签名外观会作为页�
 - [能力地图](../../../mango-docs/capabilities/README.md)
 - [Aspose license 说明](./mango-infra-fileproc-core/src/main/resources/aspose/README.md)
 - [Mango File Preview](../../mango-platform/mango-file-preview/README.md)
+
+### 字体自检与替换表的判定边界
+
+启动自检只把「替换表也覆盖不到」的缺失字体判为问题（ERROR）；被 `mango.fileproc.aspose.font-substitutions` 映射到本机可用字体的缺失字体（如 SimSun/SimHei/KaiTi/FangSong → Noto/文泉驿）按已覆盖处理，日志为 INFO。`font-check-fatal=true` 时仅对未覆盖的字体中止启动。

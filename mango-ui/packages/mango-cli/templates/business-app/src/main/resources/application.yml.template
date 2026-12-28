@@ -21,16 +21,18 @@ mango:
   bootstrap:
     control:
       url: ${MANGO_BOOTSTRAP_CONTROL_URL:}
+      username: ${MANGO_BOOTSTRAP_CONTROL_USERNAME:root}
+      password: ${MANGO_BOOTSTRAP_CONTROL_PASSWORD:}
   # 微服务拓扑。配置后由 MicroserviceTopologyEnvironmentPostProcessor 展开为内部调用令牌、
   # 服务地址、模块归属与网关路由；启动期拓扑自检会校验地址、归属与模块归属冲突。
   # 示例：
   #   microservice:
   #     token: ${MANGO_INTERNAL_CALL_TOKEN:}
   #     services:
-  #       platform-app: http://platform-app:8081
+  #       mango-platform-app: http://mango-platform-app:8081
   #     modules:
   #       {{moduleKebab}}: {{appKebab}}
-  # 一个进程连多个库时用 persistence.datasources.<name> + persistence.module-service 声明归属。
+  # 一个进程连多个库时用 mango.persistence.datasources.<name>.* + mango.persistence.modules.<module>.datasource=<name> 声明归属。
   microservice:
     token: ${MANGO_INTERNAL_CALL_TOKEN:}
   kv:

@@ -769,3 +769,8 @@ mango:
 - 同一模块被多个应用登记为已安装时，`ResourceModuleReceiptRepository` 会在写入前打 WARN 并点名冲突应用：模块地址解析只取一条收执，多份归属会让网关把平台接口解析到业务应用（登录 503 的常见原因）。
 - 过滤掉本应用内模块仍然依赖的模块时启动直接失败：`Mango resource sync mismatch: Packaged module guarantee depends on [file, system] which this application does not serve (mango.resource.sync.modules=[guarantee*]) and no configured application owns`。这类模块的 `file_storage_config` 等初始化与依赖排序发生在它的提供方进程里，今天是启动成功、几秒后报 `FILE_ASSET storage config is unavailable` 或 `Resource 模块依赖缺失: file -> system`。两个出口：在 `mango.microservice.modules` 里声明提供方（如 `mango-file: mango-file-app`），或确认依赖已手工初始化后设 `mango.resource.sync.allow-missing-dependencies=true`；未声明任何拓扑时只有 WARN。
 
+### 模块名比对
+
+资源收执里存的是短码（`file`），模块清单里是带前缀的全名（`mango-file`）。
+`RemoteModuleInfoResolver` 与 `ResourceSyncAutoConfiguration` 的比对统一走
+`io.mango.infra.module.api.ModuleCodes.normalize`，不再各自实现前缀裁剪。

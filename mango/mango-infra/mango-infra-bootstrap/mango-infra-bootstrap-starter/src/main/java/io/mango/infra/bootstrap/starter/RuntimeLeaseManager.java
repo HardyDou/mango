@@ -67,7 +67,16 @@ final class RuntimeLeaseManager implements ApplicationRunner, DisposableBean, Or
         if (bootstrapProperties.getMode() != BootstrapMode.RUNTIME) {
             return;
         }
+        if (!bootstrapProperties.isRuntimeLeaseEnabled()) {
+            LOG.info("Mango runtime lease disabled: release={}, environment={} (participant mode, the stable "
+                    + "receipt is owned by the bootstrapping application)",
+                    releaseProperties.getId(), bootstrapProperties.getEnvironmentKey());
+            return;
+        }
         prepareRuntimeLease();
+        if (!leaseRegistered) {
+            return;
+        }
         if (heartbeatExecutor != null) {
             return;
         }
@@ -82,6 +91,10 @@ final class RuntimeLeaseManager implements ApplicationRunner, DisposableBean, Or
 
     synchronized void prepareRuntimeLease() {
         if (bootstrapProperties.getMode() != BootstrapMode.RUNTIME || leaseRegistered) {
+            return;
+        }
+        // 参与方（同一库上的非引导应用）不持有收执：ServletContext 初始化与 run() 都要走这个判断。
+        if (!bootstrapProperties.isRuntimeLeaseEnabled()) {
             return;
         }
         BootstrapPlan plan = planBuilder.build(
@@ -144,6 +157,9 @@ final class RuntimeLeaseManager implements ApplicationRunner, DisposableBean, Or
     }
 
     private synchronized void safeHeartbeat() {
+        if (manifestFingerprint == null) {
+            return;
+        }
         try {
             repository.assertRuntimeAllowed(bootstrapProperties.getEnvironmentKey(),
                     releaseProperties.getGeneration(), manifestFingerprint);

@@ -1,3 +1,10 @@
+## 1.7.3 - 2026-12-21
+
+### Changed
+
+- 同步 infra 纯库边界规则：infra 模块不得依赖 `io.mango.platform.*` 且不得声明 `META-INF/mango/module.properties`，并补充测试与后端 API/测试规范说明。
+- 架构债务预算同步 realtime、system、authorization 模块迁移后的基线；`mango-business-starter` 业务 PMO 基线同步到 `@mango/pmo@1.7.3`。
+
 ## 1.7.2 - 2026-12-08
 
 - `check-admin-aggregate.mjs` 把 `profile` 内的依赖计为已聚合，修复 `STARTER_NOT_AGGREGATED` 误报。

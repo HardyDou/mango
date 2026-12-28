@@ -25,14 +25,16 @@ final class MangoGatewayRoutes {
     /**
      * 解析最终生效的路由。
      *
-     * @param properties  业务声明
-     * @param environment 用于解析 {@code ${...:default}} 的占位符
+     * @param properties    业务声明
+     * @param environment   用于解析 {@code ${...:default}} 的占位符
+     * @param defaultRoutes 由模块解析结果生成的平台路由
      * @return 生效路由，顺序即匹配顺序
      */
-    static List<ResolvedRoute> resolve(MangoGatewayRouteProperties properties, Environment environment) {
+    static List<ResolvedRoute> resolve(MangoGatewayRouteProperties properties, Environment environment,
+                                       List<ResolvedRoute> defaultRoutes) {
         Map<String, ResolvedRoute> routes = new LinkedHashMap<>();
         if (properties == null || properties.isIncludeDefaults()) {
-            for (ResolvedRoute route : MangoGatewayRouteDefaults.routes()) {
+            for (ResolvedRoute route : defaultRoutes == null ? List.<ResolvedRoute>of() : defaultRoutes) {
                 routes.put(route.id(), route);
             }
         }

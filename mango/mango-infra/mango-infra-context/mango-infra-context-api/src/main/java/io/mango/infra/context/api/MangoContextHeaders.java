@@ -23,6 +23,8 @@ public final class MangoContextHeaders {
     public static final String PARTY_ID = "X-Mango-Party-Id";
     public static final String APP_CODE = "X-Mango-App-Code";
     public static final String CLIENT_IP = "X-Mango-Client-Ip";
+    /** 服务间内部调用的共享令牌头，网关必须剥离外部请求携带的同名头。 */
+    public static final String INTERNAL_CALL = "X-Internal-Call";
 
     public static final List<String> ALL = List.of(
             REQUEST_ID,

@@ -1,5 +1,6 @@
 package io.mango.infra.web.filter;
 
+import io.mango.infra.context.api.MangoContextHeaders;
 import io.mango.infra.web.api.IInternalPathProvider;
 import io.mango.infra.web.starter.MangoWebProperties;
 import io.mango.infra.web.support.InternalCallAttributes;
@@ -43,7 +44,7 @@ import java.util.List;
 @Slf4j
 public class InternalCallFilter implements Filter, Ordered {
 
-    private static final String INTERNAL_CALL_HEADER = "X-Internal-Call";
+    private static final String INTERNAL_CALL_HEADER = MangoContextHeaders.INTERNAL_CALL;
     private static final String TOKEN_SEPARATOR = ",";
     private static final PathPatternParser PATH_PATTERN_PARSER = new PathPatternParser();
 
@@ -127,9 +128,11 @@ public class InternalCallFilter implements Filter, Ordered {
         }
 
         String path = request.getRequestURI();
+        boolean internalPath = isInternalPath(path);
+        String provided = request.getHeader(INTERNAL_CALL_HEADER);
 
-        // 非内部路径直接放行。
-        if (!isInternalPath(path)) {
+        // 非内部路径且未声明内部调用：按外部请求继续走用户鉴权。
+        if (!internalPath && !StringUtils.hasText(provided)) {
             chain.doFilter(request, response);
             return;
         }
@@ -141,13 +144,12 @@ public class InternalCallFilter implements Filter, Ordered {
             return;
         }
 
-        String provided = request.getHeader(INTERNAL_CALL_HEADER);
         if (!matchesToken(provided, configured)) {
             sendForbidden(response, "Invalid internal call token");
             return;
         }
 
-        // 令牌就是内部调用的唯一凭据：校验通过后打标记，让 INTERNAL 语义的端点放行。
+        // 令牌是内部调用的唯一凭据：校验通过后打标记，内部调用不再套用外部用户登录/权限校验。
         request.setAttribute(InternalCallAttributes.VERIFIED, Boolean.TRUE);
         chain.doFilter(request, response);
     }

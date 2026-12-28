@@ -44,24 +44,21 @@ public class RegisterResourceDeclarationsCommand implements Serializable {
     @Schema(description = "按模块拆分的完整期望状态；Bootstrap 优先使用此字段")
     private List<ResourceModuleManifestCommand> moduleManifests = new ArrayList<>();
 
-    @NotBlank(message = "Bootstrap 环境标识不能为空")
+    // 参与方注册（没有 Bootstrap 写权限的应用）不带代际信息，由服务端按增量登记处理
     @Size(max = 128, message = "Bootstrap 环境标识不能超过128个字符")
-    @Schema(description = "Bootstrap 环境标识", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "Bootstrap 环境标识；参与方注册时为空")
     private String environmentKey;
 
-    @NotNull(message = "Release generation 不能为空")
     @Min(value = 1, message = "Release generation 必须大于0")
-    @Schema(description = "发布世代号", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "发布世代号；参与方注册时为空")
     private Long generation;
 
-    @NotBlank(message = "Manifest fingerprint 不能为空")
     @Size(min = 64, max = 64, message = "Manifest fingerprint 必须为64位")
-    @Schema(description = "发布清单指纹", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "发布清单指纹；参与方注册时为空")
     private String manifestFingerprint;
 
-    @NotNull(message = "Fencing token 不能为空")
     @Min(value = 1, message = "Fencing token 必须大于0")
-    @Schema(description = "写入围栏令牌", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "写入围栏令牌；参与方注册时为空")
     private Long fencingToken;
 
     @NotNull(message = "Resource apply mode 不能为空")

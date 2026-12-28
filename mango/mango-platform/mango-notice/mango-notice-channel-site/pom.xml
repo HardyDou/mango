@@ -17,8 +17,8 @@
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>io.mango.infra.realtime</groupId>
-            <artifactId>mango-infra-realtime-api</artifactId>
+            <groupId>io.mango.platform.realtime</groupId>
+            <artifactId>mango-realtime-api</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>

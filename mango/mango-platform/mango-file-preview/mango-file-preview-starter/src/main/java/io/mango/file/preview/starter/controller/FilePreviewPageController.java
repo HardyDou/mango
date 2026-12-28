@@ -5,8 +5,10 @@ import io.mango.common.contract.NativeHttpAdapter;
 import io.mango.authorization.api.annotation.ApiAccess;
 import io.mango.authorization.api.enums.ApiResourceAccessMode;
 import io.mango.file.preview.api.vo.FilePreviewLinkVO;
+import io.mango.file.preview.core.config.FilePreviewProperties;
 import io.mango.file.preview.core.service.IFilePreviewService;
 import io.mango.file.preview.core.service.model.FilePreviewMode;
+import io.mango.file.preview.core.service.model.FilePreviewSource;
 import io.mango.file.preview.core.task.IFilePreviewTaskService;
 import io.mango.file.preview.api.vo.FilePreviewTaskVO;
 import io.mango.common.result.R;
@@ -45,6 +47,7 @@ public class FilePreviewPageController {
 
     private final IFilePreviewService filePreviewService;
     private final IFilePreviewTaskService previewTaskService;
+    private final FilePreviewProperties properties;
 
     @GetMapping("/files/preview")
     @ApiAccess(mode = ApiResourceAccessMode.LOGIN)
@@ -156,6 +159,35 @@ public class FilePreviewPageController {
         }
     }
 
+    @GetMapping(value = "/files/preview-source")
+    @ApiAccess(mode = ApiResourceAccessMode.PUBLIC, desc = "文件预览源文件下载")
+    @Operation(summary = "下载预览源文件", description = "公开接口。按取源票据下载预览源文件，用于预览失败时的下载入口")
+    public void previewSource(
+            @Parameter(description = "文件预览取源票据", required = true)
+            @RequestParam("token") @NotBlank(message = "取源票据不能为空") String token,
+            HttpServletResponse response) throws IOException {
+        FilePreviewSource source;
+        try {
+            source = filePreviewService.openSource(token);
+        } catch (RuntimeException exception) {
+            response.sendError(HttpServletResponse.SC_NOT_FOUND);
+            return;
+        }
+        if (source == null || source.inputStream() == null) {
+            response.sendError(HttpServletResponse.SC_NOT_FOUND);
+            return;
+        }
+        response.setContentType(source.contentType() == null ? "application/octet-stream" : source.contentType());
+        if (source.contentLength() >= 0) {
+            response.setContentLengthLong(source.contentLength());
+        }
+        response.setHeader("Content-Disposition", "attachment; filename*=UTF-8''"
+                + urlEncode(source.fileName() == null ? "download" : source.fileName()));
+        try (var input = source.inputStream()) {
+            input.transferTo(response.getOutputStream());
+        }
+    }
+
     private String urlEncode(String value) {
         return URLEncoder.encode(value, StandardCharsets.UTF_8).replace("+", "%20");
     }
@@ -165,6 +197,8 @@ public class FilePreviewPageController {
                 + (artifact ? "preview-artifact" : "preview-content")
                 + "?token=" + urlEncode(token);
         String safeArtifactPath = artifactPath.replace("\\", "\\\\").replace("'", "\\'");
+        String viewerPath = properties.enginePublicPathPrefix() + "/pdfjs/web/viewer.html?file=";
+        String safeViewerPath = viewerPath.replace("\\", "\\\\").replace("'", "\\'");
         String htmlTemplate = """
                 <!doctype html><html lang='zh-CN'><head><meta charset='UTF-8'><meta name='viewport' content='width=device-width,initial-scale=1'>
                 <title>文件预览</title><style>html,body{width:100%%;height:100%%;margin:0;overflow:hidden;background:#2b2b2b}iframe{width:100%%;height:100%%;border:0}</style>
@@ -172,7 +206,7 @@ public class FilePreviewPageController {
                 const artifactPath='%s';
                 const artifactUrl=new URL(artifactPath,window.location.href).href;
                 const viewer=document.getElementById('pdf-viewer');
-                viewer.src='/pdfjs/web/viewer.html?file='+encodeURIComponent(artifactUrl)+'#pagemode=none';
+                viewer.src='%s'+encodeURIComponent(artifactUrl)+'#pagemode=none';
                 function applyDefaultView(){
                   const app=viewer.contentWindow && viewer.contentWindow.PDFViewerApplication;
                   if(!app || !app.pdfViewer){setTimeout(applyDefaultView,200);return;}
@@ -182,7 +216,7 @@ public class FilePreviewPageController {
                 viewer.addEventListener('load',()=>{applyDefaultView();setTimeout(applyDefaultView,500);});
                 </script></body></html>
                 """;
-        String html = htmlTemplate.replace("\n", "%n").formatted(safeArtifactPath);
+        String html = htmlTemplate.replace("\n", "%n").formatted(safeArtifactPath, safeViewerPath);
         View view = (model, request, response) -> {
             response.setContentType(MediaType.TEXT_HTML_VALUE + ";charset=UTF-8");
             response.getWriter().write(html);

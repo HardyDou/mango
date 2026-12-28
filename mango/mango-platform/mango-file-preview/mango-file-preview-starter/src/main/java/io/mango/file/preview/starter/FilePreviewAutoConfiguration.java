@@ -67,6 +67,13 @@ public class FilePreviewAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
+    public FilePreviewEngineOfficePdfConverter filePreviewEngineOfficePdfConverter(
+            ObjectProvider<ConvertApi> convertApiProvider) {
+        return new FilePreviewEngineOfficePdfConverter(convertApiProvider);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
     public FilePreviewOfficeConversionSelfCheck filePreviewOfficeConversionSelfCheck(
             Environment environment, ObjectProvider<ConvertApi> convertApiProvider) {
         return new FilePreviewOfficeConversionSelfCheck(environment, convertApiProvider);

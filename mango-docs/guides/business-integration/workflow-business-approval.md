@@ -34,7 +34,7 @@
 | 返回入口 | 业务跳转审批任务详情时传 `returnPath`，审批完成或点返回能回到业务列表，不回退到 Mango 默认待办 |
 | 权限 | 发起、审批、撤回、查看记录按业务角色和流程任务共同判断 |
 | 历史只读 | 业务详情需要历史参与可见性时，消费 `WorkflowParticipationApi.access()`；该事实只表示可读，不代表可办理当前任务 |
-| 自动派单 | 需要节点到达即明确办理人时显式配置 `assignmentMode=AUTO`；可选 `autoAssignmentStrategy=ROUND_ROBIN`、`LEAST_TASKS`、`AFFINITY` 或 `NODE_AFFINITY`，缺失时兼容轮询。候选为空时默认使流程事务失败；`NODE_AFFINITY` + `nodeAffinityFallback=CLAIM` 例外，候选为空仍保留角色候选组并进入待领取。`NODE_AFFINITY` 取同一节点**最近**办理过任务且仍在候选集中的用户（不是最先接手的人），历史办理人来自 `workflow_task_record` 的 `CLAIM`/`COMPLETE`/`REJECT`/`RETURN` 记录，释放（`UNCLAIM`）不计入；跨实例回溯由 `nodeAffinityScope` 控制（默认 `PROCESS_INSTANCE`，可配 `BUSINESS_KEY`/`AFFINITY_KEY`），先取最近一次申请、再取该申请内最近办理人；即跨实例按**申请时间分层**，不在全部历史里按操作时间做全局排序。`NODE_AFFINITY` 无历史办理人时按 `nodeAffinityFallback` 回退，默认 `CLAIM` 待领取，也可配置轮询、随机或任务量最少 |
+| 自动派单 | 需要节点到达即明确办理人时显式配置 `assignmentMode=AUTO`；可选 `autoAssignmentStrategy=ROUND_ROBIN`、`LEAST_TASKS`、`AFFINITY`、`NODE_AFFINITY`、`TOTAL_TASKS` 或业务 SPI 自定义策略码，缺失时兼容轮询。`TOTAL_TASKS` 的工作量范围/口径/平手配置以及 `LEAST_TASKS` 平手配置见 Workflow 模块 README；亲和命中不推进轮询游标。候选为空时默认使流程事务失败；`NODE_AFFINITY` + `nodeAffinityFallback=CLAIM` 例外，候选为空仍保留角色候选组并进入待领取。`NODE_AFFINITY` 取同一节点**最近**办理过任务且仍在候选集中的用户（不是最先接手的人），历史办理人来自 `workflow_task_record` 的 `CLAIM`/`COMPLETE`/`REJECT`/`RETURN` 记录，释放（`UNCLAIM`）不计入；跨实例回溯由 `nodeAffinityScope` 控制（默认 `PROCESS_INSTANCE`，可配 `BUSINESS_KEY`/`AFFINITY_KEY`），先取最近一次申请、再取该申请内最近办理人；即跨实例按**申请时间分层**，不在全部历史里按操作时间做全局排序。`NODE_AFFINITY` 无历史办理人时按 `nodeAffinityFallback` 回退，默认 `CLAIM` 待领取，也可配置轮询、随机或任务量最少 |
 | 跨提交复用办理人 | 同一项目修改后重新提交时，需要把“同一个业务实体”告诉平台：在 `CreateWorkflowBusinessApplyCommand` 或 `StartBusinessWorkflowCommand` 传 `affinityKey`（稳定聚合键，例如项目 ID，不要带版本号），并在节点配置 `nodeAffinityScope=...`。`PROCESS_INSTANCE`（默认）只复用当前实例；`BUSINESS_KEY` 再加同一 `businessKey`；`AFFINITY_KEY` 再加同一 `affinityKey`。每层命中有效候选即停，参考当前实例 → 同一业务键 → 同一亲和键的顺序；全部无有效候选才走 `nodeAffinityFallback` |
 | 设计器候选项 | 流程定义页面只调用 Workflow 的 `designer-options` 接口；业务承载应用需要自定义目录时注册 `WorkflowDesignerOptionProvider`，不要给菜单追加跨域平台权限 |
 | 模板推送机构 | 流程模板页面只在打开推送弹窗后调用 Workflow 的 `tenant-options`；自定义机构目录注册 `WorkflowTemplateTenantOptionProvider`，不要追加 `system:tenant:list` |
@@ -190,7 +190,7 @@ mango:
 - 退回后同一 `taskDefinitionKey` 会再次出现（初审 → 复审 → 退回 → 初审），这是正常返回，按 `endTime` / `claimTime` 取最新。
 - `applyAttributeFilters`：可选，按业务登记在申请上的可筛属性精确筛选，条件之间为「且」、同一条件的多个值为「或」，最多 10 个条件、单条件最多 50 个值。它替代「先查业务表 → 拼 `businessKeys`」的绕法：没有再枚举上限，`total` 就是过滤后的真实任务数。没有该属性的申请不匹配，存量申请需要先回填。
 - `applyTimeBegin` / `applyTimeEnd`：可选，按申请创建时间闭区间过滤，与任务创建/处理时间互不影响。
-- 排序：`createTime`、`endTime`、`claimTime`、`applyTime`；`endTime` 与 `claimTime` 为空的任务在升序和降序下都排在最后；时间相同的任务按任务 ID 升序，翻页不重不漏。平台不设默认时间窗，默认时间范围由业务自己决定。
+- 排序：`createTime`、`endTime`、`claimTime`、`applyTime`；`endTime` 与 `claimTime` 为空的任务在升序和降序下都排在最后；时间相同的任务按任务 ID 升序，翻页不重不漏。平台不设默认时间窗，默认时间范围由业务自己决定。`claimTime` 按与展示一致的口径排序：平台派单任务取 `workflow_business_apply_current_task.claim_time` 快照，升降序均正确生效。
 - 该查询直接读取 Flowable 引擎表，租户由 `workflow_business_apply.tenant_id` 收敛；平台租户插件按 `act_*` 前缀跳过引擎表，业务项目不需要再往 `mango.persistence.mybatis-plus.tenant.excluded-tables` 复制引擎表。
 
 权限分工：`workflow:task:list` 控制能否调用接口；`workflow:task:all` 控制能否使用 `ALL` 范围。业务侧按自己的角色矩阵把后一个权限码只授予主管/经理等需要全量视图的角色。
@@ -346,3 +346,9 @@ pnpm -F @mango/workflow-business-example build
 > Issue #1098 影响说明：资源声明的 `sync-mode` 收敛为 `SYNC_ALWAYS` / `SYNC_ONCE`（旧值 `AUTO`、`INIT_ONLY`、`MANUAL`、`LOCKED` 仍可读取并映射）。本场景涉及的数据初始化、租户边界、权限判定与页面行为不变。
 > Issue #1346 影响说明：`WORKFLOW_DEFINITION` 声明现在按租户与流程编码派生分类、流程定义与流程版本主键，空库回放得到相同主键；本指南描述的接口入参、返回字段、权限码与任务语义均无变化，已发布流程定义的主键保持不变。
 > Issue #1445 影响说明：`workflow:definition:list = ALL` 的管理员数据范围改为正式资源声明，不再依赖 demo 开关；业务方的流程定义声明与审批接口行为不变。
+
+> Issue #1529 影响说明（展示修正，调用契约不变）：审批时间线组件 `WorkflowApprovalTimeline` 不再把内部 `taskDefinitionKey`（如 `risk_specialist_review`）渲染为操作人后面的用户可见文案，仅展示操作人、动作与意见等可读字段；审批接口返回的 `taskDefinitionKey`、`taskName` 字段和数据结构不变，需要节点名称时使用 `taskName` 或 `WorkflowNodeTimeline`。
+> Issue #1613 影响说明（调用契约不变）：平台任务分页 `POST /workflow/tasks/page-by-business-key` 按 `sortBy=claimTime` 排序时，派单任务（`assignSource=DEFINITION`，引擎 `CLAIM_TIME_` 为空）按 `workflow_business_apply_current_task.claim_time` 快照参与排序，与列表返回的 `claimTime` 显示值同口径，`asc`/`desc` 均正确翻转，不再退化为按任务 ID 排序。请求参数、响应字段、权限码与租户隔离不变；已按 `claimTime` 排序的调用方结果顺序会在派单任务上变得更合理，无需改代码。
+> Issue #1636 影响说明：节点可配置按成员出勤过滤候选人、无候选人时进入待领取池，以及通过系统参数或流程变量切换自动派单/待领取；流程撤回改为同租户用户具备流程撤回权限即可，跨租户仍不可撤回。业务审批接口入参、返回字段和权限码不变，节点配置项与流程变量见 Workflow 模块 README。
+
+> Issue #1643/#1644/#1645 影响说明：自动派单新增 `TOTAL_TASKS`（累计有效工作量），`LEAST_TASKS` 改为批量统计并支持平手随机/轮转；`NODE_AFFINITY` 等亲和命中不再改写轮询游标；业务可通过 `mango-workflow-api` 的 `WorkflowAutoAssignmentStrategyProvider` 声明自定义策略码，未命中或失败时回落 `ROUND_ROBIN`。接口入参、权限码和租户隔离不变；自定义策略部署在 workflow 服务宿主侧（单体为同应用 Bean，微服务为 workflow 服务扩展包），Provider 返回的用户会校验是否仍在当前候选集内，详见 Workflow 模块 README。
