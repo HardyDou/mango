@@ -1,6 +1,7 @@
 ## v2026.12.28-maven-1.18.1-release - Mango Maven 1.18.1 用户出勤同秒幂等修复批次 - 2026-12-28
 
-Status: PENDING_VERIFICATION - release plan generated, awaiting sealed candidate and consumer verification
+Status: PUBLISHED_AND_VERIFIED - 209 个 Maven 坐标与 1 个 npm 包已发布并完成消费端验证（GitHub Release 2026-12-28T13:28:42Z）
+Prepared candidate: aead1e119aa3befb7f3a935f775a701842d1396c6b3dd3ec3baede48c102f075
 
 ### Pull Requests
 
