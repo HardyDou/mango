@@ -3,10 +3,12 @@ package io.mango.job.starter;
 import io.mango.job.core.service.nativeengine.IMangoNativeJobRuntime;
 import io.mango.job.support.nativeengine.MangoNativeJobProperties;
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 
@@ -37,6 +39,19 @@ class JobRuntimeAutoConfigurationTest {
             assertThat(context).hasSingleBean(MangoNativeJobScheduler.class);
             assertThat(context).hasSingleBean(MangoEmbeddedWorkerRegistrar.class);
         });
+    }
+
+    @Test
+    void shouldReconcilePendingDefinitionsBeforeFirstTickOnApplicationReady() {
+        runner.withPropertyValues("mango.bootstrap.mode=runtime")
+                .run(context -> {
+                    IMangoNativeJobRuntime runtime = context.getBean(IMangoNativeJobRuntime.class);
+                    context.getBean(MangoNativeJobScheduler.class).startOnReady();
+
+                    InOrder order = inOrder(runtime);
+                    order.verify(runtime).reconcilePendingDefinitions();
+                    order.verify(runtime).tick();
+                });
     }
 
     @Test

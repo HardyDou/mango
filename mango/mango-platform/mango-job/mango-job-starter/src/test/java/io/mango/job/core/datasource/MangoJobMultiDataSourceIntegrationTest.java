@@ -59,6 +59,7 @@ import io.mango.job.core.mapper.MangoJobOperationLogMapper;
 import io.mango.job.core.mapper.MangoJobScheduleCursorMapper;
 import io.mango.job.core.mapper.MangoJobWorkerCapabilityMapper;
 import io.mango.job.core.mapper.MangoJobWorkerSnapshotMapper;
+import io.mango.job.core.resource.MangoJobDefinitionResourceHandler;
 import io.mango.job.core.service.IMangoJobAlarmRuleService;
 import io.mango.job.core.service.IMangoJobDefinitionService;
 import io.mango.job.core.service.IMangoJobQueryService;
@@ -75,6 +76,10 @@ import io.mango.notice.api.enums.NoticeSiteMessageActionInteractionType;
 import io.mango.notice.api.enums.NoticeSiteMessageTargetType;
 import io.mango.notice.api.vo.NoticeSendResultVO;
 import org.assertj.core.api.ThrowableAssert;
+import io.mango.resource.api.enums.ResourceFieldType;
+import io.mango.resource.support.ResourceTypes;
+import io.mango.resource.support.model.ResourceDeclaration;
+import io.mango.resource.support.model.ResourceField;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -94,6 +99,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import javax.sql.DataSource;
 import java.lang.reflect.Proxy;
 import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -138,6 +144,12 @@ class MangoJobMultiDataSourceIntegrationTest {
 
     @Autowired
     private IMangoJobDefinitionService jobDefinitionService;
+
+    @Autowired
+    private MangoJobDefinitionResourceHandler jobDefinitionResourceHandler;
+
+    @Autowired
+    private MangoJobDefinitionMapper jobDefinitionMapper;
 
     @Autowired
     private IMangoJobAlarmRuleService alarmRuleService;
@@ -410,6 +422,90 @@ class MangoJobMultiDataSourceIntegrationTest {
                         .eq(MangoJobWorkerCapabilityEntity::getWorkerGroup, "internal-admin")
                         .eq(MangoJobWorkerCapabilityEntity::getEnabled, 1))))
                 .hasSize(1);
+    }
+
+    @Test
+    void resourceHandler_shouldSyncEnabledDeclarationAndScheduleWithOnlineWorker() {
+        MangoContextHolder.set(MangoContextSnapshot.request("req-resource-sync", "trace-resource-sync",
+                        "tenant-b", "internal-admin", "127.0.0.1")
+                .withSecurity(220L, "tenant-b", "job-admin", "user", "tenant", 220L, "internal-admin"));
+        long jobId = 2951300000000000001L;
+        ResourceDeclaration declaration = resourceDeclaration(jobId, "resource_sync_enabled_job",
+                "ENABLED");
+
+        query("job", () -> {
+            jobDefinitionResourceHandler.upsert(declaration);
+            return null;
+        });
+
+        MangoJobDefinitionEntity definition = query("job", () -> jobDefinitionMapper.selectById(jobId));
+        assertThat(definition).isNotNull();
+        assertThat(definition.getStatus()).isEqualTo(JobDefinitionStatus.ENABLED.name());
+        assertThat(definition.getSyncStatus()).isEqualTo("SYNCED");
+        assertThat(definition.getEngineJobId()).isEqualTo(String.valueOf(jobId));
+        MangoJobScheduleCursorEntity cursor = query("job", () -> scheduleCursorMapper.selectOne(
+                new LambdaQueryWrapper<MangoJobScheduleCursorEntity>()
+                        .eq(MangoJobScheduleCursorEntity::getJobId, jobId)
+                        .last("limit 1")));
+        assertThat(cursor).isNotNull();
+        assertThat(cursor.getNextFireTime()).isNotNull();
+        query("job", () -> {
+            cursor.setNextFireTime(LocalDateTime.now().minusSeconds(1));
+            scheduleCursorMapper.updateById(cursor);
+            return null;
+        });
+
+        nativeJobRuntime.tick();
+
+        MangoJobInstancePageQuery instanceQuery = new MangoJobInstancePageQuery();
+        instanceQuery.setJobId(jobId);
+        assertThat(jobQueryService.pageInstances(instanceQuery).getList())
+                .singleElement()
+                .satisfies(instance -> {
+                    assertThat(instance.getJobCode()).isEqualTo("resource_sync_enabled_job");
+                    assertThat(instance.getTriggerType()).isEqualTo("SCHEDULED");
+                    assertThat(instance.getStatus()).isEqualTo("SUCCESS");
+                });
+        assertThat(jobQueryService.pageWorkers(new MangoJobWorkerPageQuery()).getList())
+                .filteredOn(worker -> "internal-admin".equals(worker.getServiceCode()))
+                .singleElement()
+                .satisfies(worker -> assertThat(worker.getStatus()).isEqualTo("ONLINE"));
+    }
+
+    @Test
+    void resourceHandler_shouldKeepDisabledDeclarationPendingUntilManualEnable() {
+        MangoContextHolder.set(MangoContextSnapshot.request("req-resource-disabled", "trace-resource-disabled",
+                        "tenant-b", "internal-admin", "127.0.0.1")
+                .withSecurity(221L, "tenant-b", "job-admin", "user", "tenant", 221L, "internal-admin"));
+        long jobId = 2951300000000000002L;
+        ResourceDeclaration declaration = resourceDeclaration(jobId, "resource_sync_disabled_job",
+                "DISABLED");
+
+        query("job", () -> {
+            jobDefinitionResourceHandler.upsert(declaration);
+            return null;
+        });
+
+        MangoJobDefinitionEntity definition = query("job", () -> jobDefinitionMapper.selectById(jobId));
+        assertThat(definition.getStatus()).isEqualTo(JobDefinitionStatus.DISABLED.name());
+        assertThat(definition.getSyncStatus()).isEqualTo("PENDING");
+        assertThat(definition.getEngineJobId()).isNull();
+        assertThat(query("job", () -> scheduleCursorMapper.selectCount(
+                new LambdaQueryWrapper<MangoJobScheduleCursorEntity>()
+                        .eq(MangoJobScheduleCursorEntity::getJobId, jobId)))).isZero();
+
+        UpdateMangoJobDefinitionStatusCommand enable = new UpdateMangoJobDefinitionStatusCommand();
+        enable.setId(jobId);
+        enable.setStatus(JobDefinitionStatus.ENABLED.name());
+        jobDefinitionService.updateDefinitionStatus(enable);
+
+        MangoJobDefinitionEntity enabled = query("job", () -> jobDefinitionMapper.selectById(jobId));
+        assertThat(enabled.getStatus()).isEqualTo(JobDefinitionStatus.ENABLED.name());
+        assertThat(enabled.getSyncStatus()).isEqualTo("SYNCED");
+        assertThat(enabled.getEngineJobId()).isEqualTo(String.valueOf(jobId));
+        assertThat(query("job", () -> scheduleCursorMapper.selectCount(
+                new LambdaQueryWrapper<MangoJobScheduleCursorEntity>()
+                        .eq(MangoJobScheduleCursorEntity::getJobId, jobId)))).isOne();
     }
 
     @Test
@@ -1458,6 +1554,39 @@ class MangoJobMultiDataSourceIntegrationTest {
         try (PersistenceDataSourceContext.Scope ignored = PersistenceDataSourceContext.use(datasource)) {
             return supplier.get();
         }
+    }
+
+    private ResourceDeclaration resourceDeclaration(long jobId, String jobCode, String status) {
+        ResourceDeclaration declaration = new ResourceDeclaration();
+        declaration.setId(String.valueOf(jobId));
+        declaration.setVersion(1);
+        declaration.setResourceType(ResourceTypes.JOB_DEFINITION);
+        declaration.setModuleCode("mango-job");
+        declaration.setBizKey("job." + jobCode);
+        declaration.setName(jobCode);
+        declaration.setTargetModule("job");
+        declaration.setFields(new LinkedHashMap<>());
+        resourceField(declaration, "jobId", ResourceFieldType.LONG, jobId);
+        resourceField(declaration, "tenantId", ResourceFieldType.STRING, "tenant-b");
+        resourceField(declaration, "appCode", ResourceFieldType.STRING, "internal-admin");
+        resourceField(declaration, "ownerService", ResourceFieldType.STRING, "internal-admin");
+        resourceField(declaration, "workerGroup", ResourceFieldType.STRING, "internal-admin");
+        resourceField(declaration, "moduleCode", ResourceFieldType.STRING, "mango-job");
+        resourceField(declaration, "jobCode", ResourceFieldType.STRING, jobCode);
+        resourceField(declaration, "jobName", ResourceFieldType.STRING, "Sync " + jobCode);
+        resourceField(declaration, "scheduleType", ResourceFieldType.STRING, JobScheduleType.FIXED_RATE.name());
+        resourceField(declaration, "scheduleExpression", ResourceFieldType.STRING, "60000");
+        resourceField(declaration, "handlerName", ResourceFieldType.STRING, "syncOrderHandler");
+        resourceField(declaration, "status", ResourceFieldType.STRING, status);
+        resourceField(declaration, "engineType", ResourceFieldType.STRING, JobEngineType.MANGO_NATIVE.name());
+        return declaration;
+    }
+
+    private void resourceField(ResourceDeclaration declaration, String name, ResourceFieldType type, Object value) {
+        ResourceField field = new ResourceField();
+        field.setType(type);
+        field.setValue(value);
+        declaration.putField(name, field);
     }
 
     private CreateMangoJobDefinitionCommand definitionCommand(String jobCode) {
