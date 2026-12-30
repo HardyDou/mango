@@ -15,6 +15,8 @@
 | 根据接口或资源生成权限数据草稿 | Maven 依赖 / HTTP API / Java API |
 
 
+`mango:check` 的 `PERSISTENCE_SCHEMA` 要求普通表以 `id` 作为单列主键；带 `PARTITION BY` 的分区表允许 `PRIMARY KEY (id, 分区键)`，且 `id` 必须是主键第一列。非分区业务表如需复合主键，必须在项目 `business-pmo/primary-key-exceptions.json` 登记 owner、reason、approvalRef、approvedBy、expiresOn，并在清单中声明与 DDL 一致的主键列；过期、缺失审批或主键不一致均失败。运行时 `SchemaValidationRunner` 仅校验主键第一列为 `id`，分区与例外合法性以构建期 `mango:check` 为准。
+
 ## 3. 能力边界
 - 不作为业务运行时依赖。
 - 不替代真实业务建模、权限设计、README 和测试。

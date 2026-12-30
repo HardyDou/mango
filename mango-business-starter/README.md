@@ -67,6 +67,8 @@ node mango-business-starter/scripts/sync-pmo-baseline.mjs --write
 node mango-business-starter/scripts/check-template.mjs
 ```
 
+当前 `rules/backend/07-persistence.md` 明确分区表与非分区业务表的复合主键边界：分区表允许 `PRIMARY KEY (id, 分区键)` 且 `id` 必须第一列，普通表保持单列 `id` 主键；非分区业务表只能通过 `business-pmo/primary-key-exceptions.json` 登记受控例外（owner、reason、approvalRef、approvedBy、expiresOn 及与 DDL 一致的主键列）。本次同步刷新 `rules/index.json` 与 `business-pmo/mango-baseline` 投影，`@mango/pmo` 升级到 1.7.4；业务项目升级后运行行为与启动方式不变。
+
 当前 PMO 投影中的架构债务预算检查器支持读取超过 1 MiB 的 Git 基线，并在完整写出 JSON 结果后再按检查结论退出。该投影修复不改变业务项目的公开 API、配置、菜单、权限、租户、页面、启动、验收和运行时行为。
 
 当前 PMO 投影同步了 `rules/backend/07-persistence.md` 的第三方表边界说明：`act_*`、`flw_*` 属于 Flowable 引擎表，由 Mango Persistence 按前缀跳过租户拦截和 Schema 校验，不写入 `excluded-tables`。业务项目升级 PMO baseline 后只是拿到更新的规则文本；运行行为由包含该修复的 Mango Maven 物料提供。
