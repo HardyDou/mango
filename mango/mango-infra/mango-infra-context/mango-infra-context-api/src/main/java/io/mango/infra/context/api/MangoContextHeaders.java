@@ -2,6 +2,8 @@ package io.mango.infra.context.api;
 
 import io.mango.common.contract.LocalCapabilityContract;
 
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.List;
 
 /**
@@ -18,6 +20,7 @@ public final class MangoContextHeaders {
     public static final String USER_ID = "X-Mango-User-Id";
     public static final String MEMBER_ID = "X-Mango-Member-Id";
     public static final String PRINCIPAL_NAME = "X-Mango-Principal-Name";
+    private static final String PRINCIPAL_NAME_B64_PREFIX = "b64:";
     public static final String ACTOR_TYPE = "X-Mango-Actor-Type";
     public static final String PARTY_TYPE = "X-Mango-Party-Type";
     public static final String PARTY_ID = "X-Mango-Party-Id";
@@ -39,6 +42,36 @@ public final class MangoContextHeaders {
             APP_CODE,
             CLIENT_IP
     );
+
+    /**
+     * 编码需要跨 HTTP 转发的用户名。HTTP/1.1 头只安全传输 ASCII，Netty 会把非 ASCII 字符写成问号。
+     */
+    public static String encodePrincipalName(String principalName) {
+        if (principalName == null || principalName.isEmpty()) {
+            return principalName;
+        }
+        boolean ascii = principalName.chars().allMatch(c -> c >= 0x20 && c <= 0x7e);
+        if (ascii && !principalName.startsWith(PRINCIPAL_NAME_B64_PREFIX)) {
+            return principalName;
+        }
+        return PRINCIPAL_NAME_B64_PREFIX + Base64.getUrlEncoder().withoutPadding()
+                .encodeToString(principalName.getBytes(StandardCharsets.UTF_8));
+    }
+
+    /**
+     * 解码跨服务传递的用户名；未编码的历史值原样返回。
+     */
+    public static String decodePrincipalName(String principalName) {
+        if (principalName == null || !principalName.startsWith(PRINCIPAL_NAME_B64_PREFIX)) {
+            return principalName;
+        }
+        try {
+            byte[] bytes = Base64.getUrlDecoder().decode(principalName.substring(PRINCIPAL_NAME_B64_PREFIX.length()));
+            return new String(bytes, StandardCharsets.UTF_8);
+        } catch (IllegalArgumentException ignored) {
+            return principalName;
+        }
+    }
 
     private MangoContextHeaders() {
     }

@@ -47,6 +47,20 @@ class MangoContextWebFilterTest {
 
 
     @Test
+    void shouldDecodeEncodedPrincipalNameWhenTrustingGatewayHeaders() throws Exception {
+        MangoContextWebFilter filter = new MangoContextWebFilter(RequestContextSnapshot::empty, true);
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/file/files/page");
+        request.addHeader(MangoContextHeaders.PRINCIPAL_NAME,
+                MangoContextHeaders.encodePrincipalName("崔志华"));
+        AtomicReference<String> principalName = new AtomicReference<>();
+
+        filter.doFilter(request, new MockHttpServletResponse(), (servletRequest, servletResponse) ->
+                principalName.set(MangoContextHolder.principalName()));
+
+        assertEquals("崔志华", principalName.get());
+    }
+
+    @Test
     void shouldIgnorePrincipalHeadersByDefault() throws Exception {
         MangoContextWebFilter filter = new MangoContextWebFilter(RequestContextSnapshot::empty);
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/file/files/page");

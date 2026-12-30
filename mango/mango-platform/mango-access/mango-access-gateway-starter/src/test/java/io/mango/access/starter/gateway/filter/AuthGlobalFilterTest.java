@@ -116,6 +116,26 @@ class AuthGlobalFilterTest {
     }
 
     @Test
+    @DisplayName("可信登录主体传递中文用户名时应编码为 ASCII 请求头")
+    void filter_shouldEncodeNonAsciiPrincipalNameHeader() {
+        apiResourceApi.accessMode = ApiResourceAccessMode.LOGIN;
+        AccessEvaluator evaluator = new AccessEvaluator(
+                new AccessProperties(), new TestTokenProvider("崔志华"), apiResourceApi,
+                new TestAuthorizationProvider());
+        MockServerHttpRequest request = MockServerHttpRequest.get("/profile")
+                .header("Authorization", "Bearer valid-token")
+                .build();
+        CapturingChain chain = new CapturingChain();
+
+        new AuthGlobalFilter(() -> evaluator)
+                .filter(MockServerWebExchange.from(request), chain)
+                .block();
+
+        assertEquals(MangoContextHeaders.encodePrincipalName("崔志华"),
+                chain.request.getHeaders().getFirst(MangoContextHeaders.PRINCIPAL_NAME));
+    }
+
+    @Test
     @DisplayName("错误消息应转义为合法 JSON")
     void filter_shouldEscapeErrorMessageAsJson() {
         AccessEvaluator evaluator = new AccessEvaluator(
@@ -171,6 +191,16 @@ class AuthGlobalFilterTest {
 
     private static final class TestTokenProvider implements ITokenProvider {
 
+        private final String username;
+
+        private TestTokenProvider() {
+            this("test-user");
+        }
+
+        private TestTokenProvider(String username) {
+            this.username = username;
+        }
+
         @Override
         public String generateAccessToken(Long userId, String username, Map<String, Object> extraClaims) {
             return "valid-token";
@@ -193,7 +223,7 @@ class AuthGlobalFilterTest {
 
         @Override
         public String getUsername(String token) {
-            return "test-user";
+            return username;
         }
 
         @Override
