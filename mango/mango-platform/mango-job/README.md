@@ -495,6 +495,8 @@ mango-job-starter/src/main/resources/META-INF/mango/demo/job-demo-definition.yml
 | `status` | 否 | 初始状态，默认 `DISABLED`；已有非 `DRAFT` 状态不会被资源覆盖 |
 | `engineType` | 否 | 调度引擎类型，默认 `MANGO_NATIVE` |
 
+资源声明为 `ENABLED` 时，upsert 后会立即同步 Native 引擎、写入 `engine_job_id` 并创建调度 cursor；已有定义再次 upsert 会先将 `sync_status` 置为 `PENDING` 再同步，同步失败或进程中断时保持待同步状态，应用重启时会对 `ENABLED` 且尚未完成同步的原生任务定义补同步；调度器在启动补同步完成后才允许定时 `tick`。显式 `DISABLED` 的资源保持待同步，后续手动启用时再完成引擎同步。
+
 ## 13. 租户和安全
 
 | 项 | 行为 |

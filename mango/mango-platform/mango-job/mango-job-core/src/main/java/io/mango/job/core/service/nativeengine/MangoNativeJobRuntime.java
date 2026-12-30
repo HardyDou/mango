@@ -162,12 +162,34 @@ public class MangoNativeJobRuntime implements IMangoNativeJobRuntime {
             definition.setEngineJobId(String.valueOf(definition.getId()));
             definition.setSyncStatus(JobSyncStatus.SYNCED.name());
             definition.setSyncError(null);
-            definitionMapper.updateById(definition);
             upsertScheduleCursor(definition);
             if (properties.isEmbeddedWorkerEnabled()) {
                 upsertEmbeddedWorkers(definition.getTenantId());
             }
+            definitionMapper.updateById(definition);
             return Boolean.TRUE;
+        });
+    }
+
+    @Override
+    public void reconcilePendingDefinitions() {
+        List<MangoJobDefinitionEntity> pendingDefinitions = dataSourceRouter.route(() -> definitionMapper.selectList(
+                new LambdaQueryWrapper<MangoJobDefinitionEntity>()
+                        .eq(MangoJobDefinitionEntity::getDeleted, 0)
+                        .eq(MangoJobDefinitionEntity::getStatus, JobDefinitionStatus.ENABLED.name())
+                        .eq(MangoJobDefinitionEntity::getEngineType, JobEngineType.MANGO_NATIVE.name())
+                        .and(wrapper -> wrapper
+                                .isNull(MangoJobDefinitionEntity::getEngineJobId)
+                                .or()
+                                .isNull(MangoJobDefinitionEntity::getSyncStatus)
+                                .or()
+                                .ne(MangoJobDefinitionEntity::getSyncStatus, JobSyncStatus.SYNCED.name()))));
+        pendingDefinitions.forEach(definition -> {
+            try {
+                syncDefinition(definition);
+            } catch (RuntimeException ex) {
+                LOGGER.warn("Mango native job reconcile failed, jobId={}", definition.getId(), ex);
+            }
         });
     }
 

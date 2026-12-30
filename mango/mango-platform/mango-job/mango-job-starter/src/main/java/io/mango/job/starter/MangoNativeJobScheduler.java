@@ -26,20 +26,34 @@ public class MangoNativeJobScheduler {
 
     @EventListener(ApplicationReadyEvent.class)
     public void startOnReady() {
-        ready = true;
-        tick();
+        if (!properties.isSchedulerEnabled()) {
+            ready = true;
+            return;
+        }
+        runInSchedulerContext(() -> {
+            try {
+                nativeJobRuntime.reconcilePendingDefinitions();
+            } finally {
+                ready = true;
+            }
+            nativeJobRuntime.tick();
+        });
     }
 
     @Scheduled(fixedDelayString = "${mango.job.native.scan-interval-millis:5000}")
     public void tick() {
         if (ready && properties.isSchedulerEnabled()) {
-            MangoContextSnapshot previous = MangoContextHolder.get();
-            try {
-                MangoContextHolder.set(schedulerContext());
-                nativeJobRuntime.tick();
-            } finally {
-                MangoContextHolder.set(previous);
-            }
+            runInSchedulerContext(nativeJobRuntime::tick);
+        }
+    }
+
+    private void runInSchedulerContext(Runnable action) {
+        MangoContextSnapshot previous = MangoContextHolder.get();
+        try {
+            MangoContextHolder.set(schedulerContext());
+            action.run();
+        } finally {
+            MangoContextHolder.set(previous);
         }
     }
 
