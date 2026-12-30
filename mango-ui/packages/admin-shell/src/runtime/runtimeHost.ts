@@ -28,6 +28,7 @@ import { applyShellRuntimeConfigPreferences } from './runtimePreferences';
 import { resolveRuntimeAppConfig, toRuntimeApps } from './runtimeIdentity';
 import { createLocalPageCacheHost, type LocalPageEntry } from './localPageCache';
 import { createTabRuntimeConfig, hashTabKey } from './runtimeTabConfig';
+import { createMicroAppTabContainer } from './microAppContainer';
 
 export { resolveRuntimeAppConfig, toRuntimeApps } from './runtimeIdentity';
 
@@ -243,11 +244,12 @@ export function useRuntimeHost(containerRef: Ref<HTMLElement | undefined>, route
     keepAlive: boolean,
   ) {
     const config = resolveRuntimeConfig(menu, moduleConfig);
-    const container = externalRoot;
-    if (!config || !container) {
+    const root = externalRoot;
+    if (!config || !root) {
       mountRuntimeConfigError(menu, moduleConfig);
       return;
     }
+    const container = createMicroAppTabContainer(root, tabKey);
     // Wujie identifies a mounted app by instanceId. Keep one instance per tab
     // so opening the same micro route for another record cannot unmount the
     // previously cached tab.
@@ -280,7 +282,7 @@ export function useRuntimeHost(containerRef: Ref<HTMLElement | undefined>, route
     mountedTabs.set(tabKey, {
       microConfig: tabConfig,
       runtime,
-      externalNodes: Array.from(container.childNodes),
+      externalNodes: [container],
       keepAlive,
     });
   }
