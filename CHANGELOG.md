@@ -1,6 +1,7 @@
 ## v2026.12.30-maven-1.18.2-release - Mango Maven 1.18.2 中文上下文请求头与页签关闭修复批次 - 2026-12-30
 
-Status: PENDING_VERIFICATION - release plan generated, awaiting sealed candidate and consumer verification
+Status: PUBLISHED_AND_VERIFIED - 209 个 Maven 坐标与 3 个 npm 包已发布并完成消费端验证（GitHub Release 2026-12-30T03:51:09Z）
+Prepared candidate: 25116f2e2c473c862907a5fd2188535149aea581f3ad0ad24690f44d86eda4ff
 
 ### Pull Requests
 
