@@ -4,7 +4,7 @@
     "schemaVersion": 1,
     "workspaceCount": 45
   },
-  "catalogDigest": "9bdde792c8efb5827327a94ebd184db04543c4dce9813630c52271237a83d2e0",
+  "catalogDigest": "ee89123a7cc52b24012748382299d6422b32357153f1c5eb8380da8994ed281a",
   "maven": {
     "dependencyManagementSets": [
       {
@@ -10686,7 +10686,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "2.0.21"
+      "version": "2.0.22"
     },
     {
       "name": "@mango/admin-extension",
@@ -10995,7 +10995,7 @@
           "subpath": "./style.css"
         }
       ],
-      "version": "1.2.5"
+      "version": "1.2.6"
     },
     {
       "name": "@mango/ai",
@@ -11254,7 +11254,7 @@
       "path": "mango-ui/packages/mango-cli",
       "publicEntries": [],
       "publicResources": [],
-      "version": "1.5.9"
+      "version": "1.5.10"
     },
     {
       "name": "@mango/cms",

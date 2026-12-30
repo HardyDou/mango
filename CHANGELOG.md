@@ -1,3 +1,81 @@
+## v2026.12.30-maven-1.18.2-release - Mango Maven 1.18.2 中文上下文请求头与页签关闭修复批次 - 2026-12-30
+
+Status: PENDING_VERIFICATION - release plan generated, awaiting sealed candidate and consumer verification
+
+### Pull Requests
+
+- PR #1671 Fixed - 修复微服务应用页签栏“关闭其他”后 Wujie 销毁共享挂载容器导致当前页签白屏的问题；每个微应用页签改为独立挂载容器，同时保留关闭页签时的容器清理。Packages: `@mango/admin-shell@1.2.6`、`@mango/admin@2.0.22`、`@mango/cli@1.5.10`。Business Adaptation: 重建并发布管理端 shell/管理端应用；若业务项目锁定 admin-shell/admin 版本，同步升级到本批版本，无需数据库迁移或业务代码修改。
+- PR #1674 Fixed - 修复中文用户名写入 `X-Mango-Principal-Name` 经网关、Feign 或 Job HTTP 转发时被替换为 `???` 的问题：非 ASCII 用户名以 `b64:` 前缀编码传递，下游统一解码，ASCII 明文保持兼容；同时补充上下文/Feign/Web/Gateway 单元测试与模块 README 说明。Packages: Maven 1.18.2 全部 209 个坐标（重点包含 `mango-infra-context-api`、`mango-infra-feign-starter`、`mango-infra-web-starter`、`mango-access-gateway-starter`、`mango-job-starter-remote`）。Business Adaptation: 将消费项目 Maven `mango.version`/BOM 升级到 `1.18.2`，网关、平台应用及启用网关可信请求头的业务服务同步重建并滚动发布；发布后使用中文账号回归风险审批任务匹配与处理人名称显示，无需数据库回填。
+
+### Fixed
+
+- 修复页签栏右键“关闭其他”导致当前页签白屏：`runtimeHost` 不再让残留页签共享同一个 Wujie 挂载容器，页签销毁只清理自身容器。
+- 修复中文用户名在 HTTP 头中丢失：网关、Feign、Job 客户端统一编码 `X-Mango-Principal-Name`，Web filter 统一解码，避免下游风险任务匹配按 `???` 查找处理人而返回“当前节点没有可领取的任务”。
+
+### Changed
+
+- Maven 坐标由 `1.18.1` 升级到 `1.18.2`，发布全部 209 个非应用坐标（含 `mango-bom`、`mango-parent`、`mango-docs-bundle` 与平台/基础设施模块）。
+- `@mango/admin-shell` 由 `1.2.5` 升级到 `1.2.6`；依赖闭包自动发布 `@mango/admin@2.0.22` 与 `@mango/cli@1.5.10`。
+- `@mango/pmo` 保持 `1.7.4`，本批不修改 PMO 规则、模板或 CLI 生成流程；其他未受依赖闭包影响的 npm 包保持上一批版本。
+
+### Versions
+
+- 升级前：Maven `1.18.1`；`@mango/admin-shell@1.2.5`；`@mango/admin@2.0.21`；`@mango/cli@1.5.9`；`@mango/pmo@1.7.4`。
+- 升级后：Maven `1.18.2`（全部 209 个非应用坐标）；`@mango/admin-shell@1.2.6`；`@mango/admin@2.0.22`；`@mango/cli@1.5.10`；`@mango/pmo@1.7.4` 保持不变。
+- 本批发布 209 个 Maven 坐标与 3 个 npm 包（`@mango/admin-shell@1.2.6`、`@mango/admin@2.0.22`、`@mango/cli@1.5.10`）；`mango-business-starter` 消费者项目、业务仓应用镜像和第三方依赖不发布。
+
+### Published Packages
+
+- Maven（209 个非应用坐标，版本 `1.18.2`）：包含 `mango-bom`、`mango-parent`、`mango-docs-bundle`、`mango-infra-context-api`、`mango-infra-feign-starter`、`mango-infra-web-starter`、`mango-access-gateway-starter`、`mango-job-starter-remote`、`mango-platform-app`、`mango-gateway-app` 以及当前发布计划中的全部模块坐标。
+- npm（3 个）：`@mango/admin-shell@1.2.6`、`@mango/admin@2.0.22`、`@mango/cli@1.5.10`。
+- 不发布：`@mango/pmo@1.7.4` 未变更、不重发；其他 npm 包未进入本批发布闭包；业务仓应用与 `mango-business-starter` 项目不发布。
+
+### Business Impact
+
+- 受影响：使用 `@mango/admin-shell` 的微前端/微服务管理端壳应用，以及需要网关可信上下文请求头透传中文用户名的平台、风险和业务服务。
+- 数据：无 Flyway 迁移、无表结构变更、无强制数据修复；已有的处理人/申请人文本数据保持原样，修复后新请求不再写入 `???`。
+- API/配置：不新增或删除对外 HTTP API；`X-Mango-Principal-Name` 新增非 ASCII 值的 `b64:` 编解码约定，ASCII 用户名和历史明文头继续兼容；不需要新增数据库或菜单权限。
+- 运行时：新网关向启用 `mango.web.gateway-trust-headers` 的下游发送编码后的用户名，旧下游不会解码，因此本批需同步升级网关与相关下游服务。
+- 不受影响：不使用微前端页签壳且不启用网关可信头的消费者，除全局 Maven/npm 版本对齐外无行为变化。
+
+### Upgrade Estimate
+
+- Audience: Mango Maven 1.18.1 消费项目、微服务管理端壳/管理端应用及使用网关可信请求头的业务服务
+- Engineering Effort: 更新 Maven/npm 版本并重建发布；后端与壳应用各约一次常规构建，无需业务代码改动
+- Execution Window: 滚动发布约 10-20 分钟
+- Service Downtime: 单服务滚动重启期间可能短暂不可用；无计划性数据库停机
+- Rollback Effort: 回退上一版应用镜像与 Maven/npm 版本即可；无数据库迁移需回滚
+- Assumptions: Nexus、npm 仓库及 5.118 镜像构建/发布链路可用；发布前已有当前数据库备份
+
+### Upgrade Notes
+
+1. 将后端消费项目 `pom.xml` 的 `mango.version` 或 BOM 升级到 `1.18.2`，执行 `mvn -U package` 并重建网关、平台应用与引用网关可信请求头的业务服务（风险服务需同步使用 `1.18.2` 重新构建，否则无法解码 `b64:` 用户名）。
+2. 将前端壳应用依赖的 `@mango/admin-shell` 升级到 `1.2.6`（使用 `@mango/admin` 时同步到 `2.0.22`），重新构建并发布管理端静态资源；使用 CLI 版本矩阵的工具升级 `@mango/cli@1.5.10`。
+3. 5.118 环境按平台、风险/业务服务、shell ingress 顺序滚动部署；重启后确认网关到风险服务的 `X-Mango-Principal-Name` 已编码、风险审批任务查询能匹配当前处理人。
+4. 用中文账号复测：打开多个微服务页签后“关闭其他”不再白屏；风险审批不再返回 417088“当前节点没有可领取的任务”，处理人与通知显示中文姓名。
+5. 执行 `mvn -U verify`（或项目标准验证）、前端构建与 5.118 冒烟；确认 SQL 表数据未被错误回填，历史 `???` 数据如有由业务另行确认处理。
+
+### Verification
+
+- 候选构建：`mango release prepare` 构建并封装全部 209 个 Maven 坐标、3 个 npm tarball，记录统一 prepared candidate 与 SHA-256。
+- 源码验证：`mvn ... -Dtest='MangoContextHeadersTest,FeignRequestInterceptorTest,MangoContextWebFilterTest,AuthGlobalFilterTest' test` 通过；admin-shell `adminShellBoundary.spec.ts` 等 22 files/112 tests 通过；PR #1671/#1674 的 Java、Documentation、Preflight 与 pr-contract 检查通过。
+- 发布门禁：`release:plan:check`、`release:check-notes`、`release:local-check`、`catalog:check`、`release:impact` 与 registry doctor 通过。
+- 消费端验证：干净消费项目解析 Maven `1.18.2`、npm `@mango/admin-shell@1.2.6` 与 `@mango/admin@2.0.22`，CLI `1.5.10` 安装检查。
+- 5.118 验收：中文账号打开多页签并关闭其他页不白屏；风险审批接口返回成功且任务处理人为中文姓名。
+
+### Rollback
+
+1. 5.118 回退到 1.18.1 镜像与上一版 shell 静态资源；消费项目将 Maven 版本回退到 `1.18.1`、`@mango/admin-shell` 回退到 `1.2.5`、`@mango/admin` 回退到 `2.0.21`、`@mango/cli` 回退到 `1.5.9` 后重建部署。
+2. 本次无数据库迁移，无需回滚数据库结构；保留修复后已正确写入的中文处理人数据，不要反向覆盖为 `???`。
+3. 不要删除或修改已发布的 1.18.2 不可变坐标；如需重新验证，使用只读回查或修复后的后续版本。
+4. 回退后重新检查网关上下文头、风险任务匹配、页签关闭其他、鉴权与既有工作流功能，并保留回退日志。
+
+### Audit History
+
+- Issue #1670 - 微服务页签“关闭其他”白屏缺陷，由 PR #1671 修复。
+- Issue #1673 - 中文用户名在 HTTP 上下文中丢失导致风险审批 417088，由 PR #1674 修复。
+- 上一批 `v2026.12.28-maven-1.18.1-release` 的发布说明与版本矩阵作为历史基线保留。
+
 ## v2026.12.28-maven-1.18.1-release - Mango Maven 1.18.1 用户出勤同秒幂等修复批次 - 2026-12-28
 
 Status: PUBLISHED_AND_VERIFIED - 209 个 Maven 坐标与 1 个 npm 包已发布并完成消费端验证（GitHub Release 2026-12-28T13:28:42Z）
