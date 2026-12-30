@@ -162,11 +162,11 @@ public class MangoNativeJobRuntime implements IMangoNativeJobRuntime {
             definition.setEngineJobId(String.valueOf(definition.getId()));
             definition.setSyncStatus(JobSyncStatus.SYNCED.name());
             definition.setSyncError(null);
-            definitionMapper.updateById(definition);
             upsertScheduleCursor(definition);
             if (properties.isEmbeddedWorkerEnabled()) {
                 upsertEmbeddedWorkers(definition.getTenantId());
             }
+            definitionMapper.updateById(definition);
             return Boolean.TRUE;
         });
     }

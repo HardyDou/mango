@@ -26,13 +26,18 @@ public class MangoNativeJobScheduler {
 
     @EventListener(ApplicationReadyEvent.class)
     public void startOnReady() {
-        ready = true;
-        if (properties.isSchedulerEnabled()) {
-            runInSchedulerContext(() -> {
-                nativeJobRuntime.reconcilePendingDefinitions();
-                nativeJobRuntime.tick();
-            });
+        if (!properties.isSchedulerEnabled()) {
+            ready = true;
+            return;
         }
+        runInSchedulerContext(() -> {
+            try {
+                nativeJobRuntime.reconcilePendingDefinitions();
+            } finally {
+                ready = true;
+            }
+            nativeJobRuntime.tick();
+        });
     }
 
     @Scheduled(fixedDelayString = "${mango.job.native.scan-interval-millis:5000}")

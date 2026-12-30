@@ -97,6 +97,7 @@ public class MangoJobDefinitionResourceHandler implements ResourceHandler {
             apply(entity, payload, true);
             definitionMapper.insert(entity);
         } else {
+            entity.setSyncStatus(JobSyncStatus.PENDING.name());
             apply(entity, payload, false);
             definitionMapper.updateById(entity);
         }
