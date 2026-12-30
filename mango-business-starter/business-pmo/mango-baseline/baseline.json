@@ -3,8 +3,8 @@
   "packageVersion": "1.7.4",
   "schemaVersion": 2,
   "source": "mango-pmo",
-  "sourceCommit": "86583fcb875d4234079491573207373ec7ad0df2",
-  "bundleSha256": "8139c488993d20d1831015753d9e43aff5265bb194108419b855f1af93d563ef",
+  "sourceCommit": "b0040228cf95f101d032559f3c0bf09e43a16117",
+  "bundleSha256": "3ae3ab17f7face40de6615b633c12f3b508f947ed58749a51133234f7dfe6407",
   "contracts": [
     {
       "contractId": "business-requirements",
@@ -623,8 +623,8 @@
     },
     {
       "path": "rules/backend/07-persistence.md",
-      "sha256": "4bb43bd0b30c00e3d55348f47a0c82567907516c9d9149539dd783288f057fde",
-      "size": 9931,
+      "sha256": "19f03a086a8788c2e1f99ab706aa5ab5a488218075b9da6d33ee138b642f2d64",
+      "size": 11127,
       "kind": "rule",
       "mode": "0644"
     },

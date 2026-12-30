@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 
 /**
  * 数据库结构校验执行器。
@@ -136,14 +137,16 @@ public class SchemaValidationRunner {
 
     private boolean hasIdPrimaryKey(DatabaseMetaData metaData, String catalog, String schema, String tableName)
             throws SQLException {
+        TreeMap<Integer, String> primaryKeyColumns = new TreeMap<>();
         try (ResultSet primaryKeys = metaData.getPrimaryKeys(catalog, schema, tableName)) {
             while (primaryKeys.next()) {
-                if ("id".equals(normalize(primaryKeys.getString("COLUMN_NAME")))) {
-                    return true;
-                }
+                primaryKeyColumns.put(
+                        primaryKeys.getInt("KEY_SEQ"),
+                        normalize(primaryKeys.getString("COLUMN_NAME")));
             }
         }
-        return false;
+        Map.Entry<Integer, String> firstPrimaryKeyColumn = primaryKeyColumns.firstEntry();
+        return firstPrimaryKeyColumn != null && "id".equals(firstPrimaryKeyColumn.getValue());
     }
 
     private boolean shouldSkip(String schema, String tableName) {

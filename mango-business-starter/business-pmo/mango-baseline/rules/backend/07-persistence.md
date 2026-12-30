@@ -59,6 +59,8 @@
 - Entity 的 `@TableName` 必须是小写 `snake_case` 字符串字面量，目标表必须存在于 migration，Entity 模块必须与表 owner 模块一致。
 - Mapper XML 的 `FROM`、`JOIN`、`UPDATE`、`INSERT INTO`、`DELETE FROM` 等静态表引用必须指向本模块拥有的表。
 - 同一张表只能有一个模块 owner；两个不同模块的 migration 重复 `CREATE TABLE` 同名表时立即阻断。
+- 普通业务表必须使用单列 `PRIMARY KEY (id)`，业务唯一性用 UNIQUE 约束表达；分区表因主键需包含分区键，允许 `PRIMARY KEY (id, 分区键)`，且 `id` 必须位于第一列。
+- 除分区表外的复合主键必须登记 `business-pmo/primary-key-exceptions.json`，按表精确填写 `primaryKey`、`owner`、`reason`、`approvalRef`、`approvedBy`、`expiresOn`；禁止用“id 开头”作为任意复合主键的通行规则。
 - 全局非租户 Entity 必须登记 `business-pmo/global-entity-exceptions.json`，并保证 manifest 表名、`@TableName` 和 migration 表名一致；manifest 不是免除 migration 的入口。
 - `mvn verify` 中的 `mango:check` 必须以 `rule=all`、`gate=all`、`changedOnly=false` 执行 `PERSISTENCE_SCHEMA`。
 
@@ -68,6 +70,8 @@
 - 禁止 Mapper XML 使用 `${...}` 动态拼接表名规避静态表归属检查。
 - 禁止把 Java 字符串、测试 fixture、README 代码块、普通资源 SQL 或运行时动态 DDL 当作 schema 证据；它们不进入 migration 表清单。
 - 禁止通过同表多 owner、动态表名或把 DDL 移出 migration 目录绕过归属门禁。
+- 禁止通过注释、字符串中的 `PRIMARY KEY` 文本或未声明的复合主键绕过主键检查；注释和字符串不构成 schema 证据。
+- 禁止新增未登记在 `primary-key-exceptions.json` 的非分区复合主键，或让清单声明的 `primaryKey` 与实际 DDL 不一致。
 
 正例：`order-core/src/main/resources/db/migration/order/V1__init.sql` 创建 `order_invoice`，同一 `order-core` 的 `OrderInvoiceEntity` 声明 `@TableName("order_invoice")`，其 Mapper XML 只访问 `order_invoice`。
 
@@ -86,6 +90,7 @@
 - 反例：把“该模块暂时不支持多租户”作为整个包的例外理由。
 - 机器门禁：`MANGO-ARCH-ENTITY-003`、`MANGO-ARCH-ENTITY-004` 与 `MANGO-ARCH-ENGINE-014`；manifest 缺字段、重复、
   过期、格式错误或表名不一致时 `mvn verify` 失败。
+- 主键例外清单 `business-pmo/primary-key-exceptions.json` 与全局表例外同源：必须包含 `contractId=primary-key-exceptions`、`schemaRevision=1`、`version=1`；`primaryKey` 第一列必须为 `id`，实际 DDL 必须与清单完全一致；运行时 `SchemaValidationRunner` 只校验主键第一列为 `id`，普通/分区/例外的区分以构建期 `mango:check` 对 DDL 分区定义和清单的校验为准。
 
 ## 1. 事务规则
 

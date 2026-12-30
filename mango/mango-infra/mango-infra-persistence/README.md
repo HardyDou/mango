@@ -606,6 +606,27 @@ CREATE TABLE order_invoice (
 
 判断标准只有一条：**缺列是实体契约写明的，还是漏写的**。写明的进豁免清单并在这里登记原因；漏写的补迁移。
 
+普通业务表的主键必须是单列 `PRIMARY KEY (id)`；业务唯一性用 `UNIQUE KEY` 表达。MySQL/PostgreSQL 分区表的主键必须包含分区键，因此允许复合主键，但 `id` 必须位于第一列：`PRIMARY KEY (id, 分区键)`。除分区表外的复合主键（如分片表、历史关联表）必须在项目 `business-pmo/primary-key-exceptions.json` 中按表精确登记，写明 `primaryKey`、`owner`、`reason`、`approvalRef`、`approvedBy` 和 `expiresOn`：
+
+```json
+{
+  "contractId": "primary-key-exceptions",
+  "schemaRevision": 1,
+  "version": 1,
+  "exceptions": [{
+    "table": "history_collect_record",
+    "primaryKey": ["id", "collected_at"],
+    "owner": "report-team",
+    "reason": "历史采集记录按采集批次归档，查询始终以批次为前缀",
+    "approvalRef": "ADR-123",
+    "approvedBy": "chief-architect",
+    "expiresOn": "2027-12-31"
+  }]
+}
+```
+
+构建期 `mango:check` 校验分区定义、实际主键列与例外清单完全一致；注释或字符串里的 `PRIMARY KEY` 不生效。启动期 `SchemaValidationRunner` 只读数据库元数据，无法判断表是否分区或是否有例外，因此只强制主键第一列为 `id`；是否允许复合主键由构建期检查结合 DDL 分区与例外清单判定。分区场景应直接在 DDL 中写 `PARTITION BY`，避免依赖例外清单。
+
 ### 迁移文件的不可修改性
 
 已经执行过的迁移文件不能直接编辑：Flyway 的 `validate` 会比对 checksum，改动会让已部署环境启动即报 `Migration checksum mismatch`。因此，即使历史迁移有明显笔误（例如 `notice` 的 `V2` 重复创建了 `V1` 已建的 `notice_channel_route_tag`），也只能前向处理或登记为已知噪音。
@@ -1204,7 +1225,7 @@ src/main/resources/db/migration/<module>/V2__add_xxx.sql
 | 要求 | 说明 |
 |------|------|
 | `id` | 必须存在，类型是 BIGINT 或数据库等价类型 |
-| 主键 | 必须以 `id` 作为 primary key |
+| 主键 | 必须以 `id` 作为 primary key 且位于第一列；普通表单列 `PRIMARY KEY (id)`，分区表允许 `PRIMARY KEY (id, 分区键)`，其他复合主键需显式例外清单（运行时仍要求 `id` 首位） |
 | 非自增 | `id` 不能是 `AUTO_INCREMENT`，实体默认使用 MyBatis-Plus 雪花 ID |
 | 标准字段 | 默认要求 `tenant_id`、`org_id`、`created_by`、`created_at`、`updated_by`、`updated_at` |
 | 租户字段 | `tenant_id` 参与租户行级过滤 |
