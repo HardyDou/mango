@@ -85,7 +85,7 @@ public class MangoJobDynamicHttpClient {
         put(headers, MangoContextHeaders.TENANT_ID, context.tenantId());
         put(headers, MangoContextHeaders.USER_ID, context.userId());
         put(headers, MangoContextHeaders.MEMBER_ID, context.memberId());
-        put(headers, MangoContextHeaders.PRINCIPAL_NAME, context.principalName());
+        put(headers, MangoContextHeaders.PRINCIPAL_NAME, MangoContextHeaders.encodePrincipalName(context.principalName()));
         put(headers, MangoContextHeaders.ACTOR_TYPE, context.actorType());
         put(headers, MangoContextHeaders.PARTY_TYPE, context.partyType());
         put(headers, MangoContextHeaders.PARTY_ID, context.partyId());

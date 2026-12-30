@@ -103,7 +103,7 @@ mango:
 ## 7. API 与扩展
 - `MangoContextSnapshot`：不可变上下文快照，字段包括 request、trace、tenant、user、member、principal、realm、actor、party、app 和 client ip。
 - `MangoContextHolder`：基于 `TransmittableThreadLocal` 的上下文持有器，提供 `get`、`set`、`update`、`clear` 和常用字段读取方法。
-- `MangoContextHeaders`：统一请求头常量，包含 `X-Mango-Request-Id`、`X-Mango-Trace-Id`、`X-Mango-Tenant-Id`、`X-Mango-User-Id`、`X-Mango-Member-Id` 等。
+- `MangoContextHeaders`：统一请求头常量，包含 `X-Mango-Request-Id`、`X-Mango-Trace-Id`、`X-Mango-Tenant-Id`、`X-Mango-User-Id`、`X-Mango-Member-Id` 等；`X-Mango-Principal-Name` 的非 ASCII 值按 `b64:<base64url>` 透传，接收端通过 `decodePrincipalName` 还原，兼容历史明文值。
 - `MangoContextTaskDecorator`：包装异步任务，提交时捕获上下文，执行后恢复原上下文。
 - `TtlExecutorDecorator`、`MangoContextExecutors`：用于包装自定义 `Executor`，让非默认线程池也能传播上下文。
 - 上述 API 类型是 JVM 进程内能力，使用 `LocalCapabilityContract` 标识；它们不是 HTTP Controller 或 Feign 协议。
