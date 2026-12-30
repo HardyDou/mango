@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createMicroAppTabContainer } from '../runtime/microAppContainer';
 
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -28,6 +29,26 @@ describe('@mango/admin-shell package boundary', () => {
     expect(localPageCacheSource).toContain('routerViewLocationKey');
     expect(parentViewSource).toContain('route.meta.keepAlive');
     expect(parentViewSource).not.toContain('keepAliveNames');
+  });
+
+  it('gives each Wujie tab its own mount container so destroy cannot clear the active tab', () => {
+    const runtimeHostSource = readFile('src/runtime/runtimeHost.ts');
+    expect(runtimeHostSource).toContain('createMicroAppTabContainer(root, tabKey)');
+    expect(runtimeHostSource).toContain('externalNodes: [container]');
+
+    const root = document.createElement('div');
+    const active = createMicroAppTabContainer(root, 'active-tab');
+    active.innerHTML = '<div data-active-host="true"></div>';
+
+    const cachedRoot = document.createElement('div');
+    const cached = createMicroAppTabContainer(cachedRoot, 'cached-tab');
+    cached.innerHTML = '<div data-cached-host="true"></div>';
+
+    // Wujie sandbox.destroy() calls clearChild(this.el) on the container passed to startApp.
+    cached.replaceChildren();
+
+    expect(active.querySelector('[data-active-host="true"]')).not.toBeNull();
+    expect(root.firstElementChild).toBe(active);
   });
 
   it('uses only exact workspace dependency pins in the development manifest', () => {
