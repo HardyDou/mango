@@ -81,8 +81,21 @@ public void handleCallback(CallbackRequest request) {
 | `provider.jdbc.username` | 回退到 `spring.datasource.username` | JDBC 用户名。 |
 | `provider.jdbc.password` | 回退到 `spring.datasource.password` | JDBC 密码。 |
 | `provider.jdbc.driver` | 回退到 `spring.datasource.driver-class-name` | JDBC 驱动。 |
+| `provider.jdbc.cleanup.enabled` | `true` | 是否启用 JDBC 过期记录定时清理。 |
+| `provider.jdbc.cleanup.interval-minutes` | `60` | 清理任务执行间隔（分钟），必须大于 0。 |
+| `provider.jdbc.cleanup.batch-size` | `1000` | 每批删除行数，范围 1–5000。 |
+| `provider.jdbc.cleanup.retention-minutes` | `30` | 过期后保留宽限期（分钟），0 表示到期即可清理。 |
 
 `store.type=auto` 时，存在 `RedissonClient` 则使用 Redis，否则使用 Memory；因此 `mango.redis.enabled=false` 会让自动模式回退到 Memory。`store.type=jdbc` 需要 `JdbcTemplate`，且表结构必须存在。
+
+JDBC store 默认启用后台过期清理：starter 使用独立 daemon 线程，按 `interval-minutes` 周期分批删除
+`expire_time < 当前时间 - retention-minutes` 的记录。每批执行独立 SQL 并自动提交，不把全量清理放进一个长事务；
+单轮清理会分批持续执行直到当前没有更多符合条件的记录。
+清理覆盖普通 key、token、outbox、缓存和有序集合成员等所有记录。单批上限 5000，配置非法时启动失败；
+清理异常会记录日志并在下一周期继续。每次清理输出 `deletedRows`、`batchSize`、`retentionMinutes`、
+`elapsedMillis` 日志，关闭时等待线程结束。可通过 `provider.jdbc.cleanup.enabled=false` 关闭。
+
+清理未复用平台 Job 模块：`mango-infra-kv` 属于基础设施层，不能反向依赖 `mango-job`，因此采用与 Memory store 一致的模块内 daemon 调度器；在多实例部署时每个实例都会执行清理，借助 `expire_time` 条件与按 id 删除保证幂等，重复执行只会产生无害的空批或少量重复扫描。
 
 如果业务模块需要某项 capability，应同时开启 `capability.enabled` 和对应单项开关。缺少所需 Bean 时，
 消费模块的构造器注入会在启动期暴露配置错误；这与 `store.type=auto` 选择 Memory 的显式自动探测不同。
@@ -205,6 +218,8 @@ Flyway 路径：`mango-infra-kv-core/src/main/resources/db/migration/kv`。
 - `expire_time` 索引 `idx_kv_record_expire_time`。
 
 JDBC store 依赖该表。Redis 和 Memory store 不需要 SQL 初始化。
+启用 JDBC 清理后，`idx_kv_record_expire_time` 用于加速过期记录扫描；清理只删除已超过保留宽限期的记录，
+未过期记录不受影响，重复执行幂等。
 
 ## 9. 管理入口
 本模块不创建菜单和权限。租户隔离靠 key 设计、`KvContextContributor` 或业务调用方传入 tenant id 实现。不要把多租户共享 key 写成全局常量。
@@ -222,6 +237,8 @@ JDBC store 依赖该表。Redis 和 Memory store 不需要 SQL 初始化。
 - 注解不生效：检查 `capability.enabled` 和对应单项开关是否开启。
 - 幂等后不能重试失败请求：当前 `@Idempotent` 是执行前标记，需要业务侧按窗口过期或新 key 重试。
 - JDBC store 报表不存在：执行 `db/migration/kv` 下的 Flyway migration。
+- JDBC 表持续膨胀或过期数据未清理：确认 `store.type=jdbc`、`provider.jdbc.cleanup.enabled=true`，并查看 `JDBC KV expired cleanup` 日志中的删除条数与耗时。
+- JDBC 清理启动失败：检查 `interval-minutes` 是否大于 0、`batch-size` 是否在 1–5000、`retention-minutes` 是否不为负数。
 - Outbox 重复投递：消费者必须按 message id 或业务键幂等。
 - Outbox 被非本业务 worker 处理：检查消息是否设置 `topic`，以及 worker 是否仍在使用无 topic 的旧 claim API。
 

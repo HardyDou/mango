@@ -1,6 +1,7 @@
 package io.mango.infra.kv.starter;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.mango.common.exception.BizException;
 import io.mango.infra.kv.api.IKvStore;
 import io.mango.infra.kv.api.OutboxMessage;
 import io.mango.infra.kv.api.OutboxTopics;
@@ -24,7 +25,9 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.aop.support.AopUtils;
+import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -72,6 +75,12 @@ class JdbcKvStoreIntegrationTest {
         private IKvStore kvStore;
 
         @Autowired
+        private JdbcKvStore jdbcKvStore;
+
+        @Autowired
+        private JdbcKvCleanupScheduler jdbcKvCleanupScheduler;
+
+        @Autowired
         private FailingJdbcKvWriter failingWriter;
 
         @BeforeEach
@@ -105,6 +114,66 @@ class JdbcKvStoreIntegrationTest {
         @Test
         void get_nonExistent_returnsNull() {
                 assertNull(kvStore.get("non_existent_key"));
+        }
+
+        @Test
+        void cleanupExpired_removesOnlyEntriesBeyondRetentionAcrossKeyTypes() {
+                LocalDateTime now = LocalDateTime.now();
+                insertEntry(100L, "token:cleanup:old", now.minusHours(2));
+                insertEntry(101L, "outbox:cleanup:old", now.minusHours(2));
+                insertEntry(102L, "presence:cleanup:member:old", now.minusHours(2));
+                insertEntry(103L, "cache:cleanup:recent", now.minusMinutes(10));
+                insertEntry(104L, "cache:cleanup:active", now.plusHours(1));
+
+                int deleted = jdbcKvStore.cleanupExpired(Duration.ofMinutes(30), 1000);
+
+                assertEquals(3, deleted);
+                List<String> remainingKeys = jdbcTemplate.queryForList(
+                        "SELECT kv_key FROM infra_kv_entry ORDER BY kv_key", String.class);
+                assertEquals(2, remainingKeys.size());
+                assertTrue(remainingKeys.containsAll(List.of("cache:cleanup:recent", "cache:cleanup:active")));
+        }
+
+        @Test
+        void cleanupExpired_batchesAllEligibleRowsAndIsIdempotent() {
+                LocalDateTime now = LocalDateTime.now();
+                for (int i = 0; i < 5; i++) {
+                        insertEntry(200L + i, "batch:cleanup:" + i, now.minusHours(2));
+                }
+
+                int firstDeleted = jdbcKvStore.cleanupExpired(Duration.ZERO, 2);
+                int secondDeleted = jdbcKvStore.cleanupExpired(Duration.ZERO, 2);
+
+                assertEquals(5, firstDeleted);
+                assertEquals(0, secondDeleted);
+                Integer remaining = jdbcTemplate.queryForObject(
+                        "SELECT COUNT(*) FROM infra_kv_entry WHERE kv_key LIKE 'batch:cleanup:%'", Integer.class);
+                assertEquals(0, remaining);
+        }
+
+        @Test
+        void cleanupExpired_rejectsBatchSizeAboveLimit() {
+                assertThrows(BizException.class, () -> jdbcKvStore.cleanupExpired(
+                        Duration.ZERO, JdbcKvStore.MAX_CLEANUP_BATCH_SIZE + 1));
+        }
+
+        @Test
+        void cleanupScheduler_cleanupOnceRemovesExpiredRows() {
+                LocalDateTime now = LocalDateTime.now();
+                insertEntry(300L, "scheduler:cleanup:old", now.minusHours(2));
+                insertEntry(301L, "scheduler:cleanup:active", now.plusHours(1));
+
+                int deleted = jdbcKvCleanupScheduler.cleanupOnce();
+
+                assertEquals(1, deleted);
+                Integer remaining = jdbcTemplate.queryForObject(
+                        "SELECT COUNT(*) FROM infra_kv_entry WHERE kv_key LIKE 'scheduler:cleanup:%'", Integer.class);
+                assertEquals(1, remaining);
+        }
+
+        private void insertEntry(long id, String key, LocalDateTime expireTime) {
+                jdbcTemplate.update("INSERT INTO infra_kv_entry (id, kv_key, kv_value, expire_time) VALUES (?, ?, ?, ?)",
+                        id, key, "value", expireTime);
         }
 
         @Test
