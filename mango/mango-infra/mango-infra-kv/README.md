@@ -89,7 +89,8 @@ public void handleCallback(CallbackRequest request) {
 `store.type=auto` 时，存在 `RedissonClient` 则使用 Redis，否则使用 Memory；因此 `mango.redis.enabled=false` 会让自动模式回退到 Memory。`store.type=jdbc` 需要 `JdbcTemplate`，且表结构必须存在。
 
 JDBC store 默认启用后台过期清理：starter 使用独立 daemon 线程，按 `interval-minutes` 周期分批删除
-`expire_time < 当前时间 - retention-minutes` 的记录。每批使用独立短 SQL，不把全量清理放进长事务；
+`expire_time < 当前时间 - retention-minutes` 的记录。每批执行独立 SQL 并自动提交，不把全量清理放进一个长事务；
+单轮清理会分批持续执行直到当前没有更多符合条件的记录。
 清理覆盖普通 key、token、outbox、缓存和有序集合成员等所有记录。单批上限 5000，配置非法时启动失败；
 清理异常会记录日志并在下一周期继续。每次清理输出 `deletedRows`、`batchSize`、`retentionMinutes`、
 `elapsedMillis` 日志，关闭时等待线程结束。可通过 `provider.jdbc.cleanup.enabled=false` 关闭。

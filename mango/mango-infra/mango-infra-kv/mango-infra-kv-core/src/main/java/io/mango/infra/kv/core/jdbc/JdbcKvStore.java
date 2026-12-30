@@ -52,7 +52,7 @@ public class JdbcKvStore implements ILeaseKvStore, IKvSortedSet {
     /**
      * 分批删除早于保留宽限期的过期记录。
      *
-     * <p>每批使用独立 SQL 短事务，不把全量清理包入长事务。
+     * <p>每批执行独立 SQL 并自动提交，不把全量清理包入长事务；单轮会分批删除直到当前没有更多符合条件的记录。
      *
      * @param retention 过期后保留宽限期，不能为负数
      * @param batchSize 单批删除行数，范围 1 到 {@value #MAX_CLEANUP_BATCH_SIZE}
