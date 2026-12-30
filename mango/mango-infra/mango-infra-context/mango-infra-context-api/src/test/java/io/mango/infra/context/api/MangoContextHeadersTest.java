@@ -21,6 +21,20 @@ class MangoContextHeadersTest {
     }
 
     @Test
+    void principalName_roundTripsNonAsciiValue() {
+        String encoded = MangoContextHeaders.encodePrincipalName("崔志华");
+
+        assertEquals("b64:5bSU5b-X5Y2O", encoded);
+        assertEquals("崔志华", MangoContextHeaders.decodePrincipalName(encoded));
+    }
+
+    @Test
+    void principalName_keepsAsciiCompatibleAndDecodesLegacyRawValue() {
+        assertEquals("admin", MangoContextHeaders.encodePrincipalName("admin"));
+        assertEquals("崔志华", MangoContextHeaders.decodePrincipalName("崔志华"));
+    }
+
+    @Test
     void all_isImmutable() {
         assertThrows(UnsupportedOperationException.class,
                 () -> MangoContextHeaders.ALL.add("X-Mango-Unknown"));

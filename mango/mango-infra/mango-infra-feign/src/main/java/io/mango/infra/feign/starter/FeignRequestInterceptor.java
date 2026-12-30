@@ -34,7 +34,7 @@ public class FeignRequestInterceptor implements RequestInterceptor {
         put(template, MangoContextHeaders.TENANT_ID, context.tenantId());
         put(template, MangoContextHeaders.USER_ID, context.userId());
         put(template, MangoContextHeaders.MEMBER_ID, context.memberId());
-        put(template, MangoContextHeaders.PRINCIPAL_NAME, context.principalName());
+        put(template, MangoContextHeaders.PRINCIPAL_NAME, MangoContextHeaders.encodePrincipalName(context.principalName()));
         put(template, MangoContextHeaders.ACTOR_TYPE, context.actorType());
         put(template, MangoContextHeaders.PARTY_TYPE, context.partyType());
         put(template, MangoContextHeaders.PARTY_ID, context.partyId());

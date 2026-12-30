@@ -42,6 +42,20 @@ class FeignRequestInterceptorTest {
     }
 
     @Test
+    void apply_encodesNonAsciiPrincipalName() {
+        MangoContextHolder.set(new MangoContextSnapshot(
+                "request-1", "trace-1", "tenant-1", 101L, 202L,
+                "崔志华", "USER", "TENANT", 303L,
+                "admin-app", "127.0.0.1"));
+        RequestTemplate template = new RequestTemplate();
+
+        new FeignRequestInterceptor().apply(template);
+
+        assertThat(firstHeader(template, MangoContextHeaders.PRINCIPAL_NAME))
+                .isEqualTo(MangoContextHeaders.encodePrincipalName("崔志华"));
+    }
+
+    @Test
     void apply_emptyRuntimeContext_omitsOptionalHeaders() {
         RequestTemplate template = new RequestTemplate();
 

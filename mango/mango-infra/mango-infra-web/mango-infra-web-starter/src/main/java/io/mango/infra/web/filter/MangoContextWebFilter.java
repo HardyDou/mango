@@ -62,7 +62,8 @@ public class MangoContextWebFilter implements Filter {
                         longHeader(requestContext.headers(), MangoContextHeaders.USER_ID),
                         longHeader(requestContext.headers(), MangoContextHeaders.MEMBER_ID),
                         header(requestContext.headers(), MangoContextHeaders.TENANT_ID),
-                        header(requestContext.headers(), MangoContextHeaders.PRINCIPAL_NAME),
+                        MangoContextHeaders.decodePrincipalName(
+                                header(requestContext.headers(), MangoContextHeaders.PRINCIPAL_NAME)),
                         header(requestContext.headers(), MangoContextHeaders.ACTOR_TYPE),
                         header(requestContext.headers(), MangoContextHeaders.PARTY_TYPE),
                         longHeader(requestContext.headers(), MangoContextHeaders.PARTY_ID),
