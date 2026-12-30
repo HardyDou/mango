@@ -137,6 +137,53 @@ class SchemaValidationRunnerTest {
     }
 
     @Test
+    void run_withCompositePrimaryKeyNotStartingWithId_failsStartup() throws Exception {
+        DataSource dataSource = dataSource("composite_primary_key_not_id_first");
+        execute(dataSource, """
+                CREATE TABLE demo_user (
+                    id BIGINT NOT NULL,
+                    collected_at TIMESTAMP NOT NULL,
+                    created_by BIGINT,
+                    created_at TIMESTAMP,
+                    updated_by BIGINT,
+                    updated_at TIMESTAMP,
+                    tenant_id VARCHAR(64),
+                    org_id BIGINT,
+                    PRIMARY KEY (collected_at, id)
+                )
+                """);
+
+        SchemaValidationRunner runner = new SchemaValidationRunner(dataSource, newProperties(true));
+
+        assertThatThrownBy(runner::run)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("demo_user")
+                .hasMessageContaining("必须以 id 作为主键");
+    }
+
+    @Test
+    void run_withCompositePrimaryKeyStartingWithId_passes() throws Exception {
+        DataSource dataSource = dataSource("composite_primary_key_id_first");
+        execute(dataSource, """
+                CREATE TABLE demo_user (
+                    id BIGINT NOT NULL,
+                    collected_at TIMESTAMP NOT NULL,
+                    created_by BIGINT,
+                    created_at TIMESTAMP,
+                    updated_by BIGINT,
+                    updated_at TIMESTAMP,
+                    tenant_id VARCHAR(64),
+                    org_id BIGINT,
+                    PRIMARY KEY (id, collected_at)
+                )
+                """);
+
+        SchemaValidationRunner runner = new SchemaValidationRunner(dataSource, newProperties(true));
+
+        assertThatNoException().isThrownBy(runner::run);
+    }
+
+    @Test
     void run_withExcludedTablePrefix_skipsTable() throws Exception {
         DataSource dataSource = dataSource("excluded_table_prefix");
         execute(dataSource, """

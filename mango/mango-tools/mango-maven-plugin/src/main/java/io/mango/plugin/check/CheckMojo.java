@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 
 import io.mango.plugin.architecture.GlobalEntityManifestLoader;
+import io.mango.plugin.architecture.PrimaryKeyExceptionManifestLoader;
 
 import org.apache.maven.execution.MavenExecutionRequest;
 import org.apache.maven.plugin.AbstractMojo;
@@ -348,8 +349,16 @@ public class CheckMojo extends AbstractMojo {
                     "(?i)\\b(?:from|join|update|into)\\s+(?:`?[a-z][a-z0-9_]*`?\\.)?`?([a-z][a-z0-9_]*)`?");
     private static final Pattern MIGRATION_VERSION_PATTERN =
             Pattern.compile("(?i)^v([0-9][0-9._-]*?)__");
-    private static final Pattern ID_PRIMARY_KEY_PATTERN =
-            Pattern.compile("(?is)primary\\s+key\\s*\\(\\s*`?id`?\\s*\\)");
+    private static final Pattern PRIMARY_KEY_DEFINITION_PATTERN =
+            Pattern.compile(
+                    "(?is)\\bprimary\\s+key\\s*(?:using\\s+[a-z][a-z0-9_]*\\s*)?\\(([^)]*)\\)");
+    private static final Pattern PRIMARY_KEY_COLUMN_PATTERN =
+            Pattern.compile("`?([a-zA-Z_][a-zA-Z0-9_]*)`?");
+    private static final Pattern PARTITION_BY_DEFINITION_PATTERN =
+            Pattern.compile(
+                    "(?is)\\bpartition\\s+by\\s+(?:linear\\s+)?(?:range|list|hash|key|columns)\\b");
+    private static final Pattern REMOVE_PARTITIONING_PATTERN =
+            Pattern.compile("(?is)\\bremove\\s+partitioning\\b");
     private static final Pattern SQL_COLUMN_PATTERN =
             Pattern.compile("(?im)^\\s*`?([a-zA-Z][a-zA-Z0-9_]*)`?\\s+");
     private static final Pattern SQL_COLUMN_DEFINITION_PATTERN =
@@ -366,7 +375,8 @@ public class CheckMojo extends AbstractMojo {
     private static final Pattern DROP_COLUMN_CLAUSE_PATTERN =
             Pattern.compile("(?is)^\\s*drop\\s+column\\s+`?([a-zA-Z][a-zA-Z0-9_]*)`?");
     private static final Pattern ADD_PRIMARY_KEY_CLAUSE_PATTERN =
-            Pattern.compile("(?is)^\\s*add\\s+primary\\s+key\\s*\\(\\s*`?id`?\\s*\\)");
+            Pattern.compile(
+                    "(?is)^\\s*add\\s+(?:constraint\\s+`?[a-zA-Z_][a-zA-Z0-9_]*`?\\s+)?primary\\s+key\\s*(?:using\\s+[a-z][a-z0-9_]*\\s*)?\\(([^)]*)\\)");
     private static final Pattern DROP_PRIMARY_KEY_CLAUSE_PATTERN =
             Pattern.compile("(?is)^\\s*drop\\s+primary\\s+key\\b");
     private static final List<String> REQUIRED_PERSISTENCE_COLUMNS =
@@ -504,6 +514,9 @@ public class CheckMojo extends AbstractMojo {
      * parsing before the goal runs.
      */
     @Parameter private File globalEntityManifest;
+
+    /** Explicit owner/approval manifest for composite primary keys outside partitioned tables. */
+    @Parameter private File primaryKeyExceptionManifest;
 
     @Parameter(defaultValue = "false")
     private boolean requireExecutionRoot;
@@ -4180,10 +4193,17 @@ public class CheckMojo extends AbstractMojo {
                 Set.copyOf(
                         GlobalEntityManifestLoader.load(rootPath, toPath(globalEntityManifest))
                                 .values());
+        Map<String, PrimaryKeyExceptionManifestLoader.ExceptionEntry> primaryKeyExceptions =
+                PrimaryKeyExceptionManifestLoader.load(
+                        rootPath, toPath(primaryKeyExceptionManifest));
         Set<String> discoveredTables = new LinkedHashSet<>();
         List<PersistenceSchemaIssue> issues =
                 analyzePersistenceSchemaMigrations(
-                        migrationFiles, globalTables, rootPath, discoveredTables);
+                        migrationFiles,
+                        globalTables,
+                        primaryKeyExceptions,
+                        rootPath,
+                        discoveredTables);
         Map<String, Path> tableOwners = collectMigrationTableOwners(migrationFiles, issues);
         analyzeEntityTableMappings(rootPath, discoveredTables, tableOwners, issues);
         analyzeMapperXmlTableOwnership(rootPath, tableOwners, issues);
@@ -4221,6 +4241,7 @@ public class CheckMojo extends AbstractMojo {
     private List<PersistenceSchemaIssue> analyzePersistenceSchemaMigrations(
             List<Path> migrationFiles,
             Set<String> globalTables,
+            Map<String, PrimaryKeyExceptionManifestLoader.ExceptionEntry> primaryKeyExceptions,
             Path rootPath,
             Set<String> discoveredTables) {
         List<PersistenceSchemaIssue> issues = new ArrayList<>();
@@ -4232,7 +4253,8 @@ public class CheckMojo extends AbstractMojo {
         }
         for (List<Path> files : filesByDirectory.values()) {
             files.sort(this::compareMigrationFiles);
-            analyzePersistenceSchemaDirectory(files, globalTables, discoveredTables, issues);
+            analyzePersistenceSchemaDirectory(
+                    files, globalTables, primaryKeyExceptions, discoveredTables, issues);
         }
         for (String globalTable : globalTables) {
             if (!discoveredTables.contains(globalTable)) {
@@ -4242,6 +4264,16 @@ public class CheckMojo extends AbstractMojo {
                                 rootPath.toString(),
                                 0,
                                 "全局实体例外表未在 migration 中创建: " + globalTable));
+            }
+        }
+        for (String exceptionTable : primaryKeyExceptions.keySet()) {
+            if (!discoveredTables.contains(exceptionTable)) {
+                issues.add(
+                        new PersistenceSchemaIssue(
+                                "CRITICAL",
+                                rootPath.toString(),
+                                0,
+                                "主键例外表未在 migration 中创建: " + exceptionTable));
             }
         }
         return issues;
@@ -4484,6 +4516,7 @@ public class CheckMojo extends AbstractMojo {
     private void analyzePersistenceSchemaDirectory(
             List<Path> files,
             Set<String> globalTables,
+            Map<String, PrimaryKeyExceptionManifestLoader.ExceptionEntry> primaryKeyExceptions,
             Set<String> discoveredTables,
             List<PersistenceSchemaIssue> issues) {
         Map<String, PersistenceTableSchema> tables = new LinkedHashMap<>();
@@ -4491,7 +4524,11 @@ public class CheckMojo extends AbstractMojo {
             analyzePersistenceSchemaFile(file, tables, discoveredTables, issues);
         }
         for (PersistenceTableSchema table : tables.values()) {
-            validatePersistenceTableSchema(table, globalTables, issues);
+            validatePersistenceTableSchema(
+                    table,
+                    globalTables,
+                    primaryKeyExceptions.get(table.tableName),
+                    issues);
         }
     }
 
@@ -4529,6 +4566,7 @@ public class CheckMojo extends AbstractMojo {
             }
             int statementEnd = findStatementEnd(content, matcher.end());
             String statement = content.substring(matcher.start(), statementEnd);
+            String maskedStatement = maskSqlCommentsAndStrings(statement);
             Map<String, String> columnDefinitions = extractSqlColumnDefinitions(statement);
             tables.putIfAbsent(
                     tableName,
@@ -4537,7 +4575,9 @@ public class CheckMojo extends AbstractMojo {
                             file.toString(),
                             line,
                             columnDefinitions,
-                            hasIdPrimaryKey(statement, columnDefinitions.get("id"))));
+                            extractPrimaryKeyColumns(
+                                    maskedStatement, columnDefinitions.get("id")),
+                            containsPartitionDefinition(maskedStatement)));
         }
     }
 
@@ -4608,6 +4648,7 @@ public class CheckMojo extends AbstractMojo {
     }
 
     private void applyAlterTableClause(String clause, PersistenceTableSchema table) {
+        applyPartitionAlter(clause, table);
         applyPrimaryKeyAlter(clause, table);
         if (applyDropColumn(clause, table)) {
             return;
@@ -4621,12 +4662,23 @@ public class CheckMojo extends AbstractMojo {
         applyModifyColumn(clause, table);
     }
 
-    private void applyPrimaryKeyAlter(String clause, PersistenceTableSchema table) {
-        if (DROP_PRIMARY_KEY_CLAUSE_PATTERN.matcher(clause).find()) {
-            table.idPrimaryKey = false;
+    private void applyPartitionAlter(String clause, PersistenceTableSchema table) {
+        String maskedClause = maskSqlCommentsAndStrings(clause);
+        if (REMOVE_PARTITIONING_PATTERN.matcher(maskedClause).find()) {
+            table.partitioned = false;
+        } else if (PARTITION_BY_DEFINITION_PATTERN.matcher(maskedClause).find()) {
+            table.partitioned = true;
         }
-        if (ADD_PRIMARY_KEY_CLAUSE_PATTERN.matcher(clause).find()) {
-            table.idPrimaryKey = true;
+    }
+
+    private void applyPrimaryKeyAlter(String clause, PersistenceTableSchema table) {
+        String maskedClause = maskSqlCommentsAndStrings(clause);
+        if (DROP_PRIMARY_KEY_CLAUSE_PATTERN.matcher(maskedClause).find()) {
+            table.primaryKeyColumns = List.of();
+        }
+        Matcher addMatcher = ADD_PRIMARY_KEY_CLAUSE_PATTERN.matcher(maskedClause);
+        if (addMatcher.find()) {
+            table.primaryKeyColumns = parsePrimaryKeyColumns(addMatcher.group(1));
         }
     }
 
@@ -4651,6 +4703,10 @@ public class CheckMojo extends AbstractMojo {
         if (definition != null) {
             table.columnDefinitions.put(newName, definition);
         }
+        table.primaryKeyColumns =
+                table.primaryKeyColumns.stream()
+                        .map(column -> column.equals(oldName) ? newName : column)
+                        .toList();
         return true;
     }
 
@@ -4662,8 +4718,8 @@ public class CheckMojo extends AbstractMojo {
         String columnName = normalizeSqlName(addMatcher.group(1));
         boolean added = !table.columnDefinitions.containsKey(columnName);
         table.columnDefinitions.putIfAbsent(columnName, addMatcher.group(0));
-        if (added && ID_COLUMN.equals(columnName)) {
-            table.idPrimaryKey = hasIdPrimaryKey(clause, addMatcher.group(0));
+        if (added && ID_COLUMN.equals(columnName) && hasInlinePrimaryKey(addMatcher.group(0))) {
+            table.primaryKeyColumns = List.of(ID_COLUMN);
         }
         return true;
     }
@@ -4675,8 +4731,9 @@ public class CheckMojo extends AbstractMojo {
             if (table.columnDefinitions.containsKey(columnName)) {
                 table.columnDefinitions.put(columnName, modifyMatcher.group(0));
             }
-            if (ID_COLUMN.equals(columnName) && hasIdPrimaryKey(clause, modifyMatcher.group(0))) {
-                table.idPrimaryKey = true;
+            if (ID_COLUMN.equals(columnName)
+                    && hasInlinePrimaryKey(modifyMatcher.group(0))) {
+                table.primaryKeyColumns = List.of(ID_COLUMN);
             }
         }
     }
@@ -4684,11 +4741,14 @@ public class CheckMojo extends AbstractMojo {
     private void validatePersistenceTableSchema(
             PersistenceTableSchema table,
             Set<String> globalTables,
+            PrimaryKeyExceptionManifestLoader.ExceptionEntry primaryKeyException,
             List<PersistenceSchemaIssue> issues) {
         validateStandardIdColumn(
                 table.tableName,
                 table.columnDefinitions,
-                table.idPrimaryKey,
+                table.primaryKeyColumns,
+                table.partitioned,
+                primaryKeyException,
                 table.file,
                 table.line,
                 issues);
@@ -5263,7 +5323,9 @@ public class CheckMojo extends AbstractMojo {
     private void validateStandardIdColumn(
             String tableName,
             Map<String, String> columnDefinitions,
-            boolean idPrimaryKey,
+            List<String> primaryKeyColumns,
+            boolean partitioned,
+            PrimaryKeyExceptionManifestLoader.ExceptionEntry primaryKeyException,
             String file,
             int line,
             List<PersistenceSchemaIssue> issues) {
@@ -5288,21 +5350,191 @@ public class CheckMojo extends AbstractMojo {
                             line,
                             "表 " + tableName + " 标准主键 id 必须使用雪花算法，不允许 AUTO_INCREMENT"));
         }
-        if (!idPrimaryKey) {
+        if (primaryKeyColumns == null || primaryKeyColumns.isEmpty()) {
             issues.add(
                     new PersistenceSchemaIssue(
                             "CRITICAL", file, line, "表 " + tableName + " 必须以 id 作为主键"));
+            return;
+        }
+        if (!ID_COLUMN.equals(primaryKeyColumns.get(0))) {
+            issues.add(
+                    new PersistenceSchemaIssue(
+                            "CRITICAL",
+                            file,
+                            line,
+                            "表 " + tableName + " 必须以 id 作为主键的第一列"));
+            return;
+        }
+        Set<String> uniquePrimaryKeyColumns = new LinkedHashSet<>(primaryKeyColumns);
+        if (uniquePrimaryKeyColumns.size() != primaryKeyColumns.size()) {
+            issues.add(
+                    new PersistenceSchemaIssue(
+                            "CRITICAL",
+                            file,
+                            line,
+                            "表 " + tableName + " 主键列重复: " + primaryKeyColumns));
+        }
+        for (String primaryKeyColumn : uniquePrimaryKeyColumns) {
+            if (!columnDefinitions.containsKey(primaryKeyColumn)) {
+                issues.add(
+                        new PersistenceSchemaIssue(
+                                "CRITICAL",
+                                file,
+                                line,
+                                "表 " + tableName + " 主键列不存在: " + primaryKeyColumn));
+            }
+        }
+        if (primaryKeyColumns.size() <= 1) {
+            return;
+        }
+        if (primaryKeyException != null) {
+            if (!primaryKeyException.primaryKey().equals(primaryKeyColumns)) {
+                issues.add(
+                        new PersistenceSchemaIssue(
+                                "CRITICAL",
+                                file,
+                                line,
+                                "表 "
+                                        + tableName
+                                        + " 主键例外清单声明 "
+                                        + primaryKeyException.primaryKey()
+                                        + " 与实际 "
+                                        + primaryKeyColumns
+                                        + " 不一致"));
+            }
+            return;
+        }
+        if (!partitioned) {
+            issues.add(
+                    new PersistenceSchemaIssue(
+                            "CRITICAL",
+                            file,
+                            line,
+                            "表 "
+                                    + tableName
+                                    + " 普通表禁止复合主键 "
+                                    + primaryKeyColumns
+                                    + "；仅分区表或显式主键例外清单允许"));
         }
     }
 
-    private boolean hasIdPrimaryKey(String statement, String idDefinition) {
-        if (idDefinition == null) {
-            return false;
+    private List<String> extractPrimaryKeyColumns(
+            String maskedStatement, String idDefinition) {
+        Matcher primaryKeyMatcher = PRIMARY_KEY_DEFINITION_PATTERN.matcher(maskedStatement);
+        List<String> columns = new ArrayList<>();
+        while (primaryKeyMatcher.find()) {
+            columns = parsePrimaryKeyColumns(primaryKeyMatcher.group(1));
         }
-        if (idDefinition.toLowerCase(Locale.ROOT).contains("primary key")) {
-            return true;
+        if (!columns.isEmpty()) {
+            return columns;
         }
-        return ID_PRIMARY_KEY_PATTERN.matcher(statement).find();
+        return hasInlinePrimaryKey(idDefinition) ? List.of(ID_COLUMN) : List.of();
+    }
+
+    private List<String> parsePrimaryKeyColumns(String columnList) {
+        List<String> columns = new ArrayList<>();
+        for (String part : columnList.split(",")) {
+            Matcher columnMatcher = PRIMARY_KEY_COLUMN_PATTERN.matcher(part);
+            if (columnMatcher.find()) {
+                columns.add(normalizeSqlName(columnMatcher.group(1)));
+            }
+        }
+        return columns;
+    }
+
+    private boolean containsPartitionDefinition(String maskedStatement) {
+        return PARTITION_BY_DEFINITION_PATTERN.matcher(maskedStatement).find();
+    }
+
+    private boolean hasInlinePrimaryKey(String definition) {
+        return definition != null
+                && maskSqlCommentsAndStrings(definition)
+                        .toLowerCase(Locale.ROOT)
+                        .contains("primary key");
+    }
+
+    private String maskSqlCommentsAndStrings(String sql) {
+        char[] result = sql.toCharArray();
+        boolean singleQuoted = false;
+        boolean doubleQuoted = false;
+        boolean lineComment = false;
+        boolean blockComment = false;
+        for (int i = 0; i < result.length; i++) {
+            char current = result[i];
+            char next = i + 1 < result.length ? result[i + 1] : ' ';
+            if (lineComment) {
+                if (current == '\n' || current == '\r') {
+                    lineComment = false;
+                } else {
+                    result[i] = ' ';
+                }
+                continue;
+            }
+            if (blockComment) {
+                if (current == '*' && next == '/') {
+                    result[i] = ' ';
+                    result[i + 1] = ' ';
+                    i++;
+                    blockComment = false;
+                } else {
+                    result[i] = ' ';
+                }
+                continue;
+            }
+            if (singleQuoted) {
+                if (current == '\\' && i + 1 < result.length) {
+                    result[i] = ' ';
+                    result[i + 1] = ' ';
+                    i++;
+                } else if (current == '\'') {
+                    if (next == '\'') {
+                        result[i] = ' ';
+                        result[i + 1] = ' ';
+                        i++;
+                    } else {
+                        singleQuoted = false;
+                        result[i] = ' ';
+                    }
+                } else {
+                    result[i] = ' ';
+                }
+                continue;
+            }
+            if (doubleQuoted) {
+                if (current == '\\' && i + 1 < result.length) {
+                    result[i] = ' ';
+                    result[i + 1] = ' ';
+                    i++;
+                } else if (current == '"') {
+                    doubleQuoted = false;
+                    result[i] = ' ';
+                } else {
+                    result[i] = ' ';
+                }
+                continue;
+            }
+            if (current == '-' && next == '-') {
+                result[i] = ' ';
+                result[i + 1] = ' ';
+                i++;
+                lineComment = true;
+            } else if (current == '#') {
+                result[i] = ' ';
+                lineComment = true;
+            } else if (current == '/' && next == '*') {
+                result[i] = ' ';
+                result[i + 1] = ' ';
+                i++;
+                blockComment = true;
+            } else if (current == '\'') {
+                result[i] = ' ';
+                singleQuoted = true;
+            } else if (current == '"') {
+                result[i] = ' ';
+                doubleQuoted = true;
+            }
+        }
+        return new String(result);
     }
 
     private Set<String> extractSqlColumns(String statement) {
@@ -6468,19 +6700,22 @@ public class CheckMojo extends AbstractMojo {
         private final String file;
         private final int line;
         private final Map<String, String> columnDefinitions;
-        private boolean idPrimaryKey;
+        private List<String> primaryKeyColumns;
+        private boolean partitioned;
 
         private PersistenceTableSchema(
                 String tableName,
                 String file,
                 int line,
                 Map<String, String> columnDefinitions,
-                boolean idPrimaryKey) {
+                List<String> primaryKeyColumns,
+                boolean partitioned) {
             this.tableName = tableName;
             this.file = file;
             this.line = line;
             this.columnDefinitions = columnDefinitions;
-            this.idPrimaryKey = idPrimaryKey;
+            this.primaryKeyColumns = primaryKeyColumns;
+            this.partitioned = partitioned;
         }
     }
 

@@ -137,7 +137,7 @@
     },
     "backend.persistence": {
       "path": "rules/backend/07-persistence.md",
-      "reason": "事务、持久化、业务 CRUD、表所有权与 Schema 证据规范"
+      "reason": "事务、持久化、业务 CRUD、表所有权与 Schema 证据规范；分区表允许 id 首位复合主键，非分区业务表仅允许显式受控例外"
     },
     "backend.test": {
       "path": "rules/backend/08-test.md",
