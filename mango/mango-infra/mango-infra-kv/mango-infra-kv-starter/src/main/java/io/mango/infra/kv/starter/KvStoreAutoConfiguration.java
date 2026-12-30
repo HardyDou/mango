@@ -12,6 +12,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -61,10 +62,22 @@ public class KvStoreAutoConfiguration {
     @ConditionalOnExpression("'${mango.kv.store.type:auto}' == 'jdbc'")
     @ConditionalOnBean(JdbcTemplate.class)
     @ConditionalOnMissingBean(IKvStore.class)
-    public IKvStore jdbcKvStore(JdbcTemplate jdbcTemplate, KvStoreProperties props) {
+    public JdbcKvStore jdbcKvStore(JdbcTemplate jdbcTemplate, KvStoreProperties props) {
         String tableName = props.getProvider().getJdbc().getTableName();
         LOGGER.info("KV store initialized: JdbcKvStore (mango.kv.store.type=jdbc, tableName={})", tableName);
         return new JdbcKvStore(jdbcTemplate, tableName);
+    }
+
+    /**
+     * 为 JDBC KV store 注册过期记录清理调度器。
+     */
+    @Bean
+    @ConditionalOnExpression("'${mango.kv.store.type:auto}' == 'jdbc'")
+    @ConditionalOnBean(JdbcKvStore.class)
+    @ConditionalOnProperty(prefix = "mango.kv.provider.jdbc.cleanup", name = "enabled",
+            havingValue = "true", matchIfMissing = true)
+    public JdbcKvCleanupScheduler jdbcKvCleanupScheduler(JdbcKvStore jdbcKvStore, KvStoreProperties props) {
+        return new JdbcKvCleanupScheduler(jdbcKvStore, props.getProvider().getJdbc().getCleanup());
     }
 
     /**

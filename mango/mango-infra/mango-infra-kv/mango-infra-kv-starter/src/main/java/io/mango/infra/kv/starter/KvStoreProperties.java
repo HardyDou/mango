@@ -18,6 +18,11 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  *     provider:
  *       jdbc:
  *         tableName: infra_kv_entry
+ *         cleanup:
+ *           enabled: true
+ *           intervalMinutes: 60
+ *           batchSize: 1000
+ *           retentionMinutes: 30
  *       memory:
  *         cleanupIntervalMinutes: 1
  *     key:
@@ -177,6 +182,28 @@ public class KvStoreProperties {
         @Setter(onMethod_ = @SuppressFBWarnings(value = "EI_EXPOSE_REP2",
                 justification = "Spring configuration binding intentionally stores this nested property bean"))
         private Hikari hikari = new Hikari();
+
+        /** JDBC 过期记录清理配置 */
+        @Getter(onMethod_ = @SuppressFBWarnings(value = "EI_EXPOSE_REP",
+                justification = "Spring configuration binding intentionally exposes this nested property bean"))
+        @Setter(onMethod_ = @SuppressFBWarnings(value = "EI_EXPOSE_REP2",
+                justification = "Spring configuration binding intentionally stores this nested property bean"))
+        private Cleanup cleanup = new Cleanup();
+
+        @Data
+        public static class Cleanup {
+            /** 是否启用 JDBC 过期记录定时清理，默认 true */
+            private boolean enabled = true;
+
+            /** 清理任务执行间隔（分钟），默认 60 */
+            private int intervalMinutes = 60;
+
+            /** 单批删除行数，默认 1000，最大 5000 */
+            private int batchSize = 1000;
+
+            /** 过期后保留宽限期（分钟），默认 30；0 表示到期即可清理 */
+            private int retentionMinutes = 30;
+        }
 
         @Data
         public static class Druid {

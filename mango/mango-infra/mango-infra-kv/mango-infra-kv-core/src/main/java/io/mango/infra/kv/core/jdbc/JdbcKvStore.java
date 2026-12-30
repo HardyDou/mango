@@ -9,9 +9,11 @@ import io.mango.infra.kv.api.ILeaseKvStore;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.regex.Pattern;
@@ -22,6 +24,8 @@ import java.util.regex.Pattern;
 public class JdbcKvStore implements ILeaseKvStore, IKvSortedSet {
 
     public static final String DEFAULT_TABLE_NAME = "infra_kv_entry";
+
+    public static final int MAX_CLEANUP_BATCH_SIZE = 5000;
 
     private static final String SORTED_SET_MEMBER_SEPARATOR = ":member:";
     private static final String SQL_ACTIVE_WHERE = " WHERE kv_key = ? AND expire_time > ?";
@@ -43,6 +47,46 @@ public class JdbcKvStore implements ILeaseKvStore, IKvSortedSet {
     public JdbcKvStore(JdbcTemplate jdbcTemplate, String tableName) {
         this.jdbcTemplate = jdbcTemplate;
         this.tableName = normalizeTableName(tableName);
+    }
+
+    /**
+     * 分批删除早于保留宽限期的过期记录。
+     *
+     * <p>每批使用独立 SQL 短事务，不把全量清理包入长事务。
+     *
+     * @param retention 过期后保留宽限期，不能为负数
+     * @param batchSize 单批删除行数，范围 1 到 {@value #MAX_CLEANUP_BATCH_SIZE}
+     * @return 删除的总行数
+     */
+    public int cleanupExpired(Duration retention, int batchSize) {
+        Require.notNull(retention, "retention cannot be null");
+        Require.isTrue(!retention.isNegative(), "retention cannot be negative");
+        Require.positive(batchSize, "batchSize must be positive");
+        Require.isTrue(batchSize <= MAX_CLEANUP_BATCH_SIZE,
+                "batchSize cannot exceed " + MAX_CLEANUP_BATCH_SIZE);
+        LocalDateTime cutoff = now().minus(retention);
+        int totalDeleted = 0;
+        while (true) {
+            int deleted = cleanupExpiredBatch(cutoff, batchSize);
+            totalDeleted += deleted;
+            if (deleted < batchSize) {
+                return totalDeleted;
+            }
+        }
+    }
+
+    private int cleanupExpiredBatch(LocalDateTime cutoff, int batchSize) {
+        List<Long> ids = jdbcTemplate.query(
+                sqlSelectExpiredIds(batchSize),
+                (rs, rowNum) -> rs.getLong("id"),
+                cutoff);
+        if (ids.isEmpty()) {
+            return 0;
+        }
+        List<Object> args = new ArrayList<>(ids.size() + 1);
+        args.addAll(ids);
+        args.add(cutoff);
+        return jdbcTemplate.update(sqlDeleteExpiredByIds(ids.size()), args.toArray());
     }
 
     @Override
@@ -306,6 +350,16 @@ public class JdbcKvStore implements ILeaseKvStore, IKvSortedSet {
 
     private String likePrefix(String keyPrefix) {
         return keyPrefix + "%";
+    }
+
+    private String sqlSelectExpiredIds(int limit) {
+        return "SELECT id FROM " + tableName
+                + " WHERE expire_time < ? ORDER BY expire_time, id LIMIT " + limit;
+    }
+
+    private String sqlDeleteExpiredByIds(int idCount) {
+        String placeholders = String.join(", ", Collections.nCopies(idCount, "?"));
+        return "DELETE FROM " + tableName + " WHERE id IN (" + placeholders + ") AND expire_time < ?";
     }
 
     private String sqlSelectActiveValue() {

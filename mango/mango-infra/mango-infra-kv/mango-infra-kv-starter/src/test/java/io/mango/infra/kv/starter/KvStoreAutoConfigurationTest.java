@@ -59,6 +59,22 @@ class KvStoreAutoConfigurationTest {
                 .withPropertyValues("mango.kv.store.type=jdbc")
                 .run(context -> {
                     assertThat(context).hasBean("jdbcKvStore");
+                    assertThat(context).hasSingleBean(JdbcKvCleanupScheduler.class);
+                });
+    }
+
+    @Test
+    void typeJdbc_withCleanupDisabled_doesNotRegisterCleanupScheduler() {
+        new ApplicationContextRunner()
+                .withBean(DataSource.class, () -> null)
+                .withBean(JdbcTemplate.class, () -> null)
+                .withConfiguration(AutoConfigurations.of(KvStoreAutoConfiguration.class))
+                .withPropertyValues(
+                        "mango.kv.store.type=jdbc",
+                        "mango.kv.provider.jdbc.cleanup.enabled=false")
+                .run(context -> {
+                    assertThat(context).hasBean("jdbcKvStore");
+                    assertThat(context).doesNotHaveBean(JdbcKvCleanupScheduler.class);
                 });
     }
 
@@ -70,6 +86,7 @@ class KvStoreAutoConfigurationTest {
                 .run(context -> {
                     assertThat(context).doesNotHaveBean("jdbcKvStore");
                     assertThat(context).doesNotHaveBean(IKvStore.class);
+                    assertThat(context).doesNotHaveBean(JdbcKvCleanupScheduler.class);
                 });
     }
 
