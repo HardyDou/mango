@@ -2,7 +2,29 @@ package io.mango.job.core.resource;
 
 import com.baomidou.mybatisplus.autoconfigure.MybatisPlusAutoConfiguration;
 import io.mango.infra.persistence.starter.PersistenceMybatisPlusAutoConfiguration;
+import io.mango.job.core.entity.MangoJobDefinitionEntity;
+import io.mango.job.core.mapper.MangoJobAttemptMapper;
 import io.mango.job.core.mapper.MangoJobDefinitionMapper;
+import io.mango.job.core.mapper.MangoJobInstanceMapper;
+import io.mango.job.core.mapper.MangoJobLogChunkMapper;
+import io.mango.job.core.mapper.MangoJobLogIndexMapper;
+import io.mango.job.core.mapper.MangoJobScheduleCursorMapper;
+import io.mango.job.core.mapper.MangoJobWorkerCapabilityMapper;
+import io.mango.job.core.mapper.MangoJobWorkerSnapshotMapper;
+import io.mango.job.core.service.IMangoJobWorkerRegistryService;
+import io.mango.job.core.service.engine.IMangoJobEngineSyncService;
+import io.mango.job.core.service.engine.MangoJobEngineDefinitionContext;
+import io.mango.job.core.service.engine.MangoJobEngineTriggerContext;
+import io.mango.job.core.service.engine.MangoJobInstanceImportCriteria;
+import io.mango.job.core.service.impl.MangoJobDataSourceRouter;
+import io.mango.job.core.service.nativeengine.IMangoJobAlarmNotificationService;
+import io.mango.job.core.service.nativeengine.MangoJobIdempotencyKeys;
+import io.mango.job.core.service.nativeengine.MangoJobLeaseManager;
+import io.mango.job.core.service.nativeengine.MangoJobScheduleCalculator;
+import io.mango.job.core.service.nativeengine.MangoJobWorkerTransportRegistry;
+import io.mango.job.core.service.nativeengine.MangoNativeJobRuntime;
+import io.mango.job.support.nativeengine.MangoNativeJobProperties;
+import io.mango.job.support.service.MangoJobHandlerRegistry;
 import io.mango.resource.support.ResourceTypes;
 import io.mango.resource.api.enums.ResourceFieldType;
 import io.mango.resource.support.model.ResourceDeclaration;
@@ -16,16 +38,24 @@ import org.springframework.boot.autoconfigure.transaction.TransactionAutoConfigu
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
+import org.springframework.core.env.Environment;
 import org.springframework.core.env.MapPropertySource;
 
 import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.Statement;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class MangoJobDefinitionResourceHandlerIntegrationTest {
 
@@ -48,6 +78,7 @@ class MangoJobDefinitionResourceHandlerIntegrationTest {
         context.refresh();
         dataSource = context.getBean(DataSource.class);
         handler = context.getBean(MangoJobDefinitionResourceHandler.class);
+        context.getBean(RecordingEngineSyncService.class).contexts().clear();
         rebuildTable();
     }
 
@@ -85,6 +116,54 @@ class MangoJobDefinitionResourceHandlerIntegrationTest {
         assertThat(stringValue("handler_name", "id = 2951200000000000001"))
                 .isEqualTo("paymentChannelBillFetchJobHandler");
         assertThat(intValue("timeout_seconds", "id = 2951200000000000001")).isEqualTo(1800);
+    }
+
+    @Test
+    void upsertSyncsEnabledDefinition() throws Exception {
+        ResourceDeclaration declaration = declaration();
+        field(declaration, "status", ResourceFieldType.STRING, "ENABLED");
+
+        handler.upsert(declaration);
+
+        assertThat(stringValue("status", "id = 100")).isEqualTo("ENABLED");
+        assertThat(context.getBean(RecordingEngineSyncService.class).contexts())
+                .singleElement()
+                .satisfies(syncContext -> {
+                    assertThat(syncContext.getAction()).isEqualTo("RESOURCE_SYNC");
+                    assertThat(syncContext.getDefinition().getId()).isEqualTo(100L);
+                    assertThat(syncContext.getDefinition().getStatus()).isEqualTo("ENABLED");
+                });
+    }
+
+    @Test
+    void upsertKeepsDisabledDefinitionUnsynced() throws Exception {
+        handler.upsert(declaration());
+
+        assertThat(stringValue("status", "id = 100")).isEqualTo("DISABLED");
+        assertThat(context.getBean(RecordingEngineSyncService.class).contexts()).isEmpty();
+    }
+
+    @Test
+    void upsertLeavesPendingWhenEnabledResyncFailsAndReconcileSyncsAfterRestart() throws Exception {
+        ResourceDeclaration declaration = declaration();
+        field(declaration, "status", ResourceFieldType.STRING, "ENABLED");
+        handler.upsert(declaration);
+        execute("update mango_job_definition set engine_job_id = '100', sync_status = 'SYNCED' where id = 100");
+        declaration.getFields().get("jobName").setValue("失败后待重试任务");
+        context.getBean(RecordingEngineSyncService.class).failNextSync();
+
+        assertThatThrownBy(() -> handler.upsert(declaration))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("simulated sync failure");
+
+        assertThat(stringValue("job_name", "id = 100")).isEqualTo("失败后待重试任务");
+        assertThat(stringValue("engine_job_id", "id = 100")).isEqualTo("100");
+        assertThat(stringValue("sync_status", "id = 100")).isEqualTo("PENDING");
+
+        newNativeRuntime(context.getBean(MangoJobDefinitionMapper.class)).reconcilePendingDefinitions();
+
+        assertThat(stringValue("engine_job_id", "id = 100")).isEqualTo("100");
+        assertThat(stringValue("sync_status", "id = 100")).isEqualTo("SYNCED");
     }
 
     @Test
@@ -311,6 +390,78 @@ class MangoJobDefinitionResourceHandlerIntegrationTest {
         }
     }
 
+    static class RecordingEngineSyncService implements IMangoJobEngineSyncService {
+
+        private final List<MangoJobEngineDefinitionContext> contexts = new ArrayList<>();
+
+        private boolean failNextSync;
+
+        List<MangoJobEngineDefinitionContext> contexts() {
+            return contexts;
+        }
+
+        void failNextSync() {
+            failNextSync = true;
+        }
+
+        @Override
+        public void syncDefinition(MangoJobEngineDefinitionContext context) {
+            contexts.add(context);
+            if (failNextSync) {
+                failNextSync = false;
+                throw new IllegalStateException("simulated sync failure");
+            }
+        }
+
+        @Override
+        public void deleteDefinition(MangoJobDefinitionEntity definition) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public void trigger(MangoJobEngineTriggerContext context) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public void refreshInstance(MangoJobEngineTriggerContext context) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public void importScheduledInstances(MangoJobInstanceImportCriteria criteria) {
+            throw new UnsupportedOperationException();
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private MangoNativeJobRuntime newNativeRuntime(MangoJobDefinitionMapper definitionMapper) {
+        MangoJobDataSourceRouter router = mock(MangoJobDataSourceRouter.class);
+        when(router.route(any(Supplier.class))).thenAnswer(invocation -> ((Supplier<?>) invocation.getArgument(0)).get());
+        MangoNativeJobProperties properties = new MangoNativeJobProperties();
+        properties.setEmbeddedWorkerEnabled(false);
+        properties.setWorkerAddress("embedded://test");
+        return new MangoNativeJobRuntime(
+                definitionMapper,
+                mock(MangoJobInstanceMapper.class),
+                mock(MangoJobScheduleCursorMapper.class),
+                mock(MangoJobAttemptMapper.class),
+                mock(MangoJobLogChunkMapper.class),
+                mock(MangoJobLogIndexMapper.class),
+                mock(MangoJobWorkerSnapshotMapper.class),
+                mock(MangoJobWorkerCapabilityMapper.class),
+                router,
+                mock(MangoJobScheduleCalculator.class),
+                mock(MangoJobIdempotencyKeys.class),
+                mock(MangoJobLeaseManager.class),
+                properties,
+                mock(Environment.class),
+                mock(MangoJobWorkerTransportRegistry.class),
+                mock(MangoJobHandlerRegistry.class),
+                mock(IMangoJobWorkerRegistryService.class),
+                mock(IMangoJobAlarmNotificationService.class));
+    }
+
     @Configuration
     @Import({
             DataSourceAutoConfiguration.class,
@@ -321,5 +472,10 @@ class MangoJobDefinitionResourceHandlerIntegrationTest {
     })
     @MapperScan(basePackageClasses = MangoJobDefinitionMapper.class)
     static class TestConfig {
+
+        @org.springframework.context.annotation.Bean
+        RecordingEngineSyncService recordingEngineSyncService() {
+            return new RecordingEngineSyncService();
+        }
     }
 }

@@ -5,6 +5,8 @@ import io.mango.job.api.enums.JobDefinitionStatus;
 import io.mango.job.api.enums.JobSyncStatus;
 import io.mango.job.core.entity.MangoJobDefinitionEntity;
 import io.mango.job.core.mapper.MangoJobDefinitionMapper;
+import io.mango.job.core.service.engine.IMangoJobEngineSyncService;
+import io.mango.job.core.service.engine.MangoJobEngineDefinitionContext;
 import io.mango.resource.support.ResourceHandler;
 import io.mango.resource.support.ResourceTypes;
 import io.mango.resource.support.model.ResourceDeclaration;
@@ -37,6 +39,7 @@ public class MangoJobDefinitionResourceHandler implements ResourceHandler {
     private static final int DELETED = 1;
 
     private final MangoJobDefinitionMapper definitionMapper;
+    private final IMangoJobEngineSyncService engineSyncService;
 
     @Override
     public String resourceType() {
@@ -94,8 +97,12 @@ public class MangoJobDefinitionResourceHandler implements ResourceHandler {
             apply(entity, payload, true);
             definitionMapper.insert(entity);
         } else {
+            entity.setSyncStatus(JobSyncStatus.PENDING.name());
             apply(entity, payload, false);
             definitionMapper.updateById(entity);
+        }
+        if (JobDefinitionStatus.ENABLED.name().equals(entity.getStatus())) {
+            engineSyncService.syncDefinition(MangoJobEngineDefinitionContext.of(entity, "RESOURCE_SYNC"));
         }
         return ResourceSyncResult.of(entity.getId(), TARGET_TABLE,
                 "Job definition synced: " + payload.jobCode());

@@ -18,6 +18,11 @@ public interface IMangoNativeJobRuntime {
     void syncDefinition(MangoJobDefinitionEntity definition);
 
     /**
+     * 对账并补同步状态启用但尚未完成引擎同步的原生任务定义。
+     */
+    void reconcilePendingDefinitions();
+
+    /**
      * 删除原生运行时任务定义。
      *
      * @param definition 任务定义实体
