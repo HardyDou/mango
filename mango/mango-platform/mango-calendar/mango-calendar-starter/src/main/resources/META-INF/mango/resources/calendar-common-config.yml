@@ -1,0 +1,55 @@
+mango:
+  resource:
+    schema-version: 1
+    module-code: calendar
+    module-name: 日历
+    declarations:
+      SYSTEM_CONFIG:
+        - id: "2027010100010000001"
+          version: 1
+          biz-key: calendar.config.remote-url-template
+          name: 日历远程数据地址模板
+          target-module: calendar
+          fields:
+            configId:
+              type: LONG
+              value: 2027010100010000001
+            configKey:
+              type: STRING
+              value: mango.calendar.remote-sync.url-template
+            configValue:
+              type: STRING
+              value: "https://raw.githubusercontent.com/HardyDou/mango-config/main/calendar/{calendarCode}/{year}.json"
+            configName:
+              type: STRING
+              value: 日历远程数据地址模板
+            type:
+              type: STRING
+              value: SYSTEM
+            domainCode:
+              type: STRING
+              value: CALENDAR
+            valueType:
+              type: STRING
+              value: STRING
+            groupCode:
+              type: STRING
+              value: calendar-remote
+            groupName:
+              type: STRING
+              value: 日历远程同步
+            defaultValue:
+              type: STRING
+              value: "https://raw.githubusercontent.com/HardyDou/mango-config/main/calendar/{calendarCode}/{year}.json"
+            editable:
+              type: BOOLEAN
+              value: true
+            sort:
+              type: INT
+              value: 10
+            status:
+              type: INT
+              value: 1
+            remark:
+              type: STRING
+              value: 远程初始化年度日历的数据地址模板，支持 {calendarCode} 和 {year} 占位符；初始化弹窗可临时输入其他地址。

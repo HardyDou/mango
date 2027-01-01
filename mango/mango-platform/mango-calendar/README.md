@@ -12,7 +12,7 @@
 - 工作日计算：判断某天是否工作日、计算前后工作日、统计区间工作日、查询月份工作日汇总。
 - 农历与节气：按公历查农历、农历转公历、查询年度二十四节气。
 
-默认日历编码是 `CN_STANDARD`。日历定义及 2025-2026 年完整日期、法定节假日和调休数据均由必需资源声明初始化，不依赖 demo 开关。其他年度需要在管理端初始化，或调用管理接口初始化。
+默认日历编码是 `CN_STANDARD`。日历定义及 2025-2026 年完整日期、法定节假日和调休数据均由必需资源声明初始化，不依赖 demo 开关。其他年度可以在管理端手动初始化，也可以按远程 JSON 数据源初始化；启用自动同步后会按计划加载当前年和下一年。
 
 ## 2. 功能清单
 
@@ -21,6 +21,7 @@
 | 日历定义 | 维护不同国家、组织或业务线的日历编码 | `GET /calendar/admin/calendars/page`、`POST /calendar/admin/calendars`、`PUT /calendar/admin/calendars`、`DELETE /calendar/admin/calendars` |
 | 日历选项 | 给业务表单提供日历下拉 | `GET /calendar/admin/calendars/options` |
 | 年度初始化 | 生成某日历某一年的 365/366 天明细 | `POST /calendar/admin/years/init` |
+| 远程年度初始化 | 按远程 JSON 数据源初始化某日历某一年 | `POST /calendar/admin/years/init-remote` |
 | 年度启停 | 临时停用某一年日历数据 | `PUT /calendar/admin/years/enabled` |
 | 日期维护 | 修改单日或批量日期的工作日属性 | `PUT /calendar/admin/days`、`PUT /calendar/admin/days/batch` |
 | 日期导入 | 按日期覆盖导入节假日和调休数据 | `POST /calendar/admin/days/import` |
@@ -175,7 +176,50 @@ Content-Type: application/json
 
 `sourceYear` 为空时按周一至周五工作日、周六周日休息日生成。需要复制某一年规则时传 `sourceYear`。
 
-### 5.3 导入法定节假日和调休
+### 5.3 从远程初始化年度
+
+```http
+POST /calendar/admin/years/init-remote
+Content-Type: application/json
+
+{
+  "calendarCode": "CN_STANDARD",
+  "year": 2027,
+  "overwrite": false,
+  "sourceUrl": "https://example.test/calendar/{calendarCode}/{year}.json"
+}
+```
+
+服务端优先读取系统配置 `mango.calendar.remote-sync.url-template`（在“系统配置”中分组为“日历远程同步”，
+默认值为 `https://raw.githubusercontent.com/HardyDou/mango-config/main/calendar/{calendarCode}/{year}.json`，
+数据仓库 `mango-config` 按 `calendar/{calendarCode}/{year}.json` 维护年度数据）。
+请求体可传 `sourceUrl` 临时覆盖系统配置地址，同样支持 `{calendarCode}`、`{year}` 占位符；不传时使用系统配置地址，
+未配置系统配置时回退 `mango.calendar.remote-sync.url-template` 与 `mango.calendar.remote-sync.urls.<CALENDAR_CODE>`。
+查询指定年度当前生效地址：`GET /calendar/admin/years/remote-url?calendarCode=CN_STANDARD&year=2027`。
+
+远程 JSON 格式：
+
+```json
+{
+  "calendarCode": "CN_STANDARD",
+  "year": 2027,
+  "items": [
+    {
+      "date": "2027-01-01",
+      "dayType": "LEGAL_HOLIDAY",
+      "dayName": "元旦",
+      "source": "国务院办公厅",
+      "remark": "2027 年部分节假日安排"
+    }
+  ]
+}
+```
+
+`items` 可以只列出法定节假日、调休补班等需要覆盖的日期；未列出的日期按周一至周五工作日、周六周日休息日生成。
+`dayType` 使用第 8 节的日期类型值。`overwrite=false` 且该年度已存在时会拒绝初始化。
+手动调用该接口不受 `mango.calendar.remote-sync.enabled=false` 限制；关闭只停止定时自动同步。
+
+### 5.4 导入法定节假日和调休
 
 ```http
 POST /calendar/admin/days/import
@@ -213,6 +257,20 @@ mango:
       day-cache-ttl-seconds: 86400
     remote:
       enabled: true
+    remote-sync:
+      enabled: true
+      url-template: https://raw.githubusercontent.com/HardyDou/mango-config/main/calendar/{calendarCode}/{year}.json
+      urls:
+        CN_STANDARD: https://raw.githubusercontent.com/HardyDou/mango-config/main/calendar/CN_STANDARD/{year}.json
+      calendar-codes:
+        - CN_STANDARD
+      tenant-ids:
+        - "1"
+      years-ahead: 1
+      startup-delay-ms: 60000
+      check-interval-ms: 1800000
+      connect-timeout-ms: 5000
+      read-timeout-ms: 15000
   persistence:
     flyway:
       modules:
@@ -226,6 +284,16 @@ mango:
 |------|--------|------|
 | `mango.calendar.enabled` | `true` | 是否启用本地日历服务。关闭后不注册日历 controller、service 和 mapper。 |
 | `mango.calendar.remote.enabled` | `true` | 是否启用 `CalendarFeignClient`。只在引入 `mango-calendar-starter-remote` 的应用生效。 |
+| `mango.calendar.remote-sync.enabled` | `true` | 是否启用年度日历定时自动加载。与管理端手动调用 `/calendar/admin/years/init-remote` 无关，二者使用独立配置前缀。 |
+| `mango.calendar.remote-sync.url-template` | `https://raw.githubusercontent.com/HardyDou/mango-config/main/calendar/{calendarCode}/{year}.json` | 远程年度 JSON 地址模板，支持 `{calendarCode}`、`{year}` 占位符。 |
+| `mango.calendar.remote-sync.urls` | 空 | 按 `calendarCode` 覆盖完整 URL 模板的映射。 |
+| `mango.calendar.remote-sync.calendar-codes` | `[CN_STANDARD]` | 自动同步的日历编码列表。 |
+| `mango.calendar.remote-sync.tenant-ids` | `["1"]` | 自动同步的租户 ID 列表。 |
+| `mango.calendar.remote-sync.years-ahead` | `1` | 自动同步当前年及之后 N 年。 |
+| `mango.calendar.remote-sync.startup-delay-ms` | `60000` | 启动后首次自动检查延迟，单位毫秒。 |
+| `mango.calendar.remote-sync.check-interval-ms` | `1800000` | 自动检查间隔，单位毫秒。 |
+| `mango.calendar.remote-sync.connect-timeout-ms` | `5000` | 远程请求连接超时，单位毫秒。 |
+| `mango.calendar.remote-sync.read-timeout-ms` | `15000` | 远程请求读取超时，单位毫秒。 |
 | `mango.calendar.kv.day-cache-ttl-seconds` | `86400` | 日期查询结果缓存 TTL，单位秒。 |
 | `mango.persistence.flyway.modules.calendar.enabled` | 无全局默认 | 是否执行 calendar 模块迁移。应用需要显式启用模块迁移。 |
 
@@ -330,7 +398,7 @@ mango:
 | 菜单 | `META-INF/mango/resources/calendar-common-menu.json` | Calendar 自己登记管理菜单和权限映射，目标模块为 authorization。 |
 | 领域 | `META-INF/mango/resources/calendar-common-domain.yml` | Calendar 自己登记领域资源。 |
 
-无论是否开启 demo 资源，新库都会得到两张业务表、`CN_STANDARD` 定义、2025-2026 年完整年度日期及正式菜单/领域资源。2027 年及后续年度应通过管理接口初始化，再按国务院正式安排导入权威节假日和调休数据。
+无论是否开启 demo 资源，新库都会得到两张业务表、`CN_STANDARD` 定义、2025-2026 年完整年度日期及正式菜单/领域资源。2027 年及后续年度可通过管理端初始化，或通过远程 JSON 数据源初始化；定时自动同步默认会检查当前年和下一年，已有年度不会重复初始化。
 
 构建期 cold baseline 使用 `calendarCode` 生成日历定义的稳定主键，并使用 `calendarCode + date` 生成日期明细的稳定主键。相同正式 Resource 在不同空库回放时会得到相同 ID；已有日历仍按业务键幂等更新，`INIT_ONLY` 保护语义不变。业务项目不需要预先分配数据库自增 ID，也不得通过调整模块执行顺序保证日历数据一致。
 
@@ -346,6 +414,7 @@ mango:
 | 管理页没有菜单 | Calendar 正式资源未同步或角色未授权 | 检查 Resource Registry 同步记录和角色权限。 |
 | 页面日历下拉为空 | 当前租户没有启用日历 | 创建日历或启用已有日历。 |
 | 远程调用失败 | 没有启用 `mango-calendar-starter-remote` 或服务名不可达 | 检查远程 starter、服务发现和 `mango.calendar.remote.enabled`。 |
+| 远程年度初始化失败 | URL 无法访问、返回 404、JSON 字段不合法或年度已存在 | 检查 `mango.calendar.remote-sync.url-template`/`urls`、远程 JSON 的 `calendarCode`/`year`/日期格式；年度已存在时传 `overwrite=true` 或删除后重试。 |
 
 ## 13. 相关文档
 

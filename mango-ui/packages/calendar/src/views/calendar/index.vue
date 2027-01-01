@@ -368,7 +368,13 @@
             style="width: 100%"
           />
         </el-form-item>
-        <el-form-item label="复制来源年度">
+        <el-form-item label="初始化方式">
+          <el-radio-group v-model="yearForm.sourceType">
+            <el-radio-button value="copy">复制已有年度</el-radio-button>
+            <el-radio-button value="remote">从远程获取</el-radio-button>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item v-if="yearForm.sourceType === 'copy'" label="复制来源年度">
           <el-date-picker
             v-model="yearFormSourceYearPicker"
             clearable
@@ -378,6 +384,25 @@
             style="width: 100%"
           />
         </el-form-item>
+        <template v-if="yearForm.sourceType === 'remote'">
+          <el-form-item label="配置地址">
+            <el-input
+              :model-value="yearForm.configuredRemoteUrl"
+              readonly
+              :placeholder="yearRemoteLoading ? '加载中...' : '未配置远程日历地址'"
+            />
+          </el-form-item>
+          <el-form-item label="新地址">
+            <el-input
+              v-model="yearForm.sourceUrl"
+              clearable
+              placeholder="留空使用配置地址，支持 {calendarCode}/{year}"
+            />
+            <div style="margin-top: 4px; color: var(--el-text-color-secondary); font-size: 12px">
+              填写后仅本次初始化使用；留空则按系统配置地址加载
+            </div>
+          </el-form-item>
+        </template>
         <el-form-item label="覆盖已有数据">
           <el-switch v-model="yearForm.overwrite" />
         </el-form-item>
@@ -528,7 +553,7 @@
 
 <script setup lang="ts">
 import { MangoListPanel, MangoSearchPanel, Pagination } from '@mango/common';
-import { computed, markRaw, onMounted, reactive, ref } from 'vue';
+import { computed, markRaw, onMounted, reactive, ref, watch } from 'vue';
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus';
 import {
   Calendar,
@@ -654,6 +679,7 @@ const toolDrawerVisible = ref(false);
 const toolDialogVisible = ref(false);
 const calendarSaving = ref(false);
 const yearSaving = ref(false);
+const yearRemoteLoading = ref(false);
 const daySaving = ref(false);
 const batchSaving = ref(false);
 const toolLoading = ref(false);
@@ -665,8 +691,11 @@ const batchFormRef = ref<FormInstance>();
 const calendarForm = reactive<CalendarVO>({ calendarCode: '', calendarName: '', status: 1 });
 const yearForm = reactive({
   year: new Date().getFullYear(),
+  sourceType: 'copy' as 'copy' | 'remote',
   sourceYear: undefined as number | undefined,
   overwrite: false,
+  configuredRemoteUrl: '',
+  sourceUrl: '',
 });
 const dayForm = reactive<Partial<CalendarDayVO>>({ dayType: 'WORKDAY' });
 const batchForm = reactive({ dayType: 'WORKDAY' as CalendarDayType, dayName: '', source: '手工维护', remark: '' });
@@ -881,11 +910,36 @@ async function deleteCalendar(row: CalendarVO) {
   await loadCalendars();
 }
 
+watch(
+  () => [yearDialogVisible.value, yearForm.sourceType, yearForm.year, selectedCalendar.value?.calendarCode] as const,
+  ([visible, sourceType]) => {
+    if (visible && sourceType === 'remote') {
+      void loadYearRemoteUrl();
+    }
+  },
+);
+
+async function loadYearRemoteUrl() {
+  if (!selectedCalendar.value || !yearForm.year || yearForm.sourceType !== 'remote') return;
+  yearRemoteLoading.value = true;
+  try {
+    yearForm.configuredRemoteUrl = await calendarApi.getRemoteUrl(selectedCalendar.value.calendarCode, yearForm.year);
+  } catch {
+    yearForm.configuredRemoteUrl = '';
+    ElMessage.error('获取系统配置的远程日历地址失败');
+  } finally {
+    yearRemoteLoading.value = false;
+  }
+}
+
 function openYearDialog() {
   if (!selectedCalendar.value) return;
   yearForm.year = selectedYear.value || new Date().getFullYear();
+  yearForm.sourceType = 'copy';
   yearForm.sourceYear = selectedYear.value;
   yearForm.overwrite = false;
+  yearForm.configuredRemoteUrl = '';
+  yearForm.sourceUrl = '';
   yearDialogVisible.value = true;
 }
 
@@ -894,13 +948,23 @@ async function initYear() {
   await yearFormRef.value?.validate();
   yearSaving.value = true;
   try {
-    await calendarApi.initCalendarYear({
-      calendarCode: selectedCalendar.value.calendarCode,
-      year: yearForm.year,
-      sourceYear: yearForm.sourceYear,
-      overwrite: yearForm.overwrite,
-    });
-    ElMessage.success('年度已初始化');
+    if (yearForm.sourceType === 'remote') {
+      await calendarApi.initCalendarYearFromRemote({
+        calendarCode: selectedCalendar.value.calendarCode,
+        year: yearForm.year,
+        overwrite: yearForm.overwrite,
+        sourceUrl: yearForm.sourceUrl.trim() || undefined,
+      });
+      ElMessage.success('已从远程初始化年度');
+    } else {
+      await calendarApi.initCalendarYear({
+        calendarCode: selectedCalendar.value.calendarCode,
+        year: yearForm.year,
+        sourceYear: yearForm.sourceYear,
+        overwrite: yearForm.overwrite,
+      });
+      ElMessage.success('年度已初始化');
+    }
     yearDialogVisible.value = false;
     await loadYears();
   } finally {
