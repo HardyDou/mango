@@ -1,6 +1,10 @@
-package io.mango.calendar.starter.remote;
+package io.mango.calendar.core.remote;
 
 import io.mango.calendar.api.command.InitCalendarYearFromRemoteCommand;
+import io.mango.calendar.core.model.CalendarRemoteYearInit;
+import io.mango.calendar.core.service.ICalendarRemoteSyncService;
+import io.mango.calendar.core.service.ICalendarRemoteYearService;
+import io.mango.calendar.core.model.CalendarRemoteYearRef;
 import io.mango.calendar.core.support.CalendarSupport;
 import io.mango.common.result.Require;
 import lombok.RequiredArgsConstructor;
@@ -16,11 +20,11 @@ import static io.mango.calendar.api.enums.CalendarCode.CALENDAR_BUSINESS_ERROR;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class CalendarRemoteSyncService {
+public class CalendarRemoteSyncService implements ICalendarRemoteSyncService {
 
     private final CalendarRemoteSyncProperties properties;
     private final CalendarRemoteSyncClient client;
-    private final CalendarRemoteYearService yearService;
+    private final ICalendarRemoteYearService yearService;
 
     public boolean initCalendarYearFromRemote(InitCalendarYearFromRemoteCommand command) {
         Require.notNull(command, CALENDAR_BUSINESS_ERROR, "远程初始化日历年度命令不能为空");
@@ -30,8 +34,9 @@ public class CalendarRemoteSyncService {
         var payload = client.fetch(calendarCode, year, command.getSourceUrl());
         Require.isTrue(payload.isPresent(), CALENDAR_BUSINESS_ERROR,
                 "远程日历数据不存在：" + calendarCode + " " + year);
-        return yearService.initYear(CalendarSupport.currentTenantId(), calendarCode, year,
-                Boolean.TRUE.equals(command.getOverwrite()), payload.get().items());
+        return yearService.initYear(new CalendarRemoteYearInit(
+                CalendarSupport.currentTenantId(), calendarCode, year,
+                Boolean.TRUE.equals(command.getOverwrite()), payload.get().items()));
     }
 
     public String resolveRemoteUrl(String calendarCode, Integer year) {
@@ -67,7 +72,7 @@ public class CalendarRemoteSyncService {
 
     private void syncIfMissing(String tenantId, String calendarCode, int year) {
         try {
-            if (yearService.hasYear(tenantId, calendarCode, year)) {
+            if (yearService.hasYear(new CalendarRemoteYearRef(tenantId, calendarCode, year))) {
                 return;
             }
             var payload = client.fetch(calendarCode, year);
@@ -75,7 +80,8 @@ public class CalendarRemoteSyncService {
                 log.debug("Remote calendar data not found: tenant={} calendar={} year={}", tenantId, calendarCode, year);
                 return;
             }
-            yearService.initYear(tenantId, calendarCode, year, false, payload.get().items());
+            yearService.initYear(new CalendarRemoteYearInit(
+                    tenantId, calendarCode, year, false, payload.get().items()));
             log.info("Remote calendar year initialized: tenant={} calendar={} year={}", tenantId, calendarCode, year);
         } catch (RuntimeException exception) {
             log.warn("Remote calendar sync failed: tenant={} calendar={} year={}: {}",

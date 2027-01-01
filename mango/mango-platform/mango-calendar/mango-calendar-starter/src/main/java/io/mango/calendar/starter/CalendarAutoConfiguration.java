@@ -3,7 +3,7 @@ package io.mango.calendar.starter;
 import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import io.mango.calendar.starter.remote.CalendarRemoteSyncProperties;
+import io.mango.calendar.core.remote.CalendarRemoteSyncProperties;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 
@@ -13,9 +13,9 @@ import org.springframework.context.annotation.Configuration;
 @EnableConfigurationProperties(CalendarRemoteSyncProperties.class)
 @ComponentScan({
         "io.mango.calendar.core.service",
+        "io.mango.calendar.core.remote",
         "io.mango.calendar.starter.controller",
-        "io.mango.calendar.starter.resource",
-        "io.mango.calendar.starter.remote"
+        "io.mango.calendar.starter.resource"
 })
 public class CalendarAutoConfiguration {
 }

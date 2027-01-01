@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -29,6 +30,7 @@ public class InitCalendarYearFromRemoteCommand implements Serializable {
     @NotNull(message = "是否覆盖不能为空")
     private Boolean overwrite = false;
 
+    @Size(max = 2048, message = "远程日历地址长度不能超过2048")
     @Schema(description = "本次初始化使用的远程日历地址，支持 {calendarCode}/{year} 占位符；留空时使用系统配置地址")
     private String sourceUrl;
 }

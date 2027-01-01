@@ -2,7 +2,7 @@ package io.mango.calendar.starter.controller;
 
 import io.mango.calendar.core.service.ICalendarAdminService;
 import io.mango.calendar.core.service.ICalendarService;
-import io.mango.calendar.starter.remote.CalendarRemoteSyncService;
+import io.mango.calendar.core.service.ICalendarRemoteSyncService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.SpringBootConfiguration;
@@ -42,7 +42,7 @@ class CalendarControllerContractTest {
     private ICalendarAdminService calendarAdminService;
 
     @MockBean
-    private CalendarRemoteSyncService calendarRemoteSyncService;
+    private ICalendarRemoteSyncService calendarRemoteSyncService;
 
     @SpringBootConfiguration
     @EnableAutoConfiguration

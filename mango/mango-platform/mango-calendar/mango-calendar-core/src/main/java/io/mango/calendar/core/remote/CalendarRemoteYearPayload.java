@@ -1,4 +1,4 @@
-package io.mango.calendar.starter.remote;
+package io.mango.calendar.core.remote;
 
 import io.mango.calendar.api.command.ImportCalendarDayCommand;
 

@@ -21,7 +21,7 @@ import io.mango.calendar.api.vo.CalendarOptionVO;
 import io.mango.calendar.api.vo.CalendarVO;
 import io.mango.calendar.api.vo.CalendarYearSummaryVO;
 import io.mango.calendar.core.service.ICalendarAdminService;
-import io.mango.calendar.starter.remote.CalendarRemoteSyncService;
+import io.mango.calendar.core.service.ICalendarRemoteSyncService;
 import io.mango.common.result.R;
 import io.mango.common.vo.PageResult;
 import io.swagger.v3.oas.annotations.Operation;
@@ -49,7 +49,7 @@ import java.util.List;
 public class CalendarAdminController implements CalendarAdminApi {
 
     private final ICalendarAdminService calendarAdminService;
-    private final CalendarRemoteSyncService calendarRemoteSyncService;
+    private final ICalendarRemoteSyncService calendarRemoteSyncService;
 
     @Override
     @GetMapping("/calendars/page")
