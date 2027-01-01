@@ -10,23 +10,23 @@
 
 - `registerMangoCalendarAdminPages()`：把日历管理页注册到 Mango Admin Pages。
 - `CalendarView`：日历管理页面组件。
-- `calendarApi`：日历定义、年度、日期、工作日计算、农历查询 API 封装。
+- `calendarApi`：日历定义、年度初始化（复制/远程）、日期、工作日计算、农历查询 API 封装。
 - `dayTypeOptions`、`weekDayOptions`、`dayTypeLabel()`、`weekDayLabel()`：页面常用选项和显示工具。
 
 后端依赖是 `mango-calendar`。菜单、权限和日历数据都由后端提供。
 
 ## 2. 功能清单
 
-| 能力         | 用途                                       | 导出                               |
-| ------------ | ------------------------------------------ | ---------------------------------- |
-| 管理页注册   | 在 Admin Shell 中打开日历管理页            | `registerMangoCalendarAdminPages`  |
-| 日历管理页面 | 日历定义、年度初始化、日期维护、工作日工具 | `CalendarView`                     |
-| 日历定义 API | 查询、新增、编辑、启停、删除日历           | `calendarApi.pageCalendars` 等     |
-| 年度 API     | 初始化、查询、启停、删除年度               | `calendarApi.initCalendarYear` 等  |
-| 日期 API     | 查询、编辑、批量设置、导入日期             | `calendarApi.pageCalendarDays` 等  |
-| 工作日 API   | 判断、偏移、统计、月份汇总                 | `calendarApi.isWorkday` 等         |
-| 农历 API     | 农历查询、农历转公历、节气查询             | `calendarApi.lunarDay` 等          |
-| 选项工具     | 日期类型和星期显示                         | `dayTypeOptions`、`weekDayOptions` |
+| 能力         | 用途                                       | 导出                                                            |
+| ------------ | ------------------------------------------ | --------------------------------------------------------------- |
+| 管理页注册   | 在 Admin Shell 中打开日历管理页            | `registerMangoCalendarAdminPages`                               |
+| 日历管理页面 | 日历定义、年度初始化、日期维护、工作日工具 | `CalendarView`                                                  |
+| 日历定义 API | 查询、新增、编辑、启停、删除日历           | `calendarApi.pageCalendars` 等                                  |
+| 年度 API     | 复制/远程初始化、查询、启停、删除年度      | `calendarApi.initCalendarYear`、`initCalendarYearFromRemote` 等 |
+| 日期 API     | 查询、编辑、批量设置、导入日期             | `calendarApi.pageCalendarDays` 等                               |
+| 工作日 API   | 判断、偏移、统计、月份汇总                 | `calendarApi.isWorkday` 等                                      |
+| 农历 API     | 农历查询、农历转公历、节气查询             | `calendarApi.lunarDay` 等                                       |
+| 选项工具     | 日期类型和星期显示                         | `dayTypeOptions`、`weekDayOptions`                              |
 
 ## 3. 集成形态
 
@@ -123,12 +123,13 @@ const summary = await calendarApi.monthSummary({
 
 本包没有独立运行时配置文件。页面是否能打开由以下后端数据决定：
 
-| 配置来源 | 说明                                               |
-| -------- | -------------------------------------------------- |
-| 菜单     | 后端菜单的组件 key 必须是 `data/calendar/index`。  |
-| 权限     | 页面按钮使用 `v-auth` 权限码控制。                 |
-| 后端接口 | API 请求路径以 `/calendar` 开头。                  |
-| 日历数据 | 日历下拉、年度和日期来自 `mango-calendar` 数据库。 |
+| 配置来源     | 说明                                                                                                                                        |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| 菜单         | 后端菜单的组件 key 必须是 `data/calendar/index`。                                                                                           |
+| 权限         | 页面按钮使用 `v-auth` 权限码控制。                                                                                                          |
+| 后端接口     | API 请求路径以 `/calendar` 开头。                                                                                                           |
+| 日历数据     | 日历下拉、年度和日期来自 `mango-calendar` 数据库。                                                                                          |
+| 远程日历数据 | 后端 `mango.calendar.remote-sync.*` 配置的远程 JSON 数据源；管理端「初始化年度」弹窗选择「从远程获取」后调用 `initCalendarYearFromRemote`。 |
 
 ## 7. API 与扩展
 
@@ -148,25 +149,27 @@ const summary = await calendarApi.monthSummary({
 
 ### 7.2 日历管理 API
 
-| API                                                      | HTTP                                    | 用途               |
-| -------------------------------------------------------- | --------------------------------------- | ------------------ |
-| `pageCalendars(params)`                                  | `GET /calendar/admin/calendars/page`    | 分页查询日历。     |
-| `listCalendarOptions(params)`                            | `GET /calendar/admin/calendars/options` | 查询日历选项。     |
-| `createCalendar(data)`                                   | `POST /calendar/admin/calendars`        | 新增日历。         |
-| `updateCalendar(data)`                                   | `PUT /calendar/admin/calendars`         | 更新日历。         |
-| `updateCalendarStatus(id, status)`                       | `PUT /calendar/admin/calendars/status`  | 启停日历。         |
-| `deleteCalendar(id)`                                     | `DELETE /calendar/admin/calendars`      | 删除日历。         |
-| `pageCalendarYears(params)`                              | `GET /calendar/admin/years/page`        | 分页查询年度。     |
-| `initCalendarYear(data)`                                 | `POST /calendar/admin/years/init`       | 初始化年度。       |
-| `refreshCalendarYearLunar(data)`                         | `PUT /calendar/admin/years/lunar`       | 刷新年度农历信息。 |
-| `updateCalendarYearEnabled(calendarCode, year, enabled)` | `PUT /calendar/admin/years/enabled`     | 启停年度。         |
-| `deleteCalendarYear(calendarCode, year)`                 | `DELETE /calendar/admin/years`          | 删除年度。         |
-| `yearSummary(calendarCode, year)`                        | `GET /calendar/admin/years/summary`     | 查询年度汇总。     |
-| `pageCalendarDays(params)`                               | `GET /calendar/admin/days/page`         | 分页查询日期。     |
-| `updateCalendarDay(data)`                                | `PUT /calendar/admin/days`              | 更新日期。         |
-| `deleteCalendarDay(id)`                                  | `DELETE /calendar/admin/days`           | 删除日期。         |
-| `batchUpdateCalendarDays(data)`                          | `PUT /calendar/admin/days/batch`        | 批量更新日期。     |
-| `importCalendarDays(data)`                               | `POST /calendar/admin/days/import`      | 导入日期。         |
+| API                                                      | HTTP                                     | 用途                         |
+| -------------------------------------------------------- | ---------------------------------------- | ---------------------------- |
+| `pageCalendars(params)`                                  | `GET /calendar/admin/calendars/page`     | 分页查询日历。               |
+| `listCalendarOptions(params)`                            | `GET /calendar/admin/calendars/options`  | 查询日历选项。               |
+| `createCalendar(data)`                                   | `POST /calendar/admin/calendars`         | 新增日历。                   |
+| `updateCalendar(data)`                                   | `PUT /calendar/admin/calendars`          | 更新日历。                   |
+| `updateCalendarStatus(id, status)`                       | `PUT /calendar/admin/calendars/status`   | 启停日历。                   |
+| `deleteCalendar(id)`                                     | `DELETE /calendar/admin/calendars`       | 删除日历。                   |
+| `pageCalendarYears(params)`                              | `GET /calendar/admin/years/page`         | 分页查询年度。               |
+| `initCalendarYear(data)`                                 | `POST /calendar/admin/years/init`        | 复制/初始化年度。            |
+| `initCalendarYearFromRemote(data)`                       | `POST /calendar/admin/years/init-remote` | 从远程 JSON 初始化年度。     |
+| `getRemoteUrl(calendarCode, year)`                       | `GET /calendar/admin/years/remote-url`   | 查询系统配置的远程日历地址。 |
+| `refreshCalendarYearLunar(data)`                         | `PUT /calendar/admin/years/lunar`        | 刷新年度农历信息。           |
+| `updateCalendarYearEnabled(calendarCode, year, enabled)` | `PUT /calendar/admin/years/enabled`      | 启停年度。                   |
+| `deleteCalendarYear(calendarCode, year)`                 | `DELETE /calendar/admin/years`           | 删除年度。                   |
+| `yearSummary(calendarCode, year)`                        | `GET /calendar/admin/years/summary`      | 查询年度汇总。               |
+| `pageCalendarDays(params)`                               | `GET /calendar/admin/days/page`          | 分页查询日期。               |
+| `updateCalendarDay(data)`                                | `PUT /calendar/admin/days`               | 更新日期。                   |
+| `deleteCalendarDay(id)`                                  | `DELETE /calendar/admin/days`            | 删除日期。                   |
+| `batchUpdateCalendarDays(data)`                          | `PUT /calendar/admin/days/batch`         | 批量更新日期。               |
+| `importCalendarDays(data)`                               | `POST /calendar/admin/days/import`       | 导入日期。                   |
 
 ### 7.3 工作日和农历 API
 
@@ -199,13 +202,14 @@ const summary = await calendarApi.monthSummary({
 
 本包不包含数据库 migration。它依赖后端完成：
 
-| 数据               | 后端来源                     | 前端表现                                      |
-| ------------------ | ---------------------------- | --------------------------------------------- |
-| 菜单               | authorization 迁移           | 左侧菜单打开 `data/calendar/index`。          |
-| 权限               | authorization 迁移和角色授权 | 页面按钮按 `v-auth` 显示或隐藏。              |
-| 日历定义           | `mango-calendar`             | 日历列表和下拉。                              |
-| 年度日期           | `mango-calendar`             | 年度列表、日期列表、工作日计算。              |
-| 默认 `CN_STANDARD` | `mango-calendar` 必需资源    | 不依赖 demo 开关，可以直接查询 2025-2026 年。 |
+| 数据               | 后端来源                                                                                  | 前端表现                                                                                                      |
+| ------------------ | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| 菜单               | authorization 迁移                                                                        | 左侧菜单打开 `data/calendar/index`。                                                                          |
+| 权限               | authorization 迁移和角色授权                                                              | 页面按钮按 `v-auth` 显示或隐藏。                                                                              |
+| 日历定义           | `mango-calendar`                                                                          | 日历列表和下拉。                                                                                              |
+| 年度日期           | `mango-calendar`                                                                          | 年度列表、日期列表、工作日计算。                                                                              |
+| 默认 `CN_STANDARD` | `mango-calendar` 必需资源                                                                 | 不依赖 demo 开关，可以直接查询 2025-2026 年。                                                                 |
+| 远程年度日历       | 系统配置 `mango.calendar.remote-sync.url-template` 或 `mango.calendar.remote-sync.*` 配置 | 管理端初始化年度时选择「从远程获取」，显示系统配置地址并支持临时输入新地址；后端也按配置定时同步当前/下一年。 |
 
 页面使用的权限码：
 
@@ -238,14 +242,15 @@ calendar:calculate:query
 
 ## 10. 问题排查
 
-| 现象                       | 常见原因                             | 处理                                                                              |
-| -------------------------- | ------------------------------------ | --------------------------------------------------------------------------------- |
-| 菜单点击后空白             | 页面 key 未注册或菜单组件 key 不一致 | 确认调用 `registerMangoCalendarAdminPages()`，菜单 key 是 `data/calendar/index`。 |
-| 页面按钮不显示             | 当前账号没有权限码                   | 给角色授权对应 `calendar:*` 权限。                                                |
-| 日历下拉为空               | 后端没有日历定义或日历停用           | 在日历管理中新建并启用日历。                                                      |
-| 初始化年度失败             | 年度已存在且 `overwrite=false`       | 勾选覆盖或删除年度后重试。                                                        |
-| 工作日计算提示年度未初始化 | 传入日期所在年度没有日期明细         | 初始化对应年度并导入节假日。                                                      |
-| API 返回日期格式异常       | 后端日期序列化为数组                 | `calendarApi` 已做 `normalizeDate()`，业务代码优先使用 `calendarApi`。            |
+| 现象                       | 常见原因                              | 处理                                                                                            |
+| -------------------------- | ------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| 菜单点击后空白             | 页面 key 未注册或菜单组件 key 不一致  | 确认调用 `registerMangoCalendarAdminPages()`，菜单 key 是 `data/calendar/index`。               |
+| 页面按钮不显示             | 当前账号没有权限码                    | 给角色授权对应 `calendar:*` 权限。                                                              |
+| 日历下拉为空               | 后端没有日历定义或日历停用            | 在日历管理中新建并启用日历。                                                                    |
+| 初始化年度失败             | 年度已存在且 `overwrite=false`        | 勾选覆盖或删除年度后重试。                                                                      |
+| 从远程初始化年度失败       | 远程 URL 404、JSON 不合法或未配置数据 | 检查 `mango.calendar.remote-sync.url-template`/`urls` 与远端 JSON；年度已存在时勾选覆盖后重试。 |
+| 工作日计算提示年度未初始化 | 传入日期所在年度没有日期明细          | 初始化对应年度并导入节假日。                                                                    |
+| API 返回日期格式异常       | 后端日期序列化为数组                  | `calendarApi` 已做 `normalizeDate()`，业务代码优先使用 `calendarApi`。                          |
 
 ## 11. 相关文档
 

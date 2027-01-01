@@ -99,6 +99,13 @@ export interface InitCalendarYearCommand {
   sourceYear?: number;
 }
 
+export interface InitCalendarYearFromRemoteCommand {
+  calendarCode: string;
+  year: number;
+  overwrite?: boolean;
+  sourceUrl?: string;
+}
+
 export interface RefreshCalendarYearLunarCommand {
   calendarCode: string;
   year: number;
@@ -221,6 +228,10 @@ export const calendarApi = {
       fromBackendPageResult(data, (item) => item as CalendarYearSummaryVO, params),
     ),
   initCalendarYear: (data: InitCalendarYearCommand) => post<boolean>('/calendar/admin/years/init', data),
+  initCalendarYearFromRemote: (data: InitCalendarYearFromRemoteCommand) =>
+    post<boolean>('/calendar/admin/years/init-remote', data),
+  getRemoteUrl: (calendarCode: string, year: number) =>
+    get<string>('/calendar/admin/years/remote-url', { params: { calendarCode, year } }),
   refreshCalendarYearLunar: (data: RefreshCalendarYearLunarCommand) =>
     put<boolean>('/calendar/admin/years/lunar', data),
   updateCalendarYearEnabled: (calendarCode: string, year: number, enabled: number) =>

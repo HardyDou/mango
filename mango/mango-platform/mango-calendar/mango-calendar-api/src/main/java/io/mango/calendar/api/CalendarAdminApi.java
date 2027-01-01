@@ -4,6 +4,7 @@ import io.mango.calendar.api.command.BatchUpdateCalendarDaysCommand;
 import io.mango.calendar.api.command.CreateCalendarCommand;
 import io.mango.calendar.api.command.ImportCalendarDaysCommand;
 import io.mango.calendar.api.command.InitCalendarYearCommand;
+import io.mango.calendar.api.command.InitCalendarYearFromRemoteCommand;
 import io.mango.calendar.api.command.RefreshCalendarYearLunarCommand;
 import io.mango.calendar.api.command.UpdateCalendarCommand;
 import io.mango.calendar.api.command.UpdateCalendarDayCommand;
@@ -51,6 +52,15 @@ public interface CalendarAdminApi {
     R<PageResult<CalendarYearSummaryVO>> pageCalendarYears(@Valid CalendarYearPageQuery query);
 
     R<Boolean> initCalendarYear(@Valid InitCalendarYearCommand command);
+
+    R<Boolean> initCalendarYearFromRemote(@Valid InitCalendarYearFromRemoteCommand command);
+
+    R<String> resolveRemoteUrl(
+            @NotBlank(message = "日历编码不能为空") String calendarCode,
+            @NotNull(message = "年度不能为空")
+            @Min(value = 1900, message = "年度不能早于1900")
+            @Max(value = 2100, message = "年度不能晚于2100")
+            Integer year);
 
     R<Boolean> refreshCalendarYearLunar(@Valid RefreshCalendarYearLunarCommand command);
 

@@ -2,6 +2,7 @@ package io.mango.calendar.starter.controller;
 
 import io.mango.calendar.core.service.ICalendarAdminService;
 import io.mango.calendar.core.service.ICalendarService;
+import io.mango.calendar.core.service.ICalendarRemoteSyncService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.SpringBootConfiguration;
@@ -39,6 +40,9 @@ class CalendarControllerContractTest {
 
     @MockBean
     private ICalendarAdminService calendarAdminService;
+
+    @MockBean
+    private ICalendarRemoteSyncService calendarRemoteSyncService;
 
     @SpringBootConfiguration
     @EnableAutoConfiguration
@@ -80,6 +84,64 @@ class CalendarControllerContractTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data").isArray());
+    }
+
+    @Test
+    void initYearFromRemote_postBody_delegatesToRemoteSyncService() throws Exception {
+        when(calendarRemoteSyncService.initCalendarYearFromRemote(
+                argThat(command -> "CN_STANDARD".equals(command.getCalendarCode())
+                        && command.getYear() == 2027
+                        && Boolean.TRUE.equals(command.getOverwrite())
+                        && "https://example.test/{year}.json".equals(command.getSourceUrl()))))
+                .thenReturn(true);
+
+        mockMvc.perform(post("/calendar/admin/years/init-remote")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "calendarCode": "CN_STANDARD",
+                                  "year": 2027,
+                                  "overwrite": true,
+                                  "sourceUrl": "https://example.test/{year}.json"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data").value(true));
+
+        verify(calendarRemoteSyncService).initCalendarYearFromRemote(
+                argThat(command -> "CN_STANDARD".equals(command.getCalendarCode())
+                        && command.getYear() == 2027
+                        && Boolean.TRUE.equals(command.getOverwrite())
+                        && "https://example.test/{year}.json".equals(command.getSourceUrl())));
+    }
+
+    @Test
+    void resolveRemoteUrl_getQuery_returnsConfiguredAddress() throws Exception {
+        when(calendarRemoteSyncService.resolveRemoteUrl("CN_STANDARD", 2027))
+                .thenReturn("https://example.test/CN_STANDARD/2027.json");
+
+        mockMvc.perform(get("/calendar/admin/years/remote-url")
+                        .param("calendarCode", "CN_STANDARD")
+                        .param("year", "2027"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data").value("https://example.test/CN_STANDARD/2027.json"));
+    }
+
+    @Test
+    void initYearFromRemote_invalidYear_isRejectedBeforeService() throws Exception {
+        mockMvc.perform(post("/calendar/admin/years/init-remote")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "calendarCode": "CN_STANDARD",
+                                  "year": 99
+                                }
+                                """))
+                .andExpect(status().isBadRequest());
+
+        verify(calendarRemoteSyncService, never()).initCalendarYearFromRemote(org.mockito.ArgumentMatchers.any());
     }
 
     @Test

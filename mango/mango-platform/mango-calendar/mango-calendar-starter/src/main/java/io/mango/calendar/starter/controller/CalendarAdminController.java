@@ -5,6 +5,7 @@ import io.mango.calendar.api.command.BatchUpdateCalendarDaysCommand;
 import io.mango.calendar.api.command.CreateCalendarCommand;
 import io.mango.calendar.api.command.ImportCalendarDaysCommand;
 import io.mango.calendar.api.command.InitCalendarYearCommand;
+import io.mango.calendar.api.command.InitCalendarYearFromRemoteCommand;
 import io.mango.calendar.api.command.RefreshCalendarYearLunarCommand;
 import io.mango.calendar.api.command.UpdateCalendarCommand;
 import io.mango.calendar.api.command.UpdateCalendarDayCommand;
@@ -20,6 +21,7 @@ import io.mango.calendar.api.vo.CalendarOptionVO;
 import io.mango.calendar.api.vo.CalendarVO;
 import io.mango.calendar.api.vo.CalendarYearSummaryVO;
 import io.mango.calendar.core.service.ICalendarAdminService;
+import io.mango.calendar.core.service.ICalendarRemoteSyncService;
 import io.mango.common.result.R;
 import io.mango.common.vo.PageResult;
 import io.swagger.v3.oas.annotations.Operation;
@@ -47,6 +49,7 @@ import java.util.List;
 public class CalendarAdminController implements CalendarAdminApi {
 
     private final ICalendarAdminService calendarAdminService;
+    private final ICalendarRemoteSyncService calendarRemoteSyncService;
 
     @Override
     @GetMapping("/calendars/page")
@@ -104,6 +107,24 @@ public class CalendarAdminController implements CalendarAdminApi {
     @Operation(summary = "初始化年度", description = "生成指定年度 365/366 天的完整日历数据")
     public R<Boolean> initCalendarYear(@RequestBody InitCalendarYearCommand command) {
         return R.ok(calendarAdminService.initCalendarYear(command));
+    }
+
+    @Override
+    @PostMapping("/years/init-remote")
+    @Operation(summary = "从远程初始化年度", description = "从远程日历数据源加载并初始化指定年度的完整日历数据")
+    public R<Boolean> initCalendarYearFromRemote(@RequestBody InitCalendarYearFromRemoteCommand command) {
+        return R.ok(calendarRemoteSyncService.initCalendarYearFromRemote(command));
+    }
+
+    @Override
+    @GetMapping("/years/remote-url")
+    @Operation(summary = "查询远程日历地址", description = "解析系统配置及参数占位符后返回指定年度使用的远程日历地址")
+    public R<String> resolveRemoteUrl(
+            @Parameter(description = "日历编码", required = true)
+            @RequestParam(name = "calendarCode") String calendarCode,
+            @Parameter(description = "年度", required = true)
+            @RequestParam(name = "year") Integer year) {
+        return R.ok(calendarRemoteSyncService.resolveRemoteUrl(calendarCode, year));
     }
 
     @Override
